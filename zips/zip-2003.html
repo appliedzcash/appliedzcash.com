@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="ste-source" content="zips/zip-2003.rst@c41951cc43">
+<title>ZIP 2003: Disallow version 4 transactions (STE)</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.33/dist/katex.min.css" integrity="sha384-fgYS3VC1089n2J3rVcEbXDHlnDLQ9B2Y1hvpQ720q1NvxCduQqT4JoGc4u2QCnzE" crossorigin="anonymous">
+<link rel="stylesheet" href="../style.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.33/dist/katex.min.js" integrity="sha384-YPHNAPyrxGS8BNnA7Q4ommqra8WQPEjooVSLzFgwgs8OXJBvadbyvx4QpfiFurGr" crossorigin="anonymous"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.33/dist/contrib/auto-render.min.js" integrity="sha384-JKXHIJf8PKPyDFptuKZoUyMRQJAmQKj4B4xyOca62ebJhciMYGiDdq/9twUUWyZH" crossorigin="anonymous" onload="renderMathInElement(document.body);"></script>
+</head>
+<body>
+<header class="site-head"><a href="../index.html">Zcash in Simplified Technical English</a></header>
+<main>
+<p class="ste-note">This page is the Simplified Technical English version of ZIP 2003. The <a href="https://zips.z.cash/zip-2003">source ZIP</a> is the normative text. Read the <a href="../rules.html">writing rules</a> to understand the marked words.</p>
+
+<h1>ZIP 2003: Disallow version 4 transactions</h1>
+
+<pre>ZIP: 2003
+Title: Disallow version 4 transactions
+Owners: Daira-Emma Hopwood &lt;daira@jacaranda.org&gt;
+Status: Final
+Category: Consensus
+Created: 2024-10-31
+License: MIT
+Discussions-To: &lt;https://github.com/zcash/zips/issues/825&gt;
+Pull-Request: &lt;https://github.com/zcash/zips/pull/927&gt;</pre>
+
+<section id="terminology">
+<h2>Terminology</h2>
+<p>On this page, STE words are in the place of the BCP 14 key words of the source. Refer to the <a href="../rules.html#keywords">key word table</a>.</p>
+<p>In this document, the term "network upgrade" has the definition in ZIP 200 <a class="ref" href="#zip-0200">[zip-0200]</a>.</p>
+<p>In this document, the character § is used for references to sections of the Zcash Protocol Specification <a class="ref" href="#protocol">[protocol]</a>.</p>
+<p>In this document, the terms "Mainnet" and "Testnet" have the definitions in § 3.12 ‘Mainnet and Testnet’ <a class="ref" href="#protocol-networks">[protocol-networks]</a>.</p>
+</section>
+
+<section id="abstract">
+<h2>Abstract</h2>
+<p>With this ZIP, all v4 transactions are invalid from NU7 onward. Thus this ZIP has an effect on each workflow that includes the creation of v4 transactions. Sprout workflows are only some of these workflows.</p>
+<p>The v5 transaction format <a class="ref" href="#zip-0225">[zip-0225]</a> was added in the NU5 network upgrade. The v6 format <a class="ref" href="#zip-0229">[zip-0229]</a> was added in NU6.3. Sprout is not supported in either of these formats. Sprout transfers can only be represented in v4 transactions. Thus, with this ZIP, it is also not possible to spend Sprout funds.</p>
+<p>This ZIP does not contain a proposal to make Sprout funds permanently unavailable. For example, it has no proposal to unissue or burn these funds. Thus two possibilities stay open in theory, if the Zcash community thinks that it is worthwhile:</p>
+<ul>
+<li>To make v4 transactions valid again.</li>
+<li>To add a different facility to get these funds back.</li>
+</ul>
+<p>But <span class="kw" data-bcp14="may" tabindex="0">possibly</span>, Sprout funds never become spendable again.</p>
+</section>
+
+<section id="motivation">
+<h2>Motivation</h2>
+<p>Zcash is a very complex protocol. Some of this complexity is from functions that are now obsolete.</p>
+<p>The Sprout shielded protocol was the first large-scale deployment of general-purpose zero-knowledge proofs. But Sprout had long proving times and high memory requirements. Its practical use was limited by these problems. The Sapling and Orchard shielded protocols came after Sprout. They have large optimizations <a class="ref" href="#cultivating-sapling">[cultivating-sapling]</a> and new functions, for example viewing keys and diversified addresses. As a result, Sprout has almost no use at this time.</p>
+<p>In the Sapling network upgrade, the proving system and the pairing-friendly curves of Sprout were changed. They became the same as those of the Sapling shielded protocol, that is, Groth16 and BLS12-381. Thus that part of the attack surface is shared between Sprout and Sapling. If the cryptography of Sprout has a weakness, a balance violation is possible. The possible size of such a violation is also limited by the “turnstile” mechanism of ZIP 209 <a class="ref" href="#zip-0209">[zip-0209]</a>.</p>
+<p>But some parts of Sprout are not shared with Sapling. Examples are the JoinSplit circuit and the processing of Sprout nullifiers and note commitments. Before NU7, these parts are still a large load on the live paths for transaction acceptance.</p>
+<p>An example is the verification of transactions that have Sprout JoinSplit descriptions. It is necessary to consider this verification for denial-of-service attacks against mempool processing and new-block processing. Because Sprout has almost no use, node implementations have little incentive to optimize the verification of Sprout. Thus such attacks <span class="kw" data-bcp14="may" tabindex="0">can</span> cause a higher cost than with optimized verification.</p>
+<p>zcashd was deprecated just before the NU6.3 network upgrade. Before the deprecation, zcashd was the only maintained implementation that still supplied wallet functions for Sprout. Thus, after the deprecation, no maintained implementation supplied wallet functions for Sprout. Before NU7, it is still possible under the consensus rules to move Sprout funds. But the deprecation was, and is, another reason to give sufficient warning to the holders of Sprout funds. The warning is about the difficulty to get these funds back.</p>
+</section>
+
+<section id="privacy-implications">
+<h2>Privacy Implications</h2>
+<p>When value is moved out of the Sprout pool, the publicly visible chain value pool balance of that pool changes. This change is through the <code>vpub_old</code> and <code>vpub_new</code> fields <a class="ref" href="#zip-0209">[zip-0209]</a>. Thus the amount that is moved by a transaction is visible. Also, the exit period can be short or badly coordinated. Then it can be easier to correlate transaction timing and distinctive amounts with particular holders.</p>
+<p>The rule against v4 transactions is not itself a cause of additional public information about the notes that stay in Sprout. But with this rule, these notes cannot be spent, unless a mechanism to spend them is restored in a future consensus change.</p>
+</section>
+
+<section id="requirements">
+<h2>Requirements</h2>
+<p>It <span class="kw" data-bcp14="must" tabindex="0">must</span> become possible to remove the complexity and the attack surface of Sprout from the Zcash specifications and node implementations.</p>
+</section>
+
+<section id="specification">
+<h2>Specification</h2>
+<p>In § 7.1.2 ‘Transaction Consensus Rules’ <a class="ref" href="#protocol-txnconsensus">[protocol-txnconsensus]</a>, as of NU6.3, change this rule:</p>
+<blockquote class="verbatim">
+<ul>
+<li>[NU6.3 onward] The transaction version number MUST be 4 or 5 or 6.</li>
+</ul>
+</blockquote>
+<p>Change it to these rules:</p>
+<blockquote class="verbatim">
+<ul>
+<li>[NU6.3 only, pre-NU7] The transaction version number MUST be 4 or 5 or 6.</li>
+<li>[NU7 onward] The transaction version number MUST be 5 or 6.</li>
+</ul>
+</blockquote>
+<p>These changes apply to Mainnet and Testnet in the same way.</p>
+
+<section id="interaction-with-the-proposed-network-sustainability-mechanism">
+<h3>Interaction with the proposed Network Sustainability Mechanism</h3>
+<p>For clarity: the Sprout chain value pool balance at the activation of this ZIP stays issued. Thus this balance is included in \(\mathsf{IssuedSupply}\) for the calculations in Network Sustainability Mechanism ZIPs that have an effect on issuance. ZIP 237 <a class="ref" href="#zip-0237">[zip-0237]</a> is one of these ZIPs. The definition of \(\mathsf{IssuedSupply}\) is in § 4.17 ‘Chain Value Pool Balances’ <a class="ref" href="#protocol-chainvaluepoolbalances">[protocol-chainvaluepoolbalances]</a>.</p>
+</section>
+</section>
+
+<section id="deployment">
+<h2>Deployment</h2>
+<p>This ZIP was deployed with NU7 <a class="ref" href="#zip-0259">[zip-0259]</a>.</p>
+</section>
+
+<section id="reference-implementation">
+<h2>Reference implementation</h2>
+<ul>
+<li>Zebra: <a class="ref" href="#zebra-9787">[zebra-9787]</a> <a class="ref" href="#zebra-11528">[zebra-11528]</a></li>
+<li>Zakura: <a class="ref" href="#zakura-959">[zakura-959]</a></li>
+</ul>
+</section>
+
+<section id="acknowledgements">
+<h2>Acknowledgements</h2>
+<p>The author thanks Jack Grigg and Kris Nuttycombe for the discussions that led to the submission of this ZIP. The author also thanks Conrado Gouvêa for the information that it was necessary to update this ZIP for the changes in NU6.3 and NU7. The author also thanks all the other persons whose work made it feasible to deprecate Sprout.</p>
+<p>The author gives particular credit to four persons. During the development of Sapling, these persons were put under a unique kind of stress:</p>
+<ul>
+<li>Ariel Gabizon</li>
+<li>Sean Bowe</li>
+<li>Nathan Wilcox</li>
+<li>Zooko Wilcox</li>
+</ul>
+</section>
+
+<section id="references" class="verbatim">
+<h2>References</h2>
+<dl class="refs">
+<dt id="BCP14">[BCP14]</dt>
+<dd><a href="https://www.rfc-editor.org/info/bcp14">Information on BCP 14 — "RFC 2119: Key words for use in RFCs to Indicate Requirement Levels" and "RFC 8174: Ambiguity of Uppercase vs Lowercase in RFC 2119 Key Words"</a></dd>
+<dt id="protocol">[protocol]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf">Zcash Protocol Specification, Version 2026.8.0 [NU6.3] or later</a></dd>
+<dt id="protocol-networks">[protocol-networks]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#networks">Zcash Protocol Specification, Version 2026.8.0 [NU6.3]. Section 3.12: Mainnet and Testnet</a></dd>
+<dt id="protocol-chainvaluepoolbalances">[protocol-chainvaluepoolbalances]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#chainvaluepoolbalances">Zcash Protocol Specification, Version 2026.8.0 [NU6.3]. Section 4.17: Chain Value Pool Balances</a></dd>
+<dt id="protocol-txnconsensus">[protocol-txnconsensus]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#txnconsensus">Zcash Protocol Specification, Version 2026.8.0 [NU6.3]. Section 7.1.2: Transaction Consensus Rules</a></dd>
+<dt id="zip-0200">[zip-0200]</dt>
+<dd><a href="zip-0200.html">ZIP 200: Network Upgrade Mechanism</a></dd>
+<dt id="zip-0209">[zip-0209]</dt>
+<dd><a href="zip-0209.html">ZIP 209: Prohibit Out-of-Range Chain Value Pool Balances</a></dd>
+<dt id="zip-0225">[zip-0225]</dt>
+<dd><a href="zip-0225.html">ZIP 225: Version 5 Transaction Format</a></dd>
+<dt id="zip-0229">[zip-0229]</dt>
+<dd><a href="zip-0229.html">ZIP 229: Version 6 Transaction Format</a></dd>
+<dt id="zip-0237">[zip-0237]</dt>
+<dd><a href="zip-0237.html">ZIP 237: Network Sustainability Mechanism: Halving-Preserving Issuance</a></dd>
+<dt id="zip-0259">[zip-0259]</dt>
+<dd><a href="zip-0259.html">ZIP 259: Deployment of the NU7 Network Upgrade</a></dd>
+<dt id="cultivating-sapling">[cultivating-sapling]</dt>
+<dd><a href="https://electriccoin.co/blog/cultivating-sapling-faster-zksnarks/">Cultivating Sapling: Faster zk-SNARKs. Sean Bowe, September 13, 2017.</a></dd>
+<dt id="zebra-9787">[zebra-9787]</dt>
+<dd><a href="https://github.com/ZcashFoundation/zebra/pull/9787">Zebra PR 9787: change(consensus): Implements draft ZIP 2003 for NU7 and uses Testnet network protocol versions on Regtest</a></dd>
+<dt id="zebra-11528">[zebra-11528]</dt>
+<dd><a href="https://github.com/ZcashFoundation/zebra/pull/11528">Zebra PR 11528: fix(consensus): complete ZIP 2003 transaction version rejection</a></dd>
+<dt id="zakura-959">[zakura-959]</dt>
+<dd><a href="https://github.com/zakura-core/zakura/pull/959">Zakura PR 959: feat(consensus): disallow version 4 transactions at NU7</a></dd>
+</dl>
+</section>
+</main>
+</body>
+</html>

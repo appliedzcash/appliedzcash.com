@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="ste-source" content="zips/zip-1010.rst@c41951cc43">
+<title>ZIP 1010: Compromise Dev Fund Proposal With Diverse Funding Streams (STE)</title>
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<header class="site-head"><a href="../index.html">Zcash in Simplified Technical English</a></header>
+<main>
+<p class="ste-note">This page is the Simplified Technical English version of ZIP 1010. The <a href="https://zips.z.cash/zip-1010">source ZIP</a> is the normative text. Read the <a href="../rules.html">writing rules</a> to understand the marked words.</p>
+
+<h1>ZIP 1010: Compromise Dev Fund Proposal With Diverse Funding Streams</h1>
+
+<pre>ZIP: 1010
+Title: Compromise Dev Fund Proposal With Diverse Funding Streams
+Owners: Josh Cincinnati &lt;josh@zfnd.org&gt;
+Credits: Matt Luongo
+Eran Tromer
+Andrew Miller
+mistfpga
+lex-node
+and many others
+Status: Obsolete
+Category: Consensus Process
+Created: 2019-08-31
+License: MIT
+Discussions-To: &lt;https://forum.zcashcommunity.com/t/a-grand-compromise-synthesis-zip-proposal/34812&gt;</pre>
+
+<section id="terminology">
+<h2>Terminology</h2>
+<p>On this page, STE words are in the place of the BCP 14 key words of the source. Refer to the <a href="../rules.html#keywords">key word table</a>.</p>
+<p>In this ZIP, the term "network upgrade" has the meaning that is described in ZIP 200 <a class="ref" href="#zip-0200">[zip-0200]</a>.</p>
+</section>
+
+<section id="abstract">
+<h2>Abstract</h2>
+<p>In this ZIP, I try to put together the best parts of different proposals. I propose a development fund (dev fund) of 20% of the block reward for 4 years.</p>
+<p>The funds go to a trust that both the Electric Coin Company (ECC) and the Zcash Foundation (ZF) control. But strict controls apply to how the funds <span class="kw" data-bcp14="may" tabindex="0">can</span> be allocated.</p>
+<p>The proposal has these results:</p>
+<ul>
+<li>Code complexity in the implementation stays low, because a legal trust does the disbursements.</li>
+<li>The ECC and ZF get funds.</li>
+<li>The ECC stays a for-profit, with restrictions.</li>
+<li>External parties get funds through ZF Grants.</li>
+<li>There is an opportunity, limited in scope, to extend governance to more groups than the ECC and ZF.</li>
+</ul>
+</section>
+
+<section id="motivation-and-requirements">
+<h2>Motivation and Requirements</h2>
+<p>Zcash will not thrive without a dev fund. I wish that this was not true (I really do).</p>
+<p>For a very long time, I was against the idea. But now I fear the alternative, with no dev fund. I fear that the privacy technology that Zcash pioneered will <span class="kw" data-bcp14="may" tabindex="0">possibly</span> never reach its true potential. This applies to our community, and also to other people who are interested in novel approaches to private money.</p>
+<p>These groups gave many suggestions and guidelines for a possible dev fund:</p>
+<ul>
+<li>The Foundation.</li>
+<li>The ECC.</li>
+<li>The broader community.</li>
+</ul>
+<p>Below is my attempt to synthesize them into a compromise that is greater than the sum of its parts:</p>
+<ul>
+<li><span class="kw" data-bcp14="should" tabindex="0">We recommend that</span> the ECC and the Zcash Foundation do not get a blank check. Accountability is a prerequisite for any disbursement. This is based on the statement of the Foundation <a class="ref" href="#zfnd-guidance">[zfnd-guidance]</a> and on other proposals that people suggest.</li>
+<li>It is possible for the ECC to stay a for-profit, but with restrictions. These restrictions are legally enforced. With them, there is accountability, and the claim of the ECC has more force. The claim is that a new dev fund does not enrich early investors, and that no new investors are beneficiaries.</li>
+<li><span class="kw" data-bcp14="should" tabindex="0">We recommend that</span> a nontrivial part of the funds goes to users or organisations outside of the ECC and the Zcash Foundation. When people decide how these funds are disbursed, <span class="kw" data-bcp14="should" tabindex="0">we recommend that</span> the ECC and the Zcash Foundation are in the minority. (For example, people can use a process that has broader input than the input of the employees of the ECC and the Zcash Foundation. An example is a more constrained version of the "third party" proposals of Placeholder or Blocktower.)</li>
+<li><span class="kw" data-bcp14="should" tabindex="0">We recommend that</span> the actual code changes for the NU4 network upgrade are minimal. <span class="kw" data-bcp14="should" tabindex="0">We recommend that</span> the "governance complexity" goes to legal agreements, and not to engineering hours. The dev fund is deposited into a single address for the fund. (Ideally, this address is shielded and has a viewing key.) The address is controlled through a trust. (The idea of a trust came first from Andrew Miller.) The funds are disbursed quarterly, based on the accountability requirements and the shielded adoption metrics that are described below. The ECC and the Zcash Foundation will mutually agree on the trustees. The Zcash Foundation will pay the cost to operate the trust.</li>
+<li><span class="kw" data-bcp14="should" tabindex="0">We recommend that</span> the gross amount of the dev fund is still 20% of the block reward. <span class="kw" data-bcp14="should" tabindex="0">We recommend that</span> the dev fund ends in 4 years. (The exception is if we go through another process similar to this one to extend it. But personally, I hope that we do not do this.)</li>
+</ul>
+<p class="note">Editor note: for security reasons, it <span class="kw" data-bcp14="may" tabindex="0">can</span> be useful to change the "single address" into a list of rolling addresses. Section 7.8 of the current protocol specification describes these addresses. Other references to a "single address" in this document are not changed.</p>
+<p class="note"><em>Note: a previous version of this ZIP included a part of the funds that was tied to shielded adoption. This was based on ideas from Eran Tromer in</em> <a class="ref" href="#tromer-comment">[tromer-comment]</a>. <em>After many discussions, I started to worry about the gameability of the metric. Thus I decided to remove it completely.</em></p>
+</section>
+
+<section id="specification">
+<h2>Specification</h2>
+<p>From the NU4 network activation, 20% of the mining reward <span class="kw" data-bcp14="MUST" tabindex="0">must</span> go to a single shielded address that has these properties:</p>
+<ul>
+<li>The viewing key of the address is widely distributed and known to the community.</li>
+<li>A trust controls the address. The ECC and the Zcash Foundation establish this trust.</li>
+</ul>
+<p>(After Blossom and after the halvening, 20% of the mining reward is 0.625 ZEC for each block.)</p>
+<p>If the trust and its address are not established by the NU4 activation deadline, then there <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> be any change to the mining reward.</p>
+<p>Every quarter-year (105,000 blocks at the post-Blossom rate), until 4 years after NU4 activation (1,680,000 blocks at the post-Blossom rate), <span class="kw" data-bcp14="SHOULD" tabindex="0">we recommend that</span> the trust disburses funds as follows, with a public report necessary for each disbursement:</p>
+<ul>
+<li>30% of the fund to the ECC, if the ECC meets the accountability requirements that the trust sets, as described below.</li>
+<li>30% of the fund to the Zcash Foundation, if the Zcash Foundation meets the accountability requirements that the trust sets, as described below.</li>
+<li>40% of the fund to the Zcash Foundation as a restricted donation <a class="ref" href="#restricted-funds">[restricted-funds]</a>, only for disbursement through ZF Grants <a class="ref" href="#zfnd-grants">[zfnd-grants]</a>. Additional restrictions and stipulations apply to this donation, as described below.</li>
+</ul>
+<p class="note">Editor note: When this ZIP was written, the expectation was that NU4 activation and the first halvening in October 2020 occur at exactly the same time. <span class="kw" data-bcp14="may" tabindex="0">Possibly</span> this is not the case. Thus I resolved a possible ambiguity in the original wording. I specified that the trust disburses funds for 4 years, and not until the second halvening in October 2024.</p>
+
+<section id="example-disbursements-by-the-trust-for-a-hypothetical-105000-block-period">
+<h3>Example disbursements by the trust for a hypothetical 105000-block period</h3>
+<p>Every quarter, the trust gets 0.625 ZEC * 105000 = 65625 ZEC. If both the ECC and the Zcash Foundation meet the accountability requirements that the trust sets, the disbursements are as follows:</p>
+<ul>
+<li>19687.5 ZEC to the ECC, because the ECC meets the accountability requirements.</li>
+<li>19687.5 ZEC to the Zcash Foundation, because the Zcash Foundation meets the accountability requirements.</li>
+<li>26250 ZEC to ZF Grants, for disbursement to external individuals and organizations. (This amount goes through the Zcash Foundation as a restricted donation. But a body that is independent of both organizations determines the disbursements.)</li>
+</ul>
+<p>In this example, the target block spacing does not change.</p>
+</section>
+
+<section id="the-trust-s-accountability-requirements">
+<h3>The trust's accountability requirements</h3>
+<p>Here I use parts of the guidance of the Foundation <a class="ref" href="#zfnd-guidance">[zfnd-guidance]</a>. But I add some stipulations for these purposes:</p>
+<ul>
+<li>To make the independence of the Foundation firm.</li>
+<li>To prevent hoarding of its endowment by the Foundation.</li>
+<li>To handle the ECC as a for-profit.</li>
+</ul>
+<p>Each quarter, before the trust disburses funds, the trust <span class="kw" data-bcp14="MUST" tabindex="0">must</span> validate that both the ECC and the Zcash Foundation did these items:</p>
+<ul>
+<li>They published quarterly technical roadmap reports and financial reports. The financial reports give details of spending levels or burn rate, and of cash or ZEC on hand.</li>
+<li>If this is the first disbursement in a calendar year: they published a yearly review of organization performance, similar to the "State of the Foundation" report of the Zcash Foundation <a class="ref" href="#zfnd-state">[zfnd-state]</a>.</li>
+</ul>
+<p>For the Zcash Foundation, the trust <span class="kw" data-bcp14="MUST" tabindex="0">must</span> also apply these requirements:</p>
+<ul>
+<li>No board member <span class="kw" data-bcp14="may" tabindex="0">can</span> have an interest in the ECC. (For a current board member with an interest, it is necessary to dispose of the ECC holdings before the start of this dev fund. The other option is to leave the board.)</li>
+<li>Except for money that is restricted for ZF Grants, the total assets of the Foundation <span class="kw" data-bcp14="MUST" tabindex="0">must</span> stay below $100mm. (If a disbursement ever makes its assets greater than this amount, the trust can direct the funds to an additional restricted ZF Grants donation.)</li>
+</ul>
+<p>Also, for the ECC, the trust <span class="kw" data-bcp14="MUST" tabindex="0">must</span> validate these items before each disbursement:</p>
+<ul>
+<li>If this is the first disbursement in a fiscal year: the ECC published yearly audited financial statements at the same level of detail as a public company. (The purpose is to mirror the Form 990 requirement of the Foundation as a 501(c)(3).)</li>
+<li>The ECC received no outside investment while the ECC is an obligatory recipient of this dev fund.</li>
+<li>No part of the dev fund went to these uses while the ECC is an obligatory recipient of this dev fund:
+<ul>
+<li>Dividends.</li>
+<li>Profit-sharing.</li>
+<li>Share or equity buybacks.</li>
+</ul>
+</li>
+<li>No ECC equity dilution occurred while the ECC is an obligatory recipient of this dev fund, except options or RSUs for new or existing employees.</li>
+<li>There is no change of control (a change of majority control) at the ECC while the ECC is an obligatory recipient of this dev fund.</li>
+</ul>
+<p>The ECC <span class="kw" data-bcp14="MUST" tabindex="0">must</span> share the necessary information with the trust, so that the trust can verify that there are no violations of the items above. But <span class="kw" data-bcp14="SHOULD" tabindex="0">we recommend that</span> the information itself (that is, the cap table and the detailed financials) stays private between the ECC and the trustees, unless there is a violation that is not cured.</p>
+</section>
+
+<section id="what-happens-in-the-case-of-a-violation">
+<h3>What happens in the case of a violation</h3>
+<p>The violating party has 30 days to try to cure the violation (if a cure is possible). If the party cannot cure it, future funds <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be redirected to ZF Grants through a restricted donation to the Zcash Foundation. (That is, neither the Zcash Foundation nor the ECC can use these funds. More about this is in the text below.)</p>
+</section>
+
+<section id="the-zf-grants-portion">
+<h3>The ZF Grants portion</h3>
+<p>A part of the dev fund goes to the Foundation, but with the express (and restricted) purpose of distribution through ZF Grants. (The trust <span class="kw" data-bcp14="MUST" tabindex="0">must</span> legally enforce this restriction.)</p>
+<p>The Foundation continues to administer ZF Grants and to distribute the funds. But <span class="kw" data-bcp14="SHOULD NOT" tabindex="0">we recommend that</span> the Foundation does not decide where those funds go. Also, the Foundation cannot be a recipient of these funds. Instead, the trust <span class="kw" data-bcp14="MUST" tabindex="0">must</span> demand that the ZF Grants process includes broader input, as described below.</p>
+<p>In the discussions about the different "third party" proposals, some people suggested a 3-of-5 approach. In this approach, the ECC and the Zcash Foundation are in the minority. I think that this structure can work well for these funds.</p>
+<p>These funds are not the full dev fund. Thus we limit the downside risk if we select the "wrong" third parties. As a result, we can also give those third parties more voice (we make them more numerous than the ECC and the Zcash Foundation).</p>
+<p>The Foundation <span class="kw" data-bcp14="MAY" tabindex="0">can</span> also decide to fund ZF Grants <em>beyond</em> the restricted donations from the trust. But this is at the discretion of the Foundation.</p>
+<p>Because of the discussion about the proposal of Matt Luongo, there is a good blueprint for how this group can work. I use some comments that I made in the thread about the proposal of Matt <a class="ref" href="#acityinohio-comment">[acityinohio-comment]</a>. I change them so that they apply to a Grant Review Committee for ZF Grants only, and not to the board of the Foundation.</p>
+<p>The ZF Grant Review Committee has five members. The selection of the members is as follows:</p>
+<ul>
+<li>1 seat for the ECC. The appointed member <span class="kw" data-bcp14="may" tabindex="0">can</span> change, but the ECC keeps the power to select the member for the seat for 4 years.</li>
+<li>1 seat for the Zcash Foundation. The appointed member <span class="kw" data-bcp14="may" tabindex="0">can</span> change, but the Zcash Foundation keeps the power to select the member for the seat for 4 years.</li>
+<li>2 seats that ZEC holders vote on directly, elected every year. The Foundation holds open elections, similar to the 2018 advisory process that resulted in the election of Ian and Amber. But the vote is a direct ZEC coin-staked vote.</li>
+<li>1 seat for a technical member, elected every year. The combined group selects this member (the 2 coin-staked seats, the ZF seat and the ECC seat). The selection has an express focus on the ability to evaluate technical proposals.</li>
+</ul>
+<p>The group meets biweekly to make funding decisions. The results are made public on ZF Grants. This idea comes from the recent proposal of Eran Tromer: the group has a goal of a minimum of two "Large Grants" every year. A "Large Grant" has an expected scope of six months and 1/4th to 1/3rd of the total yearly budget of ZF Grants. The goal is to get more dedicated external teams involved.</p>
+</section>
+</section>
+
+<section id="rationale">
+<h2>Rationale</h2>
+<p>There are scores of great ideas on the forums. I took the best parts of each into this ZIP (this selection is subjective, mind you). I hope that this ZIP meets the standards of these groups:</p>
+<ul>
+<li>The ECC.</li>
+<li>The Zcash Foundation.</li>
+<li>The broader community.</li>
+</ul>
+
+<section id="a-word-on-the-enigmatic-third-party-floating-around">
+<h3>A word on the enigmatic "third party" floating around</h3>
+<p>Some people proposed a variant of a "2-of-3 multisig" decision-making process for <em>all</em> disbursement decisions. With all due respect to them, I think that this is a bad idea. This is a quote from one of my previous forum posts:</p>
+<blockquote class="verbatim">
+<p>...2-of-3 multisig [is] better if we find the right third party. That in and of itself requires an additional process/mutual agreement between the three parties (which is much more difficult than a bilateral agreement), and as I’ve mentioned before in presentations in the past, 2-of-2 with known entities dedicated to Zcash is better than jumping straight to 2-of-3 with a third party hastily decided or staying with 1-of-1 entity trademarks and software development processes.</p>
+<p>As for why 2-of-2 is still strictly better than 1-of-1: in the case of cryptocurrency governance, I believe that inaction in the case of disagreement is a better outcome than one party unilaterally exercising power.</p>
+</blockquote>
+<p>More to the point, I worry that the "third party" in question is idolized into some Platonic ideal. I also worry about this result: in reality, the ECC or the Zcash Foundation spends much of its time to curry favor in the process or the selection of that party. This occurs in the limited time between now and the selection of that party.</p>
+<p>The Zcash Foundation has the responsibility to represent community interests. Thus, from the perspective of the ECC, I am not sure why another community-focused representative really makes sense. If interests clash, the ECC is constantly outvoted. Thus, from a balance-of-power perspective, I am not sure why the ECC can find that tenable.</p>
+<p>Also, I am not sure that the community wants the "third party" to be another profit-generating enterprise, for example a VC or another startup. Such a third party tips power in a different direction.</p>
+<p>The center of this ZIP is still this idea: the Zcash Foundation and the ECC share responsibility for protocol development. This idea now has more support from the 2-of-2 agreement on the trademark. In this ZIP, I assume and expect that both continue to develop consensus-compatible node software that interacts with the Zcash network.</p>
+<p>But in this ZIP, accountability is mandatory for the disbursement of funds to the ECC and the Zcash Foundation. Also, outside stakeholders get more input on the funds that are <em>not</em> earmarked for the ECC and the Zcash Foundation. (This is similar to the earlier version of the proposal of Placeholder, and to the current proposal of Matt Luongo.) A later migration to a broader "2-of-3" approach for future governance decisions stays possible.</p>
+</section>
+
+<section id="why-a-trust">
+<h3>Why a trust?</h3>
+<p>The main reason is to decrease complexity creep in consensus code. We do not try to put some complex on-chain mechanism for dev fund disbursements into the code. Instead, we can meet the NU4 with the simplest possible code change. Then we can spend more time to iron out the details of the trust "off-chain".</p>
+<p>Both the ECC and the Zcash Foundation are based in the US. Thus, a trust with well-specified criteria for disbursements is a reasonable path. Also, a trust fits well with the proposal of lex-node <a class="ref" href="#zip-1007">[zip-1007]</a> for legal covenants on funding.</p>
+</section>
+</section>
+
+<section id="security-and-privacy-considerations">
+<h2>Security and Privacy Considerations</h2>
+<p>The biggest issue is the custody of the funds that the trust controls. But I think that it is possible to manage this issue with a partnership with a custody partner.</p>
+<p>Another issue is that it is necessary for the trust to verify and validate non-public information. But I think that this is a net positive for the community (<span class="verbatim">"transparency for organizations, privacy for individuals"</span>).</p>
+</section>
+
+<section id="reference-implementation">
+<h2>Reference implementation</h2>
+<p>TBD. But <span class="kw" data-bcp14="should" tabindex="0">I expect that</span> the code is relatively simple to write in both zebra and zcashd.</p>
+</section>
+
+<section id="issues-and-further-discussion">
+<h2>Issues and further discussion</h2>
+<ul>
+<li>What are the tax implications of the setup of the trust?</li>
+<li>Are the amounts reasonable? <span class="kw" data-bcp14="should" tabindex="0">Is it better if</span> the dev fund is less than 20% in aggregate?</li>
+<li><span class="kw" data-bcp14="should" tabindex="0">Is it better that</span> we try to change the board or makeup of the ECC and the Zcash Foundation through this ZIP or other proposals? Or <span class="kw" data-bcp14="should" tabindex="0">is it better that</span> we keep those organizations as they are, and sandbox a new process to a specific disbursement of the dev fund? (In this ZIP, I assume the second option, through ZF Grants.)</li>
+</ul>
+</section>
+
+<section id="references" class="verbatim">
+<h2>References</h2>
+<dl class="refs">
+<dt id="BCP14">[BCP14]</dt>
+<dd><a href="https://www.rfc-editor.org/info/bcp14">Information on BCP 14 — "RFC 2119: Key words for use in RFCs to Indicate Requirement Levels" and "RFC 8174: Ambiguity of Uppercase vs Lowercase in RFC 2119 Key Words"</a></dd>
+<dt id="zip-0200">[zip-0200]</dt>
+<dd><a href="zip-0200.html">ZIP 200: Network Upgrade Mechanism</a></dd>
+<dt id="zfnd-guidance">[zfnd-guidance]</dt>
+<dd><a href="https://www.zfnd.org/blog/dev-fund-guidance-and-timeline/">Zcash Foundation Guidance on Dev Fund Proposals. Zcash Foundation blog, August 6, 2019.</a></dd>
+<dt id="tromer-comment">[tromer-comment]</dt>
+<dd><a href="https://forum.zcashcommunity.com/t/how-to-hire-ecc/34379/55">Comment on a post “How to hire ECC” in the Zcash Community Forum. Eran Tromer, August 11, 2019.</a></dd>
+<dt id="restricted-funds">[restricted-funds]</dt>
+<dd><a href="https://www.501c3.org/kb/what-are-restricted-funds/">“What Are Restricted Funds?” Foundation Group, last modified December 7, 2018.</a></dd>
+<dt id="zfnd-grants">[zfnd-grants]</dt>
+<dd><a href="https://zfnd.org/grants/">ZF Grants — Funding for Zcash ecosystem projects</a></dd>
+<dt id="zfnd-state">[zfnd-state]</dt>
+<dd><a href="https://www.zfnd.org/blog/foundation-in-2019/">The State of the Zcash Foundation in 2019. Zcash Foundation blog, January 31, 2019.</a></dd>
+<dt id="acityinohio-comment">[acityinohio-comment]</dt>
+<dd><a href="https://forum.zcashcommunity.com/t/decentralizing-the-dev-fee/35252/38">Comment on a post “Decentralizing the Dev Fee” in the Zcash Community Forum. Josh Cincinnati, October 27, 2019.</a></dd>
+<dt id="zip-1007">[zip-1007]</dt>
+<dd><a href="zip-1007.html">ZIP 1007: Enforce Development Fund Commitments with a Legal Charter</a></dd>
+</dl>
+</section>
+</main>
+</body>
+</html>

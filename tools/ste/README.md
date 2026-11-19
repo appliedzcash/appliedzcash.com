@@ -1,0 +1,93 @@
+# zcash-ste
+
+The Zcash protocol specification and the ZIPs, rewritten in ASD-STE100 Simplified Technical English (STE). The output is a static site in `site/` (HTML and CSS, KaTeX for math), ready for GitHub Pages.
+
+Status: in progress. The source is `zcash/zips` commit `c41951cc43` (2026-11-19), which has 144 ZIP files. Done: 72 ZIPs with a second review, the 26 reserved or withdrawn stubs, and sections 1 and 2 of the protocol specification. Each Consensus ZIP also has a final audit. To do: 12 Consensus ZIPs, 34 other ZIP files, and sections 3 to 8 of the specification.
+
+## Layout
+
+| Path | What it is |
+|---|---|
+| `site/rules.html` | The writing rules. This page is the brief for every conversion. |
+| `site/zips/zip-NNNN.html` | One page for each ZIP. `zip-0203.html` is the reference example. |
+| `site/protocol/<section>.html` | One page for each top-level section of the specification. |
+| `site/protocol/macros.js` | KaTeX definitions for the macros of `protocol.tex`. |
+| `check.py` | The gate. This program measures the STE rules and compares each page with its source. |
+| `relink.py` | Run it after new pages arrive. It makes links to existing STE pages relative and rebuilds the ZIP list of the index. |
+
+## Check
+
+```bash
+git clone --depth 1 https://github.com/zcash/zips.git "$TMPDIR/zips"
+```
+
+```bash
+python3 check.py --upstream "$TMPDIR/zips"
+```
+
+A page passes when the checker prints `ok`. Add `-v` to list the sentences that look passive, then review each one.
+
+## Page format
+
+Copy the head and the frame of `site/zips/zip-0203.html`. These rules apply to each page:
+
+- `<meta name="ste-source" content="<path in zcash/zips>@<commit>">` holds the path of the source file.
+- The first paragraph is the `ste-note` notice with a link to the source page on zips.z.cash.
+- Each section is a `<section id="...">`. The id is the upstream anchor: the heading in lowercase with hyphens for a ZIP, the LaTeX label for the specification. Docutils drops leading digits and punctuation from an id (the heading `1. Header` has the id `header`).
+- Inline math is `\( ... \)` and display math is `\[ ... \]`. Copy the LaTeX from the source. Escape `<` and `&` for HTML.
+- Include the three KaTeX tags only on a page that has math.
+- Inline code is `<code>`. A literal block is `<pre>`. The ZIP header block is a `<pre>`.
+- A replaced BCP 14 key word is `<span class="kw" data-bcp14="MUST" tabindex="0">must</span>`. The attribute holds the source word in its source case.
+- A citation is `<a class="ref" href="#name">[name]</a>`. The reference list is `<section id="references" class="verbatim">` with a `<dl class="refs">`.
+- Put `class="verbatim"` on an element that holds copied source text (a quoted title, a table of values). The checker skips that element.
+- A procedure is `<ol class="procedure">`. Each step is a command of 20 words or fewer.
+- A link to a document that has an STE page is relative. A link to any other document goes to `https://zips.z.cash/`.
+- A name with a description (a status, a category, a field) is a `<dl>`. A checklist with no fixed order stays a `<ul>` of commands.
+- Display math is in its own `<p>`. A collapsed block of the source stays a `<details>` with a `verbatim` summary.
+- A second "must" or "we recommend that" from a split sentence gets its own key word mark.
+- `macros.js` can contain helper macros that other macros call. A macro that KaTeX cannot express as a string is a function.
+- Added context is an `<aside class="context">` after the paragraph that it explains. It starts with `<p class="context-label">Context</p>` and ends with `<p class="context-src verbatim">From: <a href="...">origin</a></p>`. A page with asides loads `<script defer src="../context.js"></script>` in its head. The script puts an icon at the end of the explained text and shows the aside in a side panel; without the script, the aside stays inline. Write it in STE, with no key words. Check each claim against the source; the source wins a disagreement. A conversion or a review keeps the asides.
+- Protocol specification pages only: text inside a network upgrade wrapper of `protocol.tex` keeps the color of that upgrade. `\sapling{...}` becomes `<span class="nu-sapling">...</span>`. The classes are `nu-sapling`, `nu-blossom`, `nu-heartwood`, `nu-canopy`, `nu-nu5`, `nu-nu6`, `nu-nu6-1`, `nu-nu6-2`, `nu-nu6-3` and `nu-nu7`. Inside math, the wrapper macro in `macros.js` is `\htmlClass{nu-...}{#1}`, and the page passes `trust: true` to KaTeX.
+
+## Convert a ZIP
+
+The source is `zips/<name>.rst` or `zips/<name>.md` in the upstream clone. The output is `site/zips/<name>.html`. Edit only that file.
+
+1. Read `site/rules.html` in full. The rules are binding.
+2. Read `site/zips/zip-0203.html` next to its source `zips/zip-0203.rst`. This pair is the reference example.
+3. Read the whole source ZIP.
+4. Write the page with these priorities, in order:
+   1. Meaning. Each requirement, number, condition, exception, rationale and note of the source stays, with the same scope and the same actor. If a rewrite puts the scope of a requirement at risk, keep the structure of the source sentence and split it only at a safe point. Add an actor only when the context makes the actor certain.
+   2. Verbatim content (rules section 2).
+   3. Strict STE for all prose (rules sections 3 and 4).
+5. Run `python3 check.py --upstream <clone> -v site/zips/<name>.html` until the checker prints `ok`.
+6. Read each sentence that `-v` marks `passive?`. Make it active when the source has an actor.
+7. Read the page for an action verb on a thing. The checker finds only the simple cases.
+8. Do one fidelity read. Go through the source section by section and confirm that each normative statement has its equivalent on the page.
+9. Report in 200 words or fewer: the checker line, new terms for the term list, each place where a rule and the meaning were in conflict, and each checker error that you think is false.
+
+Source details:
+
+- A BCP 14 key word in capital letters uses the table in rules section 5. A key word in small letters gets the meaning of the sentence and a mark.
+- In the place of the BCP 14 paragraph of the source, write exactly: `<p>On this page, STE words are in the place of the BCP 14 key words of the source. Refer to the <a href="../rules.html#keywords">key word table</a>.</p>` Keep the other definitions of terms around it.
+- In rst, `|br|` is a line break, `[#name]_` is a citation, `.. math::` is display math, and a block after `::` is a `<pre>`. A table stays a table.
+- An image keeps its file name. Copy the file from the source folder to `site/zips/`.
+- A future tense in a Final ZIP becomes the simple present tense.
+- Text that the ZIP quotes from a different document (a replacement text for the protocol specification, a rule of a different ZIP) stays verbatim in a `<blockquote class="verbatim">`. The checker counts the key words in it.
+- A "should" in small letters becomes "we recommend that" or a command, with a mark. "Must" is too strong for it.
+- For a Markdown source, the upstream anchor is the MultiMarkdown form: the heading in lowercase with the spaces removed (`## Issuance Calculation` has the id `issuancecalculation`).
+- If the checker reports an error that you think is false, keep the best wording and report the error.
+- If the source has a typo in math or code, write the repaired form on the page. Then add a `<section id="source-errata">` before the references. In a list, give each source typo as `<code class="erratum">` with its source line number. The checker accepts these items.
+
+## Review a page
+
+A second writer reviews each page against its source and repairs the page. Edit only that page.
+
+1. Read `site/rules.html` and the two sections above.
+2. Read the source ZIP in full, then the page in full.
+3. Compare section by section. For each normative statement of the source, find its statement on the page. Confirm the same scope, the same actor, the same numbers, the same conditions and the same exceptions. Confirm that rationale, notes and open questions are all there.
+4. Find added content: an actor that the context does not make certain, a fact, a stronger or weaker modal. Repair each one.
+5. Find the errors that the checker cannot measure: an action verb on a thing, a word that has a simpler STE word, two terms for one concept, a sentence that has two topics, a series of three or more items in a sentence.
+6. Confirm the format: section ids, citations, key word marks, math and code copied with no changes.
+7. Repair each problem on the page. Then run the gate until the checker prints `ok`.
+8. Report in 150 words or fewer: the number of repairs for each class (meaning, added content, actor rule, STE words, format), the three most important repairs, each item that needs a decision, and a grade from A to D for the page before your repairs.

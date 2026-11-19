@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="ste-source" content="protocol/protocol.tex@c41951cc43">
+<title>Zcash Protocol Specification, 2. Notation (STE)</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.33/dist/katex.min.css" integrity="sha384-fgYS3VC1089n2J3rVcEbXDHlnDLQ9B2Y1hvpQ720q1NvxCduQqT4JoGc4u2QCnzE" crossorigin="anonymous">
+<link rel="stylesheet" href="../style.css">
+<script src="macros.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.33/dist/katex.min.js" integrity="sha384-YPHNAPyrxGS8BNnA7Q4ommqra8WQPEjooVSLzFgwgs8OXJBvadbyvx4QpfiFurGr" crossorigin="anonymous"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.33/dist/contrib/auto-render.min.js" integrity="sha384-JKXHIJf8PKPyDFptuKZoUyMRQJAmQKj4B4xyOca62ebJhciMYGiDdq/9twUUWyZH" crossorigin="anonymous" onload="renderMathInElement(document.body, {macros: window.ZCASH_MACROS});"></script>
+<script defer src="../context.js"></script>
+</head>
+<body>
+<header class="site-head"><a href="../index.html">Zcash in Simplified Technical English</a></header>
+<main>
+<p class="ste-note">This page is the Simplified Technical English version of section 2 of the Zcash Protocol Specification. The <a href="https://zips.z.cash/protocol/protocol.pdf">source specification</a> is the normative text. Read the <a href="../rules.html">writing rules</a> to understand the marked words.</p>
+
+<h1>2. Notation</h1>
+
+<section id="notation">
+<p>\(\bit\) means the type of bit values, that is, \(\setof{0, 1}\). \(\byte\) means the type of byte values, that is, \(\range{0}{255}\).</p>
+
+<p>\(\Nat\) means the type of nonnegative integers. \(\PosInt\) means the type of positive integers. \(\Int\) means the type of integers. \(\Rat\) means the type of rationals.</p>
+
+<p>\(x \typecolon T\) is used to specify that \(x\) has type \(T\). A cartesian product type is denoted by \(S \times T\), and a function type is denoted by \(S \rightarrow T\). Other argument types or result types can depend on an argument to a function.</p>
+
+<p>The type of a randomized algorithm is denoted by \(S \rightarrowR T\). The domain of a randomized algorithm can be \(()\). In that case, no arguments are necessary for the algorithm. Given \(f \typecolon S \rightarrowR T\) and \(s \typecolon S\), sampling a variable \(x \typecolon T\) from the output of \(f\) applied to \(s\) is denoted by \(x \leftarrowR f(s)\).</p>
+<aside class="context">
+<p class="context-label">Context</p>
+<p>An example is \(\mathsf{rcv} \leftarrowR \mathsf{ValueCommit.GenerateTrapdoor}()\). Each arrow with an R is a new random choice by the party that does the step.</p>
+<p class="context-src verbatim">From: <a href="https://www.youtube.com/watch?v=cFwhlhIxQek">Zcash Brasil, Protocol Study #7: Sending, Receiving, and Scanning</a></p>
+</aside>
+
+<p>Initial arguments to a function or randomized algorithm can be written as subscripts. For example, if \(x \typecolon X\), \(y \typecolon Y\), and \(f \typecolon X \times Y \rightarrow Z\), then an invocation of \(f(x, y)\) can also be written \(f_x(y)\).</p>
+<aside class="context">
+<p class="context-label">Context</p>
+<p>This rule applies to keyed functions. In \(\mathsf{PRF}^{\mathsf{nfOrchard}}_{\mathsf{nk}}(\rho)\), the subscript is the key. By convention, the superscript is the name of the function. A PRF is like a keyed hash. A party can use one key many times, and the outputs look random to a party without the key.</p>
+<p class="context-src verbatim">From: <a href="https://www.youtube.com/watch?v=DcmdZw9yyFg">Zcash Brasil, Protocol Study #3: Notes, commitments and nullifiers</a></p>
+</aside>
+
+<p>\(\setof{x \typecolon T \suchthat p_x}\) means the subset of \(x\) from \(T\) such that \(p_x\) (a boolean expression that depends on \(x\)) is true.</p>
+
+<p>\(T \subseteq U\) means that \(T\) is an inclusive subset or subtype of \(U\).</p>
+
+<p>\(S \union T\) means the set union of \(S\) and \(T\).</p>
+
+<p>\(S \intersection T\) means the set intersection of \(S\) and \(T\), that is, \(\setof{x \typecolon S \suchthat x \in T}\).</p>
+
+<p>\(S \setminus T\) means the set difference that results from the removal of the elements in \(T\) from \(S\), that is, \(\setof{x \typecolon S \suchthat x \notin T}\).</p>
+
+<p>\(\fun{x \typecolon T}{e_x \typecolon U}\) means the function of type \(T \rightarrow U\) mapping formal parameter \(x\) to \(e_x\) (an expression that depends on \(x\)). The types \(T\) and \(U\) are always explicit.</p>
+
+<p>\(\exclusivefun{x \typecolon T}{e_x \typecolon U}{V}\) means \(\fun{x \typecolon T}{e_x \typecolon U \union V}\) restricted to the domain \(\setof{x \typecolon T \suchthat e_x \not\in V}\) and range \(U\).</p>
+
+<p>\(\powerset{T}\) means the powerset of \(T\).</p>
+
+<p>\(\bot\) is a distinguished value. It is used to show one of these:</p>
+<ul>
+<li>unavailable information</li>
+<li>a failed decryption or validity check</li>
+<li>an exceptional case</li>
+</ul>
+<aside class="context">
+<p class="context-label">Context</p>
+<p>The name of \(\bot\) is "bottom". These are examples of its use:</p>
+<ul>
+<li>A sender can set \(\mathsf{ovk}\) to \(\bot\) to get forward secrecy.</li>
+<li>The result of a failed decryption is \(\bot\).</li>
+<li>In Orchard, the result of the note commitment function is \(\bot\) with insignificant probability. In that case, the sender repeats the steps with a different \(\mathsf{rseed}\).</li>
+</ul>
+<p class="context-src verbatim">From: <a href="https://www.youtube.com/watch?v=cFwhlhIxQek">Zcash Brasil, Protocol Study #7: Sending, Receiving, and Scanning</a>, and <a href="https://www.youtube.com/watch?v=q-AS5IpnycU">Protocol Study #3.5: Notes, commitments and nullifiers</a></p>
+</aside>
+
+<p>\(\typeexp{T}{\ell}\), where \(T\) is a type and \(\ell\) is an integer, means the type of sequences of length \(\ell\) with elements in \(T\). For example, \(\bitseq{\ell}\) means the set of sequences of \(\ell\) bits, and \(\byteseq{k}\) means the set of sequences of \(k\) bytes.</p>
+
+<p>\(\byteseqs\) means the type of byte sequences of arbitrary length.</p>
+
+<p>\(\length(S)\) means the length of (number of elements in) \(S\).</p>
+
+<p>\(\truncate{k}(S)\) means the sequence formed from the first \(k\) elements of \(S\).</p>
+<aside class="context">
+<p class="context-label">Context</p>
+<p>An example is \(\mathsf{CRH}^{\mathsf{ivk}}\). In this function, a BLAKE2s-256 output is truncated to 251 bits.</p>
+<p class="context-src verbatim">From: <a href="https://www.youtube.com/watch?v=-3LaLTL4RFY">Zcash Brasil, Protocol Study #9: Hashes, Curves and PRFs</a></p>
+</aside>
+
+<p>\(\hexint{}\) followed by a string of \(\mathtt{monospace}\) hexadecimal digits means the corresponding integer converted from hexadecimal. \(\zerobytes{\ell}\) means the sequence of \(\ell\) zero bytes.</p>
+
+<p>\(\ascii{...}\) means the given string represented as a sequence of bytes in US-ASCII. For example, \(\ascii{abc}\) means the byte sequence \(\hexarray{61,62,63}\).</p>
+
+<p>\(\zeros{\ell}\) means the sequence of \(\ell\) zero bits. \(\ones{\ell}\) means the sequence of \(\ell\) one bits.</p>
+
+<p>\(a..b\), used as a subscript, means the sequence of values with indices \(a\) through \(b\) inclusive. For example, \(\AuthPublicNew{\allNew}\) means the sequence \(\vphantom{\mathsf{a_a}}\smash{[\AuthPublicNew{\mathrm{1}}, \AuthPublicNew{\mathrm{2}}, ...\,\AuthPublicNew{\NNew}]}\).</p>
+<p>(For consistency with the notation in <a class="ref" href="#BCGGMTV2014">[BCGGMTV2014]</a> and in <a class="ref" href="#BK2016">[BK2016]</a>, we use 1-based indexing and inclusive ranges in this specification. This is in spite of the compelling arguments to the contrary in <a class="ref" href="#EWD-831">[EWD-831]</a>.)</p>
+
+<p>\(\range{a}{b}\) means the set or type of integers from \(a\) through \(b\) inclusive.</p>
+
+<p>\(\listcomp{f(x) \for x \from a \upto b}\) means the sequence formed by evaluating \(f\) on each integer from \(a\) to \(b\) inclusive, in ascending order. Similarly, \(\listcomp{f(x) \for x \from a \downto b}\) means the sequence formed by evaluating \(f\) on each integer from \(a\) to \(b\) inclusive, in descending order.</p>
+
+<p>\(a \bconcat b\) means the concatenation of sequences \(a\) then \(b\).</p>
+
+<p>\(\concatbits(S)\) means the sequence of bits that results from the concatenation of the elements of \(S\) as bit sequences.</p>
+
+<p>\(\sorted(S)\) means the sequence formed by sorting the elements of \(S\).</p>
+
+<p>\(\GF{n}\) means the finite field with \(n\) elements, and \(\GFstar{n}\) means its group under multiplication (\(0\) is not in this group).</p>
+
+<p>Where it is necessary to make the distinction, we denote the unique representative of \(a \typecolon \GF{n}\) in the range \(\range{0}{n-1}\) (or the unique representative of \(a \typecolon \GFstar{n}\) in the range \(\range{1}{n-1}\)) as \(a \bmod n\). Conversely, we denote the element of \(\GF{n}\) that corresponds to an integer \(k \typecolon \Int\) as \(k \pmod{n}\). We also use the latter notation in the context of an equality \(k = k' \pmod{n}\) as shorthand for \(k \bmod n = k' \bmod n\). Similarly, we use \(k \neq k' \pmod{n}\) as shorthand for \(k \bmod n \neq k' \bmod n\).</p>
+<p>(When we refer to constants such as \(0\) and \(1\), it is usually not necessary to make the distinction between field elements and their representatives. This is because the meaning is usually clear from context.)</p>
+
+<p>\(\GF{n}[z]\) means the ring of polynomials over \(z\) with coefficients in \(\GF{n}\).</p>
+
+<p>\(a + b\) means the sum of \(a\) and \(b\). According to context, this can be addition of:</p>
+<ul>
+<li>integers</li>
+<li>rationals</li>
+<li>finite field elements</li>
+<li>group elements (refer to <a href="https://zips.z.cash/protocol/protocol.pdf#abstractgroup">Represented Group</a>)</li>
+</ul>
+
+<p>\(-a\) means the value of the applicable integer, rational, finite field, or group type such that \((-a) + a = 0\) (or when \(a\) is an element of a group \(\GroupG{}\), \((-a) + a = \ZeroG{}\)). \(a - b\) means \(a + (-b)\).</p>
+
+<p>\(a \mult b\) means the product of multiplying \(a\) and \(b\). According to context, this can be multiplication of:</p>
+<ul>
+<li>integers</li>
+<li>rationals</li>
+<li>finite field elements</li>
+</ul>
+<p>This notation is not used for group elements.</p>
+
+<p>\(a / b\), also written \(\hfrac{a}{b}\), means the value of the applicable integer, rational, or finite field type such that \((a / b) \mult b = a\).</p>
+
+<p>\(a \bmod q\), for \(a \typecolon \Nat\) and \(q \typecolon \PosInt\), means the remainder on dividing \(a\) by \(q\). (This usage does not conflict with the notation above for the unique representative of a field element.)</p>
+
+<p>\(a \xor b\) means the bitwise-exclusive-or of \(a\) and \(b\), and \(a \band b\) means the bitwise-and of \(a\) and \(b\). These are defined on integers (integers include bits and bytes), or elementwise on equal-length sequences of integers, according to context.</p>
+
+<p>\(\!\vsum{i=1}{\rmN} a_i\) means the sum of \(a_{\allN{}}\). \(\vproduct{i=1}{\rmN} a_i\) means the product of \(a_{\allN{}}\). \(\vxor{i=1}{\rmN} a_i\) means the bitwise-exclusive-or of \(a_{\allN{}}\).</p>
+
+<p>When \(N = 0\), the result of each of these is the applicable neutral element, that is:</p>
+<ul>
+<li>\(\ssum{i=1}{0} a_i = 0\)</li>
+<li>\(\sproduct{i=1}{0} a_i = 1\)</li>
+<li>\(\sxor{i=1}{0} a_i = 0\) or the all-zero bit sequence of length given by the type of \(a\)</li>
+</ul>
+
+<p>\(\possqrt{a}\), where \(a \typecolon \GF{q}\), means the positive square root of \(a\) in \(\GF{q}\), that is, in the range \(\bigrange{0}{\frac{q-1}{2}}\). It is only used in cases where the square root must exist.</p>
+
+<p>\(\optsqrt{a}\), where \(a \typecolon \GF{q}\), means an arbitrary square root of \(a\) in \(\GF{q}\), or \(\bot\) if no such square root exists.</p>
+
+<p>\(b \bchoose x : y\) means \(x\) when \(b = 1\), or \(y\) when \(b = 0\).</p>
+
+<p>\(a^b\), for \(a\) an integer or finite field element and \(b \typecolon \Int\), means the result of raising \(a\) to the exponent \(b\), that is:</p>
+<p>\[a^b := \begin{cases}
+          \sproduct{i=1}{b}  \kern 0.15em a, &amp;\caseif b \geq 0 \\[1.5ex]
+          \sproduct{i=1}{-b} \kern 0.1em \hfrac{1}{a}, &amp;\caseotherwise.
+        \end{cases}\]</p>
+
+<p>The definition of the \(\scalarmult{k}{P}\) notation for scalar multiplication in a group is in <a href="https://zips.z.cash/protocol/protocol.pdf#abstractgroup">Represented Group</a>.</p>
+<aside class="context">
+<p class="context-label">Context</p>
+<p>In Zcash, each group is written additively. Thus \(\scalarmult{k}{P}\) is \(P\) added to itself \(k\) times. The integer \(k\) is a scalar, and \(P\) is a group element. In many key pairs of Zcash, the private key is a scalar and the public key is a group element. To find \(k\) from \(\scalarmult{k}{P}\) is the discrete logarithm problem.</p>
+<p>The balance formulas also contain a plus sign in a box and a plus sign in a diamond. The boxed plus applies to signing keys, and the diamond plus applies to validating keys. The definitions are in the section <span class="verbatim">Signature with Signing Key to Validating Key Monomorphism</span>.</p>
+<p class="context-src verbatim">From: <a href="https://www.youtube.com/watch?v=-3LaLTL4RFY">Zcash Brasil, Protocol Study #9: Hashes, Curves and PRFs</a>, and <a href="https://www.youtube.com/watch?v=h2OGrjLxfZI">Protocol Study #8: Signatures, Balance, and Binding</a></p>
+</aside>
+
+<p>The convention of affixing \(\Repr\) to a variable name is used for variables that are bit sequence representations of group elements.</p>
+
+<p>The binary relations \(&lt;\), \(\leq\), \(=\), \(\geq\), and \(&gt;\) have their conventional meanings on integers and rationals, and are defined lexicographically on sequences of integers.</p>
+
+<p>\(\floor{x}\) means the largest integer \(\leq x\). \(\ceiling{x}\) means the smallest integer \(\geq x\).</p>
+
+<p>\(\bitlength(x)\), for \(x \typecolon \Nat\), means the smallest integer \(\ell\) such that \(2^\ell &gt; x\).</p>
+
+<p>The integer constants in this list will be instantiated in <a href="https://zips.z.cash/protocol/protocol.pdf#constants">Constants</a>:</p>
+<ul>
+<li>\(\MerkleDepth{Sprout}\)</li>
+<li class="nu-sapling">\(\MerkleDepth{Sapling}\)</li>
+<li class="nu-nu5">\(\MerkleDepth{Orchard}\)</li>
+<li>\(\MerkleHashLength{Sprout}\)</li>
+<li class="nu-sapling">\(\MerkleHashLength{Sapling}\)</li>
+<li class="nu-nu5">\(\MerkleHashLength{Orchard}\)</li>
+<li>\(\NOld\)</li>
+<li>\(\NNew\)</li>
+<li>\(\ValueLength\)</li>
+<li>\(\hSigLength\)</li>
+<li>\(\PRFOutputLengthSprout\)</li>
+<li class="nu-sapling">\(\PRFOutputLengthExpand\)</li>
+<li class="nu-sapling">\(\PRFOutputLengthNfSapling\)</li>
+<li>\(\NoteCommitRandLengthSprout\)</li>
+<li>\(\RandomSeedLength\)</li>
+<li>\(\AuthPrivateLength\)</li>
+<li>\(\NoteUniquePreRandLength\)</li>
+<li class="nu-sapling">\(\SpendingKeyLength\)</li>
+<li class="nu-sapling">\(\DiversifierLength\)</li>
+<li class="nu-nu5">\(\DiversifierKeyLength\)</li>
+<li class="nu-nu6-3">\(\QuantumSpendingKeyLength\)</li>
+<li class="nu-nu6-3">\(\QuantumIntermediateKeyLength\)</li>
+<li class="nu-sapling">\(\InViewingKeyLength{Sapling}\)</li>
+<li class="nu-sapling">\(\OutViewingKeyLength\)</li>
+<li class="nu-sapling">\(\ScalarLength{Sapling}\)</li>
+<li class="nu-nu5">\(\ScalarLength{Orchard}\)</li>
+<li class="nu-nu5">\(\BaseLength{Orchard}\)</li>
+<li>\(\MAXMONEY\)</li>
+<li class="nu-blossom">\(\BlossomActivationHeight\)</li>
+<li class="nu-canopy">\(\CanopyActivationHeight\)</li>
+<li class="nu-canopy">\(\ZIPTwoOneTwoGracePeriod\)</li>
+<li class="nu-nu7">\(\NUSevenActivationHeight\)</li>
+<li>\(\SlowStartInterval\)</li>
+<li>\(\PreBlossomHalvingInterval\)</li>
+<li>\(\MaxBlockSubsidy\)</li>
+<li>\(\NumFounderAddresses\)</li>
+<li>\(\PoWLimit\)</li>
+<li class="nu-nu7">\(\PreNUSevenPoWAveragingWindow\)</li>
+<li class="nu-nu7">\(\PostNUSevenPoWAveragingWindow\)</li>
+<li>\(\PoWMedianBlockSpan\)</li>
+<li>\(\PoWDampingFactor\)</li>
+<li>\(\PreBlossomPoWTargetSpacing\)</li>
+<li class="nu-blossom">\(\PostBlossomPoWTargetSpacing\)</li>
+<li class="nu-nu7">\(\PostNUSevenPoWTargetSpacing\)</li>
+<li class="nu-nu7">\(\GlobalShieldedBudget\)</li>
+<li class="nu-nu7">\(\OrchardProtocolBlockActionLimit\)</li>
+<li class="nu-nu7">\(\SaplingBlockIOLimit\)</li>
+<li class="nu-nu7">\(\SproutBlockJoinSplitLimit\)</li>
+<li class="nu-nu7">\(\LNTwoScaled\)</li>
+<li class="nu-nu7">\(\InitialNSMValueBalance\)</li>
+<li class="nu-nu7">\(\NSMReissuanceHeight\)</li>
+</ul>
+
+<p>The constants in this list will also be defined in that section:</p>
+<ul>
+<li>the rational constants \(\FoundersFraction\), \(\PoWMaxAdjustDown\), and \(\PoWMaxAdjustUp\)</li>
+<li>the bit-sequence constants \(\Uncommitted{Sprout} \typecolon \bitseq{\smash{\MerkleHashLength{Sprout}}}\)<span class="nu-sapling"> and \(\Uncommitted{Sapling} \typecolon \bitseq{\smash{\MerkleHashLength{Sapling}}}\)</span></li>
+<li class="nu-nu5">the constant \(\Uncommitted{Orchard} \typecolon \MerkleHashOrchard\)</li>
+</ul>
+
+<p>We use the abbreviation "<dfn>ctEdwards</dfn>" to refer to complete twisted Edwards elliptic curves and coordinates (refer to <a href="https://zips.z.cash/protocol/protocol.pdf#jubjub">Jubjub</a>).</p>
+</section>
+
+<section id="references" class="verbatim">
+<h2>References</h2>
+<dl class="refs">
+<dt id="BCGGMTV2014">[BCGGMTV2014]</dt>
+<dd>Eli Ben-Sasson, Alessandro Chiesa, Christina Garman, Matthew Green, Ian Miers, Eran Tromer, and Madars Virza. <a href="https://eprint.iacr.org/2014/349">Zerocash: Decentralized Anonymous Payments from Bitcoin (extended version)</a></dd>
+<dt id="BK2016">[BK2016]</dt>
+<dd>Alex Biryukov and Dmitry Khovratovich. <a href="https://eprint.iacr.org/2015/946">Equihash: Asymmetric Proof-of-Work Based on the Generalized Birthday Problem (full version)</a></dd>
+<dt id="EWD-831">[EWD-831]</dt>
+<dd>Edsger W. Dijkstra. <a href="https://www.cs.utexas.edu/users/EWD/transcriptions/EWD08xx/EWD831.html">Why numbering should start at zero</a></dd>
+</dl>
+</section>
+</main>
+</body>
+</html>

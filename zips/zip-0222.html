@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="ste-source" content="zips/zip-0222.rst@c41951cc43">
+<title>ZIP 222: Transparent Zcash Extensions (STE)</title>
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<header class="site-head"><a href="../index.html">Zcash in Simplified Technical English</a></header>
+<main>
+<p class="ste-note">This page is the Simplified Technical English version of ZIP 222. The <a href="https://zips.z.cash/zip-0222">source ZIP</a> is the normative text. Read the <a href="../rules.html">writing rules</a> to understand the marked words.</p>
+
+<h1>ZIP 222: Transparent Zcash Extensions</h1>
+
+<pre>ZIP: 222
+Title: Transparent Zcash Extensions
+Owners: Jack Grigg &lt;thestr4d@gmail.com&gt;
+        Kris Nuttycombe &lt;kris@nutty.land&gt;
+Credits: Zaki Manian
+         Daira-Emma Hopwood
+         Sean Bowe
+Status: Draft
+Category: Consensus
+Created: 2019-07-01
+License: MIT
+Discussions-To: &lt;https://github.com/zcash/zips/issues/1231&gt;</pre>
+
+<section id="terminology">
+<h2>Terminology</h2>
+<p>On this page, STE words are in the place of the BCP 14 key words of the source. Refer to the <a href="../rules.html#keywords">key word table</a>.</p>
+<p>In this document, the term "network upgrade" has the meaning that is described in ZIP 200 <a class="ref" href="#zip-0200">[zip-0200]</a>.</p>
+<p>In this document, the term "prefix-free" has this meaning. Take any value of a type. No valid encoding of this value <span class="kw" data-bcp14="may" tabindex="0">can</span> have the same binary representation as any prefix of the binary encoding of another value of this type.</p>
+<p>In this document, the term "non-malleable" has the meaning that is described in ZIP 244 <a class="ref" href="#zip-0244">[zip-0244]</a>.</p>
+<p>The value <code>MAX_MONEY</code> is defined in section 5.3 of the Zcash Protocol Specification <a class="ref" href="#protocol-constants">[protocol-constants]</a>.</p>
+</section>
+
+<section id="abstract">
+<h2>Abstract</h2>
+<p>This ZIP contains a change to the consensus rules. With this change, complex forms of transparent output preconditions can be deployed in network upgrades. Thus it becomes possible to create "transparent Zcash extensions". These extensions add to the functionality of the network in a carefully-defined and auditable way.</p>
+</section>
+
+<section id="motivation">
+<h2>Motivation</h2>
+<p>Zcash supports a limited set of preconditions that <span class="kw" data-bcp14="may" tabindex="0">can</span> be imposed on how funds, both transparent and shielded, <span class="kw" data-bcp14="may" tabindex="0">can</span> be spent. The spending limitations on transparent funds are defined by what <span class="kw" data-bcp14="may" tabindex="0">can</span> be encoded in Bitcoin script. The spending of shielded funds is even more restricted. Thus Zcash does not yet support some use cases. An example is the integration of BOLT support <a class="ref" href="#zip-draft-bolt">[zip-draft-bolt]</a>.</p>
+<p>Transparent Zcash Extensions are intended to make it possible to add new functionality in steps. The intention is to add this functionality with no change to the interpretation of the existing Bitcoin script. This script is complex and potentially error-prone. Extensions <span class="kw" data-bcp14="may" tabindex="0">can</span> also be laboratories to evaluate the demand for functionality. This functionality <span class="kw" data-bcp14="may" tabindex="0">can</span> eventually become a candidate for inclusion in the consensus rules for shielded transactions.</p>
+</section>
+
+<section id="definitions">
+<h2>Definitions</h2>
+<dl>
+<dt>encumber</dt>
+<dd>To set conditions that <span class="kw" data-bcp14="must" tabindex="0">must</span> be satisfied to spend some or all of the outputs of a transaction.</dd>
+<dt>precondition</dt>
+<dd>A challenge that <span class="kw" data-bcp14="must" tabindex="0">must</span> be satisfied to gain spending authority over an encumbered amount.</dd>
+<dt>witness</dt>
+<dd>Evidence to be evaluated against the challenge that is encoded by a precondition.</dd>
+</dl>
+</section>
+
+<section id="specification">
+<h2>Specification</h2>
+
+<section id="transparent-extensions">
+<h3>Transparent Extensions</h3>
+<p>Transparent Extensions are modular software components that are distributed as part of the code of consensus implementations. An extension defines interpretation rules for several new pieces of data. A transaction includes these pieces of data.</p>
+<p>A Transparent Extension is identified by a numeric <code>type</code>. A Transparent Extension <span class="kw" data-bcp14="may" tabindex="0">can</span> also have several modes of operation. These modes correspond to different kinds of encumbrance within the overall protocol of the extension.</p>
+<p>These three values are available to the extension (in addition to <code>type</code>):</p>
+<ul>
+<li>A numeric <code>mode</code>.</li>
+<li>A byte sequence, <code>precondition</code>, that contains an encoding of the precondition. This encoding is prefix-free within this <code>(type, mode)</code>.</li>
+<li>A byte sequence, <code>witness</code>, that contains an encoding of evidence. The evidence purports to satisfy the precondition. This encoding <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be prefix-free within this <code>(type, mode)</code>.</li>
+</ul>
+<p>The extension is responsible for the mode-specific parsing and serialization of these data fields. In addition, the extension <span class="kw" data-bcp14="MUST" tabindex="0">must</span> implement a deterministic verification algorithm, <code>tze_verify</code>. The arguments of <code>tze_verify</code> are:</p>
+<ul>
+<li><code>mode</code></li>
+<li><code>precondition</code></li>
+<li><code>witness</code></li>
+<li>a context object</li>
+</ul>
+<p>The context object contains deterministic public information about the transaction and about the block chain (up to and including the block that the transaction is mined in). <code>tze_verify</code> returns <code>true</code> if the precondition is satisfied in that context. Otherwise it returns <code>false</code>.</p>
+<p>An extension <span class="kw" data-bcp14="MAY" tabindex="0">can</span> request that arbitrary public information about the transaction and the block chain be included in the context object of the extension. A caller that integrates the extension at the integration point <span class="kw" data-bcp14="MUST" tabindex="0">must</span> satisfy these requirements.</p>
+<p><span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> an extension restricts the information that it requests to the information that node implementations <span class="kw" data-bcp14="may" tabindex="0">can</span> supply in an efficient manner. For example, <span class="kw" data-bcp14="SHOULD NOT" tabindex="0">we recommend that</span> an extension does not request full blocks to construct or validate a precondition. <span class="kw" data-bcp14="SHOULD" tabindex="0">We also recommend that</span> an extension requests only the transaction data that is essential for its computation.</p>
+<p>In addition, an extension <span class="kw" data-bcp14="may" tabindex="0">can</span> request some preprocessing by the consensus-validating node. But <span class="kw" data-bcp14="SHOULD NOT" tabindex="0">we recommend that</span> the construction of such contextual data does not have significant computational costs.</p>
+<p>In a ZIP that contains the definition of a new transparent extension, these items <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be completely specified:</p>
+<ul>
+<li>the structure of all three of the specified values for each defined mode</li>
+<li>the behavior of <code>tze_verify</code></li>
+<li>any contextual information that is necessary</li>
+</ul>
+<p>The encoded forms of <code>precondition</code> and <code>witness</code> do not have to be constant-length. But <span class="kw" data-bcp14="SHOULD" tabindex="0">we recommend that</span> these forms are solely determined by the pair <code>(type, mode)</code>.</p>
+<p>With the introduction of TZEs by this ZIP, there is a new transparent unspent outpoint set. This set is distinct from the UTXO set. Indices into this set of outpoints <span class="kw" data-bcp14="may" tabindex="0">can</span> be referred to by TZE inputs in spending transactions.</p>
+</section>
+
+<section id="encoding-in-transactions">
+<h3>Encoding in transactions</h3>
+<p>We define a new transaction format. This format contains two new fields:</p>
+<ul>
+<li><code>tze_outputs</code>: A list of pairs. Each pair has two items:
+<ul>
+<li>The value that is encumbered.</li>
+<li>The precondition that <span class="kw" data-bcp14="must" tabindex="0">must</span> be satisfied to spend the value.</li>
+</ul>
+</li>
+<li><code>tze_inputs</code>: A list of pairs. Each pair has two items:
+<ul>
+<li>An outpoint that references a prior precondition.</li>
+<li>A witness that satisfies it.</li>
+</ul>
+</li>
+</ul>
+<p>The transaction format must be non-malleable, in this sense. Any change to the effects of the transaction changes its transaction ID. But any valid change to a <code>witness</code> inside <code>tze_inputs</code> does not change the transaction ID. This will be specified in a separate ZIP.</p>
+<p>A new version &lt;TBD&gt; transaction format and corresponding version group identifier &lt;TBD&gt; will be introduced in the same network upgrade (a hard fork) as TZE functionality. The version &lt;TBD&gt; format differs from the version 4 transaction format as follows. A length-prefixed encoding of TZE inputs and outputs is added to the serialized transaction format. It is immediately after the fields for transparent inputs and outputs.</p>
+<table>
+<tr><th>Version</th><th>Field</th><th>Description</th><th>Type</th></tr>
+<tr><td><code>...</code></td><td><code>...</code> as before</td><td><code>...</code></td><td><code>...</code></td></tr>
+<tr><td>&gt;= 1</td><td><code>tx_in_count</code></td><td>variable-length integer</td><td><code>compactSize</code></td></tr>
+<tr><td>&gt;= 1</td><td><code>tx_in</code></td><td>list of inputs</td><td><code>vector</code></td></tr>
+<tr><td>&gt;= 1</td><td><code>tx_out_count</code></td><td>variable-length integer</td><td><code>compactSize</code></td></tr>
+<tr><td>&gt;= 1</td><td><code>tx_out</code></td><td>list of outputs</td><td><code>vector</code></td></tr>
+<tr><td>&gt;= &lt;TBD&gt;</td><td><code>tze_in_count</code></td><td>variable-length integer</td><td><code>compactSize</code></td></tr>
+<tr><td>&gt;= &lt;TBD&gt;</td><td><code>tze_in</code></td><td>list of TZE inputs</td><td><code>vector</code></td></tr>
+<tr><td>&gt;= &lt;TBD&gt;</td><td><code>tze_out_count</code></td><td>variable-length integer</td><td><code>compactSize</code></td></tr>
+<tr><td>&gt;= &lt;TBD&gt;</td><td><code>tze_out</code></td><td>list of TZE outputs</td><td><code>vector</code></td></tr>
+<tr><td>&gt;= 1</td><td><code>lock_time</code></td><td>block height or timestamp</td><td><code>uint32</code></td></tr>
+<tr><td><code>...</code></td><td><code>...</code> as before</td><td><code>...</code></td><td><code>...</code></td></tr>
+</table>
+<p>The common serialized form <code>tze_data</code> is used in both the <code>tze_in</code> vector and the <code>tze_out</code> vector. This form is described below. The serialization of all integer and vector types is the same as in Bitcoin.</p>
+<p><code>tze_data</code> encoding:</p>
+<table>
+<tr><th>Field</th><th>Description</th><th>Type</th></tr>
+<tr><td><code>tze_id</code></td><td>extension <code>type</code></td><td><code>compactSize</code></td></tr>
+<tr><td><code>tze_mode</code></td><td>extension <code>mode</code></td><td><code>compactSize</code></td></tr>
+<tr><td><code>tze_data_payload_len</code></td><td>length of precondition/witness data</td><td><code>compactSize</code></td></tr>
+<tr><td><code>tze_data_payload</code></td><td>serialized precondition/witness data</td><td><code>tze_data_payload_len</code> bytes</td></tr>
+</table>
+<p>TZE Input Encoding:</p>
+<table>
+<tr><th>Field</th><th>Description</th><th>Type</th></tr>
+<tr><td><code>prevout_hash</code></td><td>previous txid</td><td><code>uint256</code></td></tr>
+<tr><td><code>prevout_in</code></td><td>index into previous txn's outputs</td><td><code>uint32</code></td></tr>
+<tr><td><code>witness</code></td><td>witness for prevout's precondition</td><td><code>tze_data</code></td></tr>
+</table>
+<p>TZE Output Encoding:</p>
+<table>
+<tr><th>Field</th><th>Description</th><th>Type</th></tr>
+<tr><td><code>amount</code></td><td>spendable amount, in zatoshi</td><td><code>int64</code></td></tr>
+<tr><td><code>precondition</code></td><td>encodes a precondition encumbering <code>amount</code></td><td><code>tze_data</code></td></tr>
+</table>
+</section>
+
+<section id="consensus-rules">
+<h3>Consensus rules</h3>
+<p>Once this ZIP becomes active, these new consensus rules are enforced:</p>
+<ul>
+<li>For each <code>(outpoint, witness)</code> pair in <code>tze_inputs</code>:
+<ul>
+<li><code>outpoint</code> <span class="kw" data-bcp14="MUST" tabindex="0">must</span> reference a precondition of the same type and mode in an already-mined transaction.</li>
+<li><code>tze_verify(mode, precondition, witness, context)</code> <span class="kw" data-bcp14="MUST" tabindex="0">must</span> return <code>true</code>.</li>
+</ul>
+</li>
+<li>If a transaction has non-empty <code>tze_inputs</code> and non-empty <code>tze_outputs</code>, every element in both fields <span class="kw" data-bcp14="MUST" tabindex="0">must</span> have the same <code>type</code>. The purpose is to eliminate the possibility of cross-extension attacks. Such attacks are not a consideration if only <code>tze_inputs</code> or only <code>tze_outputs</code> are present. Thus in that case, the extension <code>type</code> <span class="kw" data-bcp14="MAY" tabindex="0">can</span> vary between elements.</li>
+<li>Non-coinbase transactions <span class="kw" data-bcp14="MUST" tabindex="0">must</span> have at least one of these items:
+<ul>
+<li>nonempty transparent inputs</li>
+<li>nonempty shielded inputs</li>
+<li>nonempty <code>tze_inputs</code></li>
+</ul>
+</li>
+</ul>
+<p>In <a class="ref" href="#protocol-txnconsensus">[protocol-txnconsensus]</a>, the text <code>[Sapling onward] At least one of tx_in_count,
+nShieldedSpend, and nJoinSplit MUST be nonzero</code> is replaced by the rule above.</p>
+<ul>
+<li>Transactions <span class="kw" data-bcp14="MUST" tabindex="0">must</span> have at least one of these items:
+<ul>
+<li>nonempty transparent outputs</li>
+<li>nonempty shielded outputs</li>
+<li>nonempty <code>tze_outputs</code></li>
+</ul>
+</li>
+<li>All <code>amount</code> field values of <code>tze_output</code> records <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be nonnegative and <span class="kw" data-bcp14="MUST" tabindex="0">must</span> not be greater than <code>MAX_MONEY</code>.</li>
+<li>For a transaction, the sum of amounts that leave the transparent value pool <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> be greater than the sum of amounts that enter it.
+<ul>
+<li>The amounts that leave the pool are the Bitcoin-style outputs and the TZE outputs, plus the JoinSplit <code>vpub_old</code> values.</li>
+<li>The amounts that enter the pool are the Bitcoin-style inputs and the TZE inputs, plus the JoinSplit <code>vpub_new</code> values, plus the Sapling <code>valueBalance</code> amount.</li>
+</ul>
+</li>
+</ul>
+</section>
+
+<section id="changes-to-signatures-over-transaction-digests">
+<h3>Changes to signatures over transaction digests</h3>
+<p>This ZIP <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be deployed in conjunction with or after ZIP 244 <a class="ref" href="#zip-0244">[zip-0244]</a>. New non-malleable transaction identifier and signature digest algorithms are defined in ZIP 244.</p>
+<p>The transaction digests for transaction identifiers and signatures will include the newly added parts of the transaction, but not the witness information. That is, they will not include the <code>witness</code> fields of TZE Input Encodings. Refer to ZIP 245 <a class="ref" href="#zip-0245">[zip-0245]</a> for the specification of these new digests. If the changes in this ZIP are deployed, the changes that are described in ZIP 245 <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be deployed also.</p>
+</section>
+</section>
+
+<section id="rationale">
+<h2>Rationale</h2>
+<p>A single extension type must be used in each transaction that has both TZE inputs and TZE outputs, to prevent cross-protocol attacks. The disadvantage is that, with this restriction, no TZE-encumbered value can be spent directly into a different TZE type. The value must go through a regular address in between. This restriction can be relaxed in future ZIPs for specific combinations of <code>(type, mode)</code> pairs that were analyzed for cross-protocol attacks. But here we select a fail-safe default behaviour.</p>
+<p>A transaction that has TZE inputs and no TZE outputs is not subject to single-extension restrictions or single-mode restrictions. Likewise, a transaction that has TZE outputs and no TZE inputs <span class="kw" data-bcp14="may" tabindex="0">can</span> have TZE outputs for multiple extension-type/mode pairs. This is because the potential for cross-protocol attacks in this situation is negligible.</p>
+<p>In an earlier draft version of this ZIP, the payloads were stored inside transparent inputs and outputs. This had the advantage that no change to the transaction format was necessary. But the consensus rules were significantly more complicated. Also, in that design, the extension logic was coupled too tightly to the transparent address logic. Instead, dedicated transaction fields and a separate unspent output set are used in this ZIP.</p>
+</section>
+
+<section id="security-and-privacy-considerations-for-future-tze-implementations">
+<h2>Security and Privacy Considerations for Future TZE Implementations</h2>
+<p>This ZIP is based on the assumption that the base transaction format is non-malleable. But the <code>precondition</code> and <code>witness</code> byte sequences are treated here as opaque. It is the responsibility of <code>tze_verify</code> to enforce these items:</p>
+<ul>
+<li><code>precondition</code> <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be non-malleable. Any malleation <span class="kw" data-bcp14="MUST" tabindex="0">must</span> cause <code>tze_verify</code> to return <code>false</code>.</li>
+<li>The output of <code>tze_verify(mode, precondition, witness, context)</code> <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be deterministic.</li>
+</ul>
+<p>A ZIP that contains the definition of a new extension type <span class="kw" data-bcp14="MUST" tabindex="0">must</span> include a section about how any potential sources of malleability are handled.</p>
+<p>This ZIP includes restrictions to prevent cross-protocol attacks. But the extension mode is another potential attack surface. It is the responsibility of ZIPs that contain definitions of new extensions to include one or both of these items:</p>
+<ul>
+<li>An examination of the potential for cross-mode attacks, in their security analysis.</li>
+<li>An appropriate restriction on the modes that <span class="kw" data-bcp14="may" tabindex="0">can</span> be combined in a single transaction.</li>
+</ul>
+</section>
+
+<section id="reference-implementation">
+<h2>Reference Implementation</h2>
+<ul>
+<li>Librustzcash reference implementation of the TZE API: <a class="ref" href="#librustzcash_zip222">[librustzcash_zip222]</a></li>
+<li>Zcashd reference implementation of the consensus rule changes: <a class="ref" href="#zcashd_zip222">[zcashd_zip222]</a></li>
+</ul>
+</section>
+
+<section id="acknowledgements">
+<h2>Acknowledgements</h2>
+<p>Zaki Manian suggested the handler semantics of <code>tze_verify</code>. These semantics are based on the design of Cosmos. Daira-Emma Hopwood and Sean Bowe gave useful feedback on an early draft of this ZIP. They also helped to analyse the various sources of transaction ID malleability.</p>
+<p>We also thank the many other people who took part in discussions at Zcon1. These discussions led to the earlier draft version of this ZIP.</p>
+</section>
+
+<section id="references" class="verbatim">
+<h2>References</h2>
+<dl class="refs">
+<dt id="BCP14">[BCP14]</dt>
+<dd><a href="https://www.rfc-editor.org/info/bcp14">Information on BCP 14 — "RFC 2119: Key words for use in RFCs to Indicate Requirement Levels" and "RFC 8174: Ambiguity of Uppercase vs Lowercase in RFC 2119 Key Words"</a></dd>
+<dt id="protocol">[protocol]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf">Zcash Protocol Specification, Version 2021.2.16 or later</a></dd>
+<dt id="protocol-constants">[protocol-constants]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#constants">Zcash Protocol Specification, Version 2021.2.16. Section 5.3: Constants</a></dd>
+<dt id="protocol-txnconsensus">[protocol-txnconsensus]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#txnconsensus">Zcash Protocol Specification, Version 2021.2.16. Section 7.1: Transaction Consensus Rules</a></dd>
+<dt id="zip-0032">[zip-0032]</dt>
+<dd><a href="https://zips.z.cash/zip-0032">ZIP 32: Shielded Hierarchical Deterministic Wallets</a></dd>
+<dt id="zip-0200">[zip-0200]</dt>
+<dd><a href="zip-0200.html">ZIP 200: Network Upgrade Mechanism</a></dd>
+<dt id="zip-0244">[zip-0244]</dt>
+<dd><a href="zip-0244.html">ZIP 244: Transaction Non-Malleability Support</a></dd>
+<dt id="zip-0245">[zip-0245]</dt>
+<dd><a href="zip-0245.html">ZIP 245: Transaction Identifier Digests &amp; Signature Validation for Transparent Zcash Extensions</a></dd>
+<dt id="zip-draft-bolt">[zip-draft-bolt]</dt>
+<dd><a href="https://github.com/zcash/zips/pull/216">Draft ZIP: Add support for Blind Off-chain Lightweight Transactions (Bolt) protocol</a></dd>
+<dt id="librustzcash_zip222">[librustzcash_zip222]</dt>
+<dd><a href="https://github.com/zcash/librustzcash/pull/286">Rust language reference implementation of TZE API</a></dd>
+<dt id="zcashd_zip222">[zcashd_zip222]</dt>
+<dd><a href="https://github.com/zcash/zcash/pull/4480">zcashd reference implementation of consensus rule changes</a></dd>
+</dl>
+</section>
+</main>
+</body>
+</html>

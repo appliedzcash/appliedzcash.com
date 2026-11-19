@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="ste-source" content="zips/zip-2008.md@c41951cc43">
+<title>ZIP 2008: Update to FS_FPF_ZCG_H3 address list (STE)</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.33/dist/katex.min.css" integrity="sha384-fgYS3VC1089n2J3rVcEbXDHlnDLQ9B2Y1hvpQ720q1NvxCduQqT4JoGc4u2QCnzE" crossorigin="anonymous">
+<link rel="stylesheet" href="../style.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.33/dist/katex.min.js" integrity="sha384-YPHNAPyrxGS8BNnA7Q4ommqra8WQPEjooVSLzFgwgs8OXJBvadbyvx4QpfiFurGr" crossorigin="anonymous"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.33/dist/contrib/auto-render.min.js" integrity="sha384-JKXHIJf8PKPyDFptuKZoUyMRQJAmQKj4B4xyOca62ebJhciMYGiDdq/9twUUWyZH" crossorigin="anonymous" onload="renderMathInElement(document.body);"></script>
+</head>
+<body>
+<header class="site-head"><a href="../index.html">Zcash in Simplified Technical English</a></header>
+<main>
+<p class="ste-note">This page is the Simplified Technical English version of ZIP 2008. The <a href="https://zips.z.cash/zip-2008">source ZIP</a> is the normative text. Read the <a href="../rules.html">writing rules</a> to understand the marked words.</p>
+
+<h1>ZIP 2008: Update to <code>FS_FPF_ZCG_H3</code> address list</h1>
+
+<pre>ZIP: 2008
+Title: Update to `FS_FPF_ZCG_H3` address list
+Owners: Jack Grigg &lt;thestr4d@gmail.com&gt;
+Status: Final
+Category: Consensus
+Created: 2026-09-24
+License: MIT</pre>
+
+<section id="terminology">
+<h2>Terminology</h2>
+<p>On this page, STE words are in the place of the BCP 14 key words of the source. Refer to the <a href="../rules.html#keywords">key word table</a>.</p>
+<p>The term <code>NU7ActivationHeight</code> has the same meaning as in ZIP 218 <a class="ref" href="#zip-0218">[zip-0218]</a>.</p>
+</section>
+
+<section id="abstract">
+<h2>Abstract</h2>
+<p>This ZIP contains an update to the address list for the <code>FS_FPF_ZCG_H3</code> funding stream. The update is a result of operational changes that the recipient made.</p>
+</section>
+
+<section id="motivation">
+<h2>Motivation</h2>
+<p>The recipient of the <code>FS_FPF_ZCG_H3</code> funding stream told the ZIP Editors that it was necessary to receive the funding stream at a new address. This change can occur only at a network upgrade boundary. The reason is that the recipient addresses of the funding streams are part of the consensus rules.</p>
+</section>
+
+<section id="requirements">
+<h2>Requirements</h2>
+<ul>
+<li>From shortly after the activation of the network upgrade that includes this ZIP, the funding stream outputs for <code>FS_FPF_ZCG_H3</code> are received at the new address.</li>
+</ul>
+</section>
+
+<section id="specification">
+<h2>Specification</h2>
+
+<section id="changestozip207">
+<h3>Changes to ZIP 207</h3>
+<p>In "Funding streams" <a class="ref" href="#zip-0207">[zip-0207]</a>, find the paragraph that starts with this text:</p>
+<blockquote>
+<p><span class="verbatim">As of </span><code>Revision 1</code><span class="verbatim">_, each recipient identifier MUST be...</span></p>
+</blockquote>
+<p>After that paragraph, add this text:</p>
+<blockquote>
+<p><span class="verbatim">As of </span><code>Revision 2</code><span class="verbatim">_, each recipient identifier MUST be either the string encoding of a transparent P2PKH or P2SH address or of a Sapling address (as specified in </span><code>[#protocol-transparentaddrencoding]_</code><span class="verbatim"> or </span><code>[#protocol-saplingpaymentaddrencoding]_</code><span class="verbatim">) or the identifier </span>\(\mathsf{DEFERRED\_POOL}\)<span class="verbatim">.</span></p>
+</blockquote>
+<p>In "Consensus rules" <a class="ref" href="#zip-0207">[zip-0207]</a>, add this text at the end of rule 4:</p>
+<blockquote>
+<p><span class="verbatim">As of </span><code>Revision 2</code><span class="verbatim">_, the "prescribed way" to pay a transparent P2PKH address is to use </span><code>OP_DUP OP_HASH160 &lt;keyHash&gt; OP_EQUALVERIFY OP_CHECKSIG</code><span class="verbatim"> as the output's </span><code>scriptPubKey</code><span class="verbatim">, where </span><code>&lt;keyHash&gt;</code><span class="verbatim"> is the direct push of the 20-byte public-key hash decoded from the recipient's Base58Check address. No other script encoding satisfies this funding-stream payment rule.</span></p>
+</blockquote>
+<p>In "References" <a class="ref" href="#zip-0207">[zip-0207]</a>, add this text:</p>
+<blockquote class="verbatim">
+<pre>.. [#zip-2008] `ZIP 2008: Update to FS_FPF_ZCG_H3 address list &lt;zip-2008.md&gt;`_</pre>
+</blockquote>
+</section>
+
+<section id="changestothezcashprotocolspecification">
+<h3>Changes to the Zcash Protocol Specification</h3>
+<p>In § 7.10 'Payment of Funding Streams, Deferred Lockbox, and Lockbox Disbursement' <a class="ref" href="#protocol-fundingstreams">[protocol-fundingstreams]</a>, make these two changes from NU7 activation:</p>
+<ul>
+<li>Add transparent P2PKH addresses to the valid types of funding stream recipients.</li>
+<li>Add the text that follows, next to the existing P2SH and shielded prescribed ways.</li>
+</ul>
+<blockquote>
+<p><span class="verbatim">The prescribed way to pay a transparent P2PKH address is to use a script of the form </span><code>OP_DUP OP_HASH160 fs.PubKeyHash(height) OP_EQUALVERIFY OP_CHECKSIG</code><span class="verbatim"> as the </span><code>scriptPubKey</code><span class="verbatim">, where </span>\(\mathsf{fs.PubKeyHash}(\mathsf{height})\)<span class="verbatim"> is the direct push of the 20-byte public key hash in the raw encoding of the recipient address for </span>\(\mathsf{fs.Recipient}(\mathsf{height})\)<span class="verbatim">. No other script encoding satisfies this rule.</span></p>
+</blockquote>
+<p>The requirements for the amount and for distinct outputs stay the same.</p>
+</section>
+
+<section id="changestozip214">
+<h3>Changes to ZIP 214</h3>
+<p>In "Abstract" <a class="ref" href="#zip-0214">[zip-0214]</a>, find the paragraph about Revision 3. Replace the end of this paragraph:</p>
+<blockquote class="verbatim">
+<pre>streams at the third halving.</pre>
+</blockquote>
+<p>Put this text in its place:</p>
+<blockquote class="verbatim">
+<pre>streams at the third halving, and updates the ``FS_FPF_ZCG_H3`` recipient
+address per ZIP 2008 [#zip-2008]_.</pre>
+</blockquote>
+<p>In "Mainnet Recipients for <code>Revision 2</code>" <a class="ref" href="#zip-0214">[zip-0214]</a>, replace the section heading with this text:</p>
+<blockquote class="verbatim">
+<pre>Mainnet Recipients for `Revision 2`_ and `Revision 3`_
+------------------------------------------------------</pre>
+</blockquote>
+<p>In the same section, replace this text:</p>
+<blockquote class="verbatim">
+<pre>FS_FPF_ZCG_H3.AddressList[0..35] = ["t3cFfPt1Bcvgez9ZbMBFWeZsskxTkPzGCow"] * 36</pre>
+</blockquote>
+<p>Put this text in its place:</p>
+<blockquote class="verbatim">
+<pre>N = FundingStream[FS_FPF_ZCG_H3].AddressIndex(NU7ActivationHeight - 1) + 1
+FS_FPF_ZCG_H3.AddressList[0..N-1] = ["t3cFfPt1Bcvgez9ZbMBFWeZsskxTkPzGCow"] * N
+FS_FPF_ZCG_H3.AddressList[N..35] = ["t1MkHnkxVjNpNbCrSs3AJ8J7ZSp6NTYiUcG"] * (36 - N)</pre>
+</blockquote>
+<p>In the paragraph after that text, replace <span class="verbatim">"address list remains valid"</span> with <span class="verbatim">"address list length remains valid"</span>.</p>
+<p>After that paragraph, add this note:</p>
+<blockquote class="verbatim">
+<pre>Note: The addresses ``FS_FPF_ZCG_H3.AddressList[N..35]`` were altered
+in `Revision 3`_ by the NU7 upgrade in ZIP 2008 [#zip-2008]_.</pre>
+</blockquote>
+<p>In "References" <a class="ref" href="#zip-0214">[zip-0214]</a>, add this text:</p>
+<blockquote class="verbatim">
+<pre>.. [#zip-2008] `ZIP 2008: Update to FS_FPF_ZCG_H3 address list &lt;zip-2008.md&gt;`_</pre>
+</blockquote>
+</section>
+
+<section id="activationconstraint">
+<h3>Activation constraint</h3>
+<p>The Mainnet NU7 activation height <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be selected so that \(0 \leq N &lt; 36\) is true. With this constraint, the new address is selected for a minimum of one remaining funding period. With the current funding schedule and the multiple-of-three activation constraint, the latest valid Mainnet activation height is 4,371,399.</p>
+</section>
+
+<section id="consensusnodeimplementornote">
+<h3>Consensus node implementor note</h3>
+<p>After ZIP 259 <a class="ref" href="#zip-0259">[zip-0259]</a> has a Mainnet activation height, implementations <span class="kw" data-bcp14="MAY" tabindex="0">can</span> use a fixed array of addresses in the correct sequence and not calculate <code>N</code> dynamically.</p>
+</section>
+</section>
+
+<section id="rationale">
+<h2>Rationale</h2>
+<p>This ZIP contains a change to the existing address list. With this change, the new address is used from the first funding period that starts after NU7 activation. Thus, the first use of the new address depends on the exact value of <code>NU7ActivationHeight</code>. This first use can occur at any time from "immediately" to "about a month" after activation.</p>
+<p>This approach was selected because it is simple and because there was little time before NU7 activation. An alternative approach is to change the address at the activation of the network upgrade. With that approach, larger changes to ZIP 214 <a class="ref" href="#zip-0214">[zip-0214]</a> are necessary. Larger changes to ZIP 207 <a class="ref" href="#zip-0207">[zip-0207]</a> are possibly necessary also.</p>
+</section>
+
+<section id="deployment">
+<h2>Deployment</h2>
+<p>This ZIP was deployed with NU7 <a class="ref" href="#zip-0259">[zip-0259]</a>.</p>
+</section>
+
+<section id="referenceimplementation">
+<h2>Reference implementation</h2>
+<ul>
+<li>Zebra: <a class="ref" href="#zebra-11527">[zebra-11527]</a></li>
+<li>Zakura: <a class="ref" href="#zakura-1201">[zakura-1201]</a></li>
+</ul>
+</section>
+
+<section id="references" class="verbatim">
+<h2>References</h2>
+<dl class="refs">
+<dt id="BCP14">[BCP14]</dt>
+<dd><a href="https://www.rfc-editor.org/info/bcp14">Information on BCP 14 — "RFC 2119: Key words for use in RFCs to Indicate Requirement Levels" and "RFC 8174: Ambiguity of Uppercase vs Lowercase in RFC 2119 Key Words"</a></dd>
+<dt id="protocol-fundingstreams">[protocol-fundingstreams]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#fundingstreams">Zcash Protocol Specification, Version 2026.8.0 [NU6.3]. Section 7.10: Payment of Funding Streams, Deferred Lockbox, and Lockbox Disbursement</a></dd>
+<dt id="zip-0207">[zip-0207]</dt>
+<dd><a href="zip-0207.html">ZIP 207: Funding Streams</a></dd>
+<dt id="zip-0214">[zip-0214]</dt>
+<dd><a href="zip-0214.html">ZIP 214: Consensus rules for a Zcash Development Fund</a></dd>
+<dt id="zip-0218">[zip-0218]</dt>
+<dd><a href="https://zips.z.cash/zip-0218">ZIP 218: 25-second Block Target Spacing</a></dd>
+<dt id="zip-0259">[zip-0259]</dt>
+<dd><a href="zip-0259.html">ZIP 259: Deployment of the NU7 Network Upgrade</a></dd>
+<dt id="zakura-1201">[zakura-1201]</dt>
+<dd><a href="https://github.com/zakura-core/zakura/pull/1201">Zakura PR 1201: feat(consensus): rotate NU7 FPF address (ZIP 2008)</a></dd>
+<dt id="zebra-11527">[zebra-11527]</dt>
+<dd><a href="https://github.com/ZcashFoundation/zebra/pull/11527/changes#diff-061366644cb0b7049eb85a8cfdc1f67b45ffcc73874984d3aef33ba0a26017cf">Zebra PR 11527: feat(nu7)!: prepare ZIP 259 deployment and ZIP 2008 payouts</a></dd>
+</dl>
+</section>
+</main>
+</body>
+</html>

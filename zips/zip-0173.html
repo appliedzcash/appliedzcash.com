@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="ste-source" content="zips/zip-0173.rst@c41951cc43">
+<title>ZIP 173: Bech32 Format (STE)</title>
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<header class="site-head"><a href="../index.html">Zcash in Simplified Technical English</a></header>
+<main>
+<p class="ste-note">This page is the Simplified Technical English version of ZIP 173. The <a href="https://zips.z.cash/zip-0173">source ZIP</a> is the normative text. Read the <a href="../rules.html">writing rules</a> to understand the marked words.</p>
+
+<h1>ZIP 173: Bech32 Format</h1>
+
+<pre>ZIP: 173
+Title: Bech32 Format
+Owners: Daira-Emma Hopwood &lt;daira@jacaranda.org&gt;
+Credits: Pieter Wuille
+         Greg Maxwell
+         Rusty Russell
+         Mark Friedenbach
+Status: Final
+Category: Standards / Wallet
+Created: 2018-06-13
+License: MIT</pre>
+
+<section id="terminology">
+<h2>Terminology</h2>
+<p>On this page, STE words are in the place of the BCP 14 key words of the source. Refer to the <a href="../rules.html#keywords">key word table</a>.</p>
+<p>In this document, the term "network upgrade" has the definition in ZIP 200 <a class="ref" href="#zip-0200">[zip-0200]</a>.</p>
+<p>In this document, the term "Sapling" has the definition in ZIP 205 <a class="ref" href="#zip-0205">[zip-0205]</a>.</p>
+</section>
+
+<section id="abstract">
+<h2>Abstract</h2>
+<p>This document has a proposal for a checksummed base32 format, "Bech32", and for a standard for Sapling addresses and keys that use it.</p>
+</section>
+
+<section id="motivation">
+<h2>Motivation</h2>
+<p>From its launch, Zcash uses Base58 addresses with a truncated double-SHA256 checksum. Zcash inherited these addresses from Bitcoin. They were part of the original Bitcoin software. Their scope was extended in BIP 13 <a class="ref" href="#bip-0013">[bip-0013]</a> for P2SH (Pay-to-Script-Hash) addresses. But both the character set and the checksum algorithm have limitations:</p>
+<ul>
+<li>Base58 uses much space in QR codes, because it cannot use the "alphanumeric mode".</li>
+<li>The mixed case in Base58 makes it inconvenient to do these operations reliably:
+<ul>
+<li>to write a Base58 string down</li>
+<li>to type it on mobile keyboards</li>
+<li>to read it out loud</li>
+</ul>
+</li>
+<li>The double-SHA256 checksum is slow and has no guarantees of error detection.</li>
+<li>Most of the research on error-detecting codes applies only to character sets of a size that is a <a href="https://en.wikipedia.org/wiki/Prime_power">prime power</a>. The number 58 is not a prime power.</li>
+<li>Base58 decoding is complicated and relatively slow.</li>
+</ul>
+<p>To address these issues, Bitcoin adopted a new encoding, Bech32 <a class="ref" href="#bip-0173">[bip-0173]</a>. Bitcoin uses it for the address types that were added by its Segregated Witness proposal. Zcash does not implement Segregated Witness. But Zcash reuses Bech32 with the address and key types that were introduced by the Sapling network upgrade <a class="ref" href="#zip-0205">[zip-0205]</a>.</p>
+<p>The description of Bech32 in <a class="ref" href="#bip-0173">[bip-0173]</a> is partially entangled with the Segregated Witness address formats. Thus we found it clearer to write this ZIP to specify Bech32 separately.</p>
+<p><span class="kw" data-bcp14="should" tabindex="0">We recommend that</span> a reader reads this specification together with two other texts. The first text is section 5.6 ("Encodings of Addresses and Keys") of the Zcash Sapling protocol specification <a class="ref" href="#protocol">[protocol]</a>. The second text is ZIP 32 <a class="ref" href="#zip-0032">[zip-0032]</a>. ZIP 32 contains the specification of additional key types for support of shielded hierarchical deterministic wallets.</p>
+</section>
+
+<section id="specification">
+<h2>Specification</h2>
+<p>This section has a description of the general checksummed base32 format "Bech32". The Sapling protocol specification <a class="ref" href="#protocol">[protocol]</a> contains the definition of its use for Sapling payment addresses and keys.</p>
+<p>A Bech32 string consists of these parts:</p>
+<dl>
+<dt>The <em>human-readable part</em> (HRP)</dt>
+<dd>The purpose of this part is to convey the type of data, or anything else that is applicable to the reader. This part <span class="kw" data-bcp14="MUST" tabindex="0">must</span> contain 1 to 83 US-ASCII characters, and each character <span class="kw" data-bcp14="MUST" tabindex="0">must</span> have a value in the range [33-126]. Specific applications <span class="kw" data-bcp14="may" tabindex="0">can</span> restrict the validity of an HRP further.</dd>
+<dt>The <em>separator</em></dt>
+<dd>The separator is always "1". If the human-readable part can contain "1", the last "1" in the string is the separator.</dd>
+<dt>The <em>data part</em></dt>
+<dd>The data part has a minimum of 6 characters. It consists only of alphanumeric characters, except "1", "b", "i" and "o".</dd>
+</dl>
+<table class="verbatim">
+<tr><th></th><th>0</th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th><th>6</th><th>7</th></tr>
+<tr><th>+0</th><td>q</td><td>p</td><td>z</td><td>r</td><td>y</td><td>9</td><td>x</td><td>8</td></tr>
+<tr><th>+8</th><td>g</td><td>f</td><td>2</td><td>t</td><td>v</td><td>d</td><td>w</td><td>0</td></tr>
+<tr><th>+16</th><td>s</td><td>3</td><td>j</td><td>n</td><td>5</td><td>4</td><td>k</td><td>h</td></tr>
+<tr><th>+24</th><td>c</td><td>e</td><td>6</td><td>m</td><td>u</td><td>a</td><td>7</td><td>l</td></tr>
+</table>
+
+<section id="checksum">
+<h3>Checksum</h3>
+<p>The last six characters of the data part are a checksum and contain no information. A valid string <span class="kw" data-bcp14="MUST" tabindex="0">must</span> pass the criteria for validity in the Python3 code snippet below. The checksum is defined so that the function <code>bech32_verify_checksum</code> returns true when its arguments are:</p>
+<ul>
+<li><code>hrp</code>: the human-readable part as a string.</li>
+<li><code>data</code>: the data part as a list of integers. The integers represent the characters after conversion with the table above.</li>
+</ul>
+<pre>def bech32_polymod(values):
+  GEN = [0x3b6a57b2, 0x26508e6d, 0x1ea119fa, 0x3d4233dd, 0x2a1462b3]
+  chk = 1
+  for v in values:
+    b = (chk &gt;&gt; 25)
+    chk = (chk &amp; 0x1ffffff) &lt;&lt; 5 ^ v
+    for i in range(5):
+      chk ^= GEN[i] if ((b &gt;&gt; i) &amp; 1) else 0
+  return chk
+
+def bech32_hrp_expand(s):
+  return [ord(x) &gt;&gt; 5 for x in s] + [0] + [ord(x) &amp; 31 for x in s]
+
+def bech32_verify_checksum(hrp, data):
+  return bech32_polymod(bech32_hrp_expand(hrp) + data) == 1</pre>
+<p>This snippet is an implementation of a <a href="https://en.wikipedia.org/wiki/BCH_code">BCH code</a>. If the encoded string has at most 90 characters, this code guarantees detection of <em>any error that has an effect on at most 4 characters</em>. In this case, the code also has less than a 1 in 10<sup>9</sup> chance of failing to detect more errors. The section <a href="#checksum-design">Checksum design</a> has more details about the properties.</p>
+<p>To process the human-readable part, do these steps:</p>
+<ol class="procedure">
+<li>Feed the higher 3 bits of the US-ASCII value of each character into the checksum calculation.</li>
+<li>Feed a zero into the checksum calculation.</li>
+<li>Feed the lower 5 bits of the US-ASCII value of each character into the checksum calculation.</li>
+</ol>
+<p>To make a valid checksum from the human-readable part and the (non-checksum) values of the data-part characters, the code below can be used:</p>
+<pre>def bech32_create_checksum(hrp, data):
+  values = bech32_hrp_expand(hrp) + data
+  polymod = bech32_polymod(values + [0,0,0,0,0,0]) ^ 1
+  return [(polymod &gt;&gt; 5 * (5 - i)) &amp; 31 for i in range(6)]</pre>
+
+<section id="error-correction">
+<h4>Error correction</h4>
+<p>One property of these BCH codes is that they can be used for error correction. Error correction has an unfortunate side effect: error detection becomes weaker. With correction, invalid inputs become valid inputs. But if there are more than a few errors, the valid input <span class="kw" data-bcp14="may" tabindex="0">can</span> be an input that is not the correct input. Use of an incorrect but valid input can cause an irrecoverable loss of funds.</p>
+<p>For this reason, <span class="kw" data-bcp14="SHOULD NOT" tabindex="0">we recommend that</span> implementations not implement correction beyond this limit: a possible suggestion to the user of the place in the string where an error can be, with no suggestion of the correction to make.</p>
+</section>
+
+<section id="uppercase-lowercase">
+<h4>Uppercase/lowercase</h4>
+<p>The lowercase form is used to determine the value of a character for checksum purposes.</p>
+<p>Encoders <span class="kw" data-bcp14="MUST" tabindex="0">must</span> always output an all-lowercase Bech32 string. If an uppercase version of the encoding result is wanted (for example, for presentation purposes or for QR code use), an uppercasing procedure can be done outside the encoding process.</p>
+<p>Decoders <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> accept strings where some characters are uppercase and some are lowercase. These strings are mixed-case strings.</p>
+<p>For presentation, lowercase is usually better. But inside QR codes, <span class="kw" data-bcp14="SHOULD" tabindex="0">we recommend that</span> uppercase is used. The reason is that the <a href="https://www.thonky.com/qr-code-tutorial/alphanumeric-mode-encoding">alphanumeric mode</a> can be used with uppercase. This mode is 45% more compact than the <a href="https://www.thonky.com/qr-code-tutorial/byte-mode-encoding">byte mode</a> that is used otherwise.</p>
+</section>
+
+<section id="encoding">
+<h4>Encoding</h4>
+<ol class="procedure">
+<li>Start with the bits of the raw encoding of the applicable address or key type. Put the most significant bit of each byte first.</li>
+<li>Re-arrange these bits into groups of 5. If necessary, pad with zeroes at the end.</li>
+<li>Translate these bits to characters with the table above. Translate the most significant bit first.</li>
+</ol>
+</section>
+
+<section id="decoding">
+<h4>Decoding</h4>
+<p>An implementation that interprets a Bech32-encoded address <span class="kw" data-bcp14="MUST" tabindex="0">must</span> first verify that the human-readable part is the same as that of a specified address type. The same rule applies to keys.</p>
+<p>If this check passes, convert the rest of the data to bytes:</p>
+<ol class="procedure">
+<li>Translate the values to 5 bits with the table above. Put the most significant bit first.</li>
+<li>Re-arrange these bits into groups of 8 bits. Any incomplete group at the end <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be 4 bits or fewer and <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be all zeroes. Discard this incomplete group.</li>
+<li>Interpret the resulting groups as the raw encoding of the applicable address or key type. The most significant bit is first in each byte.</li>
+</ol>
+<p><span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> decoders enforce known-length restrictions on address and key types.</p>
+<p>For example, in <a class="ref" href="#protocol">[protocol]</a>, the length of the raw encoding of a Sapling payment address is 43 bytes (88 + 256 bits). Thus a Bech32-encoded Sapling payment address is 78 characters long.</p>
+</section>
+</section>
+</section>
+
+<section id="compatibility">
+<h2>Compatibility</h2>
+<p>Only implementations that support the Sapling network upgrade can use these addresses.</p>
+<p>There is no effect on support for transparent addresses and keys, or for Sprout z-addresses and keys. These continue to be encoded with Base58Check, and they <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> be encoded with Bech32.</p>
+</section>
+
+<section id="rationale">
+<h2>Rationale</h2>
+
+<section id="why-use-base32-at-all">
+<h3>Why use base32 at all?</h3>
+<p>Because base32 has no mixed case, it is more efficient to read it out loud or to put it into QR codes. It has a 15% increase in length. But the length of a Bech32-encoded Sapling payment address stays below 80 characters. Thus line splitting in terminals or email is less likely. Thus the cut and paste of addresses is still reliable.</p>
+</section>
+
+<section id="why-call-it-bech32">
+<h3>Why call it Bech32?</h3>
+<p>"Bech" contains the characters BCH (the error detection algorithm in use) and sounds a bit like "base". The term Bech32 is established for Bitcoin. There was no reason to use a different name for it in Zcash Sapling.</p>
+</section>
+
+<section id="why-not-support-bech32-encoding-of-sprout-or-transparent-addresses">
+<h3>Why not support Bech32 encoding of Sprout or transparent addresses?</h3>
+<p>Two formats for these address types cause compatibility issues, because pre-Sapling implementations do not support the new format. For this reason, this support was not considered to be sufficiently well-motivated.</p>
+</section>
+
+<section id="why-include-a-separator-in-addresses">
+<h3>Why include a separator in addresses?</h3>
+<p>The separator is an unambiguous boundary between the human-readable part and the data part. Thus potential collisions with other human-readable parts that share a prefix are avoided. Also, restrictions on the character set of the human-readable part are not necessary. The separator is "1" because, with a non-alphanumeric character, the copy-pasting of addresses is more complicated (in several applications, there is no double-click selection). Thus an alphanumeric character outside the normal character set was selected.</p>
+</section>
+
+<section id="why-not-use-an-existing-base32-character-set">
+<h3>Why not use an existing base32 character set?</h3>
+<p>Existing character sets for base-32 encodings include <a href="https://www.rfc-editor.org/rfc/rfc3548.html">RFC 3548</a> and <a href="https://philzimmermann.com/docs/human-oriented-base-32-encoding.txt">z-base-32</a>. The set for Bech32 was selected to minimize ambiguity, according to <a href="https://hissa.nist.gov/~black/GTLD/">this</a> visual similarity data. The ordering is selected to minimize the number of pairs of similar characters (according to the same data) that differ in more than 1 bit. The checksum is selected to maximize the detection capabilities for low numbers of bit errors. Thus, with this choice, the performance of the checksum is better under some error models.</p>
+</section>
+
+<section id="why-are-the-high-bits-of-the-human-readable-part-processed-first">
+<h3>Why are the high bits of the human-readable part processed first?</h3>
+<p>This design choice had a rationale for Bitcoin Segregated Witness addresses (refer to <a class="ref" href="#bip-0173">[bip-0173]</a>). This rationale does not apply to Zcash Sapling addresses. The design choice is kept for compatibility with Bech32 encoders and decoders that were written for Bitcoin.</p>
+</section>
+</section>
+
+<section id="reference-implementations">
+<h2>Reference implementations</h2>
+<ul>
+<li>The encoder/decoder that <code>zcashd</code> uses:
+<ul>
+<li><a href="https://github.com/zcash/zcash/blob/master/src/bech32.cpp">In C++</a></li>
+</ul>
+</li>
+<li>Encoders and decoders that were written specifically for Zcash:
+<ul>
+<li><a href="https://github.com/nerdcash/Nerdbank.Cryptocurrencies/blob/main/src/Nerdbank.Cryptocurrencies/Bech32.cs">For C#</a> (Bech32 and Bech32m)</li>
+</ul>
+</li>
+<li>Encoders and decoders that were written for Bitcoin:
+<ul>
+<li><a href="https://github.com/sipa/bech32/tree/master/ref/c">For C</a></li>
+<li><a href="https://github.com/sipa/bech32/tree/master/ref/c++">For C++</a></li>
+<li><a href="https://github.com/sipa/bech32/tree/master/ref/javascript">For Javascript</a></li>
+<li><a href="https://github.com/sipa/bech32/tree/master/ref/go">For Go</a></li>
+<li><a href="https://github.com/sipa/bech32/tree/master/ref/python">For Python</a></li>
+<li><a href="https://github.com/sipa/bech32/tree/master/ref/haskell">For Haskell</a></li>
+<li><a href="https://github.com/sipa/bech32/tree/master/ref/ruby">For Ruby</a></li>
+<li><a href="https://github.com/sipa/bech32/tree/master/ref/rust">For Rust</a></li>
+</ul>
+</li>
+<li>A fancy decoder that was written for Bitcoin and localizes errors:
+<ul>
+<li><a href="https://github.com/sipa/bech32/tree/master/ecc/javascript">Fancy decoder for Javascript</a> (<a href="http://bitcoin.sipa.be/bech32/demo/demo.html">demo website</a>)</li>
+</ul>
+</li>
+</ul>
+<p>The encoders that were written for Bitcoin <span class="kw" data-bcp14="may" tabindex="0">can</span> make assumptions that are specific to the Segregated Witness address formats. These assumptions do not apply to Zcash. At the time of writing, only the Python encoder was tested with Zcash.</p>
+</section>
+
+<section id="examples">
+<h2>Examples</h2>
+<p class="note">TODO: add valid Sapling payment addresses and keys, and their corresponding raw encodings.</p>
+</section>
+
+<section id="test-vectors">
+<h2>Test vectors</h2>
+<p>These strings are valid Bech32:</p>
+<ul>
+<li><code>A12UEL5L</code></li>
+<li><code>a12uel5l</code></li>
+<li><code>an83characterlonghumanreadablepartthatcontainsthenumber1andtheexcludedcharactersbio1tt5tgs</code></li>
+<li><code>abcdef1qpzry9x8gf2tvdw0s3jn54khce6mua7lmqqqxw</code></li>
+<li><code>11qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqc8247j</code></li>
+<li><code>split1checkupstagehandshakeupstreamerranterredcaperred2y9e3w</code></li>
+<li><code>?1ezyfcl</code></li>
+</ul>
+<p>These strings are not valid Bech32. The reason for the invalidity is after each string:</p>
+<ul>
+<li>0x20 + <code>1nwldj5</code>: HRP character out of range</li>
+<li>0x7F + <code>1axkwrx</code>: HRP character out of range</li>
+<li>0x80 + <code>1eym55h</code>: HRP character out of range</li>
+<li><code>pzry9x0s0muk</code>: No separator character</li>
+<li><code>1pzry9x0s0muk</code>: Empty HRP</li>
+<li><code>x1b4n0q5v</code>: Invalid data character</li>
+<li><code>li1dgmt3</code>: Too short checksum</li>
+<li><code>de1lg7wt</code> + 0xFF: Invalid character in checksum</li>
+<li><code>A1G7SGD8</code>: checksum calculated with uppercase form of HRP</li>
+<li><code>10a06t8</code>: empty HRP</li>
+<li><code>1qzzfhee</code>: empty HRP</li>
+<li><code>bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t5</code>: Invalid checksum</li>
+<li><code>tb1qrp33g0q5c5txsp9arysrx4k6zdkfs4nce4xj0gdcccefvpysxf3q0sL5k7</code>: Mixed case</li>
+<li><code>bc1zw508d6qejxtdg4y5r3zarvaryvqyzf3du</code>: Zero padding of more than 4 bits</li>
+<li><code>tb1qrp33g0q5c5txsp9arysrx4k6zdkfs4nce4xj0gdcccefvpysxf3pjxtptv</code>: Non-zero padding in 8-to-5 conversion</li>
+</ul>
+</section>
+
+<section id="checksum-design">
+<h2>Checksum design</h2>
+
+<section id="design-choices">
+<h3>Design choices</h3>
+<p>BCH codes can be constructed over any prime-power alphabet, and they can be selected to have a good trade-off between size and error-detection capabilities. Unlike <a href="https://en.wikipedia.org/wiki/Reed%E2%80%93Solomon_error_correction">Reed-Solomon codes</a>, their length has no restriction to one less than the alphabet size. Efficient error correction is also possible with these codes, but the implementation of only error detection is very simple.</p>
+<p>We select 6 checksum characters as a trade-off between the length of the addresses and the error-detection capabilities. The reason is that 6 characters is the lowest number that is sufficient for a random failure chance below 1 per billion. We are most interested in protecting data up to 77 bytes, excluding the separator, for a Sapling payment address. For this length, BCH codes can be constructed that guarantee detection of a maximum of 4 errors. Longer data is also supported, with slightly weaker error detection.</p>
+
+<section id="selected-properties">
+<h4>Selected properties</h4>
+<p>Many of these codes work badly when they deal with more errors than they are designed to detect, but not all of them do. For that reason, we consider codes that are designed to detect only 3 errors, and codes that are designed to detect 4 errors. We analyse how well they work in practice.</p>
+<p>The specific code in this document is the result of these steps:</p>
+<ul>
+<li>Start with an exhaustive list of 159605 BCH codes. These codes are designed to detect 3 or 4 errors up to the lengths 93, 151, 165, 341, 1023 and 1057.</li>
+<li>From those, keep only the codes that detect 4 errors up to length 71. This results in 28825 remaining codes.</li>
+<li>From those, select the codes with the best worst-case window for 5-character errors. This results in 310 remaining codes.</li>
+<li>From those, select the code with the lowest chance for not detecting small numbers of <em>bit</em> errors.</li>
+</ul>
+<p>A naive search has over 6.5 * 10<sup>19</sup> checksum evaluations. Thus a collision-search approach was used for analysis. The code for it is <a href="https://github.com/sipa/ezbase32/">here</a>.</p>
+</section>
+
+<section id="properties">
+<h4>Properties</h4>
+<p>The table below has a summary of the chances for detection failure (as multiples of 1 in 10<sup>9</sup>).</p>
+<table class="verbatim">
+<tr><th colspan="2">Window length</th><th colspan="6">Number of wrong characters</th></tr>
+<tr><th>Length</th><th>Description</th><th>&le;4</th><th>5</th><th>6</th><th>7</th><th>8</th><th>&ge;9</th></tr>
+<tr><td>8</td><td>Longest detecting 6 errors</td><td colspan="3">0</td><td>1.127</td><td>0.909</td><td>n/a</td></tr>
+<tr><td>18</td><td>Longest detecting 5 errors</td><td colspan="2">0</td><td>0.965</td><td>0.929</td><td>0.932</td><td>0.931</td></tr>
+<tr><td>19</td><td>Worst case for 6 errors</td><td>0</td><td>0.093</td><td>0.972</td><td>0.928</td><td colspan="2">0.931</td></tr>
+<tr><td>39</td><td>Length &le; 39 characters</td><td>0</td><td>0.756</td><td>0.935</td><td>0.932</td><td colspan="2">0.931</td></tr>
+<tr><td>59</td><td>Length &le; 59 characters</td><td>0</td><td>0.805</td><td>0.933</td><td colspan="3">0.931</td></tr>
+<tr><td>71</td><td>Length &le; 71 characters</td><td>0</td><td>0.830</td><td>0.934</td><td colspan="3">0.931</td></tr>
+<tr><td>89</td><td>Longest detecting 4 errors</td><td>0</td><td>0.867</td><td>0.933</td><td colspan="3">0.931</td></tr>
+</table>
+<p class="note">TODO: fill in the table for a Sapling payment address, and check the paragraph that follows.</p>
+<p>Suppose that 5 changed characters occur at random in the 77 characters of a Sapling payment address (excluding the separator). Then the chance of no detection is at most 0.867 per billion. If those 5 changes occur at random in a 19-character window, that chance decreases to 0.093 per billion. When the number of errors increases, the chance converges towards 1 in 2<sup>30</sup> = 0.931 per billion.</p>
+<p>The selected code works reasonably well up to 1023 characters. It works best for lengths up to 89 characters (excluding the separator). The search for suitable codes was based on the requirements for Bitcoin P2WPKH and P2WSH addresses. Thus the code is not quite optimal for the address lengths of Sapling. But the advantages of compatibility with existing Bitcoin libraries were considered to outweigh this consideration.</p>
+</section>
+</section>
+</section>
+
+<section id="acknowledgements">
+<h2>Acknowledgements</h2>
+<p>This document is closely based on BIP 173. Pieter Wuille and Greg Maxwell wrote BIP 173. BIP 173 was inspired by the <a href="https://rusty.ozlabs.org/?p=578">address proposal</a> by Rusty Russell and the <a href="https://lists.linuxfoundation.org/pipermail/bitcoin-dev/2014-February/004402.html">base32</a> proposal by Mark Friedenbach. BIP 173 also had input from these persons:</p>
+<ul>
+<li>Luke Dashjr</li>
+<li>Johnson Lau</li>
+<li>Eric Lombrozo</li>
+<li>Peter Todd</li>
+<li>various other reviewers</li>
+</ul>
+</section>
+
+<section id="source-errata">
+<h2>Source errata</h2>
+<p>The source has one typo in code. This page has the repaired form:</p>
+<ul>
+<li>In <code>bech32_polymod</code>, the line <code class="erratum">chk ^= GEN[i] if ((b &gt;&gt; i) &amp; 1) else 0</code> (source line 127) has the same indentation as the <code>for i in range(5):</code> line above it. Thus Python rejects the source code. On this page, the line is 2 spaces deeper, in the body of that loop.</li>
+</ul>
+</section>
+
+<section id="references" class="verbatim">
+<h2>References</h2>
+<dl class="refs">
+<dt id="BCP14">[BCP14]</dt>
+<dd><a href="https://www.rfc-editor.org/info/bcp14">Information on BCP 14 — "RFC 2119: Key words for use in RFCs to Indicate Requirement Levels" and "RFC 8174: Ambiguity of Uppercase vs Lowercase in RFC 2119 Key Words"</a></dd>
+<dt id="protocol">[protocol]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf">Zcash Protocol Specification, Version 2021.2.16 or later</a></dd>
+<dt id="zip-0032">[zip-0032]</dt>
+<dd><a href="https://zips.z.cash/zip-0032">ZIP 32: Shielded Hierarchical Deterministic Wallets</a></dd>
+<dt id="zip-0200">[zip-0200]</dt>
+<dd><a href="zip-0200.html">ZIP 200: Network Upgrade Mechanism</a></dd>
+<dt id="zip-0205">[zip-0205]</dt>
+<dd><a href="zip-0205.html">ZIP 205: Deployment of the Sapling Network Upgrade</a></dd>
+<dt id="bip-0013">[bip-0013]</dt>
+<dd><a href="https://github.com/bitcoin/bips/blob/master/bip-0013.mediawiki">BIP 13: Address Format for pay-to-script-hash</a></dd>
+<dt id="bip-0173">[bip-0173]</dt>
+<dd><a href="https://github.com/bitcoin/bips/blob/master/bip-0173.mediawiki">BIP 173: Base32 address format for native v0-16 witness outputs</a></dd>
+</dl>
+</section>
+</main>
+</body>
+</html>

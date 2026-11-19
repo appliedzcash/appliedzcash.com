@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Zcash in Simplified Technical English</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="site-head"><a href="index.html">Zcash in Simplified Technical English</a></header>
+<main>
+<h1>Zcash in Simplified Technical English</h1>
+
+<p>This site has the Zcash protocol specification and the Zcash Improvement Proposals (ZIPs) in Simplified Technical English (STE). STE is the controlled language of the ASD-STE100 standard. STE text has short sentences, the active voice and one word for one meaning.</p>
+
+<p class="ste-note">The source documents at <a href="https://zips.z.cash/">zips.z.cash</a> are the normative text. This site is in progress. The documents below are from source commit <code>c41951cc43</code>.</p>
+
+<p>Read the <a href="rules.html">writing rules</a> first. The STE replacements for the BCP 14 key words are in the rules.</p>
+
+<h2>Protocol specification</h2>
+<ul>
+<li><a href="protocol/introduction.html">1. Introduction</a></li>
+<li><a href="protocol/notation.html">2. Notation</a></li>
+</ul>
+
+<h2>ZIPs</h2>
+<ul class="verbatim">
+<li><a href="zips/zip-0000.html">ZIP 0: ZIP Process</a></li>
+<li><a href="zips/zip-0001.html">ZIP 1: Network Upgrade Policy and Scheduling</a></li>
+<li><a href="zips/zip-0002.html">ZIP 2: Design Considerations for Network Upgrades</a></li>
+<li><a href="zips/zip-0068.html">ZIP 68: Relative lock-time using consensus-enforced sequence numbers</a></li>
+<li><a href="zips/zip-0076.html">ZIP 76: Transaction Signature Validation before Overwinter</a></li>
+<li><a href="zips/zip-0112.html">ZIP 112: CHECKSEQUENCEVERIFY</a></li>
+<li><a href="zips/zip-0113.html">ZIP 113: Median Time Past as endpoint for lock-time calculations</a></li>
+<li><a href="zips/zip-0129.html">ZIP 129: Zcash Transparent Multisig Setup</a></li>
+<li><a href="zips/zip-0143.html">ZIP 143: Transaction Signature Validation for Overwinter</a></li>
+<li><a href="zips/zip-0173.html">ZIP 173: Bech32 Format</a></li>
+<li><a href="zips/zip-0200.html">ZIP 200: Network Upgrade Mechanism</a></li>
+<li><a href="zips/zip-0201.html">ZIP 201: Network Peer Management for Overwinter</a></li>
+<li><a href="zips/zip-0202.html">ZIP 202: Version 3 Transaction Format for Overwinter</a></li>
+<li><a href="zips/zip-0203.html">ZIP 203: Transaction Expiry</a></li>
+<li><a href="zips/zip-0205.html">ZIP 205: Deployment of the Sapling Network Upgrade</a></li>
+<li><a href="zips/zip-0206.html">ZIP 206: Deployment of the Blossom Network Upgrade</a></li>
+<li><a href="zips/zip-0207.html">ZIP 207: Funding Streams</a></li>
+<li><a href="zips/zip-0208.html">ZIP 208: Shorter Block Target Spacing</a></li>
+<li><a href="zips/zip-0209.html">ZIP 209: Prohibit Out-of-Range Chain Value Pool Balances</a></li>
+<li><a href="zips/zip-0210.html">ZIP 210: Sapling Anchor Deduplication within Transactions</a></li>
+<li><a href="zips/zip-0211.html">ZIP 211: Disabling Addition of New Value to the Sprout Chain Value Pool</a></li>
+<li><a href="zips/zip-0212.html">ZIP 212: Allow Recipient to Derive Ephemeral Secret from Note Plaintext</a></li>
+<li><a href="zips/zip-0213.html">ZIP 213: Shielded Coinbase</a></li>
+<li><a href="zips/zip-0214.html">ZIP 214: Consensus rules for a Zcash Development Fund</a></li>
+<li><a href="zips/zip-0215.html">ZIP 215: Explicitly Defining and Modifying Ed25519 Validation Rules</a></li>
+<li><a href="zips/zip-0216.html">ZIP 216: Require Canonical Jubjub Point Encodings</a></li>
+<li><a href="zips/zip-0217.html">ZIP 217: Aggregate Signatures</a></li>
+<li><a href="zips/zip-0219.html">ZIP 219: Disabling Addition of New Value to the Sapling Chain Value Pool</a></li>
+<li><a href="zips/zip-0220.html">ZIP 220: Zcash Shielded Assets</a></li>
+<li><a href="zips/zip-0221.html">ZIP 221: FlyClient - Consensus-Layer Changes</a></li>
+<li><a href="zips/zip-0222.html">ZIP 222: Transparent Zcash Extensions</a></li>
+<li><a href="zips/zip-0223.html">ZIP 223: Reduce Block Target Spacing from 25 to 20 Seconds</a></li>
+<li><a href="zips/zip-0224.html">ZIP 224: Orchard Shielded Protocol</a></li>
+<li><a href="zips/zip-0225.html">ZIP 225: Version 5 Transaction Format</a></li>
+<li><a href="zips/zip-0229.html">ZIP 229: Version 6 Transaction Format</a></li>
+<li><a href="zips/zip-0233.html">ZIP 233: Network Sustainability Mechanism: Removing Funds From Circulation</a></li>
+<li><a href="zips/zip-0234.html">ZIP 234: Network Sustainability Mechanism: Issuance Smoothing</a></li>
+<li><a href="zips/zip-0235.html">ZIP 235: Remove 60% of Transaction Fees From Circulation</a></li>
+<li><a href="zips/zip-0236.html">ZIP 236: Blocks should balance exactly</a></li>
+<li><a href="zips/zip-0237.html">ZIP 237: Network Sustainability Mechanism: Halving-Preserving Issuance</a></li>
+<li><a href="zips/zip-0240.html">ZIP 240: Standard Transaction Rules</a></li>
+<li><a href="zips/zip-0243.html">ZIP 243: Transaction Signature Validation for Sapling</a></li>
+<li><a href="zips/zip-0244.html">ZIP 244: Transaction Identifier Non-Malleability</a></li>
+<li><a href="zips/zip-0245.html">ZIP 245: Transaction Identifier Digests &amp; Signature Validation for Transparent Zcash Extensions</a></li>
+<li><a href="zips/zip-0246.html">ZIP 246: Digests for the Withdrawn Version 6 Transaction Format</a></li>
+<li><a href="zips/zip-0250.html">ZIP 250: Deployment of the Heartwood Network Upgrade</a></li>
+<li><a href="zips/zip-0251.html">ZIP 251: Deployment of the Canopy Network Upgrade</a></li>
+<li><a href="zips/zip-0252.html">ZIP 252: Deployment of the NU5 Network Upgrade</a></li>
+<li><a href="zips/zip-0253.html">ZIP 253: Deployment of the NU6 Network Upgrade</a></li>
+<li><a href="zips/zip-0254.html">ZIP 254: Deployment of the NU7 Network Upgrade (Withdrawn)</a></li>
+<li><a href="zips/zip-0255.html">ZIP 255: Deployment of the NU6.1 Network Upgrade</a></li>
+<li><a href="zips/zip-0256.html">ZIP 256: Deployment of Consensus Bug Fixes Between NU6.1 and NU6.2</a></li>
+<li><a href="zips/zip-0257.html">ZIP 257: Deployment of the Orchard Temporary Vulnerability Mitigation and NU6.2 Network Upgrade</a></li>
+<li><a href="zips/zip-0258.html">ZIP 258: Deployment of the NU6.3 Network Upgrade</a></li>
+<li><a href="zips/zip-0259.html">ZIP 259: Deployment of the NU7 Network Upgrade</a></li>
+<li><a href="zips/zip-0260.html">ZIP 260: Extending Block Messages with Additional Authentication Data</a></li>
+<li><a href="zips/zip-0270.html">ZIP 270: Key Rotation for Tracked Signing Keys</a></li>
+<li><a href="zips/zip-0271.html">ZIP 271: Dev Fund Extension and One-Time Disbursement</a></li>
+<li><a href="zips/zip-0300.html">ZIP 300: Cross-chain Atomic Transactions</a></li>
+<li><a href="zips/zip-0303.html">ZIP 303: Sprout Payment Disclosure</a></li>
+<li><a href="zips/zip-0305.html">ZIP 305: Best Practices for Hardware Wallets supporting Sapling</a></li>
+<li><a href="zips/zip-0306.html">ZIP 306: Security Considerations for Anchor Selection</a></li>
+<li><a href="zips/zip-0309.html">ZIP 309: Blind Off-chain Lightweight Transactions (BOLT)</a></li>
+<li><a href="zips/zip-0314.html">ZIP 314: Privacy upgrades to the Zcash light client protocol</a></li>
+<li><a href="zips/zip-0317.html">ZIP 317: Proportional Transfer Fee Mechanism</a></li>
+<li><a href="zips/zip-0319.html">ZIP 319: Options for Shielded Pool Retirement</a></li>
+<li><a href="zips/zip-0322.html">ZIP 322: Generic Signed Message Format</a></li>
+<li><a href="zips/zip-0323.html">ZIP 323: Specification of getblocktemplate for Zcash</a></li>
+<li><a href="zips/zip-0332.html">ZIP 332: Wallet Recovery from zcashd HD Seeds</a></li>
+<li><a href="zips/zip-0339.html">ZIP 339: Wallet Recovery Words</a></li>
+<li><a href="zips/zip-0350.html">ZIP 350: Bech32m</a></li>
+<li><a href="zips/zip-0402.html">ZIP 402: New Wallet Database Format</a></li>
+<li><a href="zips/zip-0403.html">ZIP 403: Verification Behaviour of zcashd</a></li>
+<li><a href="zips/zip-0416.html">ZIP 416: Spending Key Derivation in the <code>zcashd</code> wallet</a></li>
+<li><a href="zips/zip-1001.html">ZIP 1001: Keep the Block Distribution as Initially Defined — 90% to Miners</a></li>
+<li><a href="zips/zip-1002.html">ZIP 1002: Opt-in Donation Feature</a></li>
+<li><a href="zips/zip-1003.html">ZIP 1003: 20% Split Evenly Between the ECC and the Zcash Foundation, and a Voting System Mandate</a></li>
+<li><a href="zips/zip-1004.html">ZIP 1004: Miner-Directed Dev Fund</a></li>
+<li><a href="zips/zip-1005.html">ZIP 1005: Zcash Community Funding System</a></li>
+<li><a href="zips/zip-1006.html">ZIP 1006: Development Fund of 10% to a 2-of-3 Multisig with Community-Involved Third Entity</a></li>
+<li><a href="zips/zip-1007.html">ZIP 1007: Enforce Development Fund Commitments with a Legal Charter</a></li>
+<li><a href="zips/zip-1008.html">ZIP 1008: Fund ECC for Two More Years</a></li>
+<li><a href="zips/zip-1009.html">ZIP 1009: Five-Entity Strategic Council</a></li>
+<li><a href="zips/zip-1010.html">ZIP 1010: Compromise Dev Fund Proposal With Diverse Funding Streams</a></li>
+<li><a href="zips/zip-1011.html">ZIP 1011: Decentralize the Dev Fee</a></li>
+<li><a href="zips/zip-1012.html">ZIP 1012: Dev Fund to ECC + ZF + Major Grants</a></li>
+<li><a href="zips/zip-1013.html">ZIP 1013: Keep It Simple, Zcashers: 10% to ECC, 10% to ZF</a></li>
+<li><a href="zips/zip-1014.html">ZIP 1014: Establishing a Dev Fund for ECC, ZF, and Major Grants</a></li>
+<li><a href="zips/zip-1015.html">ZIP 1015: Block Subsidy Allocation for Non-Direct Development Funding</a></li>
+<li><a href="zips/zip-1016.html">ZIP 1016: Community and Coinholder Funding Model</a></li>
+<li><a href="zips/zip-2001.html">ZIP 2001: Lockbox Funding Streams</a></li>
+<li><a href="zips/zip-2002.html">ZIP 2002: Explicit Fees</a></li>
+<li><a href="zips/zip-2003.html">ZIP 2003: Disallow version 4 transactions</a></li>
+<li><a href="zips/zip-2004.html">ZIP 2004: Remove the dependency of consensus on note encryption</a></li>
+<li><a href="zips/zip-2006.html">ZIP 2006: Restricting Transfers into the Orchard Pool</a></li>
+<li><a href="zips/zip-2007.html">ZIP 2007: Quantum Recoverability for a Subset of Transparent Addresses</a></li>
+<li><a href="zips/zip-2008.html">ZIP 2008: Update to <code>FS_FPF_ZCG_H3</code> address list</a></li>
+<li><a href="zips/zip-2009.html">ZIP 2009: Reduce Marginal Fee to 1000 Zatoshis and Raise the Weight Ratio Cap to 10</a></li>
+</ul>
+</main>
+</body>
+</html>

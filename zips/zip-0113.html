@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="ste-source" content="zips/zip-0113.rst@c41951cc43">
+<title>ZIP 113: Median Time Past as endpoint for lock-time calculations (STE)</title>
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<header class="site-head"><a href="../index.html">Zcash in Simplified Technical English</a></header>
+<main>
+<p class="ste-note">This page is the Simplified Technical English version of ZIP 113. The <a href="https://zips.z.cash/zip-0113">source ZIP</a> is the normative text. Read the <a href="../rules.html">writing rules</a> to understand the marked words.</p>
+
+<h1>ZIP 113: Median Time Past as endpoint for lock-time calculations</h1>
+
+<pre>ZIP: 113
+Title: Median Time Past as endpoint for lock-time calculations
+Owners: Daira-Emma Hopwood &lt;daira@jacaranda.org&gt;
+Credits: Thomas Kerin
+         Mark Friedenbach
+         Gregory Maxwell
+Category: Consensus
+Status: Draft
+Created: 2019-06-07
+License: MIT</pre>
+
+<section id="terminology">
+<h2>Terminology</h2>
+<p>On this page, STE words are in the place of the BCP 14 key words of the source. Refer to the <a href="../rules.html#keywords">key word table</a>.</p>
+</section>
+
+<section id="abstract">
+<h2>Abstract</h2>
+<p>This ZIP is a proposal for new semantics for one test. The test is if a time-locked transaction can be in a block. In the test, the median of the last PoWMedianBlockSpan (11) blocks is used in the place of the timestamp of the block. Thus this median value increases monotonically with each block.</p>
+</section>
+
+<section id="motivation">
+<h2>Motivation</h2>
+<p>At this time, transactions are excluded from a block if the present time or block height is less than or equal to the locktime. In the consensus rules, block timestamps do not have to be in a strict order. Thus miners have an unwanted incentive to give a false time for their blocks. With a false time, a miner can include transactions that are not yet mature by the wall-clock time. Thus the miner can collect more fees.</p>
+<p>In this ZIP, the proposal is to compare the locktime with the median of the timestamps of the past PoWMedianBlockSpan blocks. The comparison is not with the timestamp of the block that includes the transaction. Under the existing consensus rules, this median value always advances monotonically. Thus, with this change, miners cannot claim more transaction fees with false timestamps for their blocks.</p>
+<p>The goal of this ZIP is reliable behavior in locktime calculations. <a class="ref" href="#bip-0065">[bip-0065]</a> (CHECKLOCKTIMEVERIFY) has a requirement for this reliable behavior. The goal is also behavior that is the same as in <a class="ref" href="#zip-0112">[zip-0112]</a> (CHECKSEQUENCEVERIFY).</p>
+<p>The change also agrees with the use of Median Time Past in difficulty adjustment. That use is specified in section 7.6.3 of <a class="ref" href="#protocol">[protocol]</a>.</p>
+</section>
+
+<section id="specification">
+<h2>Specification</h2>
+<p>The definition of PoWMedianBlockSpan is in <a class="ref" href="#protocol">[protocol]</a> section 5.3. The definition of the median function is in <a class="ref" href="#protocol">[protocol]</a> section 7.6.3.</p>
+<p>The Median Time Past of a block is the median of the timestamps of the previous PoWMedianBlockSpan blocks. This value is calculated by MedianTime(height) in <a class="ref" href="#protocol">[protocol]</a> section 7.6.3.</p>
+<p>The values for transaction locktime stay the same. The only difference is in the calculation that shows if a transaction can be included. After activation of this ZIP, the lock-time constraints of a transaction <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be checked against the Median Time Past of the block of the transaction.</p>
+<p class="note">FIXME: Make this a full specification that does not depend on the zcashd implementation.</p>
+<p>Lock-time constraints are checked by the consensus method <code>IsFinalTx()</code>. The block time is one parameter of this method. The proposal of this ZIP is a change to the calls to <code>IsFinalTx()</code> in consensus code. After activation, the return value of <code>GetMedianTimePast(pindexPrev)</code> is the parameter of these calls, in the place of the block time.</p>
+<p>The new rule applies to all transactions. This includes the coinbase transaction.</p>
+</section>
+
+<section id="reference-implementation">
+<h2>Reference Implementation</h2>
+<p>The reference implementation will be based on <a href="https://github.com/bitcoin/bitcoin/pull/6566">Bitcoin pull request 6566</a>.</p>
+</section>
+
+<section id="acknowledgements">
+<h2>Acknowledgements</h2>
+<p>This ZIP is based on BIP 113. Thomas Kerin and Mark Friedenbach wrote BIP 113.</p>
+<p>Mark Friedenbach designed and wrote the reference implementation for Bitcoin.</p>
+<p>Gregory Maxwell gave the original idea in #bitcoin-wizards on <a href="https://download.wpsoftware.net/bitcoin/wizards/2013/07/13-07-16.log">2013-07-16</a> and <a href="https://download.wpsoftware.net/bitcoin/wizards/2013/07/13-07-17.log">2013-07-17</a>.</p>
+</section>
+
+<section id="deployment">
+<h2>Deployment</h2>
+<p>At the time of writing, there was no decision about the network upgrade that will include this ZIP. It is possible that no network upgrade will include it.</p>
+<p>This ZIP is designed for deployment at the same time as <a class="ref" href="#zip-0068">[zip-0068]</a> and <a class="ref" href="#zip-0112">[zip-0112]</a>.</p>
+</section>
+
+<section id="compatibility">
+<h2>Compatibility</h2>
+<p>After Blossom, the target block spacing is 75 seconds. At this spacing, the confirmation of a transaction with time-based lock-time will be approximately 7.5 minutes later than expected under the old rules. There are no known compatibility problems with existing protocols because of this delay. This delay is less than in Bitcoin, because the target block spacing in Zcash is shorter.</p>
+</section>
+
+<section id="references" class="verbatim">
+<h2>References</h2>
+<dl class="refs">
+<dt id="RFC2119">[RFC2119]</dt>
+<dd><a href="https://tools.ietf.org/html/rfc2119">Key words for use in RFCs to Indicate Requirement Levels</a></dd>
+<dt id="protocol">[protocol]</dt>
+<dd><a href="https://github.com/zcash/zips/blob/master/protocol/blossom.pdf">Zcash Protocol Specification, Version 2019.0.1 or later [Overwinter+Sapling+Blossom]</a></dd>
+<dt id="bip-0065">[bip-0065]</dt>
+<dd><a href="https://github.com/bitcoin/bips/blob/master/bip-0065.mediawiki">BIP 65: OP_CHECKLOCKTIMEVERIFY</a></dd>
+<dt id="zip-0068">[zip-0068]</dt>
+<dd><a href="https://github.com/daira/zips/blob/op-csv/zip-0068.rst">ZIP 68: Consensus-enforced transaction replacement signaled via sequence numbers</a></dd>
+<dt id="zip-0112">[zip-0112]</dt>
+<dd><a href="https://github.com/daira/zips/blob/op-csv/zip-0112.rst">ZIP 112: CHECKSEQUENCEVERIFY</a></dd>
+</dl>
+</section>
+</main>
+</body>
+</html>

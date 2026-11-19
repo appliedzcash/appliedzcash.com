@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="ste-source" content="zips/zip-0205.rst@c41951cc43">
+<title>ZIP 205: Deployment of the Sapling Network Upgrade (STE)</title>
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<header class="site-head"><a href="../index.html">Zcash in Simplified Technical English</a></header>
+<main>
+<p class="ste-note">This page is the Simplified Technical English version of ZIP 205. The <a href="https://zips.z.cash/zip-0205">source ZIP</a> is the normative text. Read the <a href="../rules.html">writing rules</a> to understand the marked words.</p>
+
+<h1>ZIP 205: Deployment of the Sapling Network Upgrade</h1>
+
+<pre>ZIP: 205
+Title: Deployment of the Sapling Network Upgrade
+Owners: Daira-Emma Hopwood &lt;daira@jacaranda.org&gt;
+Credits: Simon Liu
+Status: Final
+Category: Consensus / Network
+Created: 2018-10-08
+License: MIT</pre>
+
+<section id="terminology">
+<h2>Terminology</h2>
+<p>On this page, STE words are in the place of the BCP 14 key words of the source. Refer to the <a href="../rules.html#keywords">key word table</a>.</p>
+<p>In this document, the terms "consensus branch" and "network upgrade" have the definitions in ZIP 200 <a class="ref" href="#zip-0200">[zip-0200]</a>.</p>
+<p>The terms "Testnet" and "Mainnet" have the definitions in section 3.12 of the Zcash Protocol Specification <a class="ref" href="#protocol-networks">[protocol-networks]</a>.</p>
+<p>The term that follows has this definition:</p>
+<dl>
+<dt>Sapling</dt>
+<dd>The code name for the second Zcash network upgrade. Another name for this network upgrade is Network Upgrade 1.</dd>
+</dl>
+</section>
+
+<section id="abstract">
+<h2>Abstract</h2>
+<p>This ZIP contains the definition of the deployment of the Sapling network upgrade. It also contains the description of a hard fork that occurred on Testnet. The purpose of that hard fork was to make "minimum-difficulty" blocks possible.</p>
+</section>
+
+<section id="specification">
+<h2>Specification</h2>
+
+<section id="sapling-deployment">
+<h3>Sapling deployment</h3>
+<p>These documents are the primary sources of information about the changes to the consensus protocol for Sapling:</p>
+<ul>
+<li class="verbatim">The Zcash Protocol Specification <a class="ref" href="#protocol">[protocol]</a>.</li>
+<li class="verbatim">Transaction Signature Validation for Sapling <a class="ref" href="#zip-0243">[zip-0243]</a>.</li>
+<li class="verbatim">Network Upgrade Mechanism <a class="ref" href="#zip-0200">[zip-0200]</a>.</li>
+</ul>
+<p>The mechanisms for the network handshake and for peer management in <a class="ref" href="#zip-0201">[zip-0201]</a> also apply to this network upgrade.</p>
+<p>The Sapling network upgrade has these network upgrade constants <a class="ref" href="#zip-0200">[zip-0200]</a>:</p>
+<dl>
+<dt>CONSENSUS_BRANCH_ID</dt>
+<dd><code>0x76b809bb</code></dd>
+<dt>ACTIVATION_HEIGHT (Sapling)</dt>
+<dd><p>Testnet: 280000</p>
+<p>Mainnet: 419200</p></dd>
+</dl>
+<p>On Testnet, Sapling activated before this block height, but that consensus branch was rolled back. A hard fork occurred on Testnet after that. In this hard fork, the difficulty algorithm changed. From block height 299188, "minimum-difficulty" blocks are accepted in some conditions.</p>
+<p>On Mainnet and on Testnet, Sapling-compatible nodes <span class="kw" data-bcp14="MUST" tabindex="0">must</span> advertise protocol version 170007 or later. The minimum peer protocol version that Sapling-compatible nodes connect to stays 170002.</p>
+<p>Pre-Sapling nodes are nodes that advertise a protocol version less than 170007.</p>
+<p>Approximately three days before the Sapling activation height, Sapling-compatible nodes change the behavior of their peer connection logic. (This period is defined in terms of block height.) After the change, these nodes prefer pre-Sapling peers for eviction from the set of peer connections.</p>
+<pre>/** The period before a network upgrade activates, where connections to upgrading peers are preferred (in blocks). */
+static const int NETWORK_UPGRADE_PEER_PREFERENCE_BLOCK_PERIOD = 24 * 24 * 3;</pre>
+<p>The implementation is almost the same as the implementation for Overwinter. The description of the Overwinter implementation is in <a class="ref" href="#zip-0201">[zip-0201]</a>.</p>
+<p>After the activation of Sapling on Testnet or Mainnet, <span class="kw" data-bcp14="SHOULD" tabindex="0">we recommend that</span> Sapling nodes take steps to do these two tasks:</p>
+<ul>
+<li>Reject new connections from pre-Sapling nodes.</li>
+<li>Disconnect all existing connections to pre-Sapling nodes.</li>
+</ul>
+</section>
+
+<section id="change-to-difficulty-adjustment-on-testnet">
+<h3>Change to difficulty adjustment on Testnet</h3>
+<p>Section 7.6.3 of the Zcash Protocol Specification <a class="ref" href="#protocol-diffadjustment">[protocol-diffadjustment]</a> contains the description of the difficulty adjustment algorithm for a block. (The difficulty is defined in terms of a "target threshold".) The adjustment depends on the <code>nTime</code> and <code>nBits</code> fields of previous blocks.</p>
+<p>On Testnet, this algorithm changed from block 299188, to make "minimum-difficulty" blocks possible. The definition that follows applies to a block at this block height or at a higher block height. The block is a minimum-difficulty block if its block time is more than 15 minutes after the block time of the previous block. In that case, the <code>nBits</code> field of the block <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be equal to ToCompact(PoWLimit).</p>
+<p>PoWLimit is the value that is defined for Testnet in section 5.3 of the Zcash Protocol Specification <a class="ref" href="#protocol-constants">[protocol-constants]</a>. The definition of ToCompact is in section 7.7.4 of that specification <a class="ref" href="#protocol-nbits">[protocol-nbits]</a>.</p>
+<p class="note">Note: An earlier revision of this ZIP contained an incorrect statement. The statement was that the change has an effect only on the target threshold of minimum-difficulty blocks. In fact, the <code>nBits</code> field also changes. This changed <code>nBits</code> field has an effect on the difficulty adjustment for later blocks.</p>
+<p>This change does not have an effect on Mainnet.</p>
+</section>
+</section>
+
+<section id="backward-compatibility">
+<h2>Backward compatibility</h2>
+<p>Before the activation of the network upgrade, Sapling nodes and pre-Sapling nodes are compatible and can connect to each other. But Sapling nodes prefer to connect to other Sapling nodes. Thus Sapling nodes gradually disconnect pre-Sapling nodes in the period before activation.</p>
+<p>After the activation of the network upgrade, pre-Sapling nodes can continue to accept the numerically larger protocol version of Sapling as valid. But after activation, Sapling nodes always disconnect peers that use lower protocol versions.</p>
+</section>
+
+<section id="support-in-zcashd">
+<h2>Support in zcashd</h2>
+<p>Support for the Sapling consensus rules was implemented in zcashd version 2.0.0. Most of the support for RPC calls and persistence of Sapling z-addresses was implemented in version 2.0.1. These two versions advertise protocol version 170007.</p>
+</section>
+
+<section id="references" class="verbatim">
+<h2>References</h2>
+<dl class="refs">
+<dt id="BCP14">[BCP14]</dt>
+<dd><a href="https://www.rfc-editor.org/info/bcp14">Information on BCP 14 — "RFC 2119: Key words for use in RFCs to Indicate Requirement Levels" and "RFC 8174: Ambiguity of Uppercase vs Lowercase in RFC 2119 Key Words"</a></dd>
+<dt id="protocol">[protocol]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf">Zcash Protocol Specification, Version 2021.2.16 or later</a></dd>
+<dt id="protocol-networks">[protocol-networks]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#networks">Zcash Protocol Specification, Version 2021.2.16. Section 3.12: Mainnet and Testnet</a></dd>
+<dt id="protocol-constants">[protocol-constants]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#constants">Zcash Protocol Specification, Version 2021.2.16. Section 5.3: Constants</a></dd>
+<dt id="protocol-diffadjustment">[protocol-diffadjustment]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#diffadjustment">Zcash Protocol Specification, Version 2021.2.16. Section 7.7.3: Difficulty adjustment</a></dd>
+<dt id="protocol-nbits">[protocol-nbits]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#nbits">Zcash Protocol Specification, Version 2021.2.16. Section 7.7.4: nBits conversion</a></dd>
+<dt id="zip-0200">[zip-0200]</dt>
+<dd><a href="zip-0200.html">ZIP 200: Network Upgrade Mechanism</a></dd>
+<dt id="zip-0201">[zip-0201]</dt>
+<dd><a href="zip-0201.html">ZIP 201: Network Peer Management for Overwinter</a></dd>
+<dt id="zip-0243">[zip-0243]</dt>
+<dd><a href="zip-0243.html">ZIP 243: Transaction Signature Validation for Sapling</a></dd>
+</dl>
+</section>
+</main>
+</body>
+</html>

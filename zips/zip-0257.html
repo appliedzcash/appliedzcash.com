@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="ste-source" content="zips/zip-0257.md@c41951cc43">
+<title>ZIP 257: Deployment of the Orchard Temporary Vulnerability Mitigation and NU6.2 Network Upgrade (STE)</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.33/dist/katex.min.css" integrity="sha384-fgYS3VC1089n2J3rVcEbXDHlnDLQ9B2Y1hvpQ720q1NvxCduQqT4JoGc4u2QCnzE" crossorigin="anonymous">
+<link rel="stylesheet" href="../style.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.33/dist/katex.min.js" integrity="sha384-YPHNAPyrxGS8BNnA7Q4ommqra8WQPEjooVSLzFgwgs8OXJBvadbyvx4QpfiFurGr" crossorigin="anonymous"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.33/dist/contrib/auto-render.min.js" integrity="sha384-JKXHIJf8PKPyDFptuKZoUyMRQJAmQKj4B4xyOca62ebJhciMYGiDdq/9twUUWyZH" crossorigin="anonymous" onload="renderMathInElement(document.body);"></script>
+</head>
+<body>
+<header class="site-head"><a href="../index.html">Zcash in Simplified Technical English</a></header>
+<main>
+<p class="ste-note">This page is the Simplified Technical English version of ZIP 257. The <a href="https://zips.z.cash/zip-0257">source ZIP</a> is the normative text. Read the <a href="../rules.html">writing rules</a> to understand the marked words.</p>
+
+<h1>ZIP 257: Deployment of the Orchard Temporary Vulnerability Mitigation and NU6.2 Network Upgrade</h1>
+
+<pre>ZIP: 257
+Title: Deployment of the Orchard Temporary Vulnerability Mitigation and NU6.2 Network Upgrade
+Owners: Daira-Emma Hopwood &lt;daira@jacaranda.org&gt;
+Status: Final
+Category: Consensus / Network
+Created: 2026-06-09
+License: MIT
+Discussions-To: &lt;https://github.com/zcash/zips/issues/1293&gt;</pre>
+
+<section id="terminology">
+<h2>Terminology</h2>
+<p>On this page, STE words are in the place of the BCP 14 key words of the source. Refer to the <a href="../rules.html#keywords">key word table</a>.</p>
+<p>In this document, the term "network upgrade" has the definition in ZIP 200 <a class="ref" href="#zip-0200">[zip-0200]</a>.</p>
+<p>The character § is used for references to sections of the Zcash Protocol Specification <a class="ref" href="#protocol-2026.7.0">[protocol-2026.7.0]</a>.</p>
+<p>The terms "Mainnet" and "Testnet" have the definitions in § 3.12 ‘Mainnet and Testnet’ <a class="ref" href="#protocol-networks">[protocol-networks]</a>.</p>
+</section>
+
+<section id="abstract">
+<h2>Abstract</h2>
+<p>This ZIP is a retrospective record of the deployment of the Orchard temporary vulnerability mitigation and of the NU6.2 network upgrade.</p>
+</section>
+
+<section id="motivation">
+<h2>Motivation</h2>
+<p>On 2026-05-29, the security researcher Taylor Hornby reported a soundness vulnerability in the <a href="https://github.com/zcash/orchard">Orchard Action circuit implementation</a>. At that time, Taylor Hornby had the task to do an AI-assisted security audit of the Orchard shielded protocol. The details of the vulnerability are in the work log of Taylor Hornby <a class="ref" href="#Hornby2026">[Hornby2026]</a> and in GHSA-ww9q-8r59-xv46 <a class="ref" href="#GHSA-circuit">[GHSA-circuit]</a>.</p>
+<p>With this vulnerability, balance violation and theft of funds were possible. Thus it was absolutely necessary to disable the use of Orchard immediately. The use of Orchard was to stay disabled until the deployment of a corrected Orchard Action circuit in the NU6.2 network upgrade.</p>
+<p>(One alternative was to disable the vulnerable circuit and to activate the new circuit at the same time. This alternative was rejected for two reasons. First, with this alternative, there was a risk that the vulnerability became known before its mitigation. Second, the goal was to close the vulnerability window more quickly, while the fix was still in preparation and in review.)</p>
+</section>
+
+<section id="specification">
+<h2>Specification</h2>
+
+<section id="orchardtemporaryvulnerabilitymitigation">
+<h3>Orchard temporary vulnerability mitigation</h3>
+<p>Consensus rule: From block height 3363426 (Mainnet) or 4048500 (Testnet) onward, until NU6.2 activation on each network, v5 and later transactions <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> contain any Orchard Action descriptions. That is, \(\mathsf{nActionsOrchard} = 0\).</p>
+<p>The Mainnet mitigation was deployed as an emergency hotfix in zcashd v6.12.5 and zebra v4.5.3 <a class="ref" href="#GHSA-zcashd">[GHSA-zcashd]</a> <a class="ref" href="#GHSA-zebra">[GHSA-zebra]</a>. These releases did not have the restriction "until NU6.2 activation". That is, with these releases, Orchard stayed disabled until the deployment of the later releases. Note that zcashd v6.12.4 also contained other security fixes. The description of these fixes is in ZIP 256 <a class="ref" href="#zip-0256">[zip-0256]</a>.</p>
+<p>Before that, zcashd v6.12.4 used a Mainnet activation height of 3363366. This height is 60 blocks earlier than 3363426. Some mining pools did not upgrade in time. Thus the activation was attempted again at the block height above, and this attempt was successful.</p>
+<p>With these emergency hotfixes, the soft fork was active only on Mainnet. In these hotfixes, the Testnet mitigation height was not set.</p>
+<p>On Testnet, the soft fork took effect through zcashd v6.20.0 and zebra v5.0.0 instead. In these releases, the Testnet mitigation height was 4048500. These releases also added support for NU6.2. These releases were published before Testnet reached block height 4048500. Thus on Testnet, the disabling of Orchard and its later re-activation at NU6.2 (block height 4052000) occurred as an ordinary scheduled activation, and not as an emergency response.</p>
+</section>
+
+<section id="nu6.2deployment">
+<h3>NU6.2 deployment</h3>
+<p>At the NU6.2 network upgrade, the Orchard shielded protocol becomes active again. In comparison with the original Orchard rules, there are two consensus changes:</p>
+<ul>
+<li>
+<p>The variable-base scalar multiplication gadget of the Orchard Action circuit is corrected. With this correction, the soundness vulnerability is fixed. Because of this correction, the Orchard verifying key is different.</p>
+<p>A pre-NU6.2 Action proof is valid only under the historical (insecure) verifying key. An Action proof from NU6.2 onward is valid only under the corrected verifying key. The fix was published in halo2_gadgets v0.5.0 <a class="ref" href="#halo2-0.5.0">[halo2-0.5.0]</a> and orchard v0.14.0 <a class="ref" href="#orchard-0.14.0">[orchard-0.14.0]</a>.</p>
+</li>
+<li>
+<p>From the activation of NU6.2, an Orchard Action proof <span class="kw" data-bcp14="MUST" tabindex="0">must</span> have the canonical length for the corrected circuit. Before NU6.2, this length was not enforced as a consensus rule <a class="ref" href="#GHSA-zebra">[GHSA-zebra]</a>.</p>
+</li>
+</ul>
+<p>From the activation of NU6.2, the temporary mitigation no longer applies. Transactions that contain Orchard Action descriptions <span class="kw" data-bcp14="MUST" tabindex="0">must</span> again be accepted, with their proofs subject to verification under the corrected circuit and the canonical-length rule. NU6.2 was deployed in zcashd v6.20.0 and zebra v5.0.0.</p>
+<p>The primary sources of information about the NU6.2 consensus protocol changes are the Zcash Protocol Specification <a class="ref" href="#protocol-2026.7.0">[protocol-2026.7.0]</a> and this ZIP.</p>
+<p>The network handshake mechanism and the peer management mechanism in ZIP 201 <a class="ref" href="#zip-0201">[zip-0201]</a> also apply to this network upgrade.</p>
+<p>These are the network upgrade constants <a class="ref" href="#zip-0200">[zip-0200]</a> for the NU6.2 network upgrade:</p>
+<dl>
+<dt>CONSENSUS_BRANCH_ID</dt>
+<dd><code>0x5437F330</code></dd>
+<dt>ACTIVATION_HEIGHT (NU6.2)</dt>
+<dd>
+<p>Testnet: 4052000</p>
+<p>Mainnet: 3364600</p>
+</dd>
+<dt>MIN_NETWORK_PROTOCOL_VERSION (NU6.2)</dt>
+<dd>
+<p>Testnet: <code>170150</code></p>
+<p>Mainnet: <code>170150</code></p>
+</dd>
+</dl>
+<p>For each network (Testnet and Mainnet), nodes compatible with NU6.2 activation on that network <span class="kw" data-bcp14="MUST" tabindex="0">must</span> advertise a network protocol version of MIN_NETWORK_PROTOCOL_VERSION (NU6.2) for that activation, or greater.</p>
+</section>
+
+<section id="zcashprotocolspecificationchanges">
+<h3>Zcash Protocol Specification changes</h3>
+<p>The changes to the Zcash Protocol Specification that follow correspond to the two NU6.2 consensus changes above. These changes are relative to version 2026.6.4 of the specification <a class="ref" href="#protocol-2026.6.4">[protocol-2026.6.4]</a>. Version 2026.7.0 <a class="ref" href="#protocol-2026.7.0">[protocol-2026.7.0]</a> of the specification includes these changes.</p>
+
+<section id="consensusruleforthetemporaryvulnerabilitymitigation">
+<h4>Consensus rule for the temporary vulnerability mitigation</h4>
+<p>Add a consensus rule to § 7.1.2 ‘Transaction Consensus Rules’ <a class="ref" href="#protocol-txnconsensus">[protocol-txnconsensus]</a>:</p>
+<blockquote>
+<p>[Pre-NU6.2] From block height 3363426 (Mainnet) or 4048500 (Testnet) onward, until NU6.2 activation on each network, if \(\mathsf{effectiveVersion} \geq 5\) the transaction <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> contain any Orchard Action descriptions. That is, \(\mathsf{nActionsOrchard} = 0\).</p>
+</blockquote>
+</section>
+
+<section id="orchardactionverifyingkeyselection">
+<h4>Orchard Action verifying key selection</h4>
+<p>Because of the correction to the Orchard Action circuit, the Orchard Action verifying key is different after NU6.2 activation.</p>
+<p>In § 4.1.13 ‘Zero-Knowledge Proving System’ <a class="ref" href="#protocol-abstractzk">[protocol-abstractzk]</a>, replace this sentence:</p>
+<blockquote class="verbatim">
+<p>We also omit subscripts on \(\mathsf{ZKAction.Prove}\) and \(\mathsf{ZKAction.Verify}\).</p>
+</blockquote>
+<p>Use this sentence in its place:</p>
+<blockquote>
+<p>Subscripts on \(\mathsf{ZKAction.Prove}\) and \(\mathsf{ZKAction.Verify}\) are not omitted, because more than one version of the \(\mathsf{Orchard}\) circuit was deployed.</p>
+</blockquote>
+<p>In § 4.6 ‘Action Descriptions’ <a class="ref" href="#protocol-actiondesc">[protocol-actiondesc]</a>, make the two changes that follow.</p>
+<p>Before <span class="verbatim">"An Action description comprises"</span>, add this text:</p>
+<blockquote>
+<p>Let \(\mathsf{vk}\) be the halo2 verifying key that is identified by the Orchard circuit version, as specified in the consensus rules below.</p>
+</blockquote>
+<p>Replace the last consensus rule with these three rules:</p>
+<blockquote>
+<ul>
+<li>[NU5 to NU6.1 inclusive, pre NU6.2] \(\mathsf{vk}\) <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be the key that is identified by \(\texttt{OrchardCircuitVersion::InsecurePreNU6\_2}\).</li>
+<li>[NU6.2 onward] \(\mathsf{vk}\) <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be the key that is identified by \(\texttt{OrchardCircuitVersion::FixedPostNU6\_2}\).</li>
+<li>The proof \(\pi\) <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be valid for the verifying key \(\mathsf{vk}\), given a primary input \((\mathsf{cv}, \mathsf{rt}^{\textit{OrchardPool}}, \mathsf{nf}, \mathsf{rk}, \mathsf{cm}_x, \mathsf{enableSpends}, \mathsf{enableOutputs})\). That is, \(\mathsf{ZKAction.Verify_{vk}}\big(\kern-0.1em(\mathsf{cv}, \mathsf{rt}^{\textit{OrchardPool}}, \mathsf{nf}, \mathsf{rk}, \mathsf{cm}_x, \mathsf{enableSpends}, \mathsf{enableOutputs}), \pi\big) = 1\).</li>
+</ul>
+</blockquote>
+<p>In § 4.18.4 ‘Action Statement (\(\mathsf{Orchard}\))’ <a class="ref" href="#protocol-actionstatement">[protocol-actionstatement]</a>, add a vulnerability disclosure. Use a style similar to the style of the disclosure for \(\mathsf{BCTV14}\) in § 5.4.10.1. This is the disclosure:</p>
+<blockquote>
+<p>Vulnerability disclosure: The pre-NU6.2 Orchard Action circuit had a soundness bug in its variable-base scalar multiplication gadget <a class="ref" href="#GHSA-circuit">[GHSA-circuit]</a>. With this bug, balance violation was possible. The bug is only in the circuit implementation. The Action statement that is specified above is as intended.</p>
+<p>The corrected circuit that was deployed at NU6.2 has a different verifying key. Thus a pre-NU6.2 Action proof is valid only under the insecure pre-NU6.2 key. An Action proof from NU6.2 onward is valid only under the corrected key. The two circuits are different only in the additional copy constraints <a class="ref" href="#halo2-commit">[halo2-commit]</a>. These constraints were added to make the circuit sound. The consensus rule about the key that is used for verification is in § 4.6 ‘Action Descriptions’.</p>
+</blockquote>
+</section>
+
+<section id="canonicalorchardactionprooflength">
+<h4>Canonical Orchard Action proof length</h4>
+<p>Add a consensus rule in § 7.5 ‘Action Description Encoding and Consensus’ <a class="ref" href="#protocol-actionencodingandconsensus">[protocol-actionencodingandconsensus]</a>:</p>
+<blockquote>
+<ul>
+<li>[NU6.2 onward] The \(\mathtt{proofsOrchard}\) field <span class="kw" data-bcp14="MUST" tabindex="0">must</span> have the canonical length of \(2720 + 2272 \cdot \mathtt{nActionsOrchard}\) bytes.</li>
+</ul>
+</blockquote>
+<p>Add a non-normative note:</p>
+<blockquote>
+<ul>
+<li>Before NU6.2, the length of the \(\mathtt{proofsOrchard}\) field was not enforced as a consensus rule. The canonical length depends on the circuit. The canonical length is the same for the pre-NU6.2 circuit and the post-NU6.2 circuit. Refer to § 5.4.10.3 ‘Encoding of \(\mathsf{Halo\;2}\) Proofs’ <a class="ref" href="#protocol-halo2encoding">[protocol-halo2encoding]</a>. In that section, the encoding of a \(\mathsf{Halo\;2}\) proof is the proof byte sequence itself.</li>
+</ul>
+</blockquote>
+</section>
+</section>
+
+<section id="backwardcompatibility">
+<h3>Backward compatibility</h3>
+<p>Before the activation of the network upgrade on each network, NU6.2 nodes and pre-NU6.2 nodes are compatible and can connect to each other. But NU6.2 nodes prefer to connect to other NU6.2 nodes. Thus NU6.2 nodes disconnect pre-NU6.2 nodes in the period before activation. (In practice, this effect was limited because, before the activation, the fix was at first distributed only to a subset of nodes. Time constraints were the cause of this limited distribution.)</p>
+<p>After the activation of the network upgrade, pre-NU6.2 nodes can still accept the numerically larger protocol version of NU6.2 as valid. But NU6.2 nodes always disconnect peers that use lower protocol versions.</p>
+</section>
+</section>
+
+<section id="references" class="verbatim">
+<h2>References</h2>
+<dl class="refs">
+<dt id="BCP14">[BCP14]</dt>
+<dd><a href="https://www.rfc-editor.org/info/bcp14">Information on BCP 14 — "RFC 2119: Key words for use in RFCs to Indicate Requirement Levels" and "RFC 8174: Ambiguity of Uppercase vs Lowercase in RFC 2119 Key Words"</a></dd>
+<dt id="protocol-2026.6.4">[protocol-2026.6.4]</dt>
+<dd><a href="https://zips.z.cash/protocol/nu6_1.pdf#2026.6.4">Zcash Protocol Specification, Version 2026.6.4 [NU6.1]</a></dd>
+<dt id="protocol-2026.7.0">[protocol-2026.7.0]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#2026.7.0">Zcash Protocol Specification, Version 2026.7.0 [NU6.2]</a></dd>
+<dt id="protocol-networks">[protocol-networks]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#networks">Zcash Protocol Specification, Version 2026.7.0 [NU6.2] or later. Section 3.12: Mainnet and Testnet</a></dd>
+<dt id="protocol-abstractzk">[protocol-abstractzk]</dt>
+<dd><a href="https://zips.z.cash/protocol/nu6_1.pdf#abstractzk">Zcash Protocol Specification, Version 2026.6.4 [NU6.1]. Section 4.1.13: Zero-Knowledge Proving System</a></dd>
+<dt id="protocol-actiondesc">[protocol-actiondesc]</dt>
+<dd><a href="https://zips.z.cash/protocol/nu6_1.pdf#actiondesc">Zcash Protocol Specification, Version 2026.6.4 [NU6.1]. Section 4.6: Action Descriptions</a></dd>
+<dt id="protocol-actionstatement">[protocol-actionstatement]</dt>
+<dd><a href="https://zips.z.cash/protocol/nu6_1.pdf#actionstatement">Zcash Protocol Specification, Version 2026.6.4 [NU6.1]. Section 4.18.4: Action Statement (\(\mathsf{Orchard}\))</a></dd>
+<dt id="protocol-halo2encoding">[protocol-halo2encoding]</dt>
+<dd><a href="https://zips.z.cash/protocol/nu6_1.pdf#halo2encoding">Zcash Protocol Specification, Version 2026.6.4 [NU6.1]. Section 5.4.10.3: Encoding of \(\mathsf{Halo\;2}\) Proofs</a></dd>
+<dt id="protocol-txnconsensus">[protocol-txnconsensus]</dt>
+<dd><a href="https://zips.z.cash/protocol/nu6_1.pdf#txnconsensus">Zcash Protocol Specification, Version 2026.6.4 [NU6.1]. Section 7.1.2: Transaction Consensus Rules</a></dd>
+<dt id="protocol-actionencodingandconsensus">[protocol-actionencodingandconsensus]</dt>
+<dd><a href="https://zips.z.cash/protocol/nu6_1.pdf#actionencodingandconsensus">Zcash Protocol Specification, Version 2026.6.4 [NU6.1]. Section 7.5: Action Description Encoding and Consensus</a></dd>
+<dt id="zip-0200">[zip-0200]</dt>
+<dd><a href="zip-0200.html">ZIP 200: Network Upgrade Mechanism</a></dd>
+<dt id="zip-0201">[zip-0201]</dt>
+<dd><a href="zip-0201.html">ZIP 201: Network Peer Management for Overwinter</a></dd>
+<dt id="zip-0256">[zip-0256]</dt>
+<dd><a href="zip-0256.html">ZIP 256: Deployment of Consensus Bug Fixes Between NU6.1 and NU6.2</a></dd>
+<dt id="orchard-0.14.0">[orchard-0.14.0]</dt>
+<dd><a href="https://github.com/zcash/orchard/pull/500">orchard v0.14.0 release (zcash/orchard#500)</a></dd>
+<dt id="halo2-0.5.0">[halo2-0.5.0]</dt>
+<dd><a href="https://github.com/zcash/halo2/pull/888">halo2_gadgets v0.5.0 release (zcash/halo2#888)</a></dd>
+<dt id="halo2-commit">[halo2-commit]</dt>
+<dd><a href="https://github.com/zcash/halo2/pull/888/changes/d8e48efddbe4746d76eb2c8a843a6ddc2b9a727a">zcash/halo2 PR 888, commit d8e48ef. halo2_gadgets: Anchor variable-base scalar-mul incomplete-addition base</a></dd>
+<dt id="Hornby2026">[Hornby2026]</dt>
+<dd><a href="https://drive.google.com/file/d/1SVK41y-ip3Vw9eB69E9QRy-Qn3idTOwV/view">Taylor Hornby — work log for the Orchard counterfeiting vulnerability</a></dd>
+<dt id="GHSA-circuit">[GHSA-circuit]</dt>
+<dd><a href="https://github.com/ZcashFoundation/zebra/security/advisories/GHSA-ww9q-8r59-xv46">GitHub Security Advisory ww9q-8r59-xv46: Missing copy constraint in halo2_gadgets variable-base scalar multiplication allows under-constrained base, breaking Orchard Action circuit soundness</a></dd>
+<dt id="GHSA-zcashd">[GHSA-zcashd]</dt>
+<dd><a href="https://github.com/zcash/zcash/security/advisories/GHSA-ghc3-g8w4-whf9">GitHub Security Advisory ghc3-g8w4-whf9: Urgent zcashd hotfixes v6.12.4 and v6.20.0</a></dd>
+<dt id="GHSA-zebra">[GHSA-zebra]</dt>
+<dd><a href="https://github.com/ZcashFoundation/zebra/security/advisories/GHSA-jfw5-j458-pfv6">GitHub Security Advisory jfw5-j458-pfv6: Zebra vulnerability remediation for the soundness flaw in the pre-NU6.2 Orchard Action circuit</a></dd>
+</dl>
+</section>
+</main>
+</body>
+</html>

@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="ste-source" content="zips/zip-0201.rst@c41951cc43">
+<title>ZIP 201: Network Peer Management for Overwinter (STE)</title>
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<header class="site-head"><a href="../index.html">Zcash in Simplified Technical English</a></header>
+<main>
+<p class="ste-note">This page is the Simplified Technical English version of ZIP 201. The <a href="https://zips.z.cash/zip-0201">source ZIP</a> is the normative text. Read the <a href="../rules.html">writing rules</a> to understand the marked words.</p>
+
+<h1>ZIP 201: Network Peer Management for Overwinter</h1>
+
+<pre>ZIP: 201
+Title: Network Peer Management for Overwinter
+Owners: Daira-Emma Hopwood &lt;daira@jacaranda.org&gt;
+Original-Authors: Simon Liu
+Status: Final
+Category: Network
+Created: 2018-01-15
+License: MIT</pre>
+
+<section id="terminology">
+<h2>Terminology</h2>
+<p>On this page, STE words are in the place of the BCP 14 key words of the source. Refer to the <a href="../rules.html#keywords">key word table</a>.</p>
+<p>In this document, the terms "consensus branch" and "network upgrade" have the same meanings as in ZIP 200. <a class="ref" href="#zip-0200">[zip-0200]</a></p>
+<p>In this document, this term has the meaning that follows:</p>
+<dl>
+<dt>Overwinter</dt>
+<dd>The code-name for the first Zcash network upgrade. Another name for this network upgrade is Network Upgrade Zero.</dd>
+</dl>
+</section>
+
+<section id="abstract">
+<h2>Abstract</h2>
+<p>This ZIP contains the definition of a change to the network handshake and to peer management. This change is necessary for network upgrades that are in accordance with the Network Upgrade Mechanism <a class="ref" href="#zip-0200">[zip-0200]</a>.</p>
+<p>This ZIP is related to these ZIPs:</p>
+<ul class="verbatim">
+<li>Transaction Signature Validation for Overwinter <a class="ref" href="#zip-0143">[zip-0143]</a>.</li>
+<li>Version 3 Transaction Format for Overwinter <a class="ref" href="#zip-0202">[zip-0202]</a>.</li>
+<li>Transaction Expiry <a class="ref" href="#zip-0203">[zip-0203]</a>.</li>
+</ul>
+</section>
+
+<section id="motivation">
+<h2>Motivation</h2>
+<p>When network upgrades are scheduled, <span class="kw" data-bcp14="should" tabindex="0">we recommend that</span> nodes on each consensus branch disconnect from nodes on other consensus branches at the activation height. At that height, <span class="kw" data-bcp14="should" tabindex="0">we recommend that</span> these nodes also accept new inbound connections only from nodes on the same consensus branch.</p>
+</section>
+
+<section id="specification">
+<h2>Specification</h2>
+<p>A node instantiates a CNode object when it receives a new inbound connection or creates an outbound connection. The node sets the version field of this object to INIT_PROTO_VERSION. The value of INIT_PROTO_VERSION is 209. Nodes do not transmit this value across the network. But this value stays the same, because of legacy reasons and technical debt that are not in the scope of this ZIP.</p>
+<p>After the two nodes connect and start the handshake to negotiate the protocol version, each node updates the version field of CNode. In the handshake <a class="ref" href="#bitcoin-version-handshake">[bitcoin-version-handshake]</a>, the nodes exchange "version" and "verack" messages.</p>
+<pre>L -&gt; R: Send version message with the local peer's version
+R -&gt; L: Send version message back
+R -&gt; L: Send verack message
+R:      Sets version to the minimum of the 2 versions
+L -&gt; R: Send verack message after receiving version message from R
+L:      Sets version to the minimum of the 2 versions</pre>
+<p>To send a version message, the node invokes <code>PushVersion()</code>:</p>
+<pre>void CNode::PushVersion() {
+    ...
+    PushMessage("version", PROTOCOL_VERSION, nLocalServices, nTime, addrYou, addrMe, ...);
+    ...
+}</pre>
+<p><code>PROTOCOL_VERSION</code> is the highest protocol version that the node supports.</p>
+
+<section id="rejecting-pre-overwinter-connections">
+<h3>Rejecting Pre-Overwinter Connections</h3>
+<p>At this time, a node rejects a connection from a peer in this condition: the advertised protocol version of the peer is lower than the minimum protocol version that the node supports.</p>
+<p>This is the definition of that minimum value:</p>
+<pre>//! disconnect from peers older than this proto version
+static const int MIN_PEER_PROTO_VERSION = 170002;</pre>
+<p>This is the implementation of the rejection:</p>
+<pre>if (pfrom-&gt;nVersion &lt; MIN_PEER_PROTO_VERSION)
+{
+    // disconnect from old peers running protocol version we don't support.</pre>
+<p>Activation of Overwinter occurs first on testnet. If that activation is successful, activation on mainnet follows.</p>
+<p>To prepare for testnet activation, Overwinter nodes contain these constants:</p>
+<pre>static const int PROTOCOL_VERSION = 170003;
+static const int MIN_PEER_PROTO_VERSION = 170002;</pre>
+<p>A testnet activation height is set in nodes that run protocol version 170003, but a mainnet activation height is not set in these nodes.</p>
+<p>On testnet, a node is a pre-Overwinter node if its highest supported protocol version is &lt;= 170002.</p>
+<p>With these constants, pre-Overwinter nodes that support protocol version 170002, and Overwinter nodes, can stay connected until the activation. (Before Overwinter activation, Overwinter nodes support the two protocol versions 170002 and 170003.)</p>
+<p>To prepare for mainnet activation, Overwinter nodes contain these constants:</p>
+<pre>static const int PROTOCOL_VERSION = 170005;
+static const int MIN_PEER_PROTO_VERSION = 170002;</pre>
+<p>On mainnet, a node is a pre-Overwinter node if its highest supported protocol version is &lt;= 170004. (A mainnet activation height is not set in nodes that run protocol version 170003 or 170004. The intermediate protocol version 170004 is used to show support for the <code>NODE_BLOOM</code> service bit. The definition of this service bit is in <a class="ref" href="#bip-0111">[bip-0111]</a>.)</p>
+<p>With these constants, pre-Overwinter nodes that support protocol versions 170002 to 170004 inclusive, and Overwinter nodes, can stay connected until the activation. (Before Overwinter activation, Overwinter nodes support protocol versions 170002 to 170005 inclusive.)</p>
+<p>It is not possible to change these constants at run-time. Thus, after Overwinter activation on testnet or mainnet, <span class="kw" data-bcp14="should" tabindex="0">we recommend that</span> Overwinter nodes do these two things:</p>
+<ul>
+<li>Reject new connections from pre-Overwinter nodes.</li>
+<li>Disconnect all existing connections to pre-Overwinter nodes.</li>
+</ul>
+</section>
+
+<section id="network-coalescence">
+<h3>Network Coalescence</h3>
+<p>Before the activation of Overwinter, two groups of nodes stay connected with the same consensus rules. The nodes of one group run a pre-Overwinter protocol version (for example, 170002). The nodes of the other group run the Overwinter protocol version (170003 for testnet; 170005 for mainnet). But it is better if nodes that support Overwinter give priority to connections to other nodes that support Overwinter.</p>
+<p>The purpose is a smooth partition of the network. The reason is that nodes <span class="kw" data-bcp14="should" tabindex="0">are then</span> already connected to (a majority of) peers that run the same protocol version. If not, an Overwinter node <span class="kw" data-bcp14="may" tabindex="0">can</span> lose its connections to Sprout nodes suddenly at the activation height. Then that node can be isolated and susceptible to eclipse attacks. <a class="ref" href="#eclipse-attack">[eclipse-attack]</a></p>
+<p>To help network coalescence before the activation height, we change the eviction process. In the changed process, the eviction of Sprout nodes has a higher priority.</p>
+<p>At this time, an eviction process occurs when new inbound connections arrive but the node already has the maximum number of inbound peers:</p>
+<pre>if (nInbound &gt;= nMaxInbound)
+{
+    if (!AttemptToEvictConnection(whitelisted)) {
+        // No connection to evict, disconnect the new connection
+        LogPrint("net", "failed to find an eviction candidate - connection dropped (full)\n");
+        CloseSocket(hSocket);
+        return;
+    }
+}</pre>
+<p>We add behaviour to this process. With this behaviour, pre-Overwinter nodes are the preferred members of the set of eviction candidates. This preference applies when the chain tip is in a period of N blocks before the activation height. This is the definition of N:</p>
+<pre>/** The period before a network upgrade activates, where connections to upgrading peers are preferred (in blocks). */
+static const int NETWORK_UPGRADE_PEER_PREFERENCE_BLOCK_PERIOD = 24 * 24 * 3;</pre>
+<p>The eviction candidates can be changed as follows:</p>
+<pre>static bool AttemptToEvictConnection(bool fPreferNewConnection) {
+...
+// Protect connections with certain characteristics
+...
+// Check version of eviction candidates...
+// If we are connected to any pre-Overwinter nodes, keep them in the eviction set and remove any Overwinter nodes
+// If we are only connected to Overwinter nodes, continue with existing behaviour.
+if (nActivationHeight &gt; 0 &amp;&amp;
+    height &lt; nActivationHeight &amp;&amp;
+    height &gt;= nActivationHeight - NETWORK_UPGRADE_PEER_PREFERENCE_BLOCK_PERIOD)
+{
+    // Find any nodes which don't support Overwinter protocol version
+    BOOST_FOREACH(const CNodeRef &amp;node, vEvictionCandidates) {
+        if (node-&gt;nVersion &lt; params.vUpgrades[Consensus::UPGRADE_OVERWINTER].nProtocolVersion) {
+            vTmpEvictionCandidates.push_back(node);
+        }
+    }
+
+    // Prioritize these nodes by replacing eviction set with them
+    if (vTmpEvictionCandidates.size() &gt; 0) {
+        vEvictionCandidates = vTmpEvictionCandidates;
+    }
+}</pre>
+<p>The existing method to disconnect a candidate stays the same:</p>
+<pre>vEvictionCandidates[0]-&gt;fDisconnect = true;</pre>
+<p>In the existing eviction process, the node classifies the eviction candidates and divides them into buckets. The name of such a bucket is a netgroup. If a netgroup has only one peer, the node does not evict that peer. Thus a minimum of one pre-Overwinter node stays connected until the activation height, unless there are network problems or a high ban score.</p>
+</section>
+
+<section id="disconnecting-existing-connections">
+<h3>Disconnecting Existing Connections</h3>
+<p>At the activation height, an Overwinter node <span class="kw" data-bcp14="may" tabindex="0">can</span> still be connected to pre-Overwinter nodes. At this time, a node can do the network handshake only one time, when it connects. In this handshake, the node sends the version message before other messages are processed.</p>
+<p>To disconnect existing pre-Overwinter connections, <code>ProcessMessage</code> is changed. With this change, after Overwinter activation, the protocol version of an existing peer is validated, if necessary, when inbound messages arrive.</p>
+<p>Example code:</p>
+<pre>bool static ProcessMessage(CNode* pfrom, string strCommand, CDataStream&amp; vRecv, int64_t nTimeReceived)
+    ...
+    else if (pfrom-&gt;nVersion == 0)
+    {
+        // Must have a version message before anything else
+        Misbehaving(pfrom-&gt;GetId(), 1);
+        return false;
+    }
+    else if (strCommand == "verack")
+    {
+        ...
+    }
+
+    // Disconnect existing peer connection when:
+    // 1. The version message has been received
+    // 2. Overwinter is active
+    // 3. Peer version is pre-Overwinter
+    else if (NetworkUpgradeActive(GetHeight(), chainparams.GetConsensus(), Consensus::UPGRADE_OVERWINTER)
+            &amp;&amp; (pfrom-&gt;nVersion &lt; chainparams.GetConsensus().vUpgrades[Consensus::UPGRADE_OVERWINTER].nProtocolVersion))
+    {
+        LogPrintf("peer=%d using obsolete version %i; disconnecting\n", pfrom-&gt;id, pfrom-&gt;nVersion);
+        pfrom-&gt;PushMessage("reject", strCommand, REJECT_OBSOLETE,
+                            strprintf("Version must be %d or greater",
+                            chainparams.GetConsensus().vUpgrades[Consensus::UPGRADE_OVERWINTER].nProtocolVersion));
+        pfrom-&gt;fDisconnect = true;
+        return false;
+    }</pre>
+</section>
+</section>
+
+<section id="deployment-of-overwinter">
+<h2>Deployment of Overwinter</h2>
+<p>The Overwinter network upgrade has these network upgrade constants <a class="ref" href="#zip-0200">[zip-0200]</a>:</p>
+<dl>
+<dt>CONSENSUS_BRANCH_ID</dt>
+<dd><code>0x5ba81b19</code></dd>
+<dt>ACTIVATION_HEIGHT</dt>
+<dd class="verbatim"><p>Testnet: 207500</p>
+<p>Mainnet: 347500</p></dd>
+</dl>
+<p>These ZIPs are deployed with Overwinter:</p>
+<ul>
+<li>ZIP 200 <a class="ref" href="#zip-0200">[zip-0200]</a></li>
+<li>ZIP 201 (this ZIP)</li>
+<li>ZIP 202 <a class="ref" href="#zip-0202">[zip-0202]</a></li>
+<li>ZIP 203 <a class="ref" href="#zip-0203">[zip-0203]</a></li>
+<li>ZIP 143 <a class="ref" href="#zip-0143">[zip-0143]</a></li>
+</ul>
+</section>
+
+<section id="backward-compatibility">
+<h2>Backward compatibility</h2>
+<p>Before the activation of the network upgrade, Overwinter nodes and pre-Overwinter nodes are compatible and can connect to each other. But Overwinter nodes have a preference for connections to other Overwinter nodes. Thus Overwinter nodes gradually disconnect pre-Overwinter nodes in the time before activation.</p>
+<p>After the activation of the network upgrade, pre-Overwinter nodes can still accept the numerically larger Overwinter protocol version as valid. But after the activation, Overwinter nodes always disconnect peers that use lower protocol versions.</p>
+</section>
+
+<section id="reference-implementation">
+<h2>Reference Implementation</h2>
+<p><a href="https://github.com/zcash/zcash/pull/2919">https://github.com/zcash/zcash/pull/2919</a></p>
+</section>
+
+<section id="references" class="verbatim">
+<h2>References</h2>
+<dl class="refs">
+<dt id="BCP14">[BCP14]</dt>
+<dd><a href="https://www.rfc-editor.org/info/bcp14">Information on BCP 14 — "RFC 2119: Key words for use in RFCs to Indicate Requirement Levels" and "RFC 8174: Ambiguity of Uppercase vs Lowercase in RFC 2119 Key Words"</a></dd>
+<dt id="zip-0143">[zip-0143]</dt>
+<dd><a href="zip-0143.html">ZIP 143: Transaction Signature Validation for Overwinter</a></dd>
+<dt id="zip-0200">[zip-0200]</dt>
+<dd><a href="zip-0200.html">ZIP 200: Network Upgrade Mechanism</a></dd>
+<dt id="zip-0202">[zip-0202]</dt>
+<dd><a href="zip-0202.html">ZIP 202: Version 3 Transaction Format for Overwinter</a></dd>
+<dt id="zip-0203">[zip-0203]</dt>
+<dd><a href="zip-0203.html">ZIP 203: Transaction Expiry</a></dd>
+<dt id="bip-0111">[bip-0111]</dt>
+<dd><a href="https://github.com/bitcoin/bips/blob/master/bip-0111.mediawiki">BIP 111: NODE_BLOOM service bit</a></dd>
+<dt id="bitcoin-verson">[bitcoin-verson]</dt>
+<dd><a href="https://en.bitcoin.it/wiki/Protocol_documentation#version">https://en.bitcoin.it/wiki/Protocol_documentation#version</a></dd>
+<dt id="bitcoin-version-handshake">[bitcoin-version-handshake]</dt>
+<dd><a href="https://en.bitcoin.it/wiki/Version_Handshake">https://en.bitcoin.it/wiki/Version_Handshake</a></dd>
+<dt id="eclipse-attack">[eclipse-attack]</dt>
+<dd><a href="https://eprint.iacr.org/2015/263">Eclipse Attacks on Bitcoin’s Peer-to-Peer Network</a></dd>
+<dt id="partition-discussion">[partition-discussion]</dt>
+<dd><a href="https://github.com/zcash/zcash/issues/2775">Partition nodes with old protocol version from network in advance of hard fork</a></dd>
+</dl>
+</section>
+</main>
+</body>
+</html>

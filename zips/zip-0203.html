@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="ste-source" content="zips/zip-0203.rst@c41951cc43">
+<title>ZIP 203: Transaction Expiry (STE)</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.33/dist/katex.min.css" integrity="sha384-fgYS3VC1089n2J3rVcEbXDHlnDLQ9B2Y1hvpQ720q1NvxCduQqT4JoGc4u2QCnzE" crossorigin="anonymous">
+<link rel="stylesheet" href="../style.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.33/dist/katex.min.js" integrity="sha384-YPHNAPyrxGS8BNnA7Q4ommqra8WQPEjooVSLzFgwgs8OXJBvadbyvx4QpfiFurGr" crossorigin="anonymous"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.33/dist/contrib/auto-render.min.js" integrity="sha384-JKXHIJf8PKPyDFptuKZoUyMRQJAmQKj4B4xyOca62ebJhciMYGiDdq/9twUUWyZH" crossorigin="anonymous" onload="renderMathInElement(document.body);"></script>
+<script defer src="../context.js"></script>
+</head>
+<body>
+<header class="site-head"><a href="../index.html">Zcash in Simplified Technical English</a></header>
+<main>
+<p class="ste-note">This page is the Simplified Technical English version of ZIP 203. The <a href="https://zips.z.cash/zip-0203">source ZIP</a> is the normative text. Read the <a href="../rules.html">writing rules</a> to understand the marked words.</p>
+
+<h1>ZIP 203: Transaction Expiry</h1>
+
+<pre>ZIP: 203
+Title: Transaction Expiry
+Owners: Daira-Emma Hopwood &lt;daira@jacaranda.org&gt;
+Original-Authors: Jay Graber
+Status: Final
+Category: Consensus
+Created: 2018-01-09
+License: MIT</pre>
+
+<section id="abstract">
+<h2>Abstract</h2>
+<p>This Standards ZIP contains a new consensus rule for an expiry height. A sender can set an expiry height for a transaction. After the expiry height, miners cannot mine the transaction. If the transaction is not in a block at that time, nodes remove it from their mempools.</p>
+</section>
+
+<section id="motivation">
+<h2>Motivation</h2>
+<p>Miners often do not mine transactions that have fees that are too small. The result of such a transaction is uncertain. This uncertainty is a source of confusion for users and wallets. With an expiry height, the time limit for the confirmation of a transaction is certain. After that limit, nodes reject the transaction, and the transaction <span class="kw" data-bcp14="must" tabindex="0">must</span> be sent again.</p>
+<p>The advantages of transaction expiry include:</p>
+<ul>
+<li>Mempool performance increases, because nodes remove transactions that miners will not mine.</li>
+<li>Bidirectional payment channels can become simpler. Transactions that are not committed to the chain can expire and become invalid after some time. Thus it is less necessary to store and compress revocations for past states.</li>
+</ul>
+<p>If the expiry height is \(N\!\), the transaction <span class="kw" data-bcp14="must" tabindex="0">must</span> be in block \(N\) or an earlier block. Block \(N+1\) is too late, and nodes remove the transaction from the mempool.</p>
+<p>The new consensus rule has two effects. The transaction is invalid in a block of height greater than \(N\!\). A block that includes an expired transaction is invalid.</p>
+</section>
+
+<section id="specification">
+<h2>Specification</h2>
+<p>Transactions have a new field, <code>nExpiryHeight</code>. The value of this field is the expiry height. After the expiry height, nodes remove a transaction from the mempool if it is not in a block.</p>
+<p>The data type of <code>nExpiryHeight</code> is <code>uint32_t</code>. An <code>nLockTime</code> value can be a UNIX timestamp. An <code>nExpiryHeight</code> value is never a UNIX timestamp. Thus the maximum expiry height is 499999999. (Coinbase transactions have an exception. Refer to <a href="#changes-for-nu5">Changes for NU5</a>.)</p>
+<p class="note">Note: A previous version of this ZIP had an incorrect specification of an interaction between <code>nExpiryHeight</code> and <code>nLockTime</code>. That interaction was never implemented.</p>
+<p>In the example that follows, block 3539 is the last block that can include the transaction. After that block, nodes remove the transaction from the mempool.</p>
+<pre>"txid": "17561b98cc77cd5a984bb959203e073b5f33cf14cbce90eb32b95ae2c796723f",
+"version": 3,
+"locktime": 2089,
+"expiryheight": 3539,</pre>
+<dl>
+<dt>Default</dt>
+<dd>Before Blossom, the default is 20 blocks from the current height. This is approximately 50 minutes at a target block spacing of 2.5 minutes. The user can set a different default with a configuration option.</dd>
+<dt>Minimum</dt>
+<dd>There is no minimum.</dd>
+<dt>Maximum</dt>
+<dd>499999999. The wall-clock time of this height depends on the target block spacing that applies before the chain is at that height.</dd>
+<dt>No limit</dt>
+<dd>To set no limit on a transaction, <span class="kw" data-bcp14="should" tabindex="0">set</span> <code>nExpiryHeight</code> to 0. Such a transaction does not expire.</dd>
+<dt>Coinbase</dt>
+<dd><code>nExpiryHeight</code> on coinbase transactions is ignored. By convention, its value is 0.</dd>
+</dl>
+<p>When a transaction expires, <span class="kw" data-bcp14="should" tabindex="0">we recommend that</span> nodes remove it from the mempool. In that case, <span class="kw" data-bcp14="should" tabindex="0">we recommend that</span> nodes also remove all the transactions that depend on it.</p>
+
+<section id="changes-for-blossom">
+<h3>Changes for Blossom</h3>
+<p>At Blossom activation <a class="ref" href="#zip-0206">[zip-0206]</a>, the default changes to 40 blocks from the current height. This is still approximately 50 minutes at the new target block spacing of 75 seconds.</p>
+</section>
+
+<section id="changes-for-nu5">
+<h3>Changes for NU5</h3>
+<p>As stated above, <code>nExpiryHeight</code> is ignored for coinbase transactions. But from NU5 activation <a class="ref" href="#zip-0252">[zip-0252]</a>, the <code>nExpiryHeight</code> field of a coinbase transaction <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be equal to the block height. Also, for coinbase transactions only, the limit of 499999999 on <code>nExpiryHeight</code> is removed. The purpose of these changes is to make sure that transaction IDs stay unique. More detail is in a note in Section 7.1 of the protocol specification <a class="ref" href="#protocol-txnencoding">[protocol-txnencoding]</a>.</p>
+</section>
+
+<section id="changes-for-nu7">
+<h3>Changes for NU7</h3>
+<p>ZIP 218 <a class="ref" href="#zip-0218">[zip-0218]</a> has a recommendation for implementations that create transactions. The recommendation is that, at NU7 activation, these implementations change the default expiry delta from 40 blocks to 120 blocks. This stays approximately 50 minutes at the target block spacing of 25 seconds. A <code>-txexpirydelta</code> value that is set explicitly in the configuration continues to apply before and after activation. The expiry consensus rule and the maximum expiry height stay the same.</p>
+</section>
+
+<section id="wallet-behavior-and-ui">
+<h3>Wallet behavior and UI</h3>
+<p>With this feature, a zero-confirmation transaction that has an expiry height has an even smaller guarantee of inclusion. Thus UIs and services <span class="kw" data-bcp14="must" tabindex="0">must</span> never depend on zero-confirmation transactions in Zcash.</p>
+<p><span class="kw" data-bcp14="should" tabindex="0">We recommend that</span> a wallet tells the user about expired transactions. These transactions <span class="kw" data-bcp14="must" tabindex="0">must</span> be sent again.</p>
+<aside class="context">
+<p class="context-label">Context</p>
+<p>The <code>nExpiryHeight</code> field of each transaction is public. From the expiry height, an observer can learn the block height of the wallet at transaction creation, and some wallet policy. Thus the transactions of a wallet with a non-default expiry delta are distinguishable from the transactions of other wallets.</p>
+<p class="context-src verbatim">From: <a href="https://www.youtube.com/watch?v=U7DUBYfh2Ws">Zcash Brasil, Protocol Study #10: What Zcash Changed from Bitcoin</a>; <a href="https://zips.z.cash/zip-0315">ZIP 315, Kinds of information leakage</a></p>
+</aside>
+</section>
+
+<section id="rpc">
+<h3>RPC</h3>
+<p>For Overwinter, transaction expiry has a default value. The user can replace the default with the <code>txexpirydelta</code> flag in the config file.</p>
+<p>The value of <code>-txexpirydelta=</code> is a number of blocks. After that number of blocks, a transaction that is not in a block becomes invalid.</p>
+<p>To see expired transactions, use the new filter attribute of <code>listtransactions</code>. With this attribute, <code>listtransactions</code> shows only expired transactions:</p>
+<pre>listtransactions "*" 10 0 "expired"</pre>
+<p>WalletTxToJSON shows a boolean, expired, that is true or false.</p>
+</section>
+
+<section id="config">
+<h3>Config</h3>
+<p>The user can set the default with the <code>txexpirydelta</code> option.</p>
+<p><code>--txexpirydelta=100</code></p>
+</section>
+
+<section id="deployment">
+<h3>Deployment</h3>
+<p>This feature is deployed with Overwinter. The proposal for the activation height is in <a class="ref" href="#zip-0201">[zip-0201]</a>.</p>
+</section>
+</section>
+
+<section id="reference-implementation">
+<h2>Reference Implementation</h2>
+<p><a href="https://github.com/zcash/zcash/pull/2874">https://github.com/zcash/zcash/pull/2874</a></p>
+</section>
+
+<section id="references" class="verbatim">
+<h2>References</h2>
+<dl class="refs">
+<dt id="zip-0201">[zip-0201]</dt>
+<dd><a href="zip-0201.html">ZIP 201: Network Peer Management for Overwinter</a></dd>
+<dt id="zip-0206">[zip-0206]</dt>
+<dd><a href="zip-0206.html">ZIP 206: Deployment of the Blossom Network Upgrade</a></dd>
+<dt id="zip-0218">[zip-0218]</dt>
+<dd><a href="https://zips.z.cash/zip-0218">ZIP 218: 25-second Block Target Spacing</a></dd>
+<dt id="zip-0252">[zip-0252]</dt>
+<dd><a href="zip-0252.html">ZIP 252: Deployment of the NU5 Network Upgrade</a></dd>
+<dt id="protocol-txnencoding">[protocol-txnencoding]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#txnencoding">Zcash Protocol Specification, Version 2021.2.16. Section 7.1: Transaction Encoding and Consensus</a></dd>
+</dl>
+</section>
+</main>
+</body>
+</html>

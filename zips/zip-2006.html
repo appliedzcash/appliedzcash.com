@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="ste-source" content="zips/zip-2006.md@c41951cc43">
+<title>ZIP 2006: Restricting Transfers into the Orchard Pool (STE)</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.33/dist/katex.min.css" integrity="sha384-fgYS3VC1089n2J3rVcEbXDHlnDLQ9B2Y1hvpQ720q1NvxCduQqT4JoGc4u2QCnzE" crossorigin="anonymous">
+<link rel="stylesheet" href="../style.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.33/dist/katex.min.js" integrity="sha384-YPHNAPyrxGS8BNnA7Q4ommqra8WQPEjooVSLzFgwgs8OXJBvadbyvx4QpfiFurGr" crossorigin="anonymous"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.33/dist/contrib/auto-render.min.js" integrity="sha384-JKXHIJf8PKPyDFptuKZoUyMRQJAmQKj4B4xyOca62ebJhciMYGiDdq/9twUUWyZH" crossorigin="anonymous" onload="renderMathInElement(document.body);"></script>
+</head>
+<body>
+<header class="site-head"><a href="../index.html">Zcash in Simplified Technical English</a></header>
+<main>
+<p class="ste-note">This page is the Simplified Technical English version of ZIP 2006. The <a href="https://zips.z.cash/zip-2006">source ZIP</a> is the normative text. Read the <a href="../rules.html">writing rules</a> to understand the marked words.</p>
+
+<h1>ZIP 2006: Restricting Transfers into the Orchard Pool</h1>
+
+<pre>ZIP: 2006
+Title: Restricting Transfers into the Orchard Pool
+Owners: Daira-Emma Hopwood &lt;daira@jacaranda.org&gt;
+Credits: Sean Bowe
+         Schell Carl Scivally
+         Jack Grigg
+         Kris Nuttycombe
+Status: Final
+Category: Consensus
+Created: 2025-06-21
+License: MIT
+Discussions-To: &lt;https://github.com/zcash/zips/issues/1305&gt;</pre>
+
+<section id="terminology">
+<h2>Terminology</h2>
+<p>On this page, STE words are in the place of the BCP 14 key words of the source. Refer to the <a href="../rules.html#keywords">key word table</a>.</p>
+<p>In this document, the term "network upgrade" has the definition in ZIP 200 <a class="ref" href="#zip-0200">[zip-0200]</a>.</p>
+<p>The character § is used for references to sections of the Zcash Protocol Specification <a class="ref" href="#protocol-updated">[protocol-updated]</a>.</p>
+<p>These terms have the definitions in ZIP 229 <a class="ref" href="#zip-0229">[zip-0229]</a>:</p>
+<ul>
+<li>"Orchard protocol"</li>
+<li>"<em>Orchard pool</em>"</li>
+<li>"<em>Ironwood pool</em>"</li>
+<li>"<em>Orchard-pool</em> Action"</li>
+<li>"<em>Ironwood-pool</em> Action"</li>
+</ul>
+<p>The <em>expanded receiver</em> of an Orchard-protocol shielded payment address or note is the pair \((\mathsf{g_d}, \mathsf{pk_d})\). This pair contains the diversified base and the diversified transmission key of the address or note. These two items have the definitions in § 4.2.3 ‘Orchard Key Components’ <a class="ref" href="#protocol-orchardkeycomponents">[protocol-orchardkeycomponents]</a>.</p>
+</section>
+
+<section id="abstract">
+<h2>Abstract</h2>
+<p>NU6.3 <a class="ref" href="#zip-0258">[zip-0258]</a> has two restrictions. The purpose of these restrictions is to limit economic activity in the <em>Orchard pool</em>:</p>
+<ul>
+<li>Value can be moved out of the <em>Orchard pool</em>, but value cannot be moved into it.</li>
+<li>The output note of each <em>Orchard-pool</em> Action <span class="kw" data-bcp14="must" tabindex="0">must</span> be sent to the same expanded receiver as the spent note of that Action.</li>
+</ul>
+<p>Thus the <em>Orchard pool</em> can still be spent from. This includes spends across the turnstile into the <em>Ironwood pool</em>. But the <em>Orchard pool</em> cannot be used to transfer value to an address if the sender does not hold the spending key of that address.</p>
+<p>This ZIP contains these items:</p>
+<ul>
+<li>The <code>enableCrossAddress</code> flag. This flag is the encoding of the second restriction.</li>
+<li>The related condition in the Action statement.</li>
+<li>The consensus rules for the enforcement of the two restrictions in the <em>Orchard pool</em>.</li>
+</ul>
+</section>
+
+<section id="motivation">
+<h2>Motivation</h2>
+<p>The Orchard Action circuit that was deployed before NU6.2 had a soundness vulnerability <a class="ref" href="#zip-0257">[zip-0257]</a>. With this vulnerability, the creation of value in the <em>Orchard pool</em> was possible. The <em>Ironwood pool</em> is new in NU6.3. In the <em>Ironwood pool</em>, the Orchard protocol is used with a corrected circuit. Value is moved from the <em>Orchard pool</em> into the <em>Ironwood pool</em> subject to the "turnstile" checks on chain value pool balances. These checks are specified in ZIP 209 <a class="ref" href="#zip-0209">[zip-0209]</a>.</p>
+<p>For these checks to give the desired assurances of balance integrity, it is necessary to direct newly created shielded value into the <em>Ironwood pool</em>. For the same purpose, <span class="kw" data-bcp14="should" tabindex="0">we recommend that</span> the only possible movement of value in the <em>Orchard pool</em> is out of that pool.</p>
+<p>If users can still pay each other in the <em>Orchard pool</em>, it stays a working payment pool. Then any value that was created through the vulnerability can be in circulation in that pool, and it is never checked at the turnstile.</p>
+<p>With the restrictions, new value cannot be added to the <em>Orchard pool</em>. Also, users cannot pay each other in that pool. Thus this circulation is not possible. But each holder can still move their own funds out of the pool.</p>
+<p>Users can still rebalance note values in the <em>Orchard pool</em>. The purpose of a rebalance is to decrease the information that becomes visible when users migrate those funds to the <em>Ironwood pool</em>. This migration is specified in ZIP 318 <a class="ref" href="#zip-0318">[zip-0318]</a>.</p>
+</section>
+
+<section id="privacyimplications">
+<h2>Privacy Implications</h2>
+<p>Without the cross-address restriction, unrelated real spends and outputs can share Actions. Thus the minimum Action count is the maximum of the number of real spends and the number of real outputs. With the restriction, a real spend and a real output can share an Action only if they have the same expanded receiver. When no such pair is possible, the minimum Action count is the sum of those two numbers instead.</p>
+<p>Thus the transaction size increases. Also, with the restriction, the transaction arity is hidden less well by spend/output pairing. Same-receiver pairing and additional dummy Actions are still possible. Thus, from the public Action count, it is not possible to know the exact numbers of real spends and real outputs. The restriction applies to all <em>Orchard-pool</em> Actions. Thus the increase in Action counts is not, by itself, a fingerprint of a specific wallet.</p>
+<p>Because of this ZIP, users cannot pay each other in the <em>Orchard pool</em>. Thus users have a reason to transfer their funds out of that pool. For each such transfer, the net amount that leaves the pool is visible on-chain, whatever the destination. Thus, if all the balance of a wallet is transferred at one time, that balance can become visible. Also, the amounts and the times of transfers can be used to link the transfers.</p>
+<p>With the restrictions, notes in the <em>Orchard pool</em> can still be rebalanced without a transfer across the turnstile. Amount-selection measures and timing measures for the migration to the <em>Ironwood pool</em> are in ZIP 318 <a class="ref" href="#zip-0318">[zip-0318]</a>. The procedure to create the spend and output Actions that are necessary for a rebalance under the cross-address restriction is in ZIP 326 <a class="ref" href="#zip-0326-orchard">[zip-0326-orchard]</a>.</p>
+</section>
+
+<section id="requirements">
+<h2>Requirements</h2>
+<ul>
+<li>After NU6.3 activation, the chain value pool balance of the <em>Orchard pool</em> cannot be increased by any transaction.</li>
+<li>After NU6.3 activation, value in an <em>Orchard-pool</em> Action can be transferred only to the address of the note that is spent in that Action.</li>
+<li>Holders of <em>Orchard-pool</em> notes can still spend these notes. This includes spends through the turnstile into the <em>Ironwood pool</em>.</li>
+<li>Holders of <em>Orchard-pool</em> notes can rebalance the values of these notes in that pool.</li>
+<li>The restriction is enforced for each <em>Orchard-pool</em> Action that is mined after NU6.3 activation. This is true for all versions of the transaction that contains the Action.</li>
+<li>Signers that treat bit 2 of <code>flagsOrchard</code> as a reserved zero bit can still create valid <em>Orchard-pool</em> spends.</li>
+</ul>
+</section>
+
+<section id="specification">
+<h2>Specification</h2>
+
+<section id="theenablecrossaddressflag">
+<h3>The <code>enableCrossAddress</code> flag</h3>
+<p>Each Action has a flag \(\mathsf{enableCrossAddress} \;{\small ⦂}\; \mathbb{B}\). This flag is set to let the expanded receivers of the output note and the input note of the Action be different. The value of \(\mathsf{enableCrossAddress}\) is the same for all Actions of a bundle. This value is encoded one time for each bundle, in bit 2 of the flags byte of the bundle:</p>
+<ul>
+<li>In the <code>flagsIronwood</code> field of a version 6 transaction, <code>enableCrossAddress</code> for the <em>Ironwood-pool</em> Actions is encoded in bit 2 <a class="ref" href="#zip-0229">[zip-0229]</a>.</li>
+<li>In the <code>flagsOrchard</code> field, bit 2 <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be 0 for all transaction versions. In a version 5 transaction, this bit is still reserved and <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be 0. In a version 6 transaction, <code>enableCrossAddress</code> is encoded in this bit, and the bit <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be 0.</li>
+</ul>
+<p>For blocks before NU6.3 activation, cross-address transfers are always valid: \(\mathsf{enableCrossAddress}\) is taken to be \(1\) for each Action. From NU6.3 activation, \(\mathsf{enableCrossAddress}\) is bit 2 of the flags byte for each pool. Thus it is \(0\) for each <em>Orchard-pool</em> Action.</p>
+</section>
+
+<section id="actionstatement">
+<h3>Action statement</h3>
+<p>For a given Orchard-protocol Action description, let \(\mathsf{disableCrossAddress} = 1 - \mathsf{enableCrossAddress}\).</p>
+<p>From NU6.3 activation, the Action statement has an additional primary input \(\mathsf{disableCrossAddress} \;{\small ⦂}\; \mathbb{B}\), after \(\mathsf{enableOutputs}\). The Action statement also has this condition:</p>
+<blockquote>
+<p><strong>Cross-address restriction</strong>: \(\mathsf{disableCrossAddress} = 0\), or \(\mathsf{g_d^{old}} = \mathsf{g_d^{new}}\) and \(\mathsf{pk_d^{old}} = \mathsf{pk_d^{new}}\).</p>
+</blockquote>
+<p>The auxiliary input of the Action statement already includes the expanded receiver of the spent note, \((\mathsf{g_d^{old}}, \mathsf{pk_d^{old}})\). It also includes the expanded receiver of the output note, \((\mathsf{g_d^{new}}, \mathsf{pk_d^{new}})\).</p>
+<p>From NU6.3 activation, one circuit is used for the Actions of the <em>Orchard pool</em> and for the Actions of the <em>Ironwood pool</em>. One verifying key is also used for these Actions. This key is identified as <code>OrchardCircuitVersion::PostNu6_3</code>. The two pools have different consensus restrictions on the value of \(\mathsf{enableCrossAddress}\). The circuit is the same for the two pools.</p>
+</section>
+
+<section id="consensusrules">
+<h3>Consensus rules</h3>
+<p>The consensus rules that follow apply from NU6.3 activation to each transaction, for all transaction versions:</p>
+<ul>
+<li>The verifying key for the proof of an Action description <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be the key that is identified as <code>OrchardCircuitVersion::PostNu6_3</code>. The proof <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be valid for the primary input that includes \(\mathsf{disableCrossAddress}\).</li>
+<li>A coinbase transaction <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> contain any <em>Orchard-pool</em> Actions.</li>
+<li>\(\mathsf{v^{balanceOrchard}}\) <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be nonnegative. (When the <code>valueBalanceOrchard</code> field is present, \(\mathsf{v^{balanceOrchard}}\) is encoded as that field.) That is, in a transaction, value can be taken from the <em>Orchard pool</em>, but value <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> be added to it.</li>
+</ul>
+<p>These rules and the rule that bit 2 of <code>flagsOrchard</code> is 0 have these two results after NU6.3 activation:</p>
+<ul>
+<li>No value is added to the <em>Orchard pool</em>.</li>
+<li>The output note of each <em>Orchard-pool</em> Action is sent to the expanded receiver of the note that is spent in that Action.</li>
+</ul>
+</section>
+
+<section id="requirementsonwallets">
+<h3>Requirements on wallets</h3>
+<p>A dummy output note that is necessary for an Action with \(\mathsf{enableCrossAddress} = 0\) <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be sent to the expanded receiver of the Action's spent note. That note is sent there in the place of a random address. (This spent note <span class="kw" data-bcp14="may" tabindex="0">can</span> itself be a dummy note.) Also, a dummy spent note that is paired with a non-dummy output note <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be at the expanded receiver of that output note.</p>
+<p>After NU6.3 activation, wallets spend from the <em>Orchard pool</em>, and rebalance notes in it, as specified in ZIP 326 <a class="ref" href="#zip-0326-orchard">[zip-0326-orchard]</a>. Two of the specified items are as follows:</p>
+<ul>
+<li>In an Action with an output note that holds value, that output note is paired with a dummy spent note at the same expanded receiver.</li>
+<li>In an Action with a real spent note, the dummy output note has a random note ciphertext.</li>
+</ul>
+</section>
+
+<section id="changestotheprotocolspecification">
+<h3>Changes to the Protocol Specification</h3>
+<p>This section is a set of changes relative to version 2026.7.0 of the protocol specification <a class="ref" href="#protocol-base">[protocol-base]</a>. These changes are applied in version 2026.8.0 <a class="ref" href="#protocol-updated">[protocol-updated]</a>. Each change applies from NU6.3 activation. In the specification, each change is marked as a change from NU6.3 activation.</p>
+
+<section id="§4.6‘actiondescriptions’">
+<h4>§ 4.6 ‘Action Descriptions’</h4>
+<p>Add this text:</p>
+<blockquote>
+<p><span class="verbatim">Let</span> \(\mathsf{pool} \;{\small ⦂}\; \{\mathsf{OrchardPool}, \mathsf{IronwoodPool}\}\) <span class="verbatim">be the pool of this Action description.</span></p>
+<p><span class="verbatim">Define an expanded receiver as in ZIP 2006, i.e.</span> \((\mathsf{g_d}, \mathsf{pk_d})\) <span class="verbatim">for a shielded payment address.</span></p>
+</blockquote>
+<p>Add \(\mathsf{enableCrossAddress}\) to the components of an Action description, after \(\mathsf{enableOutputs}\). Use this description:</p>
+<blockquote class="verbatim">
+<p>\(\mathsf{enableCrossAddress} \;{\small ⦂}\; \mathbb{B}\) is a flag that is set in order to enable the expanded receiver of the output note to be different from the expanded receiver of the input note in this Action.</p>
+</blockquote>
+<p>In the description of the proof, append \(\mathsf{disableCrossAddress}\) to the primary input. Do this also in the consensus rule about the validity of the proof. Here, \(\mathsf{disableCrossAddress} = 1 - \mathsf{enableCrossAddress}\).</p>
+<p>In the note about the components that are encoded one time for each pool, add \(\mathsf{enableCrossAddress}\) to the list of components.</p>
+<p>Add this consensus rule:</p>
+<blockquote>
+<p><span class="verbatim">[NU6.3 onward]</span> \(\mathsf{vk}\) <span class="verbatim">MUST be the verifying key identified by</span> <code>OrchardCircuitVersion::PostNu6_3</code><span class="verbatim">.</span></p>
+</blockquote>
+</section>
+
+<section id="§4.8.3‘dummynotesorchard’">
+<h4>§ 4.8.3 ‘Dummy Notes (Orchard)’</h4>
+<p>Find the steps that create the spend-related fields for a dummy <em>Orchard-pool</em> input note. After these steps, add this text:</p>
+<blockquote>
+<p><span class="verbatim">[NU6.3 onward] If</span> \(\mathsf{enableCrossAddress} = 0\) <span class="verbatim">for the Action, and its output note is not a dummy note, then the first two steps are replaced:</span> \((\mathsf{ak}, \mathsf{nk}, \mathsf{rivk})\) <span class="verbatim">and</span> \((\mathsf{d}, \mathsf{pk_d})\) <span class="verbatim">are instead the full viewing key and diversified payment address of the output note's recipient, and the spend authorization signature for the Action is made with the corresponding spend authorizing key.</span></p>
+</blockquote>
+<p>Find the paragraph with the statement that a dummy <em>Orchard-pool</em> output note is sent to a random shielded payment address. After this paragraph, add this text:</p>
+<blockquote class="verbatim">
+<p>[NU6.3 onward] If \(\mathsf{enableCrossAddress} = 0\) for the Action, the dummy output note is instead sent to the expanded receiver of the Action's spent note. If the spent note is not a dummy note, the transmitted note ciphertext of the dummy output note is filled with random bytes rather than being an encryption of its note plaintext. <a class="ref" href="#zip-0326-orchard">[zip-0326-orchard]</a></p>
+</blockquote>
+</section>
+
+<section id="§4.18.4‘actionstatementorchard’">
+<h4>§ 4.18.4 ‘Action Statement (Orchard)’</h4>
+<p>Append this text to the primary input:</p>
+<blockquote class="verbatim">
+<p>[NU6.3 onward] \(\mathsf{disableCrossAddress} \;{\small ⦂}\; \mathbb{B}\)</p>
+</blockquote>
+<p>In the encoding of the primary input, append \(\mathsf{disableCrossAddress} \pmod{q_{\mathbb{P}}}\) to the current sequence of nine elements. From NU6.3 onward, the result is a sequence of type \(\mathbb{F}_{q_{\mathbb{P}}}^{10}\). Put the qualifier "[Pre-NU6.3]" on the current encoding of nine elements.</p>
+<p>After the "Enable output flag" condition, add this text:</p>
+<blockquote class="verbatim">
+<p><strong>Cross-address restriction</strong> [NU6.3 onward]: \(\mathsf{disableCrossAddress} = 0\), or \(\mathsf{g_d^{old}} = \mathsf{g_d^{new}}\) and \(\mathsf{pk_d^{old}} = \mathsf{pk_d^{new}}\).</p>
+</blockquote>
+</section>
+
+<section id="§7.1‘transactionencodingandconsensus’">
+<h4>§ 7.1 ‘Transaction Encoding and Consensus’</h4>
+<p>Find the combined table of the version 5 and version 6 transaction formats. In the Description column for <code>flagsOrchard</code>, replace this list:</p>
+<blockquote>
+<ul>
+<li><code>enableSpendsOrchard</code> <span class="verbatim">flag (bit</span> \(0\)<span class="verbatim">)</span></li>
+<li><code>enableOutputsOrchard</code> <span class="verbatim">flag (bit</span> \(1\)<span class="verbatim">)</span></li>
+<li><span class="verbatim">Reserved, zeros (bits</span> \(2..7\)<span class="verbatim">).</span></li>
+</ul>
+</blockquote>
+<p>Put this list in its place:</p>
+<blockquote>
+<ul>
+<li><code>enableSpends</code> <span class="verbatim">flag (bit</span> \(0\)<span class="verbatim">)</span></li>
+<li><code>enableOutputs</code> <span class="verbatim">flag (bit</span> \(1\)<span class="verbatim">)</span></li>
+<li><span class="verbatim">Bit</span> \(2\)<span class="verbatim">: reserved (v5) or</span> <code>enableCrossAddress</code> <span class="verbatim">(v6), always</span> \(0\)</li>
+<li><span class="verbatim">Reserved, zeros (bits</span> \(3..7\)<span class="verbatim">).</span></li>
+</ul>
+</blockquote>
+<p>The <code>flagsIronwood</code> field is only in version 6. This field was added by ZIP 229 <a class="ref" href="#zip-0229">[zip-0229]</a>. In the Description column for <code>flagsIronwood</code>, replace this list:</p>
+<blockquote>
+<ul>
+<li><code>enableSpendsIronwood</code> <span class="verbatim">flag (bit</span> \(0\)<span class="verbatim">)</span></li>
+<li><code>enableOutputsIronwood</code> <span class="verbatim">flag (bit</span> \(1\)<span class="verbatim">)</span></li>
+<li><span class="verbatim">Reserved, zeros (bits</span> \(2..7\)<span class="verbatim">).</span></li>
+</ul>
+</blockquote>
+<p>Put this list in its place:</p>
+<blockquote>
+<ul>
+<li><code>enableSpends</code> <span class="verbatim">flag (bit</span> \(0\)<span class="verbatim">)</span></li>
+<li><code>enableOutputs</code> <span class="verbatim">flag (bit</span> \(1\)<span class="verbatim">)</span></li>
+<li><code>enableCrossAddress</code> <span class="verbatim">flag (bit</span> \(2\)<span class="verbatim">)</span></li>
+<li><span class="verbatim">Reserved, zeros (bits</span> \(3..7\)<span class="verbatim">).</span></li>
+</ul>
+</blockquote>
+</section>
+
+<section id="§7.1.2‘transactionconsensusrules’">
+<h4>§ 7.1.2 ‘Transaction Consensus Rules’</h4>
+<p>Add this text:</p>
+<blockquote class="verbatim">
+<p>[NU6.3 onward] A coinbase transaction MUST NOT have any <em>Orchard-pool</em> Action descriptions.</p>
+<p>[NU6.3 onward] \(\mathsf{v^{balanceOrchard}}\) MUST be nonnegative.</p>
+</blockquote>
+<p>Find the rule that the reserved bits \(2..7\) of the <code>flagsOrchard</code> field <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be zero. After this rule, add this text:</p>
+<blockquote class="verbatim">
+<p>[NU6.3 onward] In a version 6 transaction, bit 2 of <code>flagsOrchard</code> encodes \(\mathsf{enableCrossAddress}\) for the <em>Orchard-pool</em> Actions; it is covered by the preceding rule, and so is \(0\).</p>
+</blockquote>
+</section>
+</section>
+
+<section id="changestozips">
+<h3>Changes to ZIPs</h3>
+
+<section id="zip229">
+<h4>ZIP 229</h4>
+<p>In the Consensus Rules section, replace this text:</p>
+<blockquote class="verbatim">
+<p>Note that the reserved-bit rules above leave bit 2 of <code>flagsOrchard</code> reserved as 0 (bits 2..7), while bit 2 of <code>flagsIronwood</code> is the <code>enableCrossAddress</code> bit (reserved bits 3..7); the <em>Orchard pool</em>'s cross-address restriction is enforced for its Actions from NU6.3 onward as specified in [ZIP 2006].</p>
+</blockquote>
+<p>Put this text in its place:</p>
+<blockquote class="verbatim">
+<p>Note that bit 2 of <code>flagsOrchard</code> is required to be 0 by the reserved-bit rule above (bits 2..7), independent of the transaction version: in a version 5 transaction it is still reserved, and in a version 6 transaction it encodes <code>enableCrossAddress</code>. Bit 2 of <code>flagsIronwood</code> is the <code>enableCrossAddress</code> bit (reserved bits 3..7). The <em>Orchard pool</em>'s cross-address restriction is enforced for its Actions from NU6.3 onward as specified in [ZIP 2006].</p>
+</blockquote>
+</section>
+</section>
+</section>
+
+<section id="rationale">
+<h2>Rationale</h2>
+
+<section id="polarityoftheflag">
+<h3>Polarity of the flag</h3>
+<p>The flag is encoded in the <span class="verbatim">"enabled"</span> sense. Bit 2 is 1 when cross-address transfers are possible. This is the usual case for the <em>Ironwood pool</em>. With the opposite sense, it is necessary to set bit 2 to 1 in a post-NU6.3 <em>Orchard-pool</em> spend. Then signers that treat bit 2 as a reserved zero bit cannot create valid <em>Orchard-pool</em> spends. An example of such a signer is hardware wallet firmware that is not upgraded.</p>
+<p>In the <span class="verbatim">"enabled"</span> sense, the restricted state is bit 2 = 0. This value is exactly the value that such signers already set.</p>
+<p>In the circuit, the primary input is the negated value \(\mathsf{disableCrossAddress} = 1 - \mathsf{enableCrossAddress}\). Then a condition of the form "\(\mathsf{disableCrossAddress} = 0\) or \(a = b\)" is enforced directly by the constraint \(\mathsf{disableCrossAddress} \cdot (a - b) = 0\).</p>
+</section>
+
+<section id="onecircuitforbothpools">
+<h3>One circuit for both pools</h3>
+<p>From NU6.3 activation, the same circuit and the same verifying key are used for the <em>Orchard pool</em> and the <em>Ironwood pool</em>. The two pools are different in these items:</p>
+<ul>
+<li>Their bundles.</li>
+<li>Their note commitment trees.</li>
+<li>Their nullifier sets.</li>
+<li>Their chain value pools.</li>
+<li>The value of \(\mathsf{enableCrossAddress}\).</li>
+</ul>
+<p>With this design, a separate circuit for the restricted pool is not necessary. Also, with this design, similar restrictions on the <em>Ironwood pool</em> stay possible in the future, <span class="kw" data-bcp14="should" tabindex="0">if</span> there is a reason for them. This design is intentionally similar to the design of the <code>enableSpends</code> and <code>enableOutputs</code> flags.</p>
+</section>
+
+<section id="comparingbothcoordinates">
+<h3>Comparing both coordinates</h3>
+<p>In the circuit, the points of the expanded receivers are witnessed in affine coordinates. The condition is enforced for each coordinate. For each \(\mathsf{P} \in \{\mathsf{g_d}, \mathsf{pk_d}\}\) and each coordinate \(\mathsf{c} \in \{x, y\}\), the constraint is \(\mathsf{disableCrossAddress} \cdot (\mathsf{c}(\mathsf{P^{old}}) - \mathsf{c}(\mathsf{P^{new}})) = 0\). The two coordinates are necessary.</p>
+</section>
+
+<section id="restrictingvalueaswellasaddresses">
+<h3>Restricting value as well as addresses</h3>
+<p>With only the cross-address restriction, new value can still be added to the <em>Orchard pool</em>. The cause is that value can be sent in an Action to the address of the spent note of that Action. That path is closed by these two rules:</p>
+<ul>
+<li>The rule that \(\mathsf{v^{balanceOrchard}}\) is nonnegative.</li>
+<li>The rule that coinbase transactions have no <em>Orchard-pool</em> Actions.</li>
+</ul>
+</section>
+</section>
+
+<section id="deployment">
+<h2>Deployment</h2>
+<p>This ZIP was deployed with NU6.3 <a class="ref" href="#zip-0258">[zip-0258]</a>. NU6.3 was activated on Mainnet at block height 3428143.</p>
+</section>
+
+<section id="referenceimplementation">
+<h2>Reference implementation</h2>
+<p>Version 0.16.0 of the <code>orchard</code> crate <a class="ref" href="#orchard-0.16.0">[orchard-0.16.0]</a> implements these items:</p>
+<ul>
+<li>The <code>enableCrossAddress</code> flag.</li>
+<li>The encoding of this flag.</li>
+<li>The cross-address restriction in the Action circuit.</li>
+</ul>
+</section>
+
+<section id="references" class="verbatim">
+<h2>References</h2>
+<dl class="refs">
+<dt id="BCP14">[BCP14]</dt>
+<dd><a href="https://www.rfc-editor.org/info/bcp14">Information on BCP 14 — "RFC 2119: Key words for use in RFCs to Indicate Requirement Levels" and "RFC 8174: Ambiguity of Uppercase vs Lowercase in RFC 2119 Key Words"</a></dd>
+<dt id="protocol-base">[protocol-base]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#2026.7.0">Zcash Protocol Specification, Version 2026.7.0 [NU6.2]</a></dd>
+<dt id="protocol-updated">[protocol-updated]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#2026.8.0">Zcash Protocol Specification, Version 2026.8.0 [NU6.3]</a></dd>
+<dt id="protocol-orchardkeycomponents">[protocol-orchardkeycomponents]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#orchardkeycomponents">Zcash Protocol Specification, Version 2026.8.0 [NU6.3]. Section 4.2.3: Orchard Key Components</a></dd>
+<dt id="zip-0200">[zip-0200]</dt>
+<dd><a href="zip-0200.html">ZIP 200: Network Upgrade Mechanism</a></dd>
+<dt id="zip-0209">[zip-0209]</dt>
+<dd><a href="zip-0209.html">ZIP 209: Prohibit Out-of-Range Chain Value Pool Balances</a></dd>
+<dt id="zip-0229">[zip-0229]</dt>
+<dd><a href="zip-0229.html">ZIP 229: Version 6 Transaction Format</a></dd>
+<dt id="zip-0257">[zip-0257]</dt>
+<dd><a href="zip-0257.html">ZIP 257: Deployment of the Orchard Temporary Vulnerability Mitigation and NU6.2 Network Upgrade</a></dd>
+<dt id="zip-0258">[zip-0258]</dt>
+<dd><a href="zip-0258.html">ZIP 258: Deployment of the NU6.3 Network Upgrade</a></dd>
+<dt id="zip-0318">[zip-0318]</dt>
+<dd><a href="https://zips.z.cash/zip-0318">ZIP 318: Orchard to Ironwood Migration</a></dd>
+<dt id="zip-0326-orchard">[zip-0326-orchard]</dt>
+<dd><a href="https://zips.z.cash/zip-0326#spendingfromandrebalancingwithintheorchardpool">ZIP 326: NU6.3 Consequences for Wallets, section "Spending from and rebalancing within the Orchard pool"</a></dd>
+<dt id="orchard-0.16.0">[orchard-0.16.0]</dt>
+<dd><a href="https://github.com/zcash/orchard/releases/tag/0.16.0">orchard crate, version 0.16.0</a></dd>
+</dl>
+</section>
+</main>
+</body>
+</html>

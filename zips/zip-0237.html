@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="ste-source" content="zips/zip-0237.md@c41951cc43">
+<title>ZIP 237: Network Sustainability Mechanism: Halving-Preserving Issuance (STE)</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.33/dist/katex.min.css" integrity="sha384-fgYS3VC1089n2J3rVcEbXDHlnDLQ9B2Y1hvpQ720q1NvxCduQqT4JoGc4u2QCnzE" crossorigin="anonymous">
+<link rel="stylesheet" href="../style.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.33/dist/katex.min.js" integrity="sha384-YPHNAPyrxGS8BNnA7Q4ommqra8WQPEjooVSLzFgwgs8OXJBvadbyvx4QpfiFurGr" crossorigin="anonymous"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.33/dist/contrib/auto-render.min.js" integrity="sha384-JKXHIJf8PKPyDFptuKZoUyMRQJAmQKj4B4xyOca62ebJhciMYGiDdq/9twUUWyZH" crossorigin="anonymous" onload="renderMathInElement(document.body);"></script>
+</head>
+<body>
+<header class="site-head"><a href="../index.html">Zcash in Simplified Technical English</a></header>
+<main>
+<p class="ste-note">This page is the Simplified Technical English version of ZIP 237. The <a href="https://zips.z.cash/zip-0237">source ZIP</a> is the normative text. Read the <a href="../rules.html">writing rules</a> to understand the marked words.</p>
+
+<h1>ZIP 237: Network Sustainability Mechanism: Halving-Preserving Issuance</h1>
+
+<pre>ZIP: 237
+Title: Network Sustainability Mechanism: Halving-Preserving Issuance
+Owners: Judah Caruso &lt;judah@shieldedlabs.net&gt;
+Original-Authors: Nathan Wilcox
+                  Jason McGee
+                  Zooko Wilcox
+                  Mark Henderson
+                  Tomek Piotrowski
+                  Mariusz Pilarek
+                  Paul Dann
+Credits: Conrado Gouvea
+Status: Final
+Category: Consensus
+Created: 2026-08-19
+License: BSD-2-Clause
+Discussions-To: &lt;https://github.com/zcash/zips/issues/1353&gt;
+Pull-Request: &lt;https://github.com/zcash/zips/pull/1354&gt;</pre>
+
+<section id="terminology">
+<h2>Terminology</h2>
+<p>On this page, STE words are in the place of the BCP 14 key words of the source. Refer to the <a href="../rules.html#keywords">key word table</a>.</p>
+<p>The term "network upgrade" in this document has the meaning in ZIP 200 <a class="ref" href="#zip-0200">[zip-0200]</a>.</p>
+<p>The character § is the mark for a section of the Zcash Protocol Specification <a class="ref" href="#protocol">[protocol]</a>.</p>
+<p>The terms "Mainnet" and "Testnet" have the meaning in § 3.12 ‘Mainnet and Testnet’ <a class="ref" href="#protocol-networks">[protocol-networks]</a>.</p>
+<p>The symbol "\(\,\cdot\,\)" is multiplication. \(\mathsf{floor}(x)\) is the largest integer \(\leq x\). \(\mathsf{ceiling}(x)\) is the smallest integer \(\geq x\). These symbols have the meaning in § 2 ‘Notation’ <a class="ref" href="#protocol-notation">[protocol-notation]</a>.</p>
+<p>"ZEC/TAZ" is the native currency of Zcash on a given network. That is, it is ZEC on Mainnet and TAZ on Testnet.</p>
+<p>\(\mathsf{PostBlossomHalvingInterval}\) has the definition in <a class="ref" href="#protocol-diffadjustment">[protocol-diffadjustment]</a>. \(\mathsf{PostNU7HalvingInterval}\) has the definition in ZIP 218 <a class="ref" href="#zip-0218">[zip-0218]</a>.</p>
+<p>\(\mathsf{MAX\_MONEY}\) is the total ZEC/TAZ supply cap in zatoshi, as defined in § 5.3 ‘Constants’ <a class="ref" href="#protocol-constants">[protocol-constants]</a>. This value is equal to 21,000,000 ZEC. It is slightly larger than the supply cap for the current issuance mechanism. But it is the value used in existing critical consensus checks.</p>
+<dl>
+<dt>Issued Supply</dt>
+<dd>The Issued Supply at a given height of a block chain is the total ZEC/TAZ value in all chain value pool balances at that height. This value is calculated by \(\mathsf{IssuedSupply}(\mathsf{height})\), as defined in § 4.17 ‘Chain Value Pool Balances’ <a class="ref" href="#protocol-chainvaluepoolbalances">[protocol-chainvaluepoolbalances]</a>.</dd>
+<dt>Scheduled Block Subsidy</dt>
+<dd>The block subsidy in the existing halving schedule. That is, it is \(\mathsf{BlockSubsidy}(\mathsf{height})\) as defined in § 7.8 ‘Calculating Block Subsidy, Funding Streams, Lockbox Disbursement, and Founders' Reward’ <a class="ref" href="#protocol-subsidies">[protocol-subsidies]</a> before this ZIP. In the Specification below, its new name is \(\mathsf{ScheduledBlockSubsidy}(\mathsf{height})\).</dd>
+<dt>NSM Value Balance</dt>
+<dd>The total ZEC/TAZ that was removed from circulation and that is not reissued yet. This total has two parts. The first part is the funds removed through a registered mechanism. The second part is the block subsidy and fees left unclaimed by coinbase transactions before NU6 <a class="ref" href="#zip-0236">[zip-0236]</a>. The NSM Value Balance is not part of the Issued Supply. \(\mathsf{NSMValueBalance}(\mathsf{height})\) has its definition in the Specification below.</dd>
+</dl>
+</section>
+
+<section id="abstract">
+<h2>Abstract</h2>
+<p>This ZIP contains a change to the method that nodes use to calculate the block subsidy.</p>
+<p>The step function around the 4-year halving intervals stays the same. This step function was inherited from Bitcoin. In addition, from the NSM reissuance height onward, a fixed part of the current NSM Value Balance is issued in each block. (The NSM Value Balance is the ZEC/TAZ that was removed from circulation or left unclaimed.) As a result, these funds are reissued along a smooth curve on top of the existing schedule.</p>
+<p>When the NSM Value Balance is zero, the new issuance scheme is identical to the existing schedule. Total issuance is never greater than the existing supply cap. (This cap is less than \(\mathsf{MAX\_MONEY}\).) But total issuance is slightly less than this cap. The cause is that the shortfall from the rounding of the post-NU7 block subsidy is not reissued by the NSM <a class="ref" href="#zip-0218-issuance-curve">[zip-0218-issuance-curve]</a>.</p>
+<p>At NU7, the balance starts with historical unclaimed value. Thus the balance is positive at activation, also if no funds are removed by a deployed removal mechanism. This ZIP is an alternative to ZIP 234 <a class="ref" href="#zip-0234">[zip-0234]</a>. The structure and much of the text of this ZIP are adapted from ZIP 234.</p>
+</section>
+
+<section id="motivation">
+<h2>Motivation</h2>
+<p>The current block reward halving schedule is fixed. It has no method to “recycle” funds removed from circulation into future issuance. (Examples of removal are removal through ZIP 235 or ZIP 233.) When scheduled issuance ends, the network depends on transaction fees for the security budget.</p>
+<p>Key Objectives:</p>
+<ol>
+<li>We want to introduce an automated mechanism. With this mechanism, users of the network can contribute to the long-term sustainability of the network.</li>
+<li>We want to make it possible that ZEC removed from circulation is reissued in the future. This reissuance is for the benefit of network sustainability.</li>
+<li>We want to keep the existing ZEC supply cap of 21 million as an upper bound on issuance.</li>
+<li>We want the issuance rate to stay identical to the historical rate for Zcash (and before that, Bitcoin) when the NSM Value Balance is zero. This includes the 4-year halving structure.</li>
+<li>We want issuance to be easy for all network users to understand and predict.</li>
+<li>We want to keep the existing 4-year halving schedule of Zcash.</li>
+</ol>
+<p>This ZIP is an alternative to ZIP 234 <a class="ref" href="#zip-0234">[zip-0234]</a>. The two ZIPs are different only in Key Objective 6. In ZIP 234, the halving schedule is replaced with a smooth curve to reissue funds removed from circulation. This ZIP is a demonstration that this change is not necessary for reissuance.</p>
+<p>The halving schedule is a long-standing and widely understood property of Zcash. Block subsidy recipients and the wider community depend on it. With this ZIP, the question of a change to the halving schedule can be decided on its own merits.</p>
+<p>With this NSM-based issuance scheme, these items stay the same:</p>
+<ul>
+<li>The core aspects of the issuance policy of Zcash.</li>
+<li>The halving schedule.</li>
+<li>The 21-million-coin cap.</li>
+</ul>
+<p>Most importantly, this scheme contains the intended path for two types of funds:</p>
+<ul>
+<li>ZEC that is voluntarily removed from circulation.</li>
+<li>Transaction fees that are deliberately redirected into the reserve.</li>
+</ul>
+<p>These funds are reissued automatically and algorithmically over future block subsidies. As a result, these funds are for the benefit of the long-term security of the network.</p>
+</section>
+
+<section id="privacyimplications">
+<h2>Privacy Implications</h2>
+<p>The NSM Value Balance and the additional block subsidy are calculated from values that are already public:</p>
+<ul>
+<li>The initial balance.</li>
+<li>The amounts removed from circulation.</li>
+<li>The previous reissuance.</li>
+</ul>
+<p>With these calculations, no additional transaction information becomes known.</p>
+</section>
+
+<section id="requirements">
+<h2>Requirements</h2>
+<p>It is possible to reissue funds removed from circulation and also keep the halvings. The method is an exponential decay formula, applied to the NSM Value Balance. The formula satisfies these requirements:</p>
+<ol>
+<li>A reasonably simple explanation of the issuance is possible.</li>
+<li>If the NSM Value Balance is zero, block subsidies are identical to the existing halving schedule.</li>
+<li>From \(\mathsf{NSM\_REISSUANCE\_HEIGHT}\) onward, if the NSM Value Balance is greater than 0, then the additional block subsidy <span class="kw" data-bcp14="must" tabindex="0">must</span> be non-zero. The purpose is that funds removed from circulation are fully reissued at a later time.</li>
+<li>This requirement applies to any halving period when no ZEC/TAZ is removed from circulation. Then the additional block subsidies paid out are approximately equal to half of the NSM Value Balance at the start of that period.</li>
+<li>Decrease the short-term effect of the deployment of this ZIP on block subsidy recipients. Make the possible reputation risk to Zcash from a change to the block subsidy amount as small as possible.</li>
+</ol>
+</section>
+
+<section id="specification">
+<h2>Specification</h2>
+
+<section id="mechanismsforremovalfromcirculation">
+<h3>Mechanisms for removal from circulation</h3>
+<p>From NU7 <a class="ref" href="#zip-0259">[zip-0259]</a>, these mechanisms for removal from circulation are part of the consensus rules:</p>
+<table>
+<tr><th>Mechanism</th><th>Source</th><th>Defining ZIP</th></tr>
+<tr><td>Transaction fees</td><td>\(\mathsf{NSMFeeContribution}(\mathsf{height})\)</td><td>ZIP 235 <a class="ref" href="#zip-0235">[zip-0235]</a></td></tr>
+</table>
+<p>Additional mechanisms for removal from circulation <span class="kw" data-bcp14="MAY" tabindex="0">can</span> be added to this list through changes to this ZIP that are specified in other ZIPs. In such a change, the source <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be specified as a function that depends only on height.</p>
+<p>Let \(\mathsf{NSMValueRemoved}(\mathsf{height} ⦂ \mathbb{N})\) be the total value removed from circulation in the block at \(\mathsf{height}\). It is the sum of all values in the "Source" column above.</p>
+</section>
+
+<section id="parameters">
+<h3>Parameters</h3>
+<p>\(\mathsf{LN2\_SCALED} ⦂ \mathbb{N} := 6\_931\_680\_000\)</p>
+<p>\(\mathsf{HalvingInterval}(\mathsf{height} ⦂ \mathbb{N}) :=\) the number of blocks in a halving period at \(\mathsf{height}\). Its value is as follows:</p>
+<ul>
+<li>If \(\mathsf{IsNU7Activated}(\mathsf{height})\) as defined in ZIP 218 <a class="ref" href="#zip-0218">[zip-0218]</a>, the value is \(\mathsf{PostNU7HalvingInterval}\).</li>
+<li>If not, the value is \(\mathsf{PostBlossomHalvingInterval}\).</li>
+</ul>
+<p>\(\mathsf{BLOCK\_SUBSIDY\_FRACTION}(\mathsf{height} ⦂ \mathbb{N}) := \mathsf{floor}(\mathsf{LN2\_SCALED} / \mathsf{HalvingInterval}(\mathsf{height})) / 10\_000\_000\_000\)</p>
+<p>With \(\mathsf{PostBlossomHalvingInterval} = 1\_680\_000\), this fraction is \(4126 / 10\_000\_000\_000 = 0.0000004126\). This is the value specified by ZIP 234 <a class="ref" href="#zip-0234">[zip-0234]</a>. With \(\mathsf{PostNU7HalvingInterval} = 5\_040\_000\), this fraction is \(1375 / 10\_000\_000\_000\). \(\mathsf{NSM\_REISSUANCE\_HEIGHT}\) is not before NU7 activation. Thus only the second value is used in \(\mathsf{AdditionalBlockSubsidy}\). Refer to the <a href="#block_subsidy_fraction">BLOCK_SUBSIDY_FRACTION</a> section below.</p>
+<p>\(\mathsf{INITIAL\_NSM\_VALUE\_BALANCE} ⦂ \{0\,..\,\mathsf{MAX\_MONEY}\} :=\) the block subsidy and fees left unclaimed by coinbase transactions before NU6, in zatoshi. This value is the start value of the NSM Value Balance at NU7 activation. Under ZIP 236 <a class="ref" href="#zip-0236">[zip-0236]</a>, it is necessary for coinbase transactions to claim their full value. Thus this value is the fixed amount</p>
+<p>\(\sum_{\mathsf{h}=0}^{\mathsf{H}} \mathsf{ScheduledBlockSubsidy}(\mathsf{h}) - \mathsf{IssuedSupply}(\mathsf{H})\)</p>
+<p>for any \(\mathsf{H}\) from the last pre-NU6 height up to \(\mathsf{NU7ActivationHeight} - 1\). The values for each network are as follows:</p>
+<table>
+<tr><th>Network</th><th>Last pre-NU6 height \(\mathsf{H}\)</th><th>\(\mathsf{INITIAL\_NSM\_VALUE\_BALANCE}\) (zatoshi)</th></tr>
+<tr><td>Mainnet</td><td>2,726,399</td><td>36,858,445,520 (368.58445520 ZEC)</td></tr>
+<tr><td>Testnet</td><td>2,975,999</td><td>55,768,414,957 (557.68414957 TAZ)</td></tr>
+</table>
+<p>The derivation of these values is as follows, in zatoshi. The scheduled issuance is calculated from § 7.8. \(\mathsf{IssuedSupply}(\mathsf{H})\) is the sum of these chain value pool balances at \(\mathsf{H}\):</p>
+<ul>
+<li>The transparent chain value pool balance.</li>
+<li>The Sprout chain value pool balance.</li>
+<li>The Sapling chain value pool balance.</li>
+<li>The Orchard chain value pool balance.</li>
+</ul>
+<p>(At \(\mathsf{H}\), the deferred development fund chain value pool balance and the Ironwood chain value pool balance are zero.) This sum can be checked against the chain value pool balances that a full node reports at that height.</p>
+<table>
+<tr><th>Network</th><th>\(\sum_{\mathsf{h}=0}^{\mathsf{H}} \mathsf{ScheduledBlockSubsidy}(\mathsf{h})\)</th><th>\(\mathsf{IssuedSupply}(\mathsf{H})\)</th></tr>
+<tr><td>Mainnet</td><td>1,575,000,000,000,000</td><td>1,574,963,141,554,480</td></tr>
+<tr><td>Testnet</td><td>1,603,125,000,000,000</td><td>1,603,069,231,585,043</td></tr>
+</table>
+<p>\(\mathsf{NSM\_REISSUANCE\_HEIGHT} ⦂ \mathbb{N} :=\) the height where reissuance starts on the applicable network. The calculation is in <a href="#nsmreissuanceheight">NSM reissuance height</a> below.</p>
+</section>
+
+<section id="nsmreissuanceheight">
+<h3>NSM reissuance height</h3>
+<p>The reissuance height is determined from the scheduled issuance curve and a reference reserve of \(\mathsf{MAX\_MONEY} - S_A(h - 1)\). This determination does not include amounts removed from circulation or the positive historical start value. Thus the reissuance height is independent of transaction activity and of the actual NSM Value Balance.</p>
+<p>For each network, let \(A = \mathsf{NU7ActivationHeight}\). Let \(B_A(h)\) be \(\mathsf{ScheduledBlockSubsidy}(h)\) after ZIP 218 <a class="ref" href="#zip-0218">[zip-0218]</a> is applied at \(A\). Let \(S_A(h) = \sum_{i=0}^{h} B_A(i)\) be the cumulative scheduled issuance up to and including height \(h\). This value does not include additional NSM subsidies or amounts removed from circulation. Let \(H_3\) be the first height where the ZIP 218 \(\mathsf{Halving}\) function is equal to 3. Let \(H_4\) be the first height where this function is equal to 4.</p>
+<p>\(\mathsf{NSM\_REISSUANCE\_HEIGHT}\) <span class="kw" data-bcp14="SHALL" tabindex="0">must</span> be the first height \(h\) with \(\max(A, H_3 + 1) \leq h &lt; H_4\) that satisfies this inequality:</p>
+<p>\[\mathsf{ceiling}\left(\frac{1375\,(\mathsf{MAX\_MONEY} - S_A(h - 1))}{10^{10}}\right) &lt; B_A(h).\]</p>
+<p>In this inequality, 1375 is the numerator of \(\mathsf{BLOCK\_SUBSIDY\_FRACTION}\) after NU7 activation. With the strict inequality, the selected block is the first block where the rounded reference NSM subsidy is less than the scheduled block subsidy. The ceiling is the same rounding rule as in \(\mathsf{AdditionalBlockSubsidy}\). The reference balance \(\mathsf{MAX\_MONEY} - S_A(h - 1)\) is used only to select the deployment height. The NU7 activation heights were selected so that this height exists before \(H_4\). The resulting height for each network is specified in the NU7 deployment ZIP <a class="ref" href="#zip-0259">[zip-0259]</a>.</p>
+<p>It is possible to calculate the value without a test of each block. Set these values:</p>
+<ul>
+<li>\(h_0 = \max(A, H_3 + 1)\)</li>
+<li>\(b = B_A(h_0)\)</li>
+<li>\(R_0 = \mathsf{MAX\_MONEY} - S_A(h_0 - 1)\)</li>
+<li>\(R_{\max} = \mathsf{floor}((b - 1) \cdot 10^{10}/1375)\)</li>
+</ul>
+<p>Before \(H_4\), \(b\) is constant. Thus the first height that qualifies is</p>
+<p>\[h_0 + \mathsf{ceiling}\left(\frac{\max(0, R_0 - R_{\max})}{b}\right).\]</p>
+<p>The expected case is that \(A\) is between the second and third pre-NU7 halvings. In this case, the ZIP 218 third halving occurs at \(H_3 = A + 3(H_3^{(75)} - A)\). Here, \(H_3^{(75)}\) is 4,406,400 on Mainnet and 4,476,000 on Testnet. Let \(H_2^{(75)}\) be the second halving height for the same network, in the table below. In this range, these values apply:</p>
+<ul>
+<li>\(b = 26{,}041{,}666\)</li>
+<li>\(R_{\max} = 189{,}393{,}927{,}272{,}727\)</li>
+<li>\(R_0 = 262{,}499{,}975{,}638{,}334 - (A - H_2^{(75)})\) zatoshi</li>
+</ul>
+<p>Thus \(\mathsf{ceiling}((R_0 - R_{\max})/b) = 2{,}807{,}273\) everywhere in this range. With the one-block offset from \(H_3\) to \(h_0\) included, the result is \(\mathsf{NSM\_REISSUANCE\_HEIGHT} = H_3 + 2{,}807{,}274\):</p>
+<table>
+<tr><th>Network</th><th>Second halving</th><th>Third halving after NU7</th><th>Reissuance height</th></tr>
+<tr><td>Mainnet</td><td>2,726,400</td><td>\(13{,}219{,}200 - 2A\)</td><td>\(16{,}026{,}474 - 2A\)</td></tr>
+<tr><td>Testnet</td><td>2,796,000</td><td>\(13{,}428{,}000 - 2A\)</td><td>\(16{,}235{,}274 - 2A\)</td></tr>
+</table>
+<p>For example, the Mainnet activation height is \(A = 3{,}543{,}405\) <a class="ref" href="#zip-0259">[zip-0259]</a>. With this value, the third halving is at 6,132,390 and the reissuance height is 8,939,664. At height 8,939,663, the rounded reference subsidy is 26,041,667 zatoshi. This is more than the scheduled 26,041,666. At height 8,939,664, the rounded reference subsidy is 26,041,663. This is less than the scheduled value.</p>
+</section>
+
+<section id="changestothezcashprotocolspecification">
+<h3>Changes to the Zcash Protocol Specification</h3>
+<p>These changes apply to § 7.8 ‘Calculating Block Subsidy, Funding Streams, Lockbox Disbursement, and Founders' Reward’ <a class="ref" href="#protocol-subsidies">[protocol-subsidies]</a>:</p>
+<p>First, apply the changes of ZIP 218 <a class="ref" href="#zip-0218">[zip-0218]</a>. Then change the name of the resulting function \(\mathsf{BlockSubsidy}(\mathsf{height})\) to \(\mathsf{ScheduledBlockSubsidy}(\mathsf{height})\). Do not change its definition.</p>
+<p>Add this definition. In this definition, \(\mathsf{NSMValueBalance}\) is as defined in § 4.17 ‘Chain Value Pool Balances’ <a class="ref" href="#protocol-chainvaluepoolbalances">[protocol-chainvaluepoolbalances]</a> below:</p>
+<p>\[\mathsf{AdditionalBlockSubsidy}(\mathsf{height} ⦂ \mathbb{N}) := \begin{cases}
+0, &amp; \text{if } \mathsf{height} &lt; \mathsf{NSM\_REISSUANCE\_HEIGHT} \\
+\mathsf{ceiling}(\mathsf{BLOCK\_SUBSIDY\_FRACTION}(\mathsf{height}) \cdot \mathsf{NSMValueBalance}(\mathsf{height} - 1)), &amp; \text{otherwise}
+\end{cases}\]</p>
+<p>Define \(\mathsf{BlockSubsidy}(\mathsf{height})\) as follows:</p>
+<p>\(\mathsf{BlockSubsidy}(\mathsf{height}) := \mathsf{ScheduledBlockSubsidy}(\mathsf{height}) + \mathsf{AdditionalBlockSubsidy}(\mathsf{height})\)</p>
+<p>Add these constants to § 5.3 ‘Constants’ <a class="ref" href="#protocol-constants">[protocol-constants]</a>, and to the list of integer constants in § 2 ‘Notation’ <a class="ref" href="#protocol-notation">[protocol-notation]</a>:</p>
+<ul>
+<li>\(\mathsf{LN2\_SCALED}\)</li>
+<li>\(\mathsf{INITIAL\_NSM\_VALUE\_BALANCE}\)</li>
+<li>\(\mathsf{NSM\_REISSUANCE\_HEIGHT}\)</li>
+</ul>
+<p>Add \(\mathsf{HalvingInterval}\) and \(\mathsf{BLOCK\_SUBSIDY\_FRACTION}\) to § 7.8, as given in <a href="#parameters">Parameters</a> above.</p>
+<p>All other uses of \(\mathsf{BlockSubsidy}(\mathsf{height})\) in the protocol specification do not change, and they refer to the redefined function. These uses are:</p>
+<ul>
+<li>\(\mathsf{FoundersReward}\).</li>
+<li>\(\mathsf{fsValue}\), and thus \(\mathsf{totalDeferredOutput}\).</li>
+<li>\(\mathsf{MinerSubsidy}\).</li>
+<li>The total input value of a coinbase transaction in § 7.1.2 <a class="ref" href="#protocol-txnconsensus">[protocol-txnconsensus]</a>.</li>
+</ul>
+<p>Specifically, the value of each funding stream is its fixed percentage of the total block subsidy. (The total block subsidy is the scheduled block subsidy plus the additional block subsidy.)</p>
+<p class="note">Note: \(\mathsf{BlockSubsidy}(\mathsf{height})\) now depends on the NSM Value Balance after block \(\mathsf{height} - 1\). It does not depend only on \(\mathsf{height}\).</p>
+<p>In § 4.17 ‘Chain Value Pool Balances’ <a class="ref" href="#protocol-chainvaluepoolbalances">[protocol-chainvaluepoolbalances]</a>, add two definitions. The first definition is \(\mathsf{NSMValueRemoved}(\mathsf{height})\) from <a href="#mechanismsforremovalfromcirculation">Mechanisms for removal from circulation</a> above. From NU7, this value is \(\mathsf{NSMFeeContribution}(\mathsf{height})\). Let \(\mathsf{NU7ActivationHeight}\) be the NU7 activation height on the applicable network <a class="ref" href="#zip-0259">[zip-0259]</a>. The second definition is as follows:</p>
+<p>\[\mathsf{NSMValueBalance}(\mathsf{height} ⦂ \mathbb{N}) := \begin{cases}
+0, &amp; \text{if } \mathsf{height} &lt; \mathsf{NU7ActivationHeight} - 1 \\
+\mathsf{INITIAL\_NSM\_VALUE\_BALANCE}, &amp; \text{if } \mathsf{height} = \mathsf{NU7ActivationHeight} - 1 \\
+\mathsf{NSMValueBalance}(\mathsf{height} - 1) - \mathsf{AdditionalBlockSubsidy}(\mathsf{height}) + \mathsf{NSMValueRemoved}(\mathsf{height}), &amp; \text{otherwise}
+\end{cases}\]</p>
+<p>The NSM Value Balance is tracked as consensus state, together with the chain value pools. It is not a spendable chain value pool. It is not included in \(\mathsf{IssuedSupply}(\mathsf{height})\). It is a count of ZEC/TAZ that is not in circulation. This is consistent with ZIP 233 <a class="ref" href="#zip-0233">[zip-0233]</a>, where removed funds are subtracted from the issued supply.</p>
+<p>With reissuance, value is moved from the NSM Value Balance into the Issued Supply through the block subsidy.</p>
+<p>Add this consensus rule:</p>
+<blockquote>
+<p>[NU7 onward] All nodes <span class="kw" data-bcp14="MUST" tabindex="0">must</span> reject a block at \(\mathsf{height}\) as invalid if \(\mathsf{NSMValueBalance}(\mathsf{height})\) becomes negative in the block chain that results from its acceptance.</p>
+</blockquote>
+<p>In § 3.10 ‘Block Subsidy, Funding Streams, and Founders' Reward’ <a class="ref" href="#protocol-subsidyconcepts">[protocol-subsidyconcepts]</a>, add this text:</p>
+<blockquote>
+<p>[NU7 onward] From \(\mathsf{NSM\_REISSUANCE\_HEIGHT}\), the block subsidy also includes value reissued from the NSM Value Balance defined in § 4.17 ‘Chain Value Pool Balances’. Thus the block subsidy depends on the NSM Value Balance after the previous block, and also on the block height.</p>
+</blockquote>
+<p>In § 3.4 ‘Transactions and Treestates’ <a class="ref" href="#protocol-transactions">[protocol-transactions]</a>, there is a statement about coinbase transactions in blocks before NU6. The statement is that the remaining value in their transparent transaction value pool is destroyed. Change this statement. Write that this value is left unclaimed and is not added to any chain value pool. Then add this text:</p>
+<blockquote>
+<p>[NU7 onward] This unclaimed value is included in \(\mathsf{INITIAL\_NSM\_VALUE\_BALANCE}\). Thus it is reissued as specified in § 7.8.</p>
+</blockquote>
+</section>
+
+<section id="applicability">
+<h3>Applicability</h3>
+<p>All of these changes apply in the same way to Mainnet and to Testnet.</p>
+</section>
+</section>
+
+<section id="rationale">
+<h2>Rationale</h2>
+<ul>
+<li>The existing schedule stays in place. An exponential decay function is applied only to the NSM Value Balance. This design satisfies <strong>Requirements 1</strong>, <strong>2</strong> and <strong>4</strong> above.</li>
+<li>Between NU7 activation and \(\mathsf{NSM\_REISSUANCE\_HEIGHT}\), no reissuance occurs. Thus the NSM Value Balance accumulates during that interval. The reissuance height is selected as described in <a href="#nsmreissuanceheight">NSM reissuance height</a> and ZIP 259 <a class="ref" href="#zip-0259">[zip-0259]</a>.</li>
+<li><p>We round up to the next zatoshi to satisfy <strong>Requirement 3</strong> above from \(\mathsf{NSM\_REISSUANCE\_HEIGHT}\) onward. \(\mathsf{BLOCK\_SUBSIDY\_FRACTION} &lt; 1\), and the NSM Value Balance is a non-negative integer number of zatoshi. As a result, the additional subsidy is never greater than the balance that it is calculated from. Thus, from NU7 activation, the sum of the Issued Supply and the NSM Value Balance changes by exactly the Scheduled Block Subsidy in each block. For this reason, issuance is never greater than the supply cap.</p>
+<p>In NU7, the current cap decreases by approximately 0.50 ZEC on Mainnet. (The new cap is approximately 0.68 ZEC less than \(\mathsf{MAX\_MONEY}\).) The cause is the rounding in ZIP 218. With this rounding, the Scheduled Block Subsidy is lower, and that shortfall is not reissued by the NSM <a class="ref" href="#zip-0218-issuance-curve">[zip-0218-issuance-curve]</a>.</p></li>
+<li>From the previous point, the NSM Value Balance can become negative only if an implementation has an error. Under the consensus rule above, such an error is a block-validity failure, and the value is not silently clamped.</li>
+<li>The issuance formula depends only on \(\mathsf{NSMValueBalance}(\mathsf{height} - 1)\) and one fraction. Thus it is simple to implement and verify the formula. It is also simple to explain the formula.</li>
+</ul>
+
+<section id="rationaleforparameters">
+<h3>Rationale for Parameters</h3>
+<p>When the NSM Value Balance is zero, the formula is the same as the existing schedule. Thus there is no constraint from the rule itself on the deployment height. At deployment, the only change is the reissuance of the NSM Value Balance at that point, at \(\mathsf{BLOCK\_SUBSIDY\_FRACTION}\) per block. (At that point, the NSM Value Balance is \(\mathsf{INITIAL\_NSM\_VALUE\_BALANCE}\) plus all value removed from circulation since NU7 activation.)</p>
+<p>For example, assume that a total of 100,000 ZEC is removed from circulation between NU7 activation and \(\mathsf{NSM\_REISSUANCE\_HEIGHT}\). Then, at \(\mathsf{NSM\_REISSUANCE\_HEIGHT}\), the issuance is larger than the Scheduled Block Subsidy by \(100\_000\textsf{ ZEC} \cdot \mathsf{BLOCK\_SUBSIDY\_FRACTION}\). Under the post-NU7 schedule, this difference is equal to \(0.01375\) ZEC. This example is selected to show the effect of a very large amount removed from circulation. (This amount is much larger than expected.) The increase in issuance is relatively small, and thus <strong>Requirement 5</strong> is satisfied.</p>
+<p>From NU6, it is necessary for coinbase transactions to claim the full miner subsidy and fees <a class="ref" href="#zip-0236">[zip-0236]</a>. Thus the part of the NSM Value Balance that does not come from funds removed from circulation is a fixed historical amount, \(\mathsf{INITIAL\_NSM\_VALUE\_BALANCE}\). On Mainnet, this amount is 368.58445520 ZEC. From deployment, it is reissued at an initial rate of approximately 0.00005 ZEC per block under ZIP 218.</p>
+</section>
+
+<section id="block_subsidy_fraction">
+<h3>BLOCK_SUBSIDY_FRACTION</h3>
+<p>Let \(\mathsf{IntendedFractionRemainingAfterOneHalvingPeriod} = 0.5\). That is, <span class="kw" data-bcp14="should" tabindex="0">the intention is that</span> the NSM Value Balance decreases by half in the same period as the block subsidy. Thus the fraction is a function of the halving schedule, and it is not a constant. The purpose is that this property stays true for all target block spacings:</p>
+<p>\((1 - \mathsf{BLOCK\_SUBSIDY\_FRACTION}(\mathsf{height}))^{\mathsf{HalvingInterval}(\mathsf{height})} \approx \mathsf{IntendedFractionRemainingAfterOneHalvingPeriod}\)</p>
+<p>The solution is a fraction of approximately \(\ln 2 / \mathsf{HalvingInterval}(\mathsf{height})\). \(\mathsf{LN2\_SCALED}\) is \(10^{10} \cdot \ln 2 \approx 6\_931\_471\_805.6\), rounded up to a multiple of \(\mathsf{PostBlossomHalvingInterval}\). The purpose is that, on the 75-second schedule, the numerator is exactly the 4126 of ZIP 234 <a class="ref" href="#zip-0234">[zip-0234]</a>. This numerator satisfies the approximation within \(\pm 0.003\%\).</p>
+<p>In ZIP 218 <a class="ref" href="#zip-0218">[zip-0218]</a>, \(\mathsf{PostBlossomHalvingInterval}\) does not change. ZIP 218 has a separate definition, \(\mathsf{PostNU7HalvingInterval} = 5\_040\_000\), for its 25-second blocks. With that interval, the numerator is 1375. This value applies from \(\mathsf{NSM\_REISSUANCE\_HEIGHT}\): \((1 - 1375/10^{10})^{5\_040\_000} \approx 0.50007\), within \(+0.015\%\).</p>
+<p>If the numerator stays at 4126 under ZIP 218, the balance decreases by half approximately every 1.33 years. The cause is that the numerator then applies three times as often.</p>
+<p>Without rounding, approximately half of the NSM Value Balance is issued as additional block subsidies after one halving period. Each subsidy is rounded up to a zatoshi. With this rounding, the amount issued is larger than on that curve by less than one zatoshi per block. Thus the approximation is close for large balances, but not for small balances. For example, a balance of 1 zatoshi is issued in the next block, and it does not decrease by half over a halving period. More generally, when the rounded additional subsidy is 1 zatoshi, one zatoshi is issued per block until the balance is zero.</p>
+<p>In theory, it is possible that all issued funds are removed from circulation. In that case, the largest possible value of the NSM Value Balance is less than \(\mathsf{MAX\_MONEY}\). Also, the largest interim product in the block subsidy calculation is less than \(\mathsf{MAX\_MONEY} \cdot 1375\) under ZIP 218 <a class="ref" href="#zip-0218">[zip-0218]</a>.</p>
+<p>The size of this product is a maximum of 61.33 bits. This is less than the 63-bit limit for signed two's complement 64-bit integer amount types.</p>
+<p>With a larger denominator, the numerator can be closer to the limit. But the difference in the amount issued is very small. Thus we selected a power-of-10 denominator, because it is simple.</p>
+</section>
+</section>
+
+<section id="appendix:considerationsforthefuture">
+<h2>Appendix: Considerations for the Future</h2>
+<p>In future protocol changes, the payout rate of the NSM Value Balance <span class="kw" data-bcp14="may" tabindex="0">must not</span> increase past the one-halving-period half-life constraint, to a reasonable approximation.</p>
+</section>
+
+<section id="deployment">
+<h2>Deployment</h2>
+<p>This ZIP activated with Network Upgrade 7 <a class="ref" href="#zip-0259">[zip-0259]</a>. Reissuance starts at \(\mathsf{NSM\_REISSUANCE\_HEIGHT}\). This ZIP <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> be deployed together with ZIP 234 <a class="ref" href="#zip-0234">[zip-0234]</a>.</p>
+<p>This ZIP does not depend on ZIP 233 (“NSM: Removing Funds From Circulation” <a class="ref" href="#zip-0233">[zip-0233]</a>). Funds removed from circulation by ZIP 233 or any other mechanism are credited to the NSM Value Balance if and when that mechanism is deployed. ZIP 218 is necessary for this ZIP <a class="ref" href="#zip-0218">[zip-0218]</a>.</p>
+</section>
+
+<section id="referenceimplementation">
+<h2>Reference implementation</h2>
+<ul>
+<li>Zebra: <a class="ref" href="#zebra-11454">[zebra-11454]</a> <a class="ref" href="#zebra-11529">[zebra-11529]</a> <a class="ref" href="#zebra-11530">[zebra-11530]</a></li>
+<li>Zakura: to be determined.</li>
+</ul>
+</section>
+
+<section id="references" class="verbatim">
+<h2>References</h2>
+<dl class="refs">
+<dt id="BCP14">[BCP14]</dt>
+<dd><a href="https://www.rfc-editor.org/info/bcp14">Information on BCP 14 — "RFC 2119: Key words for use in RFCs to Indicate Requirement Levels" and "RFC 8174: Ambiguity of Uppercase vs Lowercase in RFC 2119 Key Words"</a></dd>
+<dt id="protocol">[protocol]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf">Zcash Protocol Specification, Version 2026.8.0 [NU6.3] or later</a></dd>
+<dt id="protocol-notation">[protocol-notation]</dt>
+<dd><a href="../protocol/notation.html">Zcash Protocol Specification, Version 2026.8.0 [NU6.3]. Section 2: Notation</a></dd>
+<dt id="protocol-transactions">[protocol-transactions]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#transactions">Zcash Protocol Specification, Version 2026.8.0 [NU6.3]. Section 3.4: Transactions and Treestates</a></dd>
+<dt id="protocol-subsidyconcepts">[protocol-subsidyconcepts]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#subsidyconcepts">Zcash Protocol Specification, Version 2026.8.0 [NU6.3]. Section 3.10: Block Subsidy, Funding Streams, and Founders' Reward</a></dd>
+<dt id="protocol-networks">[protocol-networks]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#networks">Zcash Protocol Specification, Version 2026.8.0 [NU6.3]. Section 3.12: Mainnet and Testnet</a></dd>
+<dt id="protocol-chainvaluepoolbalances">[protocol-chainvaluepoolbalances]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#chainvaluepoolbalances">Zcash Protocol Specification, Version 2026.8.0 [NU6.3]. Section 4.17: Chain Value Pool Balances</a></dd>
+<dt id="protocol-constants">[protocol-constants]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#constants">Zcash Protocol Specification, Version 2026.8.0 [NU6.3]. Section 5.3: Constants</a></dd>
+<dt id="protocol-diffadjustment">[protocol-diffadjustment]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#diffadjustment">Zcash Protocol Specification, Version 2026.8.0 [NU6.3]. Section 7.7.3: Difficulty Adjustment</a></dd>
+<dt id="protocol-txnconsensus">[protocol-txnconsensus]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#txnconsensus">Zcash Protocol Specification, Version 2026.8.0 [NU6.3]. Section 7.1.2: Transaction Consensus Rules</a></dd>
+<dt id="protocol-subsidies">[protocol-subsidies]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#subsidies">Zcash Protocol Specification, Version 2026.8.0 [NU6.3]. Section 7.8: Calculating Block Subsidy, Funding Streams, Lockbox Disbursement, and Founders' Reward</a></dd>
+<dt id="zip-0200">[zip-0200]</dt>
+<dd><a href="zip-0200.html">ZIP 200: Network Upgrade Mechanism</a></dd>
+<dt id="zip-0218">[zip-0218]</dt>
+<dd><a href="https://zips.z.cash/zip-0218">ZIP 218: 25-second Block Target Spacing</a></dd>
+<dt id="zip-0218-issuance-curve">[zip-0218-issuance-curve]</dt>
+<dd><a href="https://zips.z.cash/zip-0218#rationaleforalteringtheissuancecurve">ZIP 218: 25-second Block Target Spacing — Rationale for altering the issuance curve</a></dd>
+<dt id="zip-0233">[zip-0233]</dt>
+<dd><a href="zip-0233.html">ZIP 233: Network Sustainability Mechanism: Removing Funds From Circulation</a></dd>
+<dt id="zip-0234">[zip-0234]</dt>
+<dd><a href="zip-0234.html">ZIP 234: Network Sustainability Mechanism: Issuance Smoothing</a></dd>
+<dt id="zip-0235">[zip-0235]</dt>
+<dd><a href="zip-0235.html">ZIP 235: Remove 60% of Transaction Fees From Circulation</a></dd>
+<dt id="zip-0236">[zip-0236]</dt>
+<dd><a href="zip-0236.html">ZIP 236: Blocks should balance exactly</a></dd>
+<dt id="zip-0259">[zip-0259]</dt>
+<dd><a href="zip-0259.html">ZIP 259: Deployment of the NU7 Network Upgrade</a></dd>
+<dt id="zebra-11454">[zebra-11454]</dt>
+<dd><a href="https://github.com/ZcashFoundation/zebra/pull/11454">Zebra PR 11454: feat(chain, consensus, state, rpc): add halving-preserving NU7 issuance</a></dd>
+<dt id="zebra-11529">[zebra-11529]</dt>
+<dd><a href="https://github.com/ZcashFoundation/zebra/pull/11529">Zebra PR 11529: feat(consensus)!: implement NU7 spacing, funding schedules, and shielded limits</a></dd>
+<dt id="zebra-11530">[zebra-11530]</dt>
+<dd><a href="https://github.com/ZcashFoundation/zebra/pull/11530">Zebra PR 11530: feat(nsm)!: enable merged issuance and fee accounting</a></dd>
+</dl>
+</section>
+</main>
+</body>
+</html>

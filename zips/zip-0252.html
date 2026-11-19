@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="ste-source" content="zips/zip-0252.rst@c41951cc43">
+<title>ZIP 252: Deployment of the NU5 Network Upgrade (STE)</title>
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<header class="site-head"><a href="../index.html">Zcash in Simplified Technical English</a></header>
+<main>
+<p class="ste-note">This page is the Simplified Technical English version of ZIP 252. The <a href="https://zips.z.cash/zip-0252">source ZIP</a> is the normative text. Read the <a href="../rules.html">writing rules</a> to understand the marked words.</p>
+
+<h1>ZIP 252: Deployment of the NU5 Network Upgrade</h1>
+
+<pre>ZIP: 252
+Title: Deployment of the NU5 Network Upgrade
+Owners: Daira-Emma Hopwood &lt;daira@jacaranda.org&gt;
+Original-Authors: Teor
+Status: Final
+Category: Consensus / Network
+Created: 2021-02-23
+License: MIT
+Discussions-To: &lt;https://github.com/zcash/zips/issues/440&gt;
+Pull-Request: &lt;https://github.com/zcash/zips/pull/446&gt;</pre>
+
+<section id="terminology">
+<h2>Terminology</h2>
+<p>On this page, STE words are in the place of the BCP 14 key words of the source. Refer to the <a href="../rules.html#keywords">key word table</a>.</p>
+<p>In this document, the term "network upgrade" has the definition in ZIP 200 <a class="ref" href="#zip-0200">[zip-0200]</a>.</p>
+<p>In this document, the terms "Testnet" and "Mainnet" have the definitions in section 3.12 of the Zcash Protocol Specification <a class="ref" href="#protocol-networks">[protocol-networks]</a>.</p>
+</section>
+
+<section id="abstract">
+<h2>Abstract</h2>
+<p>This ZIP contains the definition of the deployment of the NU5 network upgrade.</p>
+</section>
+
+<section id="specification">
+<h2>Specification</h2>
+
+<section id="nu5-deployment">
+<h3>NU5 deployment</h3>
+<p>The primary sources of information about the NU5 changes to the consensus protocol and the peer-to-peer protocol are:</p>
+<ul class="verbatim">
+<li>The Zcash Protocol Specification <a class="ref" href="#protocol">[protocol]</a> <a class="ref" href="#protocol-txnencoding">[protocol-txnencoding]</a></li>
+<li>ZIP 200: Network Upgrade Mechanism <a class="ref" href="#zip-0200">[zip-0200]</a></li>
+<li>ZIP 216: Require Canonical Point Encodings <a class="ref" href="#zip-0216">[zip-0216]</a></li>
+<li>ZIP 224: Orchard Shielded Protocol <a class="ref" href="#zip-0224">[zip-0224]</a></li>
+<li>ZIP 225: Version 5 Transaction Format <a class="ref" href="#zip-0225">[zip-0225]</a></li>
+<li>ZIP 239: Relay of Version 5 Transactions <a class="ref" href="#zip-0239">[zip-0239]</a></li>
+<li>ZIP 244: Transaction Identifier Non-Malleability <a class="ref" href="#zip-0244">[zip-0244]</a></li>
+<li>The Orchard Book <a class="ref" href="#orchard-book">[orchard-book]</a></li>
+<li>The halo2 Book <a class="ref" href="#halo2-book">[halo2-book]</a></li>
+</ul>
+<p>The network handshake mechanism and the peer management mechanism in ZIP 201 <a class="ref" href="#zip-0201">[zip-0201]</a> also apply to this network upgrade.</p>
+<p>The description of unified addresses and viewing keys is in ZIP 316 <a class="ref" href="#zip-0316">[zip-0316]</a>.</p>
+<p>The ZIPs that follow have updates for Orchard. The quantity of change is different for each ZIP:</p>
+<ul class="verbatim">
+<li>ZIP 32: Shielded Hierarchical Deterministic Wallets <a class="ref" href="#zip-0032">[zip-0032]</a></li>
+<li>ZIP 203: Transaction Expiry <a class="ref" href="#zip-0203">[zip-0203]</a></li>
+<li>ZIP 209: Prohibit Out-of-Range Chain Value Pool Balances <a class="ref" href="#zip-0209">[zip-0209]</a></li>
+<li>ZIP 212: Allow Recipient to Derive Ephemeral Secret from Note Plaintext <a class="ref" href="#zip-0212">[zip-0212]</a></li>
+<li>ZIP 213: Shielded Coinbase <a class="ref" href="#zip-0213">[zip-0213]</a></li>
+<li>ZIP 221: FlyClient - Consensus-Layer Changes <a class="ref" href="#zip-0221">[zip-0221]</a></li>
+<li>ZIP 401: Addressing Mempool Denial-of-Service <a class="ref" href="#zip-0401">[zip-0401]</a></li>
+</ul>
+<p>These are the network upgrade constants <a class="ref" href="#zip-0200">[zip-0200]</a> for the NU5 network upgrade:</p>
+<dl>
+<dt>CONSENSUS_BRANCH_ID</dt>
+<dd><code>0xc2d6d0b4</code></dd>
+<dt>ACTIVATION_HEIGHT (NU5)</dt>
+<dd>
+<p>Testnet (second activation): 1842420</p>
+<p>Mainnet: 1687104</p>
+</dd>
+<dt>MIN_NETWORK_PROTOCOL_VERSION (NU5)</dt>
+<dd>
+<p>Testnet (second activation): 170050</p>
+<p>Mainnet: 170100</p>
+</dd>
+</dl>
+<p class="note">Note: A first activation of NU5 occurred on Testnet at block height 1599200. That activation had a previous version of the Orchard circuit and other NU5 consensus rules. It had the consensus branch ID 0x37519621 and the peer protocol version 170015.</p>
+<p class="note">With the release of <code>zcashd</code> v4.7.0, Testnet is rolled back to another chain. The fork point of this chain is the block immediately before that activation, at block height 1599199. <code>zcashd</code> v4.0.0 nodes mined this chain continuously. These nodes were modified to disable the End-of-Service halt.</p>
+<p>For each network (Testnet and Mainnet), this requirement applies to the nodes compatible with NU5 activation on that network. These nodes <span class="kw" data-bcp14="MUST" tabindex="0">must</span> advertise a network protocol version that is greater than or equal to the MIN_NETWORK_PROTOCOL_VERSION (NU5) for that activation.</p>
+<p>For each network, pre-NU5 nodes are nodes that advertise a protocol version less than the MIN_NETWORK_PROTOCOL_VERSION (NU5) of that network.</p>
+<p>After NU5 activates on Testnet or Mainnet, <span class="kw" data-bcp14="SHOULD" tabindex="0">we recommend that</span> NU5 nodes take steps to do these two things:</p>
+<ul>
+<li>Reject new connections from pre-NU5 nodes on that network.</li>
+<li>Disconnect all existing connections to pre-NU5 nodes on that network.</li>
+</ul>
+<p>The change to the peer-to-peer protocol in ZIP 239 started at peer protocol version 170014, on both Testnet and Mainnet. The change applies to all later versions also. <a class="ref" href="#zip-0239">[zip-0239]</a></p>
+</section>
+</section>
+
+<section id="backward-compatibility">
+<h2>Backward compatibility</h2>
+<p>Before the network upgrade activates on each network, NU5 nodes and pre-NU5 nodes are compatible and can connect to each other. (On Testnet, there was a long period of network fracturing because of a consensus bug. This problem is expected to be solved with the release of <code>zcashd</code> v4.7.0.)</p>
+<p>After the network upgrade activates, pre-NU5 nodes can still accept the numerically larger protocol version of NU5 as valid. But NU5 nodes always disconnect peers that use lower protocol versions.</p>
+<p>NU5 has a new transaction version. In this, NU5 is the same as Overwinter and Sapling. In this, NU5 is different from these network upgrades:</p>
+<ul>
+<li>Blossom</li>
+<li>Heartwood</li>
+<li>Canopy</li>
+</ul>
+<p>Because of the new transaction version, NU5 transactions <span class="kw" data-bcp14="MAY" tabindex="0">can</span> be in the new v5 format of <a class="ref" href="#zip-0225">[zip-0225]</a>. After NU5 activation, the existing v4 transaction format stays valid. This is different from previous transaction version updates. NU5 nodes <span class="kw" data-bcp14="MUST" tabindex="0">must</span> accept both transaction formats.</p>
+<p>The new <code>MSG_WTX</code> inv type is for <code>inv</code> and <code>getdata</code> messages. The discussion of its backward compatibility is in <a class="ref" href="#zip-0239">[zip-0239]</a>.</p>
+</section>
+
+<section id="support-in-zcashd">
+<h2>Support in zcashd</h2>
+<p>Several versions of <code>zcashd</code> implemented versions of the NU5 consensus rules on Testnet:</p>
+<ul>
+<li><code>zcashd</code> v4.5.0 implemented a consensus revision that had critical bugs in the Orchard Action circuit.</li>
+<li><code>zcashd</code> v4.5.1 was released before the activation height of that revision. This version had a later activation height of 1599200, as in the section <a href="#nu5-deployment">NU5 deployment</a> above. This revision also had a consensus bug. Because of this bug, many nodes stalled at or near block height 1779199. This block height is shortly after the first block that contained an Orchard output.</li>
+<li><code>zcashd</code> v4.7.0 implements a revision of the NU5 consensus rules that is expected to be the final revision. The result is a long rollback to an alternate Testnet chain. To follow this chain as intended, it is necessary to use the <code>-reindex</code> and <code>-rescan</code> options of <code>zcashd</code>.</li>
+</ul>
+<p><code>zcashd</code> version 5.0.0 implements support for NU5 on Mainnet. This version advertises protocol version 170100.</p>
+
+<section id="backward-compatibility-in-zcashd">
+<h3>Backward compatibility in zcashd</h3>
+<p>The minimum peer protocol version that NU5-compatible <code>zcashd</code> nodes connect to is 170002. On Testnet, these nodes immediately disconnect from nodes that advertise a peer protocol version less than 170040.</p>
+</section>
+
+<section id="nu5-deployment-for-zcashd">
+<h3>NU5 deployment for zcashd</h3>
+<p>For each network, nodes that are compatible with NU5 activation on that network change the behaviour of their peer connection logic. The nodes make this change approximately 1.5 days before the NU5 activation height of that network. (The 1.5 days are defined in terms of block height.) With this change, the nodes prefer pre-NU5 peers on that network for eviction from the set of peer connections:</p>
+<pre>/**
+ * The period before a network upgrade activates, where connections to upgrading peers are preferred (in blocks).
+ * This was three days for upgrades up to and including Blossom, and is 1.5 days from Heartwood onward.
+ */
+static const int NETWORK_UPGRADE_PEER_PREFERENCE_BLOCK_PERIOD = 1728;</pre>
+<p>The implementation is similar to the implementation for Overwinter. The description of the Overwinter implementation is in <a class="ref" href="#zip-0201">[zip-0201]</a>.</p>
+<p>But NU5 nodes prefer to connect to other NU5 nodes. Thus pre-NU5 nodes are gradually disconnected in the period before activation.</p>
+</section>
+</section>
+
+<section id="support-in-zebra">
+<h2>Support in Zebra</h2>
+<p>Several versions of Zebra implemented versions of the NU5 consensus rules on Testnet:</p>
+<ul>
+<li><code>zebrad</code> v1.0.0-alpha.18 implemented partial support for NU5 on Testnet. This version validated a strict subset of the NU5 consensus rules. It had an activation height of 1599200, as in the section <a href="#nu5-deployment">NU5 deployment</a> above.</li>
+<li><code>zebrad</code> v1.0.0-beta.8 fully validates a revision of the NU5 consensus rules that is expected to be the final revision. As part of these consensus rule changes, <code>zebrad</code> v1.0.0-beta.8 automatically downloads the full chain again from genesis. Then it follows an alternate chain that starts at block height 1599200. It advertises protocol version 170050.</li>
+</ul>
+<p><code>zebrad</code> version v1.0.0-beta.10 implements support for NU5 on Mainnet. This version advertises protocol version 170100.</p>
+
+<section id="backward-compatibility-in-zebra">
+<h3>Backward compatibility in Zebra</h3>
+<p>The minimum peer protocol version that NU5-compatible Zebra nodes connect to is 170002. These nodes immediately disconnect from nodes that advertise a peer protocol version less than these values:</p>
+<ul>
+<li>170040 on Testnet.</li>
+<li>170013 on Mainnet.</li>
+</ul>
+</section>
+
+<section id="nu5-deployment-for-zebra">
+<h3>NU5 deployment for Zebra</h3>
+<p>For each network, nodes that are compatible with NU5 activation on that network do two things at the NU5 activation height of that network:</p>
+<ul>
+<li>They close existing connections with pre-NU5 peers.</li>
+<li>They reject new connections from pre-NU5 peers.</li>
+</ul>
+</section>
+</section>
+
+<section id="references" class="verbatim">
+<h2>References</h2>
+<dl class="refs">
+<dt id="BCP14">[BCP14]</dt>
+<dd><a href="https://www.rfc-editor.org/info/bcp14">Information on BCP 14 — "RFC 2119: Key words for use in RFCs to Indicate Requirement Levels" and "RFC 8174: Ambiguity of Uppercase vs Lowercase in RFC 2119 Key Words"</a></dd>
+<dt id="protocol">[protocol]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf">Zcash Protocol Specification, Version 2021.2.16 or later</a></dd>
+<dt id="protocol-networks">[protocol-networks]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#networks">Zcash Protocol Specification, Version 2021.2.16 [NU5 proposal]. Section 3.12: Mainnet and Testnet</a></dd>
+<dt id="protocol-txnencoding">[protocol-txnencoding]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#txnencoding">Zcash Protocol Specification, Version 2021.2.16 [NU5 proposal]. Section 7.1: Transaction Encoding and Consensus</a></dd>
+<dt id="zip-0032">[zip-0032]</dt>
+<dd><a href="https://zips.z.cash/zip-0032">ZIP 32: Shielded Hierarchical Deterministic Wallets</a></dd>
+<dt id="zip-0200">[zip-0200]</dt>
+<dd><a href="zip-0200.html">ZIP 200: Network Upgrade Mechanism</a></dd>
+<dt id="zip-0201">[zip-0201]</dt>
+<dd><a href="zip-0201.html">ZIP 201: Network Peer Management for Overwinter</a></dd>
+<dt id="zip-0203">[zip-0203]</dt>
+<dd><a href="zip-0203.html">ZIP 203: Transaction Expiry</a></dd>
+<dt id="zip-0209">[zip-0209]</dt>
+<dd><a href="zip-0209.html">ZIP 209: Prohibit Out-of-Range Chain Value Pool Balances</a></dd>
+<dt id="zip-0212">[zip-0212]</dt>
+<dd><a href="zip-0212.html">ZIP 212: Allow Recipient to Derive Ephemeral Secret from Note Plaintext</a></dd>
+<dt id="zip-0213">[zip-0213]</dt>
+<dd><a href="zip-0213.html">ZIP 213: Shielded Coinbase</a></dd>
+<dt id="zip-0216">[zip-0216]</dt>
+<dd><a href="zip-0216.html">ZIP 216: Require Canonical Point Encodings</a></dd>
+<dt id="zip-0221">[zip-0221]</dt>
+<dd><a href="zip-0221.html">ZIP 221: FlyClient - Consensus-Layer Changes</a></dd>
+<dt id="zip-0224">[zip-0224]</dt>
+<dd><a href="zip-0224.html">ZIP 224: Orchard Shielded Protocol</a></dd>
+<dt id="zip-0225">[zip-0225]</dt>
+<dd><a href="zip-0225.html">ZIP 225: Version 5 Transaction Format</a></dd>
+<dt id="zip-0239">[zip-0239]</dt>
+<dd><a href="https://zips.z.cash/zip-0239">ZIP 239: Relay of Version 5 Transactions</a></dd>
+<dt id="zip-0244">[zip-0244]</dt>
+<dd><a href="zip-0244.html">ZIP 244: Transaction Identifier Non-Malleability</a></dd>
+<dt id="zip-0316">[zip-0316]</dt>
+<dd><a href="https://zips.z.cash/zip-0316">ZIP 316: Unified Addresses and Unified Viewing Keys</a></dd>
+<dt id="zip-0401">[zip-0401]</dt>
+<dd><a href="https://zips.z.cash/zip-0401">ZIP 401: Addressing Mempool Denial-of-Service</a></dd>
+<dt id="orchard-book">[orchard-book]</dt>
+<dd><a href="https://zcash.github.io/orchard/">The Orchard Book</a></dd>
+<dt id="halo2-book">[halo2-book]</dt>
+<dd><a href="https://zcash.github.io/halo2/">The halo2 Book</a></dd>
+</dl>
+</section>
+</main>
+</body>
+</html>

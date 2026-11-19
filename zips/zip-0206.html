@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="ste-source" content="zips/zip-0206.rst@c41951cc43">
+<title>ZIP 206: Deployment of the Blossom Network Upgrade (STE)</title>
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<header class="site-head"><a href="../index.html">Zcash in Simplified Technical English</a></header>
+<main>
+<p class="ste-note">This page is the Simplified Technical English version of ZIP 206. The <a href="https://zips.z.cash/zip-0206">source ZIP</a> is the normative text. Read the <a href="../rules.html">writing rules</a> to understand the marked words.</p>
+
+<h1>ZIP 206: Deployment of the Blossom Network Upgrade</h1>
+
+<pre>ZIP: 206
+Title: Deployment of the Blossom Network Upgrade
+Owners: Daira-Emma Hopwood &lt;daira@jacaranda.org&gt;
+Credits: Simon Liu
+Status: Final
+Category: Consensus / Network
+Created: 2019-07-29
+License: MIT</pre>
+
+<section id="terminology">
+<h2>Terminology</h2>
+<p>On this page, STE words are in the place of the BCP 14 key words of the source. Refer to the <a href="../rules.html#keywords">key word table</a>.</p>
+<p>In this document, the term "network upgrade" has the definition in ZIP 200 <a class="ref" href="#zip-0200">[zip-0200]</a>.</p>
+<p>These terms have the definitions that follow:</p>
+<dl>
+<dt>Blossom</dt>
+<dd>The code-name of the third Zcash network upgrade. This network upgrade also has the name Network Upgrade 2.</dd>
+<dt>Testnet</dt>
+<dd>The Zcash test network. Its definition is in <a class="ref" href="#protocol">[protocol]</a>.</dd>
+<dt>Mainnet</dt>
+<dd>The Zcash production network. Its definition is in <a class="ref" href="#protocol">[protocol]</a>.</dd>
+</dl>
+</section>
+
+<section id="abstract">
+<h2>Abstract</h2>
+<p>This ZIP contains the definition of the deployment of the Blossom network upgrade.</p>
+</section>
+
+<section id="specification">
+<h2>Specification</h2>
+
+<section id="blossom-deployment">
+<h3>Blossom deployment</h3>
+<p>The primary sources of information about the consensus protocol changes for Blossom are:</p>
+<ul class="verbatim">
+<li>The Zcash Protocol Specification <a class="ref" href="#protocol">[protocol]</a>.</li>
+<li>Shorter Block Target Spacing <a class="ref" href="#zip-0208">[zip-0208]</a>.</li>
+<li>Network Upgrade Mechanism <a class="ref" href="#zip-0200">[zip-0200]</a>.</li>
+</ul>
+<p>The mechanisms for the network handshake and for peer management that are defined in <a class="ref" href="#zip-0201">[zip-0201]</a> also apply to this network upgrade.</p>
+<p>These are the network upgrade constants <a class="ref" href="#zip-0200">[zip-0200]</a> for the Blossom network upgrade:</p>
+<dl>
+<dt>CONSENSUS_BRANCH_ID</dt>
+<dd><code>0x2BB40E60</code></dd>
+<dt>ACTIVATION_HEIGHT (Blossom)</dt>
+<dd>
+<p>Testnet: 584000</p>
+<p>Mainnet: 653600</p>
+</dd>
+</dl>
+<p>Nodes that are compatible with Blossom activation on testnet <span class="kw" data-bcp14="MUST" tabindex="0">must</span> advertise protocol version 170008 or later. Nodes that are compatible with Blossom activation on mainnet <span class="kw" data-bcp14="MUST" tabindex="0">must</span> advertise protocol version 170009 or later. The minimum peer protocol version that Blossom-compatible nodes connect to is 170002.</p>
+<p>Pre-Blossom testnet nodes are nodes on testnet that advertise a protocol version less than 170008. Pre-Blossom mainnet nodes are nodes on mainnet that advertise a protocol version less than 170009.</p>
+<p>For each network (testnet and mainnet), nodes that are compatible with Blossom activation on that network change the behaviour of their peer connection logic. The nodes make this change approximately three days before the Blossom activation height of that network. (The three days are defined in terms of block height.) With this change, the nodes prefer pre-Blossom peers on that network for eviction from the set of peer connections:</p>
+<pre>/** The period before a network upgrade activates, where connections to upgrading peers are preferred (in blocks). */
+static const int NETWORK_UPGRADE_PEER_PREFERENCE_BLOCK_PERIOD = 24 * 24 * 3;</pre>
+<p>The implementation is similar to the implementation for Overwinter. The description of the Overwinter implementation is in <a class="ref" href="#zip-0201">[zip-0201]</a>.</p>
+<p>After Blossom activation on testnet or mainnet, <span class="kw" data-bcp14="SHOULD" tabindex="0">we recommend that</span> Blossom nodes take steps to do these two things:</p>
+<ul>
+<li>Reject new connections from pre-Blossom nodes on that network.</li>
+<li>Disconnect all existing connections to pre-Blossom nodes on that network.</li>
+</ul>
+</section>
+</section>
+
+<section id="backward-compatibility">
+<h2>Backward compatibility</h2>
+<p>Before the activation of the network upgrade on each network, Blossom nodes and pre-Blossom nodes are compatible and can connect to each other. But Blossom nodes prefer to connect to other Blossom nodes. Thus pre-Blossom nodes are gradually disconnected in the period immediately before activation.</p>
+<p>After the activation of the network upgrade, pre-Blossom nodes can still accept the numerically larger protocol version of Blossom as valid. But after the activation, Blossom nodes always disconnect peers that use lower protocol versions.</p>
+<p>There is no new transaction version for Blossom. This is different from Overwinter and Sapling. Thus Blossom transactions are in the same v4 format as Sapling transactions. Blossom transactions also have the same version group ID. That is, the version group ID is 0x892F2085, as defined in section 7.1 of <a class="ref" href="#protocol">[protocol]</a>. This does not mean that transactions are valid across the Blossom activation, because the applicable consensus branch ID <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be used for signatures.</p>
+</section>
+
+<section id="support-in-zcashd">
+<h2>Support in zcashd</h2>
+<p><code>zcashd</code> version 2.0.7 implements support for Blossom on testnet. That <code>zcashd</code> version advertises protocol version 170008. <code>zcashd</code> version 2.1.0 implements support for Blossom on mainnet. That <code>zcashd</code> version advertises protocol version 170009.</p>
+</section>
+
+<section id="references" class="verbatim">
+<h2>References</h2>
+<dl class="refs">
+<dt id="BCP14">[BCP14]</dt>
+<dd><a href="https://www.rfc-editor.org/info/bcp14">Information on BCP 14 — "RFC 2119: Key words for use in RFCs to Indicate Requirement Levels" and "RFC 8174: Ambiguity of Uppercase vs Lowercase in RFC 2119 Key Words"</a></dd>
+<dt id="protocol">[protocol]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf">Zcash Protocol Specification, Version 2021.2.16 or later</a></dd>
+<dt id="zip-0200">[zip-0200]</dt>
+<dd><a href="zip-0200.html">ZIP 200: Network Upgrade Mechanism</a></dd>
+<dt id="zip-0201">[zip-0201]</dt>
+<dd><a href="zip-0201.html">ZIP 201: Network Peer Management for Overwinter</a></dd>
+<dt id="zip-0208">[zip-0208]</dt>
+<dd><a href="zip-0208.html">ZIP 208: Shorter Block Target Spacing</a></dd>
+</dl>
+</section>
+</main>
+</body>
+</html>

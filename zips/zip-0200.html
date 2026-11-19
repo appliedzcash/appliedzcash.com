@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="ste-source" content="zips/zip-0200.rst@c41951cc43">
+<title>ZIP 200: Network Upgrade Mechanism (STE)</title>
+<link rel="stylesheet" href="../style.css">
+<script defer src="../context.js"></script>
+</head>
+<body>
+<header class="site-head"><a href="../index.html">Zcash in Simplified Technical English</a></header>
+<main>
+<p class="ste-note">This page is the Simplified Technical English version of ZIP 200. The <a href="https://zips.z.cash/zip-0200">source ZIP</a> is the normative text. Read the <a href="../rules.html">writing rules</a> to understand the marked words.</p>
+
+<h1>ZIP 200: Network Upgrade Mechanism</h1>
+
+<pre>ZIP: 200
+Title: Network Upgrade Mechanism
+Owners: Jack Grigg &lt;thestr4d@gmail.com&gt;
+Status: Final
+Category: Consensus
+Created: 2018-01-08
+License: MIT</pre>
+
+<section id="terminology">
+<h2>Terminology</h2>
+<p>On this page, STE words are in the place of the BCP 14 key words of the source. Refer to the <a href="../rules.html#keywords">key word table</a>.</p>
+<p>The terms below have these meanings:</p>
+<dl>
+<dt>Block chain</dt>
+<dd>A sequence of blocks that starts at the genesis block. The header of each block contains a reference to the previous block in the sequence.</dd>
+<dt>Consensus rule set</dt>
+<dd>A set of validation rules. The validity of each block chain depends on these rules.</dd>
+<dt>Consensus rule change</dt>
+<dd>A change in the consensus rule set of the network that has this result: nodes that do not recognize the new rules follow a different block chain.</dd>
+<dt>Consensus branch</dt>
+<dd>A block chain that has a common consensus rule set. The first block in the chain is one of these: the genesis block, or the child of a parent block that was created in accordance with an older set of consensus rules. (That is, the parent block is a member of a different consensus branch.) By definition, each block is a member of a maximum of one consensus branch.</dd>
+<dt>Network upgrade</dt>
+<dd>An intentional consensus rule change that the community makes to improve the network.</dd>
+</dl>
+</section>
+
+<section id="abstract">
+<h2>Abstract</h2>
+<p>This ZIP contains the definition of a mechanism to coordinate network upgrades of Zcash. The mechanism has these purposes:</p>
+<ul>
+<li>To remove ambiguity about when network upgrades activate.</li>
+<li>To give defined periods. During these periods, <span class="kw" data-bcp14="should" tabindex="0">we recommend that</span> users upgrade their local software.</li>
+<li>To keep to a minimum the risks to the network that upgrades and to any users who decide not to follow the changes.</li>
+</ul>
+</section>
+
+<section id="motivation">
+<h2>Motivation</h2>
+<p>Zcash is a <em>consensual currency</em>: nobody will ever force a person to use a specific implementation or a specific consensus branch of Zcash. <a class="ref" href="#consensual-currency">[consensual-currency]</a> Thus different sub-communities will always have the freedom to select different variants or branches. These variants and branches have different design trade-offs.</p>
+<p>The current Zcash software includes an <em>End-of-Service halt</em> feature. With this feature, nodes that run a given version automatically shut down approximately 16 weeks after the release of that version. (Specifically, they shut down at the block height <code>DEPRECATION_HEIGHT</code> that is defined in the source code for that version.) This feature was implemented for these reasons: <a class="ref" href="#release-lifecycle">[release-lifecycle]</a></p>
+<ul>
+<li>It has the same systemic advantage as auto-upgrade behavior, that is, the removal of old software.</li>
+<li>With this feature, it is necessary for each user to individually select one of these options:
+<ul>
+<li>Upgrade to a more recent software release from the main network.</li>
+<li>Upgrade to an alternative release.</li>
+<li>Change their node to continue to run the older software.</li>
+</ul>
+</li>
+</ul>
+<p>Developers can depend on this cadence to coordinate network upgrades. After the last pre-upgrade software version is deprecated, they can reasonably assume this about all node operators on the network: each one supports the upgraded rules, or explicitly decided not to follow them.</p>
+<p>But this behavior is not sufficient to do network upgrades. A globally-understood on-chain activation mechanism is necessary. With this mechanism, nodes can know unambiguously when the changes from a network upgrade become effective. (For example, nodes can then enforce consensus rule changes.)</p>
+</section>
+
+<section id="specification">
+<h2>Specification</h2>
+<p>Each network upgrade has these constants:</p>
+<dl>
+<dt>CONSENSUS_BRANCH_ID</dt>
+<dd>
+<p>A globally-unique non-zero 32-bit identifier.</p>
+<p>Implementations <span class="kw" data-bcp14="MAY" tabindex="0">can</span> use a value of zero in consensus branch ID fields to show the absence of any network upgrade. (That is, the Sprout consensus rules apply.)</p>
+</dd>
+<dt>ACTIVATION_HEIGHT</dt>
+<dd>
+<p>A non-zero block height. At this block height, the rules of the network upgrade become effective and are enforced as part of the block chain consensus.</p>
+<p>To remove ambiguity: the pre-upgrade consensus rules apply to the block at height <code>ACTIVATION_HEIGHT - 1</code>. If a pre-upgrade consensus branch persists, this block is the last common block.</p>
+<p><code>ACTIVATION_HEIGHT</code> <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be greater than the value of <code>DEPRECATION_HEIGHT</code> in the last software version that does not contain support for the network upgrade. <span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> the selected height is reached approximately three months after the release of the first software version that supports the network upgrade. This recommendation has this reason:</p>
+<ul>
+<li>At the time of writing (the 1.0.15 release), the release cycle is six weeks long. The End-of-Service halt of a node occurs 16 weeks after release. Thus, if version <code>X</code> contains support for a network upgrade, version <code>X-1</code> is deprecated 10 weeks after the release of version <code>X</code>. This is approximately 2.3 months. With a three-month window, users have sufficient time to upgrade their nodes after End-of-Service halt. They also have sufficient time to become part of the network again before activation of the network upgrade.</li>
+</ul>
+</dd>
+</dl>
+<p>The relationship between <code>CONSENSUS_BRANCH_ID</code> and <code>ACTIVATION_HEIGHT</code> is many-to-one: many different consensus branches can descend from the same parent block (and thus have the same <code>ACTIVATION_HEIGHT</code>). But a specific consensus branch can have only one parent block. Thus, if the <code>ACTIVATION_HEIGHT</code> of a network upgrade is changed for any reason, the <code>CONSENSUS_BRANCH_ID</code> <span class="kw" data-bcp14="MUST" tabindex="0">must</span> also be changed. (An example of a reason is the discovery of security vulnerabilities or consensus bugs.)</p>
+
+<section id="activation-mechanism">
+<h3>Activation mechanism</h3>
+<p>The Zcash block chain is divided into "epochs". Each epoch is a block height interval <code>[ACTIVATION_HEIGHT_N, ACTIVATION_HEIGHT_{N+1})</code>. (That is, the interval includes <code>ACTIVATION_HEIGHT_N</code> and does not include <code>ACTIVATION_HEIGHT_{N+1}</code>.) Consensus rule sets are defined on these intervals.</p>
+<p>When a consensus rule depends on activation of a specific network upgrade, the implementation of that rule <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be gated by a block height check. The implementation of any network behavior or surrounding code that depends on the rule <span class="kw" data-bcp14="MUST" tabindex="0">must</span> also be gated by a block height check. For example:</p>
+<pre>if (CurrentEpoch(chainActive.Height(), Params().GetConsensus()) == Consensus::UPGRADE_OVERWINTER) {
+    // Overwinter-specific logic
+} else {
+    // Non-Overwinter logic
+}
+
+// ...
+
+if (NetworkUpgradeActive(pindex-&gt;nHeight, Params().GetConsensus(), Consensus::UPGRADE_OVERWINTER)) {
+    // Overwinter consensus rules applied to block
+} else {
+    // Pre-Overwinter consensus rules applied to block
+}</pre>
+
+<section id="block-validation">
+<h4>Block validation</h4>
+<p>Some incoming blocks have a known height, because their parent chain is fully known. These blocks <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be validated in accordance with the consensus rules that correspond to the expected consensus branch ID for that height.</p>
+<p>Other incoming blocks have unknown heights, because a minimum of one block header in their parent chain is unknown. These blocks <span class="kw" data-bcp14="MAY" tabindex="0">can</span> be cached, so that they can be considered again in the future after all their parents are received.</p>
+</section>
+
+<section id="chain-reorganization">
+<h4>Chain reorganization</h4>
+<p>A rollback from after the activation height to before that height is possible in a reorganization. Such a reorganization can be handled in the same way as any regular chain orphaning or reorganization, if the new chain is valid.</p>
+</section>
+
+<section id="post-activation-upgrading">
+<h4>Post-activation upgrading</h4>
+<p>This case can occur: a user does not upgrade their node to a compatible software version before the chain is at <code>ACTIVATION_HEIGHT</code>, and the node continues to run. (Usually, this can occur only if the End-of-Service halt is bypassed.) In this case, the node follows any pre-upgrade consensus branch that persists. The node <span class="kw" data-bcp14="may" tabindex="0">can</span> then download blocks that are incompatible with the post-upgrade consensus branch.</p>
+<p>If the user later upgrades their node to a compatible software version, the node considers these blocks to be invalid. If there is a significant number of invalid blocks, <span class="kw" data-bcp14="SHOULD" tabindex="0">we recommend that</span> the node shuts down and tells the user about the issue.</p>
+</section>
+</section>
+
+<section id="memory-pool">
+<h3>Memory pool</h3>
+<p>Some transactions are valid only on the post-upgrade consensus branch. While the current chain tip height is less than <code>ACTIVATION_HEIGHT</code>, <span class="kw" data-bcp14="SHOULD NOT" tabindex="0">we recommend that</span> nodes do not accept these transactions.</p>
+<p>Some transactions are never valid on the post-upgrade consensus branch. When the current chain tip height becomes equal to <code>ACTIVATION_HEIGHT</code>, <span class="kw" data-bcp14="SHOULD" tabindex="0">we recommend that</span> the node removes these transactions from its local transaction memory pool.</p>
+</section>
+
+<section id="two-way-replay-protection">
+<h3>Two-way replay protection</h3>
+<p>Before the Overwinter network upgrade, two-way replay protection comes from a rule that is enforced post-upgrade. The rule is that the most significant bit of the transaction version is set to 1. <a class="ref" href="#zip-0202">[zip-0202]</a> To old nodes, these transactions have a negative version number. A negative version number is invalid in accordance with the old consensus rules. When this rule is enforced, old transactions are trivially invalid on the Overwinter consensus branch.</p>
+<p>After the Overwinter network upgrade, two-way replay protection comes from transaction signatures that commit to a specific <code>CONSENSUS_BRANCH_ID</code>. <a class="ref" href="#zip-0143">[zip-0143]</a></p>
+<aside class="context">
+<p class="context-label">Context</p>
+<p>This protection is present only when the two chains have different consensus branch IDs. Then a transaction signature for one chain is invalid on the other chain. If a fork has the same consensus branch ID as Zcash, a transaction signature for one chain is also valid on the other chain.</p>
+<p class="context-src verbatim">From: <a href="https://www.youtube.com/watch?v=U7DUBYfh2Ws">Zcash Brasil, Protocol Study #10: What Zcash Changed from Bitcoin</a></p>
+</aside>
+</section>
+
+<section id="wipe-out-protection">
+<h3>Wipe-out protection</h3>
+<p>Nodes enforce the upgraded consensus rules from <code>ACTIVATION_HEIGHT</code> if they run upgrade-aware software versions. These nodes do not reorganize the chain from that height to a pre-upgrade consensus branch that contains a block that violates the new consensus rules.</p>
+<p>But it <span class="kw" data-bcp14="must" tabindex="0">is necessary</span> to consider the possible edge cases where the old consensus rules and the new consensus rules are not different. For example, a wipe-out can occur if these two conditions are true:</p>
+<ul>
+<li>The non-upgraded chain contains only empty blocks from <code>ACTIVATION_HEIGHT</code>.</li>
+<li>The coinbase transactions are valid in accordance with the old consensus rules and the new consensus rules.</li>
+</ul>
+<p>The Overwinter network upgrade does not have this issue, because all previous transaction versions become invalid. Thus the coinbase transactions <span class="kw" data-bcp14="must" tabindex="0">must</span> have the newer transaction version. More generally, this issue can be addressed in a future network upgrade. The method is to change the block header to include a commitment to the <code>CONSENSUS_BRANCH_ID</code>.</p>
+</section>
+</section>
+
+<section id="deployment">
+<h2>Deployment</h2>
+<p>This ZIP is deployed with the Overwinter network upgrade. <a class="ref" href="#zip-0201">[zip-0201]</a></p>
+</section>
+
+<section id="backward-compatibility">
+<h2>Backward compatibility</h2>
+<p>The intentional result of this ZIP is a change that has the name "bilateral consensus rule change". When this mechanism is used, it is necessary that all network participants upgrade their software to a compatible version during the upgrade window. Older software treats post-upgrade blocks as invalid, and follows any pre-upgrade consensus branch that persists.</p>
+</section>
+
+<section id="reference-implementation">
+<h2>Reference Implementation</h2>
+<p><a href="https://github.com/zcash/zcash/pull/2898">https://github.com/zcash/zcash/pull/2898</a></p>
+</section>
+
+<section id="references" class="verbatim">
+<h2>References</h2>
+<dl class="refs">
+<dt id="BCP14">[BCP14]</dt>
+<dd><a href="https://www.rfc-editor.org/info/bcp14">Information on BCP 14 — "RFC 2119: Key words for use in RFCs to Indicate Requirement Levels" and "RFC 8174: Ambiguity of Uppercase vs Lowercase in RFC 2119 Key Words"</a></dd>
+<dt id="consensual-currency">[consensual-currency]</dt>
+<dd><a href="https://electriccoin.co/blog/consensual-currency/">Consensual Currency. Electric Coin Company blog</a></dd>
+<dt id="release-lifecycle">[release-lifecycle]</dt>
+<dd><a href="https://electriccoin.co/blog/release-cycle-and-lifetimes/">Release Cycle and Lifetimes. Electric Coin Company blog</a></dd>
+<dd><a href="https://electriccoin.co/blog/release-cycle-update/">Release Cycle Update. Electric Coin Company blog</a></dd>
+<dt id="zip-0143">[zip-0143]</dt>
+<dd><a href="zip-0143.html">ZIP 143: Transaction Signature Validation for Overwinter</a></dd>
+<dt id="zip-0201">[zip-0201]</dt>
+<dd><a href="zip-0201.html">ZIP 201: Network Peer Management for Overwinter</a></dd>
+<dt id="zip-0202">[zip-0202]</dt>
+<dd><a href="zip-0202.html">ZIP 202: Version 3 Transaction Format for Overwinter</a></dd>
+</dl>
+</section>
+</main>
+</body>
+</html>

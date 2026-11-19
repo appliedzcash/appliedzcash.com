@@ -1,0 +1,584 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="ste-source" content="zips/zip-0229.md@c41951cc43">
+<title>ZIP 229: Version 6 Transaction Format (STE)</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.33/dist/katex.min.css" integrity="sha384-fgYS3VC1089n2J3rVcEbXDHlnDLQ9B2Y1hvpQ720q1NvxCduQqT4JoGc4u2QCnzE" crossorigin="anonymous">
+<link rel="stylesheet" href="../style.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.33/dist/katex.min.js" integrity="sha384-YPHNAPyrxGS8BNnA7Q4ommqra8WQPEjooVSLzFgwgs8OXJBvadbyvx4QpfiFurGr" crossorigin="anonymous"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.33/dist/contrib/auto-render.min.js" integrity="sha384-JKXHIJf8PKPyDFptuKZoUyMRQJAmQKj4B4xyOca62ebJhciMYGiDdq/9twUUWyZH" crossorigin="anonymous" onload="renderMathInElement(document.body);"></script>
+</head>
+<body>
+<header class="site-head"><a href="../index.html">Zcash in Simplified Technical English</a></header>
+<main>
+<p class="ste-note">This page is the Simplified Technical English version of ZIP 229. The <a href="https://zips.z.cash/zip-0229">source ZIP</a> is the normative text. Read the <a href="../rules.html">writing rules</a> to understand the marked words.</p>
+
+<h1>ZIP 229: Version 6 Transaction Format</h1>
+
+<pre>ZIP: 229
+Title: Version 6 Transaction Format
+Owners: Daira-Emma Hopwood &lt;daira@jacaranda.org&gt;
+        Kris Nuttycombe &lt;kris@nutty.land&gt;
+        Dev Ojha &lt;dev@valargroup.dev&gt;
+        Sean Bowe &lt;sean@bowe.tech&gt;
+Status: Final
+Category: Consensus
+Created: 2026-06-13
+License: MIT
+Discussions-To: &lt;https://github.com/zcash/zips/issues/1326&gt;</pre>
+
+<section id="terminology">
+<h2>Terminology</h2>
+<p>On this page, STE words are in the place of the BCP 14 key words of the source. Refer to the <a href="../rules.html#keywords">key word table</a>.</p>
+<p>The term "network upgrade" has the same meaning as in ZIP 200 <a class="ref" href="#zip-0200">[zip-0200]</a>.</p>
+<p>The character § is the mark for a reference to a section of the Zcash Protocol Specification <a class="ref" href="#protocol">[protocol]</a>.</p>
+<p>The terms "Mainnet" and "Testnet" have the same meanings as in § 3.12 ‘Mainnet and Testnet’ <a class="ref" href="#protocol-networks">[protocol-networks]</a>.</p>
+<p>The term "Recovery Protocol" has the same meaning as in <a class="ref" href="#zip-2005">[zip-2005]</a>.</p>
+<p>The terms that follow have these meanings:</p>
+<dl>
+<dt>Orchard protocol (or Orchard shielded protocol)</dt>
+<dd>The common cryptographic design for the <em>Orchard pool</em> and the <em>Ironwood pool</em>. The design includes these items, as used for these two pools:
+<ul>
+<li>The Pallas and Vesta curves.</li>
+<li>The Sinsemilla hash.</li>
+<li>The Action circuit, with the changes in <a class="ref" href="#zip-2006">[zip-2006]</a>.</li>
+<li>The note construction.</li>
+<li>The note commitment construction.</li>
+<li>The nullifier construction.</li>
+<li>The key constructions.</li>
+<li>The note encryption, with the changes in <a class="ref" href="#zip-2005">[zip-2005]</a>.</li>
+</ul></dd>
+<dt><em>Orchard pool</em> (or Orchard shielded pool)</dt>
+<dd>The value pool that was introduced by ZIP 224 <a class="ref" href="#zip-0224">[zip-0224]</a>. This pool has these items of its own:
+<ul>
+<li>A note commitment tree.</li>
+<li>An anchor.</li>
+<li>A chain value pool balance.</li>
+</ul></dd>
+<dt><em>Ironwood pool</em> (or Ironwood shielded pool)</dt>
+<dd>A new value pool of the Orchard protocol. This pool is new in this ZIP. It has these items of its own, different from the items of the <em>Orchard pool</em>:
+<ul>
+<li>A note commitment tree.</li>
+<li>An anchor.</li>
+<li>A chain value pool balance.</li>
+</ul></dd>
+</dl>
+</section>
+
+<section id="abstract">
+<h2>Abstract</h2>
+<p>This ZIP contains the definition of version 6 of the Zcash transaction format. The activation of this format is at NU6.3 <a class="ref" href="#zip-0258">[zip-0258]</a>.</p>
+<p>The <em>Ironwood shielded pool</em> is new in NU6.3 <a class="ref" href="#zip-0258">[zip-0258]</a>. This pool is an Orchard-protocol successor to the <em>Orchard pool</em>. The <em>Ironwood pool</em> has quantum recoverability <a class="ref" href="#zip-2005">[zip-2005]</a>. From the start, its supply integrity has the support of formal verification work <a class="ref" href="#Ironwood-book">[Ironwood-book]</a>.</p>
+<p>Thus a new transaction version is necessary. This version can hold an <strong>Ironwood component</strong>. The Ironwood component is a second Orchard-protocol shielded component. It commits to, and spends from, the <em>Ironwood pool</em> and not the <em>Orchard pool</em>.</p>
+<p>The Orchard Action encoding and the Halo 2 proof system are used again with no changes. The circuit is also common to these pools. It has only small changes from the pre-NU6.3 circuit <a class="ref" href="#zip-2006">[zip-2006]</a>.</p>
+<p>This ZIP contains the related changes to these items:</p>
+<ul>
+<li>The transaction format.</li>
+<li>The txid.</li>
+<li>The signature hash.</li>
+<li>The block commitment.</li>
+</ul>
+<p>Address structures and address encodings stay the same with the addition of the <em>Ironwood pool</em>. At the protocol level, the authority to spend or view notes in both the <em>Orchard</em> and <em>Ironwood pools</em> comes from Orchard spending-key and viewing-key material.</p>
+<p>But from NU6.3, this condition is enforced on each output to the <em>Orchard pool</em>: the output is sent to an Orchard-protocol-level address, and the transaction creator can authorize spends for that address. The intent is that the notes from a transfer between users are automatically in the <em>Ironwood pool</em>. The address restriction is a disincentive to economic activity between users in the <em>Orchard pool</em>. It is also an incentive for faster migration to the <em>Ironwood pool</em>.</p>
+<p>This ZIP contains only the specification of the transaction format and its related hashing. The specification of the Action circuit changes that are necessary to restrict address usage in the <em>Orchard pool</em> is in <a class="ref" href="#zip-2006">[zip-2006]</a>. The implications for wallets are discussed in <a class="ref" href="#zip-0318">[zip-0318]</a> and <a class="ref" href="#zip-0326">[zip-0326]</a>. The specification of the activation parameters is in the NU6.3 deployment ZIP <a class="ref" href="#zip-0258">[zip-0258]</a>.</p>
+</section>
+
+<section id="motivation">
+<h2>Motivation</h2>
+<p>The description of the Orchard soundness vulnerability is in <a class="ref" href="#zip-0257">[zip-0257]</a>. After the discovery and remediation of this vulnerability, the main purpose of the NU6.3 network upgrade is to increase confidence in the Zcash supply integrity.</p>
+<p>With the turnstile mechanism <a class="ref" href="#zip-0209">[zip-0209]</a>, it is certain that the total ZEC supply is bounded. But a large part of ZEC was in the <em>Orchard pool</em> at the time of the remediation of this vulnerability. Thus more steps are necessary to make sure that there is confidence in the supply. The method is to migrate funds to a new pool.</p>
+<p>All funds in the <em>Ironwood pool</em> are <strong>quantum-recoverable</strong> <a class="ref" href="#zip-2005">[zip-2005]</a>. The existing Zcash shielded protocols depend on the hardness of finding discrete logarithms. An adversary that can find discrete logarithms (with quantum computers or with a different method) can steal or forge funds.</p>
+<p>It can become necessary to disable these protocols to prevent such attacks. In that event, a Recovery Protocol can be used to recover funds from the <em>Ironwood pool</em>. This Recovery Protocol is expected to stay secure against discrete-log-breaking adversaries and quantum adversaries.</p>
+<p>With this change alone, Zcash is not secure against attacks that use quantum computers. But this change is a necessary and large step toward that goal.</p>
+<p>Recovery is not possible for funds that are still in these pools:</p>
+<ul>
+<li>The <em>Sprout</em> pool.</li>
+<li>The <em>Sapling</em> pool.</li>
+<li>The <em>Orchard</em> pool.</li>
+</ul>
+<p>After the protocol of one of these pools is disabled, all such funds in that pool are inaccessible. To get the advantage of this change, <span class="kw" data-bcp14="should" tabindex="0">we recommend that</span> these funds are migrated to the <em>Ironwood pool</em>.</p>
+<p>In the version 6 transaction format, the authorization structure is also different for all the supported shielded pools:</p>
+<ul>
+<li><em>Sapling</em>.</li>
+<li><em>Orchard</em>.</li>
+<li><em>Ironwood</em>.</li>
+</ul>
+<p>In this structure, anchors are part of the authorizing data, and not part of the effecting data. Thus a transaction can be pre-authorized. After the selection of an anchor, its proofs can be calculated independently. There are also more opportunities for parallelism in transaction creation.</p>
+</section>
+
+<section id="privacyimplications">
+<h2>Privacy Implications</h2>
+<p>With the turnstile mechanism, the amounts in each transaction that cross between pools are public. These amounts include the amounts that are migrated into the <em>Ironwood pool</em>. The full analysis of this is in <a class="ref" href="#zip-0318">[zip-0318]</a>.</p>
+<p>There is no reason to believe that the soundness vulnerability of <a class="ref" href="#zip-0257">[zip-0257]</a> made possible a compromise of key material for existing addresses. Separately from the soundness bug, we recommend address rotation because of the quantum privacy implications in <a class="ref" href="#zip-2005">[zip-2005]</a>.</p>
+</section>
+
+<section id="requirements">
+<h2>Requirements</h2>
+<p><span class="kw" data-bcp14="should" tabindex="0">We recommend that</span> the changes relative to v5 transactions are as small as possible.</p>
+<p>The version 6 transaction format <span class="kw" data-bcp14="must" tabindex="0">must</span> be able to contain these components:</p>
+<ul>
+<li>A transparent-pool component, similar to the component in a version 5 transaction.</li>
+<li>A <em>Sapling-pool</em> component, similar to the component in a version 5 transaction.</li>
+<li>An <em>Orchard-pool</em> component, similar to the component in a version 5 transaction.</li>
+<li>An <em>Ironwood-pool</em> component.</li>
+</ul>
+<p>For the Ironwood component, the Orchard Action design and component encoding <span class="kw" data-bcp14="must" tabindex="0">must</span> be used again. The purpose is that the two components share the maximum possible part of the implementation.</p>
+<p>When the <em>Ironwood-pool</em> component is present, these items <span class="kw" data-bcp14="must" tabindex="0">must</span> commit to it:</p>
+<ul>
+<li>The transaction identifier.</li>
+<li>The authorizing-data commitment.</li>
+<li>The signature digests.</li>
+</ul>
+<p>For these commitments, the personalizations <span class="kw" data-bcp14="must" tabindex="0">must</span> be different from the personalizations for the <em>Orchard-pool</em> component.</p>
+<p>With the changes to the authorization structure, these operations <span class="kw" data-bcp14="must" tabindex="0">must</span> be possible for all the supported shielded pools:</p>
+<ul>
+<li>The pre-authorization of a transaction with spending key material.</li>
+<li>A later update of the anchor and the proofs.</li>
+</ul>
+<p>When the data that is hashed at a node of the digest tree changes, the personalization for that node <span class="kw" data-bcp14="must" tabindex="0">must</span> be changed.</p>
+<p>It <span class="kw" data-bcp14="must" tabindex="0">must</span> be possible to encode an indication in the <code>flags</code> fields of the <em>Orchard-pool</em> and <em>Ironwood-pool</em> components. The indication is about this restriction on outputs to the <em>Orchard pool</em>: each output uses a protocol-level address, and the transaction creator can authorize spends for that address. The indication has one value when the restriction applies, and a different value when the restriction does not apply.</p>
+<p>Keystone is the one known hardware wallet with Orchard support. Keystone <span class="kw" data-bcp14="must" tabindex="0">must</span> continue to be able to sign Orchard to transparent unshielding transactions in the v5 transaction format. This <span class="kw" data-bcp14="must" tabindex="0">must</span> be possible with no firmware update.</p>
+</section>
+
+<section id="non-requirements">
+<h2>Non-requirements</h2>
+<p>It is not necessary for the v6 transaction format to support these features of the withdrawn ZIP 230 <a class="ref" href="#zip-0230">[zip-0230]</a>:</p>
+<ul>
+<li>ZSAs.</li>
+<li>The <code>zip233Amount</code> field.</li>
+<li>The explicit <code>fee</code> field.</li>
+<li>Per-transparent-input sighash information.</li>
+</ul>
+<p>It is also not necessary for the v6 transaction format to support these features as planned for ZIP 248 <a class="ref" href="#zip-0248">[zip-0248]</a>. The same applies to the other extensibility features that are planned for ZIP 248.</p>
+<p>It is not necessary to prevent a collision of the transaction version number 6 with these documents:</p>
+<ul>
+<li>The withdrawn ZIP 230.</li>
+<li>The current draft of ZIP 248.</li>
+</ul>
+</section>
+
+<section id="specification">
+<h2>Specification</h2>
+
+<section id="transactionformat">
+<h3>Transaction Format</h3>
+<p>The encoding of a version 6 transaction is as follows. The fields up to and including the Orchard component are as in the version 5 format <a class="ref" href="#zip-0225">[zip-0225]</a>, except for the differences that are noted. The Ironwood component is new.</p>
+<table>
+<tr><th>Note</th><th>Bytes</th><th>Name</th><th>Data Type</th><th>Description</th></tr>
+<tr class="verbatim"><td colspan="5"><strong>Common Transaction Fields (unchanged from v5)</strong></td></tr>
+<tr><td></td><td>\(4\)</td><td><code>header</code></td><td><code>uint32</code></td><td>The field contains:<ul><li>The <code>fOverwintered</code> flag (bit 31, always set).</li><li><code>version</code> (bits 30 .. 0). The value of <code>version</code> <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be <code>6</code>.</li></ul></td></tr>
+<tr><td></td><td>\(4\)</td><td><code>nVersionGroupId</code></td><td><code>uint32</code></td><td>The version group ID. The value is nonzero. It is specified in § 7.1.2.</td></tr>
+<tr><td></td><td>\(4\)</td><td><code>nConsensusBranchId</code></td><td><code>uint32</code></td><td>The consensus branch ID. The value is nonzero. It is constrained in § 7.1.2.</td></tr>
+<tr><td></td><td>\(4\)</td><td><code>lock_time</code></td><td><code>uint32</code></td><td>A Unix-epoch UTC time or a block height. It is encoded as in Bitcoin.</td></tr>
+<tr><td></td><td>\(4\)</td><td><code>nExpiryHeight</code></td><td><code>uint32</code></td><td>A block height in the range {1 .. 499999999}, or 0. After this block height, the transaction expires. If the value is 0, the transaction does not expire. Refer to <a class="ref" href="#zip-0203">[zip-0203]</a>.</td></tr>
+<tr class="verbatim"><td colspan="5"><strong>Transparent Transaction Fields (unchanged from v5)</strong></td></tr>
+<tr><td></td><td><code>varies</code></td><td><code>tx_in_count</code></td><td><code>compactSize</code></td><td>The number of transparent inputs in <code>tx_in</code>.</td></tr>
+<tr><td></td><td><code>varies</code></td><td><code>tx_in</code></td><td><code>tx_in</code></td><td>The transparent inputs. They are encoded as in Bitcoin.</td></tr>
+<tr><td></td><td><code>varies</code></td><td><code>tx_out_count</code></td><td><code>compactSize</code></td><td>The number of transparent outputs in <code>tx_out</code>.</td></tr>
+<tr><td></td><td><code>varies</code></td><td><code>tx_out</code></td><td><code>tx_out</code></td><td>The transparent outputs. They are encoded as in Bitcoin.</td></tr>
+<tr class="verbatim"><td colspan="5"><strong>Sapling Transaction Fields (unchanged from v5)</strong></td></tr>
+<tr><td></td><td><code>varies</code></td><td><code>nSpendsSapling</code></td><td><code>compactSize</code></td><td>The number of Sapling Spend descriptions in <code>vSpendsSapling</code>.</td></tr>
+<tr><td></td><td>\(96\,\cdot\) <code>nSpendsSapling</code></td><td><code>vSpendsSapling</code></td><td><code>SpendDescriptionV5[nSpendsSapling]</code></td><td>The Sapling Spend descriptions. They are encoded as in § 7.3 ‘Spend Description Encoding and Consensus’.</td></tr>
+<tr><td></td><td><code>varies</code></td><td><code>nOutputsSapling</code></td><td><code>compactSize</code></td><td>The number of Sapling Output descriptions in <code>vOutputsSapling</code>.</td></tr>
+<tr><td></td><td>\(756\,\cdot\) <code>nOutputsSapling</code></td><td><code>vOutputsSapling</code></td><td><code>OutputDescriptionV5[nOutputsSapling]</code></td><td>The Sapling Output descriptions. They are encoded as in § 7.4 ‘Output Description Encoding and Consensus’.</td></tr>
+<tr><td>†</td><td>\(8\)</td><td><code>valueBalanceSapling</code></td><td><code>int64</code></td><td>The net value: Sapling Spends minus Outputs.</td></tr>
+<tr><td>‡</td><td>\(32\)</td><td><code>anchorSapling</code></td><td><code>byte[32]</code></td><td>A root of the Sapling note commitment tree at a block height in the past.</td></tr>
+<tr><td></td><td>\(192\,\cdot\) <code>nSpendsSapling</code></td><td><code>vSpendProofsSapling</code></td><td><code>byte[192 * nSpendsSapling]</code></td><td>The encodings of the zk-SNARK proofs for each Sapling Spend.</td></tr>
+<tr><td></td><td>\(64\,\cdot\) <code>nSpendsSapling</code></td><td><code>vSpendAuthSigsSapling</code></td><td><code>byte[64 * nSpendsSapling]</code></td><td>The authorizing signatures for each Sapling Spend.</td></tr>
+<tr><td></td><td>\(192\,\cdot\) <code>nOutputsSapling</code></td><td><code>vOutputProofsSapling</code></td><td><code>byte[192 * nOutputsSapling]</code></td><td>The encodings of the zk-SNARK proofs for each Sapling Output.</td></tr>
+<tr><td>†</td><td>\(64\)</td><td><code>bindingSigSapling</code></td><td><code>byte[64]</code></td><td>A Sapling binding signature on the SIGHASH transaction hash.</td></tr>
+<tr class="verbatim"><td colspan="5"><strong>Orchard Transaction Fields</strong></td></tr>
+<tr><td></td><td><code>varies</code></td><td><code>nActionsOrchard</code></td><td><code>compactSize</code></td><td>The number of Orchard Action descriptions in <code>vActionsOrchard</code>.</td></tr>
+<tr><td></td><td>\(820\,\cdot\) <code>nActionsOrchard</code></td><td><code>vActionsOrchard</code></td><td><code>OrchardAction[nActionsOrchard]</code></td><td>A sequence of Orchard Action descriptions. They are encoded as in § 7.5 ‘Action Description Encoding and Consensus’.</td></tr>
+<tr><td>§</td><td>\(1\)</td><td><code>flagsOrchard</code></td><td><code>byte</code></td><td>An 8-bit value that is a set of flags. From LSB to MSB, the flags are:<ul><li><code>enableSpends</code></li><li><code>enableOutputs</code></li><li><code>enableCrossAddress</code> (new at NU6.3)</li></ul>The remaining bits <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be 0.</td></tr>
+<tr><td>§</td><td>\(8\)</td><td><code>valueBalanceOrchard</code></td><td><code>int64</code></td><td>The net value: Orchard spends minus outputs.</td></tr>
+<tr><td>§</td><td>\(32\)</td><td><code>anchorOrchard</code></td><td><code>byte[32]</code></td><td>A root of the Orchard note commitment tree at a block height in the past.</td></tr>
+<tr><td>§</td><td><code>varies</code></td><td><code>sizeProofsOrchard</code></td><td><code>compactSize</code></td><td>The length in bytes of <code>proofsOrchard</code>. The value is <code>2720 + 2272 * nActionsOrchard</code>.</td></tr>
+<tr><td>§</td><td><code>sizeProofsOrchard</code></td><td><code>proofsOrchard</code></td><td><code>byte[sizeProofsOrchard]</code></td><td>The encoding of the aggregated zk-SNARK proofs for Orchard Actions.</td></tr>
+<tr><td></td><td>\(64\,\cdot\) <code>nActionsOrchard</code></td><td><code>vSpendAuthSigsOrchard</code></td><td><code>byte[64 * nActionsOrchard]</code></td><td>The authorizing signatures for each Orchard Action.</td></tr>
+<tr><td>§</td><td>\(64\)</td><td><code>bindingSigOrchard</code></td><td><code>byte[64]</code></td><td>An Orchard binding signature on the SIGHASH transaction hash.</td></tr>
+<tr class="verbatim"><td colspan="5"><strong>Ironwood Transaction Fields (new)</strong></td></tr>
+<tr><td></td><td><code>varies</code></td><td><code>nActionsIronwood</code></td><td><code>compactSize</code></td><td>The number of Ironwood Action descriptions in <code>vActionsIronwood</code>.</td></tr>
+<tr><td></td><td>\(820\,\cdot\) <code>nActionsIronwood</code></td><td><code>vActionsIronwood</code></td><td><code>OrchardAction[nActionsIronwood]</code></td><td>A sequence of Ironwood Action descriptions. They have the same encoding as Orchard Actions (§ 7.5).</td></tr>
+<tr><td>◊</td><td>\(1\)</td><td><code>flagsIronwood</code></td><td><code>byte</code></td><td>The layout is the same as the layout of <code>flagsOrchard</code>, with <code>enableCrossAddress</code> at bit 2. The remaining bits <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be 0.</td></tr>
+<tr><td>◊</td><td>\(8\)</td><td><code>valueBalanceIronwood</code></td><td><code>int64</code></td><td>The net value: Ironwood spends minus outputs.</td></tr>
+<tr><td>◊</td><td>\(32\)</td><td><code>anchorIronwood</code></td><td><code>byte[32]</code></td><td>A root of the <strong>Ironwood</strong> note commitment tree at a block height in the past.</td></tr>
+<tr><td>◊</td><td><code>varies</code></td><td><code>sizeProofsIronwood</code></td><td><code>compactSize</code></td><td>The length in bytes of <code>proofsIronwood</code>. The value is <code>2720 + 2272 * nActionsIronwood</code>.</td></tr>
+<tr><td>◊</td><td><code>sizeProofsIronwood</code></td><td><code>proofsIronwood</code></td><td><code>byte[sizeProofsIronwood]</code></td><td>The encoding of the aggregated zk-SNARK proofs for Ironwood Actions.</td></tr>
+<tr><td></td><td>\(64\,\cdot\) <code>nActionsIronwood</code></td><td><code>vSpendAuthSigsIronwood</code></td><td><code>byte[64 * nActionsIronwood]</code></td><td>The authorizing signatures for each Ironwood Action.</td></tr>
+<tr><td>◊</td><td>\(64\)</td><td><code>bindingSigIronwood</code></td><td><code>byte[64]</code></td><td>An Ironwood binding signature on the SIGHASH transaction hash.</td></tr>
+</table>
+<p>The fields with a mark in the Note column are present only on a condition:</p>
+<table>
+<tr><th>Note</th><th>Description</th></tr>
+<tr><td>†</td><td><code>valueBalanceSapling</code> and <code>bindingSigSapling</code> are present if and only if <code>nSpendsSapling + nOutputsSapling &gt; 0</code>. If <code>valueBalanceSapling</code> is not present, the value 0 is used for it.</td></tr>
+<tr><td>‡</td><td><code>anchorSapling</code> is present if and only if <code>nSpendsSapling &gt; 0</code>.</td></tr>
+<tr><td>§</td><td>These fields are present if and only if <code>nActionsOrchard &gt; 0</code>:<ul><li><code>flagsOrchard</code></li><li><code>valueBalanceOrchard</code></li><li><code>anchorOrchard</code></li><li><code>sizeProofsOrchard</code></li><li><code>proofsOrchard</code></li><li><code>bindingSigOrchard</code></li></ul>If <code>valueBalanceOrchard</code> is not present, the value 0 is used for it.</td></tr>
+<tr><td>◊</td><td>These fields are present if and only if <code>nActionsIronwood &gt; 0</code>:<ul><li><code>flagsIronwood</code></li><li><code>valueBalanceIronwood</code></li><li><code>anchorIronwood</code></li><li><code>sizeProofsIronwood</code></li><li><code>proofsIronwood</code></li><li><code>bindingSigIronwood</code></li></ul>If <code>valueBalanceIronwood</code> is not present, the value 0 is used for it.</td></tr>
+</table>
+<p>The encoding of the transparent fields and the Sapling fields is the same as in version 5 <a class="ref" href="#zip-0225">[zip-0225]</a>. Ironwood Action descriptions have the same <code>OrchardAction</code> encoding as Orchard Action descriptions. Each <em>Ironwood-pool</em> output note has the quantum-recoverable note plaintext format that is defined in ZIP 2005 <a class="ref" href="#zip-2005">[zip-2005]</a>. (The lead byte of this format is <code>0x03</code>.) No <em>Orchard-pool</em> output note has that format. This is the only difference between the two pools at the note level.</p>
+<p>Two <code>flagsOrchard</code> bits have new names relative to version 5:</p>
+<ul>
+<li><code>enableSpendsOrchard</code> → <code>enableSpends</code></li>
+<li><code>enableOutputsOrchard</code> → <code>enableOutputs</code></li>
+</ul>
+<p>In version 6, these bits and <code>enableCrossAddress</code> have the same meaning in <code>flagsOrchard</code> and in <code>flagsIronwood</code>. Thus the previous <code>...Orchard</code> suffix can give an incorrect meaning.</p>
+</section>
+
+<section id="consensusrules">
+<h3>Consensus Rules</h3>
+<p>For the version 6 transaction format, the changes below to the transaction consensus rules in § 7.1.2 'Transaction Consensus Rules' <a class="ref" href="#protocol-txnconsensus">[protocol-txnconsensus]</a> are necessary. These changes apply from NU6.3 activation.</p>
+<p>The list does not include purely editorial generalizations. Examples are the replacement of <em>Orchard pool</em> with <em>Orchard or Ironwood pool</em>, and updates to cross-references.</p>
+<ul>
+<li><p>Replace this rule:</p>
+<blockquote class="verbatim"><p>[Pre-NU6.3] The transaction version number MUST be 4 or 5.</p></blockquote>
+<p>with this rule:</p>
+<blockquote class="verbatim"><p>[NU6.3 onward] The transaction version number MUST be 4 or 5 or 6.</p></blockquote></li>
+<li><p>Add this rule:</p>
+<blockquote><p><span class="verbatim">[NU6.3 onward] If the transaction version number is 6 then the version group ID MUST be</span> <code>0xD884B698</code><span class="verbatim">.</span></p></blockquote></li>
+<li><p>Add this rule:</p>
+<blockquote><p><span class="verbatim">[NU6.3 onward] If</span> <code>effectiveVersion</code> \(\geq 6\)<span class="verbatim">, then</span> <code>nActionsIronwood</code> <span class="verbatim">MUST be less than</span> \(2^{16}\)<span class="verbatim">.</span></p></blockquote></li>
+<li><p>Replace this rule:</p>
+<blockquote><p><span class="verbatim">[NU5 onward] If</span> <code>effectiveVersion</code> \(\geq 5\) <span class="verbatim">then this condition MUST hold:</span> <code>tx_in_count</code> \(> 0\) <span class="verbatim">or</span> <code>nSpendsSapling</code> \(> 0\) <span class="verbatim">or (</span><code>nActionsOrchard</code> \(> 0\) <span class="verbatim">and</span> <code>enableSpendsOrchard</code> \(= 1\)<span class="verbatim">).</span></p></blockquote>
+<p>with these rules:</p>
+<blockquote><p><span class="verbatim">[NU5, pre-NU6.3] If</span> <code>effectiveVersion</code> \(= 5\) <span class="verbatim">then this condition MUST hold:</span> <code>tx_in_count</code> \(> 0\) <span class="verbatim">or</span> <code>nSpendsSapling</code> \(> 0\) <span class="verbatim">or (</span><code>nActionsOrchard</code> \(> 0\) <span class="verbatim">and</span> <code>enableSpendsOrchard</code> \(= 1\)<span class="verbatim">).</span></p>
+<p><span class="verbatim">[NU6.3 onward] If</span> <code>effectiveVersion</code> \(\geq 6\) <span class="verbatim">then this condition MUST hold:</span> <code>tx_in_count</code> \(> 0\) <span class="verbatim">or</span> <code>nSpendsSapling</code> \(> 0\) <span class="verbatim">or (</span><code>nActionsOrchard</code> \(> 0\) <span class="verbatim">and</span> <code>enableSpendsOrchard</code> \(= 1\)<span class="verbatim">) or (</span><code>nActionsIronwood</code> \(> 0\) <span class="verbatim">and</span> <code>enableSpendsIronwood</code> \(= 1\)<span class="verbatim">).</span></p></blockquote>
+<p>Make the same change to the related output-side condition. In that condition, use these names in place of the input-side names:</p>
+<ul>
+<li><code>tx_out_count</code> in place of <code>tx_in_count</code>.</li>
+<li><code>nOutputsSapling</code> in place of <code>nSpendsSapling</code>.</li>
+<li><code>enableOutputsOrchard</code> in place of <code>enableSpendsOrchard</code>.</li>
+<li><code>enableOutputsIronwood</code> in place of <code>enableSpendsIronwood</code>.</li>
+</ul></li>
+<li><p>Add this rule:</p>
+<blockquote><p><span class="verbatim">[NU6.3 onward] If</span> <code>effectiveVersion</code> \(\geq 6\) <span class="verbatim">and</span> <code>nActionsIronwood</code> \(> 0\)<span class="verbatim">, then at least one of</span> <code>enableSpendsIronwood</code> <span class="verbatim">and</span> <code>enableOutputsIronwood</code> <span class="verbatim">MUST be 1.</span></p></blockquote></li>
+<li><p>Add this rule, parallel to the Orchard-pool binding-signature rule:</p>
+<blockquote><p><span class="verbatim">[NU6.3 onward] If</span> <code>effectiveVersion</code> \(\geq 6\) <span class="verbatim">and</span> <code>nActionsIronwood</code> \(> 0\)<span class="verbatim">, then</span> <code>bindingSigIronwood</code> <span class="verbatim">MUST represent a valid signature, under the <em>Ironwood pool</em>'s transaction binding validating key, of the SIGHASH transaction hash — with the binding validating key and SIGHASH as defined for the <em>Ironwood pool</em> in § 4.14 'Balance and Binding Signature (Orchard)'. As for the <em>Orchard pool</em>, validation of the</span> <code>R</code> <span class="verbatim">component of the signature prohibits non-canonical point encodings.</span></p></blockquote></li>
+<li><p>In the definition of the total output value of a coinbase transaction, replace this text:</p>
+<blockquote><p><span class="verbatim">define the total output value of its coinbase transaction to be the total value in zatoshi of its transparent outputs, minus</span> \(\mathsf{v}^{\textit{SaplingPoolBalance}}\)<span class="verbatim">, minus</span> \(\mathsf{v}^{\textit{OrchardPoolBalance}}\)<span class="verbatim">, plus</span> \(\mathsf{totalDeferredOutput}(\mathsf{height})\)<span class="verbatim">;</span></p></blockquote>
+<p>with this text:</p>
+<blockquote><p><span class="verbatim">define the total output value of its coinbase transaction to be the total value in zatoshi of its transparent outputs, minus</span> \(\mathsf{v}^{\textit{SaplingPoolBalance}}\)<span class="verbatim">, minus</span> \(\mathsf{v}^{\textit{OrchardPoolBalance}}\)<span class="verbatim">, minus</span> \(\mathsf{v}^{\textit{IronwoodPoolBalance}}\)<span class="verbatim">, plus</span> \(\mathsf{totalDeferredOutput}(\mathsf{height})\)<span class="verbatim">;</span></p></blockquote>
+<p>For a coinbase transaction that has no Ironwood component, \(\mathsf{v}^{\textit{IronwoodPoolBalance}}\) is zero. Thus the rule stays the same for version 4 and version 5 coinbase transactions.</p></li>
+<li><p>Add this rule:</p>
+<blockquote class="verbatim"><p>[NU6.3 onward] A coinbase transaction MUST NOT have any <em>Orchard-pool</em> Action Descriptions.</p></blockquote></li>
+<li><p>Replace this rule:</p>
+<blockquote><p><span class="verbatim">[NU5 onward] In a version 5 coinbase transaction, the</span> <code>enableSpendsOrchard</code> <span class="verbatim">flag MUST be 0.</span></p></blockquote>
+<p>with this rule:</p>
+<blockquote><p><span class="verbatim">[NU5 onward] In a version 5 or version 6 coinbase transaction, the</span> <code>enableSpendsOrchard</code> <span class="verbatim">flag MUST be 0.</span></p></blockquote></li>
+<li><p>Add this rule:</p>
+<blockquote><p><span class="verbatim">[NU6.3 onward] In a version 6 coinbase transaction, the</span> <code>enableSpendsIronwood</code> <span class="verbatim">flag MUST be 0.</span></p></blockquote></li>
+<li><p>Replace this rule:</p>
+<blockquote><p><span class="verbatim">[NU5 onward] In a version 5 transaction, the reserved bits 2..7 of the</span> <code>flagsOrchard</code> <span class="verbatim">field MUST be zero.</span></p></blockquote>
+<p>with this rule:</p>
+<blockquote><p><span class="verbatim">[NU5 onward] In a version 5 or version 6 transaction, the reserved bits 2..7 of the</span> <code>flagsOrchard</code> <span class="verbatim">field MUST be zero.</span></p></blockquote></li>
+<li><p>Add this rule:</p>
+<blockquote><p><span class="verbatim">[NU6.3 onward] In a version 6 transaction, the reserved bits 3..7 of the</span> <code>flagsIronwood</code> <span class="verbatim">field MUST be zero.</span></p></blockquote></li>
+</ul>
+<p>The specification of the <code>enableCrossAddress</code> bit is in <a class="ref" href="#zip-2006">[zip-2006]</a>.</p>
+<p class="note">Note: Because of the reserved-bit rule above (bits 2..7), it is necessary that bit 2 of <code>flagsOrchard</code> is 0, independent of the transaction version. In a version 5 transaction, bit 2 is still reserved. In a version 6 transaction, bit 2 is the encoding of <code>enableCrossAddress</code>.</p>
+<p>Bit 2 of <code>flagsIronwood</code> is the <code>enableCrossAddress</code> bit. The reserved bits of <code>flagsIronwood</code> are bits 3..7. From NU6.3, the cross-address restriction of the <em>Orchard pool</em> is enforced for the Actions of that pool, as specified in <a class="ref" href="#zip-2006">[zip-2006]</a>.</p>
+<p>For the version 6 format, this ZIP also contains these rules:</p>
+<ul>
+<li>The proofs in <code>proofsOrchard</code> correspond 1:1 to the elements of <code>vActionsOrchard</code>, in the same order.</li>
+<li>The signatures in <code>vSpendAuthSigsOrchard</code> correspond 1:1 to the elements of <code>vActionsOrchard</code>, in the same order.</li>
+<li>The proofs in <code>proofsIronwood</code> correspond 1:1 to the elements of <code>vActionsIronwood</code>, in the same order.</li>
+<li>The signatures in <code>vSpendAuthSigsIronwood</code> correspond 1:1 to the elements of <code>vActionsIronwood</code>, in the same order.</li>
+</ul>
+<p>(The conditional presence of the fields is in the format table above.)</p>
+<p>From NU6.3 activation, transactions of these versions are all valid:</p>
+<ul>
+<li>Version 4.</li>
+<li>Version 5.</li>
+<li>Version 6.</li>
+</ul>
+<p>This ZIP contains the definition of the version 6 format only. The version 4 and version 5 formats stay the same.</p>
+<p>The NU6.3 consensus rules on Orchard actions apply to all transaction versions. Specifically, the Orchard-protocol cross-address restriction is enforced for each <em>Orchard-pool</em> Action that is mined from NU6.3 <a class="ref" href="#zip-2006">[zip-2006]</a>. Thus a version 5 transaction cannot be used to bypass the restriction.</p>
+<p>Refer to <a class="ref" href="#zip-0258">[zip-0258]</a> for more consensus requirements. These requirements apply to <strong>all</strong> transactions from NU6.3, for all transaction versions. This short summary of the requirements is not normative:</p>
+<ul>
+<li>Coinbase transactions <span class="kw" data-bcp14="must" tabindex="0">must</span> have an empty Orchard component.</li>
+<li>The <code>enableCrossAddress</code> bit of <code>flagsOrchard</code> <span class="kw" data-bcp14="must" tabindex="0">must</span> be 0.</li>
+<li>\(\mathsf{v}^{\textit{OrchardPoolBalance}}\) <span class="kw" data-bcp14="must" tabindex="0">must</span> be nonnegative.</li>
+</ul>
+</section>
+
+<section id="transactionidentifiersauthdigestsandsignaturedigests">
+<h3>Transaction Identifiers, Auth Digests, and Signature Digests</h3>
+<p>These version 6 values are calculated as in ZIP 244 <a class="ref" href="#zip-0244">[zip-0244]</a>:</p>
+<ul>
+<li>Transaction identifiers (txids).</li>
+<li>Authorizing-data commitments ("auth digests").</li>
+<li>Signature digests.</li>
+</ul>
+<p>There are two changes:</p>
+<ul>
+<li>An <strong>Ironwood component digest</strong> is added.</li>
+<li>For version 6, these anchors are moved from effecting data to authorizing data:
+<ul>
+<li>The Sapling anchor.</li>
+<li>The Orchard anchor.</li>
+<li>The Ironwood anchor.</li>
+</ul></li>
+</ul>
+<p>The version 5 algorithm stays the same.</p>
+
+<section id="ironwoodcomponentdigest">
+<h4>Ironwood component digest</h4>
+<p>The version 6 txid digest has one more child than the txid digest for v5 transactions <a class="ref" href="#zip-0244-txiddigest">[zip-0244-txiddigest]</a>. This child is an Ironwood component digest. It is the last child, after the Orchard component digest:</p>
+<pre>txid_digest_v6 = BLAKE2b-256("ZcashTxHash_" || consensusBranchId,
+                             header_digest || transparent_digest || sapling_digest_v6 ||
+                             orchard_digest_v6 || ironwood_digest_v6)</pre>
+<p>The version 6 auth digest has one more child than the auth digest for v5 transactions <a class="ref" href="#zip-0244-authorizingdatacommitment">[zip-0244-authorizingdatacommitment]</a>. This child is an Ironwood auth digest. It is the last child, after the Orchard auth digest:</p>
+<pre>auth_digest_v6 = BLAKE2b-256("ZTxAuthHash_" || consensusBranchId,
+                             transparent_auth_digest || sapling_auth_digest_v6 ||
+                             orchard_auth_digest_v6 || ironwood_auth_digest_v6)</pre>
+</section>
+
+<section id="anchorcommitmentversion6">
+<h4>Anchor commitment (version 6)</h4>
+<p>In version 5, the Sapling anchor and the Orchard anchor are part of the <strong>effecting data</strong>:</p>
+<ul>
+<li>The Sapling anchor is encoded redundantly as <code>anchor</code> in each <code>sapling_spends_noncompact_digest</code>.</li>
+<li>The Orchard anchor is <code>anchorOrchard</code> in <code>orchard_digest</code>.</li>
+</ul>
+<p>These anchors are committed to in <code>txid_digest</code>. The Sapling and Orchard auth digests commit only to proofs and signatures <a class="ref" href="#zip-0244-authorizingdatacommitment">[zip-0244-authorizingdatacommitment]</a>.</p>
+<p>In version 6, the anchor is part of the <strong>authorizing data</strong> for these components:</p>
+<ul>
+<li>The Sapling component.</li>
+<li>The Orchard component.</li>
+<li>The Ironwood component.</li>
+</ul>
+<p>For version 6 transactions, these are the changes relative to ZIP 244:</p>
+<ul>
+<li>These digests do not include the anchor:
+<ul>
+<li><code>sapling_spends_noncompact_digest_v6</code></li>
+<li><code>orchard_digest_v6</code></li>
+<li><code>ironwood_digest_v6</code></li>
+</ul></li>
+<li>These digests also commit to an anchor, after the existing fields:
+<ul>
+<li><code>sapling_auth_digest_v6</code> commits to <code>anchorSapling</code>.</li>
+<li><code>orchard_auth_digest_v6</code> commits to <code>anchorOrchard</code>.</li>
+<li><code>ironwood_auth_digest_v6</code> commits to <code>anchorIronwood</code>.</li>
+</ul>
+As in the serialization, each anchor is present only when its component has a spend or an action that references it:
+<ul>
+<li><code>anchorSapling</code> is present if and only if <code>nSpendsSapling &gt; 0</code>.</li>
+<li><code>anchorOrchard</code> is present if and only if <code>nActionsOrchard &gt; 0</code>.</li>
+<li><code>anchorIronwood</code> is present if and only if <code>nActionsIronwood &gt; 0</code>.</li>
+</ul>
+Specifically, a Sapling component with outputs and no spends commits to no <code>anchorSapling</code>. An example is a transparent-to-Sapling transfer.</li>
+</ul>
+<p>With this change, the anchor can be updated with no change to the transaction identifier. (The new anchor is a more recent note commitment tree root.) The proofs still bind to the specific anchor that is used.</p>
+<p><code>ironwood_digest_v6</code> and <code>ironwood_auth_digest_v6</code> are calculated with <em>the same structure</em> as <code>orchard_digest_v6</code> and <code>orchard_auth_digest_v6</code>. But each node has a 16-byte BLAKE2b-256 personalization that is specific to Ironwood.</p>
+<p>Also, different personalizations are used for some Sapling and Orchard nodes. At these nodes, the directly hashed data is different, because the anchor commitments are moved to authorizing data. These personalizations are in this table:</p>
+<table>
+<tr><th>Node</th><th>v5 personalization</th><th>v6 personalization</th><th>Comment for v6</th></tr>
+<tr><td colspan="4">\(\hspace{22em}\) <strong>Sapling</strong></td></tr>
+<tr><td><code>sapling_digest[_v6]</code></td><td><code>ZTxIdSaplingHash</code></td><td><code>ZTxIdSaplingHash</code></td><td>No direct change.</td></tr>
+<tr><td><code>sapling_spends_digest</code></td><td><code>ZTxIdSSpendsHash</code></td><td><code>ZTxIdSSpendsHash</code></td><td>No change.</td></tr>
+<tr><td><code>sapling_spends_compact_digest</code></td><td><code>ZTxIdSSpendCHash</code></td><td><code>ZTxIdSSpendCHash</code></td><td>No change.</td></tr>
+<tr><td><code>sapling_spends_noncompact_digest[_v6]</code></td><td><code>ZTxIdSSpendNHash</code></td><td><code>ZTxIdSSpendNH_v6</code></td><td>Does not include <code>anchor</code>.</td></tr>
+<tr><td><code>sapling_auth_digest[_v6]</code></td><td><code>ZTxAuthSapliHash</code></td><td><code>ZTxAuthSapliH_v6</code></td><td>Includes <code>anchorSapling</code>.</td></tr>
+<tr><td colspan="4">\(\hspace{22em}\) <strong>Orchard</strong></td></tr>
+<tr><td><code>orchard_digest[_v6]</code></td><td><code>ZTxIdOrchardHash</code></td><td><code>ZTxIdOrchardH_v6</code></td><td>Does not include <code>anchorOrchard</code>.</td></tr>
+<tr><td><code>orchard_actions_compact_digest</code></td><td><code>ZTxIdOrcActCHash</code></td><td><code>ZTxIdOrcActCHash</code></td><td>No change.</td></tr>
+<tr><td><code>orchard_actions_memos_digest</code></td><td><code>ZTxIdOrcActMHash</code></td><td><code>ZTxIdOrcActMHash</code></td><td>No change.</td></tr>
+<tr><td><code>orchard_actions_noncompact_digest</code></td><td><code>ZTxIdOrcActNHash</code></td><td><code>ZTxIdOrcActNHash</code></td><td>No change.</td></tr>
+<tr><td><code>orchard_auth_digest[_v6]</code></td><td><code>ZTxAuthOrchaHash</code></td><td><code>ZTxAuthOrchaH_v6</code></td><td>Includes <code>anchorOrchard</code>.</td></tr>
+<tr><td colspan="4">\(\hspace{22em}\) <strong>Ironwood</strong></td></tr>
+<tr><td><code>ironwood_digest_v6</code></td><td>n/a</td><td><code>ZTxIdIronwd_H_v6</code></td><td>Does not include <code>anchorIronwood</code>.</td></tr>
+<tr><td><code>ironwood_actions_compact_digest_v6</code></td><td>n/a</td><td><code>ZTxIdIrnActCH_v6</code></td><td></td></tr>
+<tr><td><code>ironwood_actions_memos_digest_v6</code></td><td>n/a</td><td><code>ZTxIdIrnActMH_v6</code></td><td></td></tr>
+<tr><td><code>ironwood_actions_noncompact_digest_v6</code></td><td>n/a</td><td><code>ZTxIdIrnActNH_v6</code></td><td></td></tr>
+<tr><td><code>ironwood_auth_digest_v6</code></td><td>n/a</td><td><code>ZTxAuthIrnwdH_v6</code></td><td>Includes <code>anchorIronwood</code>.</td></tr>
+</table>
+<p>A version 6 transaction can have no Ironwood actions. Then, as for Sapling and Orchard, these digests are the hashes of empty input:</p>
+<ul>
+<li><code>ironwood_digest_v6</code> is the hash of empty input under the component personalization, that is, <code>BLAKE2b-256("ZTxIdIronwd_H_v6", [])</code>.</li>
+<li><code>ironwood_auth_digest_v6</code> is the hash of empty input under the auth personalization, that is, <code>BLAKE2b-256("ZTxAuthIrnwdH_v6", [])</code>.</li>
+</ul>
+<p>These values are different from the Orchard empty-component digests.</p>
+</section>
+
+<section id="summaryoftheresultingdigeststructure">
+<h4>Summary of the resulting digest structure</h4>
+<p>In the trees below, <code>(*)</code> is the mark for a node that has a direct change relative to v5. <code>(+)</code> is the mark for a node that is added relative to v5.</p>
+<p>This is the txid digest structure:</p>
+<pre>txid_digest_v6
+├── header_digest
+├── transparent_digest
+│   ├── prevouts_digest
+│   ├── sequence_digest
+│   └── outputs_digest
+├── sapling_digest_v6
+│   ├── sapling_spends_digest_v6
+│   │   ├── sapling_spends_compact_digest
+│   │   └── sapling_spends_noncompact_digest_v6 (*)
+│   │       ├── cv
+│   │       └── rk
+│   ├── sapling_outputs_digest
+│   │   ├── sapling_outputs_compact_digest
+│   │   ├── sapling_outputs_memos_digest
+│   │   └── sapling_outputs_noncompact_digest
+│   └── valueBalance
+├── orchard_digest_v6 (*)
+│   ├── orchard_actions_compact_digest
+│   ├── orchard_actions_memos_digest
+│   ├── orchard_actions_noncompact_digest
+│   ├── flagsOrchard
+│   └── valueBalanceOrchard
+└── ironwood_digest_v6 (+)
+    ├── ironwood_actions_compact_digest_v6
+    ├── ironwood_actions_memos_digest_v6
+    ├── ironwood_actions_noncompact_digest_v6
+    ├── flagsIronwood
+    └── valueBalanceIronwood</pre>
+<p>This is the auth digest structure:</p>
+<pre>auth_digest_v6
+├── transparent_scripts_digest
+├── sapling_auth_digest_v6 (*)
+│   ├── vSpendProofsSapling
+│   ├── vSpendAuthSigsSapling
+│   ├── vOutputProofsSapling
+│   ├── bindingSigSapling
+│   └── anchorSapling (+)
+├── orchard_auth_digest_v6 (*)
+│   ├── proofsOrchard
+│   ├── vSpendAuthSigsOrchard
+│   ├── bindingSigOrchard
+│   └── anchorOrchard (+)
+└── ironwood_auth_digest_v6 (+)
+    ├── proofsIronwood
+    ├── vSpendAuthSigsIronwood
+    ├── bindingSigIronwood
+    └── anchorIronwood</pre>
+<p class="note">Note: The nodes under each of these digests are present only if the related component is not empty:</p>
+<ul>
+<li><code>sapling_digest_v6</code> and its <code>auth_digest</code>.</li>
+<li><code>orchard_digest_v6</code> and its <code>auth_digest</code>.</li>
+<li><code>ironwood_digest_v6</code> and its <code>auth_digest</code>.</li>
+</ul>
+</section>
+</section>
+
+<section id="blockcommitments">
+<h3>Block Commitments</h3>
+<p>The <code>hashAuthDataRoot</code> component of <code>hashBlockCommitments</code> <a class="ref" href="#zip-0244">[zip-0244]</a> includes the version 6 auth digest, with no more structural change. The version 6 auth digest now includes the Ironwood auth digest. Because of the change above, it also includes the anchors.</p>
+</section>
+</section>
+
+<section id="rationale">
+<h2>Rationale</h2>
+<p>The description of the Orchard soundness vulnerability is in <a class="ref" href="#zip-0257">[zip-0257]</a>. After the discovery and remediation of this vulnerability, the main purpose of the NU6.3 network upgrade is to increase confidence in the Zcash supply integrity.</p>
+<p>Because this motivation was urgent, an accelerated timeline was necessary. Thus the bar for the inclusion of a feature was high. Thus even fairly simple improvements were omitted from this upgrade. An example is <a class="ref" href="#zip-2002">[zip-2002]</a>. It was "queued" for inclusion in the next update of the transaction format.</p>
+
+<section id="reuseoftheorchardprotocolwithminimalchanges">
+<h3>Reuse of the Orchard protocol with minimal changes</h3>
+<p>The <em>Ironwood pool</em> is carried as a second Orchard-protocol component, and no new shielded protocol is defined. Because of this design, the transaction-format surface and the implementation surface stay small. These items are inherited with no change:</p>
+<ul>
+<li>The Action encoding.</li>
+<li>The proving system.</li>
+<li>The authorization.</li>
+<li>The note encryption, except for the new note plaintext format that is defined in <a class="ref" href="#zip-2005">[zip-2005]</a>.</li>
+</ul>
+<p>The pools are distinguished by these items, and not by separate circuits:</p>
+<ul>
+<li>Their note commitment trees.</li>
+<li>Their nullifier sets.</li>
+<li>Their value pool balances.</li>
+<li>Their component position.</li>
+</ul>
+</section>
+
+<section id="separatestate">
+<h3>Separate state</h3>
+<p>The <em>Ironwood pool</em> has these items of its own:</p>
+<ul>
+<li>A note commitment tree.</li>
+<li>An anchor.</li>
+<li>A nullifier set.</li>
+</ul>
+<p>Thus there is a state boundary between the <em>Ironwood pool</em> and the <em>Orchard pool</em>. With this boundary, the chain value pool balance of each pool can be accounted for independently.</p>
+</section>
+
+<section id="enablecrossaddresspolarity">
+<h3><code>enableCrossAddress</code> polarity</h3>
+<p>The encoding of this flag is in the positive sense:</p>
+<ul>
+<li><code>1</code>: cross-address transfers can occur. This is the normal case for <em>Ironwood-pool</em> actions.</li>
+<li>0: the outputs of an action are restricted to the same protocol-level address as the spend of the action.</li>
+</ul>
+<p>Before NU6.3, bit 2 is reserved as 0.</p>
+<p>This encoding is backward-compatible. After NU6.3, the restricted state is necessary for an <em>Orchard-pool</em> spend. This state is bit 2 = 0. Signers that treat bit 2 as a reserved-zero bit already produce exactly this value. The in-circuit constraint and the equivalent internal <code>disableCrossAddress</code> instance value are discussed in <a class="ref" href="#zip-2006">[zip-2006]</a>.</p>
+</section>
+</section>
+
+<section id="deployment">
+<h2>Deployment</h2>
+<p>This transaction format is deployed at NU6.3. The activation heights and the NU6.3 consensus branch ID are specified in <a class="ref" href="#zip-0258">[zip-0258]</a>. The version 6 version group ID is specified in § 7.1.2 <a class="ref" href="#protocol-txnconsensus">[protocol-txnconsensus]</a>.</p>
+</section>
+
+<section id="acknowledgements">
+<h2>Acknowledgements</h2>
+<p>We thank the developers of Penumbra <a class="ref" href="#penumbra">[penumbra]</a>. They showed the advantages when the note commitment tree anchor is part of the authorizing data, and not part of the effecting data.</p>
+</section>
+
+<section id="references" class="verbatim">
+<h2>References</h2>
+<dl class="refs">
+<dt id="BCP14">[BCP14]</dt>
+<dd><a href="https://www.rfc-editor.org/info/bcp14">Information on BCP 14 — "RFC 2119: Key words for use in RFCs to Indicate Requirement Levels" and "RFC 8174: Ambiguity of Uppercase vs Lowercase in RFC 2119 Key Words"</a></dd>
+<dt id="protocol">[protocol]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf">Zcash Protocol Specification, Version 2026.8.0 [NU6.3] or later</a></dd>
+<dt id="protocol-networks">[protocol-networks]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#networks">Zcash Protocol Specification, Version 2026.8.0 [NU6.3]. Section 3.12: Mainnet and Testnet</a></dd>
+<dt id="protocol-txnconsensus">[protocol-txnconsensus]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#txnconsensus">Zcash Protocol Specification, Version 2026.8.0 [NU6.3]. Section 7.1.2: Transaction Consensus Rules</a></dd>
+<dt id="zip-0200">[zip-0200]</dt>
+<dd><a href="zip-0200.html">ZIP 200: Network Upgrade Mechanism</a></dd>
+<dt id="zip-0203">[zip-0203]</dt>
+<dd><a href="zip-0203.html">ZIP 203: Transaction Expiry</a></dd>
+<dt id="zip-0209">[zip-0209]</dt>
+<dd><a href="zip-0209.html">ZIP 209: Prohibit Out-of-Range Shielded Chain Value Pool Balances</a></dd>
+<dt id="zip-0224">[zip-0224]</dt>
+<dd><a href="zip-0224.html">ZIP 224: Orchard Shielded Protocol</a></dd>
+<dt id="zip-0225">[zip-0225]</dt>
+<dd><a href="zip-0225.html">ZIP 225: Version 5 Transaction Format</a></dd>
+<dt id="zip-0230">[zip-0230]</dt>
+<dd><a href="https://zips.z.cash/zip-0230">ZIP 230: Withdrawn Version 6 Transaction Format</a></dd>
+<dt id="zip-0244">[zip-0244]</dt>
+<dd><a href="zip-0244.html">ZIP 244: Transaction Identifier Non-Malleability</a></dd>
+<dt id="zip-0244-txiddigest">[zip-0244-txiddigest]</dt>
+<dd><a href="zip-0244.html#txid-digest">ZIP 244: Transaction Identifier Non-Malleability — TxId Digest</a></dd>
+<dt id="zip-0244-authorizingdatacommitment">[zip-0244-authorizingdatacommitment]</dt>
+<dd><a href="zip-0244.html#authorizing-data-commitment">ZIP 244: Transaction Identifier Non-Malleability — Authorizing Data Commitment</a></dd>
+<dt id="zip-0248">[zip-0248]</dt>
+<dd>ZIP 248: Extensible Transaction Format (unmerged; PR at <a href="https://github.com/zcash/zips/pull/1156">https://github.com/zcash/zips/pull/1156</a>)</dd>
+<dt id="zip-0252">[zip-0252]</dt>
+<dd><a href="zip-0252.html">ZIP 252: Deployment of the NU5 Network Upgrade</a></dd>
+<dt id="zip-0257">[zip-0257]</dt>
+<dd><a href="zip-0257.html">ZIP 257: Deployment of the Orchard Temporary Vulnerability Mitigation and NU6.2 Network Upgrade</a></dd>
+<dt id="zip-0258">[zip-0258]</dt>
+<dd><a href="zip-0258.html">ZIP 258: Deployment of the NU6.3 Network Upgrade</a></dd>
+<dt id="zip-0318">[zip-0318]</dt>
+<dd><a href="https://zips.z.cash/zip-0318">ZIP 318: Orchard to Ironwood Migration</a></dd>
+<dt id="zip-0326">[zip-0326]</dt>
+<dd><a href="https://zips.z.cash/zip-0326">ZIP 326: NU6.3 Consequences for Wallets</a></dd>
+<dt id="zip-2002">[zip-2002]</dt>
+<dd><a href="zip-2002.html">ZIP 2002: Explicit Fees</a></dd>
+<dt id="zip-2005">[zip-2005]</dt>
+<dd><a href="https://zips.z.cash/zip-2005">ZIP 2005: Ironwood Quantum Recoverability</a></dd>
+<dt id="zip-2006">[zip-2006]</dt>
+<dd><a href="zip-2006.html">ZIP 2006: Restricting Transfers into the Orchard Pool</a></dd>
+<dt id="Ironwood-book">[Ironwood-book]</dt>
+<dd><a href="https://zcash.github.io/ironwood/">The Ironwood Book</a></dd>
+<dt id="penumbra">[penumbra]</dt>
+<dd><a href="https://protocol.penumbra.zone/main/index.html">The Penumbra Protocol</a></dd>
+</dl>
+</section>
+</main>
+</body>
+</html>
