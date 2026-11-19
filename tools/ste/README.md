@@ -27,6 +27,14 @@ python3 check.py --upstream "$TMPDIR/zips"
 
 A page passes when the checker prints `ok`. Add `-v` to list the sentences that look passive, then review each one.
 
+## Deploy
+
+The site is live at https://zcash-ste.pages.dev (Cloudflare Pages, project `zcash-ste`, direct upload). To publish the current `site/` folder:
+
+```bash
+npx wrangler pages deploy site --project-name zcash-ste --branch main
+```
+
 ## Page format
 
 Copy the head and the frame of `site/zips/zip-0203.html`. These rules apply to each page:
