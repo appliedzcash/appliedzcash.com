@@ -10,6 +10,45 @@ import re
 
 SITE = pathlib.Path(__file__).resolve().parent / "site"
 ZIPS = SITE / "zips"
+SOURCE_ZIP_FILES = 144  # ZIP files at the source commit
+
+# The groups of the index page, in reading order: (key, label, description).
+GROUPS = [
+    ("process", "ZIP process",
+     "These ZIPs have the rules of the ZIP process. Start here if ZIPs are new to you."),
+    ("upgrades", "Network upgrades",
+     "These ZIPs are for the deployment of network upgrades. "
+     "A deployment ZIP usually has the activation heights and the list of ZIPs in the upgrade."),
+    ("consensus", "Consensus rules",
+     "These ZIPs contain changes to the rules that all nodes apply to blocks and transactions. "
+     "Read them if you work on a node or on the protocol."),
+    ("wallets", "Wallets and applications",
+     "These ZIPs are for developers of wallets and applications. The subjects include address encodings and fees."),
+    ("nodes", "Nodes, RPC and mining",
+     "These ZIPs are for operators and developers of nodes and mining software. "
+     "The subjects include the peer-to-peer network and RPC interfaces."),
+    ("funding", "Funding and governance",
+     "These ZIPs are about the funding of development and the decisions of the community. "
+     "The ZIPs with Obsolete status are past proposals."),
+    ("reserved", "Reserved numbers",
+     "The ZIP Editors reserved these numbers. No ZIP is published for them. "
+     "Each page has only the header of the source."),
+]
+
+
+def group_of(status, category):
+    """The group of a ZIP, from the Status and Category fields of its header."""
+    if "Reserved" in status:
+        return "reserved"
+    if category == "Consensus / Network":
+        return "upgrades"
+    if "Process" in category:
+        return "funding" if "Consensus" in category else "process"
+    if category.startswith("Consensus"):
+        return "consensus"
+    if "Wallet" not in category and re.search("Network|RPC|Mining", category):
+        return "nodes"
+    return "wallets"
 
 
 def main():
@@ -28,16 +67,34 @@ def main():
         if new != text:
             page.write_text(new, encoding="utf-8")
             changed += 1
-    items = []
+    items = {key: [] for key, _, _ in GROUPS}
     for page in sorted(ZIPS.glob("*.html")):
-        title = re.search(r"<h1[^>]*>(.*?)</h1>", page.read_text(encoding="utf-8"), re.S)
-        items.append(f'<li><a href="zips/{page.name}">{re.sub(chr(92) + "s+", " ", title.group(1))}</a></li>')
+        text = page.read_text(encoding="utf-8")
+        title = re.sub(r"\s+", " ", re.search(r"<h1[^>]*>(.*?)</h1>", text, re.S).group(1))
+        number, _, name = title.partition(": ") if title.startswith("ZIP ") else ("Draft", "", title)
+        status = re.search(r"^Status: (.*)$", text, re.M).group(1)
+        category = re.search(r"^Category: (.*)$", text, re.M).group(1)
+        words = dict.fromkeys(re.findall(r"[A-Z][a-z]+", re.sub(r"\[.*?\]", "", status)))
+        tags = " ".join(f'<span class="st st-{w.lower()}">{w}</span>' for w in words)
+        items[group_of(status, category)].append(
+            f'<li><a href="zips/{page.name}"><span class="zn">{number}</span> <span class="zt">{name}</span></a> {tags}</li>')
+    total = sum(len(v) for v in items.values())
+    out = ['<nav class="jump" aria-label="ZIP groups">', "<ul>"]
+    out += [f'<li><a href="#g-{key}">{label} ({len(items[key])})</a></li>' for key, label, _ in GROUPS]
+    out += ["</ul>", "</nav>"]
+    for key, label, text in GROUPS:
+        tag, head = ("details", f"<summary>{label} ({len(items[key])})</summary>") if key == "reserved" \
+            else ("section", f"<h3>{label}</h3>")
+        out += [f'<{tag} class="group" id="g-{key}">', head, f"<p>{text}</p>", '<ul class="doclist verbatim">']
+        out += items[key] + ["</ul>", f"</{tag}>"]
+    progress = f"<p>ZIPs: {total} of the {SOURCE_ZIP_FILES} source files are on this site.</p>"
     index = SITE / "index.html"
     text = index.read_text(encoding="utf-8")
-    text = re.sub(r'(<h2>ZIPs</h2>\n<ul class="verbatim">\n).*?(</ul>)',
-                  lambda m: m.group(1) + "\n".join(items) + "\n" + m.group(2), text, flags=re.S)
+    for name, body in (("zips", "\n".join(out)), ("progress", progress)):
+        text = re.sub(f"(<!-- {name}:start -->\n).*?(<!-- {name}:end -->)",
+                      lambda m: m.group(1) + body + "\n" + m.group(2), text, flags=re.S)
     index.write_text(text, encoding="utf-8")
-    print(f"relinked {changed} pages; the index lists {len(items)} ZIP pages")
+    print(f"relinked {changed} pages; the index lists {total} ZIP pages")
 
 
 if __name__ == "__main__":

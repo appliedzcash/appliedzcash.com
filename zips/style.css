@@ -139,3 +139,62 @@ a.ref { font-family: var(--mono); font-size: .8em; text-decoration: none; }
 .nu-nu5 { color: var(--nu-nu5); } .nu-nu6 { color: var(--nu-nu6); }
 .nu-nu6-1 { color: var(--nu-nu6-1); } .nu-nu6-2 { color: var(--nu-nu6-2); }
 .nu-nu6-3 { color: var(--nu-nu6-3); } .nu-nu7 { color: var(--nu-nu7); }
+
+/* Home page. Each block has one purpose and one label. The label is in the left column on a wide screen. */
+[hidden] { display: none !important; }
+.lead { font-family: var(--serif); font-size: 1.3125rem; line-height: 1.45; color: var(--ink); }
+.toc ul, .jump ul { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: .5em; }
+.toc li, .jump li { margin: 0; }
+.toc a, .jump a {
+  display: inline-block; padding: .3em .8em; border: 1px solid var(--rule); border-radius: 999px;
+  font-size: .9375rem; text-decoration: none;
+}
+.toc a:hover, .jump a:hover { background: var(--paper-2); }
+.map {
+  display: grid; grid-template-columns: 10.5rem minmax(0, 1fr); column-gap: 1.5rem;
+  margin-top: 1.25rem; padding-top: 1.25rem; border-top: 1px solid var(--rule);
+}
+.map > h2 { margin: 0; padding: 0; border: 0; font-size: 1.3125rem; }
+.map > div > :last-child { margin-bottom: 0; }
+.map > .ste-note { margin-top: 0; }
+@media (max-width: 40rem) { .map { display: block; } .map > h2 { margin-bottom: .5em; } }
+
+/* A ZIP status. The word has the meaning. The color is only a second signal: in force, in work, or out of use. */
+.st {
+  display: inline-block; padding: .05em .5em; border: 1px solid var(--rule); border-radius: 3px;
+  font-family: var(--mono); font-size: .75rem; font-weight: 400; letter-spacing: .04em;
+  text-transform: uppercase; white-space: nowrap; color: var(--muted);
+}
+.st-final, .st-active { color: var(--ink); border-color: var(--muted); }
+.st-draft, .st-proposed { color: var(--accent); border-color: var(--accent); }
+.status-key { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: .5em 1em; }
+.status-key dd { margin: 0; }
+
+/* A list of documents: number, title, status. */
+.doclist { list-style: none; padding: 0; border-top: 1px solid var(--rule); }
+.doclist li {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: .75rem; align-items: baseline;
+  margin: 0; padding: .45em 0; border-bottom: 1px solid var(--rule);
+}
+.doclist a {
+  display: grid; grid-template-columns: 5.5rem minmax(0, 1fr); column-gap: .75rem; align-items: baseline;
+  color: var(--ink-2); text-decoration: none;
+}
+.doclist .zn { font-family: var(--mono); font-size: .875rem; color: var(--muted); white-space: nowrap; }
+.doclist .zt { text-decoration: underline; text-decoration-color: var(--rule); text-underline-offset: .2em; }
+.doclist a:hover .zt, .doclist a:focus-visible .zt { color: var(--accent); text-decoration-color: var(--accent); }
+.group { margin-top: 2rem; scroll-margin-top: 1rem; }
+.group > p { font-size: .9375rem; }
+details.group > summary { font-family: var(--serif); font-size: 1.3125rem; color: var(--ink); cursor: pointer; margin-bottom: .4em; }
+
+.filter { margin: 0 0 1.25rem; padding: 14px 16px; background: var(--paper-2); border-radius: 4px; }
+.filter label { display: block; font-weight: 600; color: var(--ink); }
+.filter input {
+  width: 100%; margin: .4em 0; padding: .55em .7em; font: inherit; color: var(--ink);
+  background: var(--paper); border: 1px solid var(--muted); border-radius: 4px;
+}
+.filter input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.filter p { margin: 0; font-size: .875rem; color: var(--muted); }
+.filter #filter-count { color: var(--ink); font-weight: 600; }
+.doclist .zt { overflow-wrap: anywhere; }
+@media (max-width: 40rem) { .doclist a { grid-template-columns: minmax(0, 1fr); } }

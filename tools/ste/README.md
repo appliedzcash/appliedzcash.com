@@ -13,7 +13,7 @@ Status: in progress. The source is `zcash/zips` commit `c41951cc43` (2026-11-19)
 | `site/protocol/<section>.html` | One page for each top-level section of the specification. |
 | `site/protocol/macros.js` | KaTeX definitions for the macros of `protocol.tex`. |
 | `check.py` | The gate. This program measures the STE rules and compares each page with its source. |
-| `relink.py` | Run it after new pages arrive. It makes links to existing STE pages relative and rebuilds the ZIP list of the index. |
+| `relink.py` | Run it after new pages arrive. It makes links to existing STE pages relative and rebuilds the ZIP groups of the index from the Status and Category fields (`group_of`). |
 
 ## Check
 
