@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="ste-source" content="protocol/protocol.tex@c41951cc43">
+<title>Zcash Protocol Specification, 3. Concepts (STE)</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.33/dist/katex.min.css" integrity="sha384-fgYS3VC1089n2J3rVcEbXDHlnDLQ9B2Y1hvpQ720q1NvxCduQqT4JoGc4u2QCnzE" crossorigin="anonymous">
+<link rel="stylesheet" href="../style.css">
+<script src="macros.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.33/dist/katex.min.js" integrity="sha384-YPHNAPyrxGS8BNnA7Q4ommqra8WQPEjooVSLzFgwgs8OXJBvadbyvx4QpfiFurGr" crossorigin="anonymous"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.33/dist/contrib/auto-render.min.js" integrity="sha384-JKXHIJf8PKPyDFptuKZoUyMRQJAmQKj4B4xyOca62ebJhciMYGiDdq/9twUUWyZH" crossorigin="anonymous" onload="renderMathInElement(document.body, {macros: window.ZCASH_MACROS});"></script>
+</head>
+<body>
+<header class="site-head"><a href="../index.html">Zcash in Simplified Technical English</a></header>
+<main>
+<p class="ste-note">This page is the Simplified Technical English version of section 3 of the Zcash Protocol Specification. The <a href="https://zips.z.cash/protocol/protocol.pdf">source specification</a> is the normative text. Read the <a href="../rules.html">writing rules</a> to understand the marked words.</p>
+<p class="ste-note">This page is in progress. Section 3.1 is on this page. For sections 3.2 to 3.12, read the <a href="https://zips.z.cash/protocol/protocol.pdf#notes">source PDF</a>.</p>
+
+<h1>3. Concepts</h1>
+
+<section id="concepts">
+
+<section id="addressesandkeys">
+<h2>3.1. Payment Addresses and Keys</h2>
+
+<p>To receive shielded payments in the Zcash protocol, a user must have a <dfn>shielded payment address</dfn> that is generated from a <dfn>spending key</dfn>.</p>
+
+<p>The diagrams that follow show the relations between key components in Sprout<span class="nu-sapling"> and Sapling</span><span class="nu-nu5"> and Orchard</span>. An arrow points from a component to each of the other components that can be derived from it. Double lines show that the same component is used in more than one abstraction.</p>
+
+<figure>
+<picture>
+<source srcset="key_components_orchard_dark.png" media="(prefers-color-scheme: dark)">
+<img src="key_components_orchard.png" alt="Image description: three diagrams showing the derivation of Sprout, Sapling, and Orchard key components. The key components are shown by their mathematical abbreviations. They are collected into rounded boxes for each named abstraction, which are colour-coded from purple to green in the direction of derivation, or from more secret to less secret values. The information in the diagram is otherwise mostly redundant with the textual description of the key components and their derivation that follows it." style="max-width: 100%; height: auto;">
+</picture>
+</figure>
+
+<p>[Sprout] These items are derived from the spending key \(\AuthPrivate\):</p>
+<ul>
+<li>a Sprout <dfn>receiving key</dfn> \(\TransmitPrivate\)</li>
+<li>an <dfn>incoming viewing key</dfn> \(\InViewingKey = (\AuthPublic, \TransmitPrivate)\)</li>
+<li>a <dfn>shielded payment address</dfn> \(\PaymentAddress = (\AuthPublic, \TransmitPublic)\)</li>
+</ul>
+<p>The derivation is described in <a href="https://zips.z.cash/protocol/protocol.pdf#sproutkeycomponents">Sprout Key Components</a>.</p>
+
+<div class="nu-sapling">
+<p>[Sapling onward] A Sapling <dfn>expanded spending key</dfn> has these components:</p>
+<ul>
+<li>a <dfn>spend authorizing key</dfn> \(\AuthSignPrivate\)</li>
+<li>a <dfn>nullifier private key</dfn> \(\AuthProvePrivate\)</li>
+<li>an <dfn>outgoing viewing key</dfn> \(\OutViewingKey\)</li>
+</ul>
+<p>From these components, we can derive these items:</p>
+<ul>
+<li>a <dfn>proof authorizing key</dfn> \((\AuthSignPublic, \AuthProvePrivate)\)</li>
+<li>a <dfn>full viewing key</dfn> \((\AuthSignPublic, \NullifierKey, \OutViewingKey)\)</li>
+<li>an <dfn>incoming viewing key</dfn> \(\InViewingKey\)</li>
+<li>a set of <dfn>diversified payment addresses</dfn> \(\DiversifiedPaymentAddress = (\Diversifier, \DiversifiedTransmitPublic)\)</li>
+</ul>
+<p>The derivation is described in <a href="https://zips.z.cash/protocol/protocol.pdf#saplingkeycomponents">Sapling Key Components</a>.</p>
+</div>
+
+<div class="nu-sapling">
+<p>The consensus protocol does not depend on the method that is used to construct an expanded spending key. Two methods are defined:</p>
+<ol>
+<li>Generate a spending key \(\SpendingKey\) at random and derive the expanded spending key \((\AuthSignPrivate, \AuthProvePrivate, \OutViewingKey)\) from it. This derivation is shown in the diagram above and described in <a href="https://zips.z.cash/protocol/protocol.pdf#saplingkeycomponents">Sapling Key Components</a>.</li>
+<li>Get an extended spending key as specified in <a class="ref" href="#ZIP-32">[ZIP-32]</a>. This key includes a superset of the components of an expanded spending key. This method is used for a Hierarchical Deterministic Wallet.</li>
+</ol>
+</div>
+
+<div class="nu-nu5">
+<p>[NU5 onward] An Orchard spending key \(\SpendingKey\) is used to derive a spend authorizing key \(\AuthSignPrivate\) and a full viewing key \((\AuthSignPublic, \NullifierKey, \CommitIvkRand)\).</p>
+<p>From the full viewing key, we can also derive these items:</p>
+<ul>
+<li>an incoming viewing key (this key has a diversifier key \(\DiversifierKey\) and a \(\KA{Orchard}\) private key \(\InViewingKey\))</li>
+<li>an outgoing viewing key \(\OutViewingKey\)</li>
+<li>a set of diversified payment addresses \(\DiversifiedPaymentAddress = (\Diversifier, \DiversifiedTransmitPublic)\)</li>
+</ul>
+<p>The derivation is described in <a href="https://zips.z.cash/protocol/protocol.pdf#orchardkeycomponents">Orchard Key Components</a>.</p>
+</div>
+
+<p>* <span class="nu-nu5">The derivations of \(\AuthSignPrivate\) and \(\CommitIvkRand\) in the diagram are not the only possibility. For more detail, refer to <a href="https://zips.z.cash/protocol/protocol.pdf#orchardkeycomponents">Orchard Key Components</a>.</span></p>
+
+<div class="note nu-sapling">
+<p><strong class="verbatim">Non-normative note:</strong> Most Zcash wallets derive Sapling<span class="nu-nu5"> and Orchard</span> keys and addresses according to <a class="ref" href="#ZIP-32">[ZIP-32]</a>.</p>
+</div>
+
+<p>The composition of these items is a detail of the cryptographic protocol:</p>
+<ul>
+<li>shielded payment addresses</li>
+<li>incoming viewing keys</li>
+<li class="nu-sapling">full viewing keys</li>
+<li>spending keys</li>
+</ul>
+<p>We recommend that this detail is not usually shown to users. But we recommend that user-visible operations are available to get each of these items from a spending key<span class="nu-sapling"> or an extended spending key</span>:</p>
+<ul>
+<li>a shielded payment address</li>
+<li>an incoming viewing key</li>
+<li class="nu-sapling">a full viewing key</li>
+</ul>
+
+<p>A user can accept payment from more than one party with one shielded payment address. The fact that these payments go to the same payee is not revealed on the block chain, even to the paying parties. <em>But</em> if two parties collude to compare a shielded payment address, they can easily find that the addresses are the same. To prevent this, we recommend that the payee creates a different shielded payment address for each payer.</p>
+
+<p class="nu-sapling">[Sapling onward] Sapling<span class="nu-nu5"> and Orchard</span> have a mechanism for the efficient creation of diversified payment addresses with the same spending authority. A group of these addresses has the same full viewing key and the same incoming viewing key. Thus the creation of as many unlinkable addresses as necessary does not increase the cost to scan the block chain for applicable transactions.</p>
+
+<div class="note">
+<p><strong class="verbatim">Note:</strong> By convention in cryptography, the key that is used to encrypt a message in an asymmetric encryption scheme is called a "<dfn>public key</dfn>". But it is not necessary to distribute publicly the public key that is used as the <dfn>transmission key</dfn> component of an address (\(\TransmitPublic\)<span class="nu-sapling"> or \(\DiversifiedTransmitPublic\)</span>). This key has the same distribution as the shielded payment address itself.</p>
+<p>As mentioned above, a limit on the distribution of the shielded payment address is important for some use cases. With this limit, the full protocol also depends less on the security of the cryptosystem that is used for note encryption. This is because an adversary must know \(\TransmitPublic\)<span class="nu-sapling"> or some \(\DiversifiedTransmitPublic\)</span> to exploit a possible weakness in that cryptosystem. For note encryption, refer to <a href="https://zips.z.cash/protocol/protocol.pdf#sproutinband">In-band secret distribution (Sprout)</a><span class="nu-sapling"> and <a href="https://zips.z.cash/protocol/protocol.pdf#saplingandorchardinband">In-band secret distribution (Sapling and Orchard)</a></span>.</p>
+</div>
+</section>
+
+</section>
+
+<section id="references" class="verbatim">
+<h2>References</h2>
+<dl class="refs">
+<dt id="ZIP-32">[ZIP-32]</dt>
+<dd>Jack Grigg and Daira-Emma Hopwood. <a href="https://zips.z.cash/zip-0032">Shielded Hierarchical Deterministic Wallets</a></dd>
+</dl>
+</section>
+</main>
+</body>
+</html>
