@@ -15,9 +15,17 @@
 <header class="site-head"><a href="../index.html">Zcash in Simplified Technical English</a></header>
 <main>
 <p class="ste-note">This page is the Simplified Technical English version of section 3 of the Zcash Protocol Specification. The <a href="https://zips.z.cash/protocol/protocol.pdf">source specification</a> is the normative text. Read the <a href="../rules.html">writing rules</a> to understand the marked words.</p>
-<p class="ste-note">This page is in progress. Sections 3.1 and 3.2 are on this page. For sections 3.3 to 3.12, read the <a href="https://zips.z.cash/protocol/protocol.pdf#blockchain">source PDF</a>.</p>
+<p class="ste-note">This page is in progress. Sections 3.1 to 3.3 are on this page. For sections 3.4 to 3.12, read the <a href="https://zips.z.cash/protocol/protocol.pdf#transactions">source PDF</a>.</p>
 
 <h1>3. Concepts</h1>
+
+<nav aria-label="On this page">
+<ul class="doclist">
+<li><a href="#addressesandkeys"><span class="zn">3.1</span> <span class="zt">Payment Addresses and Keys</span></a></li>
+<li><a href="#notes"><span class="zn">3.2</span> <span class="zt">Shielded Pools and Notes</span></a></li>
+<li><a href="#blockchain"><span class="zn">3.3</span> <span class="zt">The Block Chain</span></a></li>
+</ul>
+</nav>
 
 <section id="concepts">
 
@@ -330,6 +338,31 @@
 </section>
 </section>
 
+<section id="blockchain">
+<h2>3.3. The Block Chain</h2>
+
+<p>At a given time, each <dfn>full validator</dfn> is aware of a set of candidate blocks. These blocks form a tree that has the genesis block as its root. In this tree, the \(\hashPrevBlock\) block header field of each node is a reference to the parent of that node (refer to <a href="https://zips.z.cash/protocol/protocol.pdf#blockheader">Block Header Encoding and Consensus</a>).</p>
+
+<p>A path from the root toward the leaves of the tree is a <dfn>valid block chain</dfn> if this condition is true: the path is a sequence of one or more valid blocks that are consistent with the consensus rules.</p>
+
+<p>Each block in a <dfn>block chain</dfn> has a <dfn>block height</dfn>. The block height of the <dfn>genesis block</dfn> is \(0\), and the block height of each later block in the block chain increases by \(1\). Implementations <span class="kw" data-bcp14="MUST" tabindex="0">must</span> support all block heights that are not greater than \(2^{31} - 1\). <span class="nu-nu5">From NU5, there is a consensus rule that all coinbase transactions (refer to <a href="https://zips.z.cash/protocol/protocol.pdf#coinbasetransactions">Coinbase Transactions</a>) <span class="kw" data-bcp14="MUST" tabindex="0">must</span> have the \(\nExpiryHeight\) field set to the block height. As a result, the maximum block height is \(2^{32} - 1\) if there are no future consensus changes.</span></p>
+
+<p>A node selects the <dfn>best valid block chain</dfn> in its view of the full block tree as follows. For each valid block chain, the node adds together the work of all blocks in that block chain (refer to <a href="https://zips.z.cash/protocol/protocol.pdf#workdef">Definition of Work</a>). The node considers the valid block chain with the greatest total work to be the best. To break ties between leaf blocks, a node prefers the block that it received first.</p>
+
+<p>The consensus protocol is designed to make sure of this result for any given block height: the vast majority of well-connected nodes eventually agree on their best valid block chain up to that height. <span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> a full validator <a class="ref" href="#fn-nonfullvalidators">[note 1]</a> tries to get candidate blocks from more than one source. The purpose is to increase the likelihood that the full validator finds a valid block chain that corresponds to a recent consensus state.</p>
+
+<p>A network upgrade is <dfn>settled</dfn> on a given network when there is a social consensus that it activated with a given activation block hash. A full validator that potentially risks Mainnet funds or shows Mainnet transaction information to a user <span class="kw" data-bcp14="MUST" tabindex="0">must</span> do so only for these block chains: block chains that include the activation block of the most recent settled network upgrade, with the corresponding activation block hash. At this time, social consensus is that NU6.3 activated on the Zcash Mainnet and Testnet with the activation block hashes given in <a href="https://zips.z.cash/protocol/protocol.pdf#networks">Mainnet and Testnet</a>.</p>
+
+<p>A full validator <span class="kw" data-bcp14="MAY" tabindex="0">can</span> set a limit on the number of blocks that it rolls back. This limit applies when the full validator changes from one best valid block chain to a different one that is not a descendant. For zcashd and zebra, this limit is \(100\) blocks.</p>
+</section>
+
+</section>
+
+<section id="footnotes">
+<h2>Footnotes</h2>
+<ol>
+<li id="fn-nonfullvalidators">There is reason to obey the requirements in this section for non-full&nbsp;validators also, but those are outside the scope of this protocol specification.</li>
+</ol>
 </section>
 
 <section id="references" class="verbatim">

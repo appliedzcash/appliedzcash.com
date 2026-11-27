@@ -63,6 +63,7 @@ window.ZCASH_MACROS = {
   "\\GroupG": "\\mathbb{G}_{#1}",
   "\\GroupJ": "\\mathbb{J}",
   "\\GroupP": "\\mathbb{P}",
+  "\\hashPrevBlock": "\\mathtt{hashPrevBlock}",
   "\\hexarray": "[\\,\\hexints{#1}\\,]",
   "\\hexint": "\\mathtt{0x{#1}}",
   // \hexints applies \hexint to each item of a comma-separated list (\docsvlist in the
@@ -101,6 +102,7 @@ window.ZCASH_MACROS = {
   "\\MerkleHashOrchard": "\\range{0}{\\ParamP{q}-1}",
   "\\mult": "\\cdot",
   "\\Nat": "\\mathbb{N}",
+  "\\nExpiryHeight": "\\mathtt{nExpiryHeight}",
   "\\nf": "\\mathsf{nf}",
   "\\NNew": "\\rmN^\\mathsf{new}",
   "\\NOld": "\\rmN^\\mathsf{old}",

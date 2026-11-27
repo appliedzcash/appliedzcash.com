@@ -2,7 +2,7 @@
 
 The Zcash protocol specification and the ZIPs, rewritten in ASD-STE100 Simplified Technical English (STE). The output is a static site in `site/` (HTML and CSS, KaTeX for math), ready for GitHub Pages.
 
-Status: in progress. The source is `zcash/zips` commit `c41951cc43` (2026-11-19), which has 144 ZIP files. Done: 72 ZIPs with a second review, the 26 reserved or withdrawn stubs, and sections 1, 2, 3.1 and 3.2 of the protocol specification. Each Consensus ZIP also has a final audit. To do: 12 Consensus ZIPs, 34 other ZIP files, sections 3.3 to 3.12, and sections 4 to 8 of the specification.
+Status: in progress. The source is `zcash/zips` commit `c41951cc43` (2026-11-19), which has 144 ZIP files. Done: 72 ZIPs with a second review, the 26 reserved or withdrawn stubs, and sections 1, 2 and 3.1 to 3.3 of the protocol specification. Each Consensus ZIP also has a final audit. To do: 12 Consensus ZIPs, 34 other ZIP files, sections 3.4 to 3.12, and sections 4 to 8 of the specification.
 
 ## Layout
 
