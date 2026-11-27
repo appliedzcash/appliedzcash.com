@@ -15,7 +15,7 @@
 <header class="site-head"><a href="../index.html">Zcash in Simplified Technical English</a></header>
 <main>
 <p class="ste-note">This page is the Simplified Technical English version of section 3 of the Zcash Protocol Specification. The <a href="https://zips.z.cash/protocol/protocol.pdf">source specification</a> is the normative text. Read the <a href="../rules.html">writing rules</a> to understand the marked words.</p>
-<p class="ste-note">This page is in progress. Sections 3.1 to 3.3 are on this page. For sections 3.4 to 3.12, read the <a href="https://zips.z.cash/protocol/protocol.pdf#transactions">source PDF</a>.</p>
+<p class="ste-note">This page is in progress. Sections 3.1 to 3.4 are on this page. For sections 3.5 to 3.12, read the <a href="https://zips.z.cash/protocol/protocol.pdf#joinsplit">source PDF</a>.</p>
 
 <h1>3. Concepts</h1>
 
@@ -24,6 +24,7 @@
 <li><a href="#addressesandkeys"><span class="zn">3.1</span> <span class="zt">Payment Addresses and Keys</span></a></li>
 <li><a href="#notes"><span class="zn">3.2</span> <span class="zt">Shielded Pools and Notes</span></a></li>
 <li><a href="#blockchain"><span class="zn">3.3</span> <span class="zt">The Block Chain</span></a></li>
+<li><a href="#transactions"><span class="zn">3.4</span> <span class="zt">Transactions and Treestates</span></a></li>
 </ul>
 </nav>
 
@@ -122,7 +123,7 @@
 
 <p>A <dfn>note</dfn> is a representation of value that is held in a <dfn>shielded pool</dfn>.</p>
 
-<p>For each shielded pool, the rules of a shielded protocol apply, and the pool has its own treestate (refer to <a href="https://zips.z.cash/protocol/protocol.pdf#transactions">Transactions and Treestates</a>). At this time, these shielded pools are deployed:</p>
+<p>For each shielded pool, the rules of a shielded protocol apply, and the pool has its own treestate (refer to <a href="#transactions">Transactions and Treestates</a>). At this time, these shielded pools are deployed:</p>
 <ul>
 <li>the Sprout pool</li>
 <li class="nu-sapling">the Sapling pool</li>
@@ -263,7 +264,7 @@
 
 <p>When a note is created as an output of a transaction, only a commitment (refer to <a href="https://zips.z.cash/protocol/protocol.pdf#abstractcommit">Commitment</a>) to the note contents is disclosed. This commitment is disclosed in the associated JoinSplit description<span class="nu-sapling"> or Output description</span><span class="nu-nu5"> or Action description</span>. If the transaction is entered into the block chain, each such note commitment is appended to the note commitment tree of the associated treestate. Thus the value and the recipient can be kept private. The commitment is used by the zk-SNARK proof when the note is spent, to check that it exists on the block chain.</p>
 
-<p>Treestates are described in <a href="https://zips.z.cash/protocol/protocol.pdf#transactions">Transactions and Treestates</a>, and note commitment trees are described in <a href="https://zips.z.cash/protocol/protocol.pdf#notecommitmenttrees">Note Commitment Trees</a>.</p>
+<p>Treestates are described in <a href="#transactions">Transactions and Treestates</a>, and note commitment trees are described in <a href="https://zips.z.cash/protocol/protocol.pdf#notecommitmenttrees">Note Commitment Trees</a>.</p>
 
 <p>A Sprout-pool <dfn>note commitment</dfn> on a note \(\NoteTuple{} = (\AuthPublic, \Value, \NoteUniqueRand, \NoteCommitRand)\) is calculated as:</p>
 <p>\[\NoteCommitment{Sprout}(\NoteTuple{}) =
@@ -283,7 +284,7 @@
 </div>
 
 <div class="nu-sapling">
-<p>The definition of a Sapling-pool note that is given above does not have a \(\NoteUniqueRand\) component. But a \(\NoteUniqueRand\) value is associated with each Sapling-pool note. This value can be calculated only after the position of the note in the note commitment tree is known (refer to <a href="https://zips.z.cash/protocol/protocol.pdf#transactions">Transactions and Treestates</a>). The combination of a note and its note position \(\NotePosition\) is called a <dfn>positioned note</dfn>.</p>
+<p>The definition of a Sapling-pool note that is given above does not have a \(\NoteUniqueRand\) component. But a \(\NoteUniqueRand\) value is associated with each Sapling-pool note. This value can be calculated only after the position of the note in the note commitment tree is known (refer to <a href="#transactions">Transactions and Treestates</a>). The combination of a note and its note position \(\NotePosition\) is called a <dfn>positioned note</dfn>.</p>
 <p>For a positioned note, we can calculate the value \(\NoteUniqueRand\) as described in <a href="https://zips.z.cash/protocol/protocol.pdf#rhoandnullifiers">Computing \(\NoteUniqueRand\) values and Nullifiers</a>.</p>
 </div>
 
@@ -314,7 +315,7 @@
 
 <p>The nullifier for a note, denoted \(\nf\), is a value unique to the note that is used to prevent double-spends. A transaction that is entered into the block chain can contain one or more JoinSplit descriptions<span class="nu-sapling"> or Spend descriptions</span><span class="nu-nu5"> or Action descriptions</span>. In that case, all of the <dfn>nullifiers</dfn> for notes spent by that transaction are added to the nullifier set of the associated treestate. A transaction is not valid if a nullifier that is added to the nullifier set for this transaction is already in the set.</p>
 
-<p>Treestates are described in <a href="https://zips.z.cash/protocol/protocol.pdf#transactions">Transactions and Treestates</a>, and nullifier sets are described in <a href="https://zips.z.cash/protocol/protocol.pdf#nullifierset">Nullifier Sets</a>.</p>
+<p>Treestates are described in <a href="#transactions">Transactions and Treestates</a>, and nullifier sets are described in <a href="https://zips.z.cash/protocol/protocol.pdf#nullifierset">Nullifier Sets</a>.</p>
 
 <p>In more detail, when a note is spent, the spender creates a zero-knowledge proof that it knows \((\NoteUniqueRand, \AuthPrivate)\)<span class="nu-sapling"> or \((\NoteUniqueRand, \AuthSignPublic,
 \AuthProvePrivate)\)</span><span class="nu-nu5"> or \((\NoteUniqueRand, \AuthSignPublic, \NullifierKey)\)</span>. In the same proof, the spender proves that these values are consistent with the publicly disclosed nullifier and some previously committed note commitment.</p>
@@ -356,6 +357,57 @@
 <p>A full validator <span class="kw" data-bcp14="MAY" tabindex="0">can</span> set a limit on the number of blocks that it rolls back. This limit applies when the full validator changes from one best valid block chain to a different one that is not a descendant. For zcashd and zebra, this limit is \(100\) blocks.</p>
 </section>
 
+<section id="transactions">
+<h2>3.4. Transactions and Treestates</h2>
+
+<p>Each block contains one or more <dfn>transactions</dfn>.</p>
+
+<p>Each transaction has a <dfn>transaction ID</dfn>. Transaction IDs are used as references to transactions in these places:</p>
+<ul>
+<li>in \(\txOut\) fields</li>
+<li>in leaf nodes of the transaction tree of a block (the root of this tree is \(\hashMerkleRoot\))</li>
+<li>in other parts of the ecosystem: for example, transaction IDs are shown in block chain explorers and can be used in higher-level protocols</li>
+</ul>
+<p><span class="nu-nu5">Transaction versions 5<span class="nu-nu6-3"> and 6</span> also have a <dfn>wtxid</dfn>. The wtxid is used instead of the transaction ID when transactions are gossiped in the peer-to-peer protocol <a class="ref" href="#ZIP-239">[ZIP-239]</a>.</span> The calculation of transaction IDs<span class="nu-nu5"> and wtxids</span> is described in <a href="https://zips.z.cash/protocol/protocol.pdf#txnidentifiers">Transaction Identifiers</a>. <span class="nu-nu5">For more detail on the difference between these two identifiers and when to use each of them, refer to <a class="ref" href="#ZIP-239">[ZIP-239]</a> and <a class="ref" href="#ZIP-244">[ZIP-244]</a>.</span></p>
+
+<p>Value is inserted into the <dfn>transparent transaction value pool</dfn> of a transaction by its <dfn>transparent inputs</dfn>, and removed from this pool by its <dfn>transparent outputs</dfn>.</p>
+
+<p>The effects of each shielded protocol on the transparent transaction value pool are described in these sections:</p>
+<ul>
+<li>Sprout-pool JoinSplit transfers: <a href="https://zips.z.cash/protocol/protocol.pdf#sproutbalance">JoinSplit Statement (Sprout)</a></li>
+<li class="nu-sapling">Sapling-pool Spend transfers and Output transfers: <a href="https://zips.z.cash/protocol/protocol.pdf#saplingbalance">Balance and Binding Signature (Sapling)</a></li>
+<li class="nu-nu5">Orchard-pool<span class="nu-nu6-3"> or Ironwood-pool</span> Action transfers: <a href="https://zips.z.cash/protocol/protocol.pdf#orchardbalance">Balance and Binding Signature (Orchard)</a></li>
+</ul>
+
+<p>As in Bitcoin, the remaining value in the transparent transaction value pool of a non-coinbase transaction is a <dfn>transaction fee</dfn>.</p>
+
+<p>For each block, this value is available to miners: the sum of those remaining values for the non-coinbase transactions in the block<span class="nu-nu7"> (before NU7), or \(\MinerFees(\BlockHeight)\) for the block at block height \(\BlockHeight\) (NU7 onward)</span>. This value is treated as an implicit input to the transparent transaction value pool balance of the coinbase transaction of the block (in addition to the implicit input that is created by issuance).</p>
+
+<p class="nu-nu7">\(\MinerFees\) is defined in <a href="https://zips.z.cash/protocol/protocol.pdf#subsidies">Calculating Block Subsidy, Funding Streams, Lockbox Disbursement, and Founders' Reward</a>.</p>
+
+<p>The remaining value in the transparent transaction value pool of coinbase transactions<span class="nu-nu6"> in blocks before NU6</span> is left unclaimed. This value is not added to any chain value pool. <span class="nu-nu6">From NU6, this remaining value must be zero: that is, all of the available balance <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be consumed by outputs of the coinbase transaction.</span> <span class="nu-nu7">[NU7 onward] This unclaimed value is included in \(\InitialNSMValueBalance\). Thus it is reissued as specified in <a href="https://zips.z.cash/protocol/protocol.pdf#subsidies">Calculating Block Subsidy, Funding Streams, Lockbox Disbursement, and Founders' Reward</a>.</span></p>
+
+<div class="note">
+<p><strong class="verbatim">Consensus rule:</strong> The remaining value in the transparent transaction value pool <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be nonnegative.</p>
+</div>
+
+<p>Initial <dfn>treestates</dfn> for the Sprout pool<span class="nu-sapling"> and the Sapling pool<span class="nu-nu5"> and the Orchard pool</span><span class="nu-nu6-3"> and the Ironwood pool</span></span> are associated with each transaction. <span class="nu-sapling">Each</span> treestate has two parts: a note commitment tree (refer to <a href="https://zips.z.cash/protocol/protocol.pdf#notecommitmenttrees">Note Commitment Trees</a>) and a nullifier set (refer to <a href="https://zips.z.cash/protocol/protocol.pdf#nullifierset">Nullifier Sets</a>).</p>
+
+<p>Validation state that is associated with transparent inputs and outputs, such as the UTXO (unspent transaction output) set, is not described in this document. This state is used in essentially the same way as in Bitcoin.</p>
+
+<p>An <dfn>anchor</dfn> is a Merkle tree root of one of these note commitment trees. An anchor is a unique identifier of a note commitment tree state, if the hash function of the Merkle tree has the assumed security properties. The nullifier set is always updated together with the note commitment tree. Thus an anchor is also an identifier of a particular state of the associated nullifier set.</p>
+
+<p>In a given block chain, treestates are chained as follows <span class="nu-sapling">for each of</span> the Sprout pool<span class="nu-sapling"> and Sapling pool<span class="nu-nu5"> and Orchard pool</span><span class="nu-nu6-3"> and Ironwood pool</span></span>:</p>
+<ul>
+<li>The input treestate of the first block is the empty treestate.</li>
+<li>The input treestate of the first transaction of a block is the final treestate of the block immediately before it.</li>
+<li>The input treestate of each later transaction in a block is the output treestate of the transaction immediately before it.</li>
+<li>The final treestate of a block is the output treestate of its last transaction.</li>
+</ul>
+
+<p>JoinSplit descriptions also have interstitial input and output treestates for the Sprout pool. These treestates are explained in the next section. <span class="nu-sapling">There is no equivalent of interstitial treestates for the Sapling pool<span class="nu-nu5"> or the Orchard pool</span><span class="nu-nu6-3"> or the Ironwood pool</span>.</span></p>
+</section>
+
 </section>
 
 <section id="footnotes">
@@ -372,6 +424,10 @@
 <dd>Jack Grigg and Daira-Emma Hopwood. <a href="https://zips.z.cash/zip-0032">Shielded Hierarchical Deterministic Wallets</a></dd>
 <dt id="ZIP-212">[ZIP-212]</dt>
 <dd>Sean Bowe. <a href="../zips/zip-0212.html">Allow Recipient to Derive Sapling Ephemeral Secret from Note Plaintext</a></dd>
+<dt id="ZIP-239">[ZIP-239]</dt>
+<dd>Daira-Emma Hopwood and Jack Grigg. <a href="https://zips.z.cash/zip-0239">Relay of Version 5 Transactions</a></dd>
+<dt id="ZIP-244">[ZIP-244]</dt>
+<dd>Kris Nuttycombe, Daira-Emma Hopwood, and Jack Grigg. <a href="../zips/zip-0244.html">Transaction Identifier Non-Malleability</a></dd>
 <dt id="ZIP-302">[ZIP-302]</dt>
 <dd>Jay Graber and Jack Grigg. <a href="https://zips.z.cash/zip-0302">Standardized Memo Field Format</a></dd>
 <dt id="ZIP-326">[ZIP-326]</dt>
