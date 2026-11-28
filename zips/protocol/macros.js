@@ -8,6 +8,7 @@ window.ZCASH_MACROS = {
   "\\allNew": "\\allN{new}",
   "\\allOld": "\\allN{old}",
   "\\allowedLeadBytes": "\\mathsf{allowedLeadBytes}^{\\kern0.1em\\text{#1}}",
+  "\\anchorField": "\\mathtt{anchor#1}",
   "\\ascii": "\\textbf{``}\\texttt{#1}\\textbf{''}",
   "\\AuthPrivate": "\\mathsf{a_{sk}}",
   "\\AuthPrivateLength": "\\mathsf{\\ell_{\\AuthPrivate}}",

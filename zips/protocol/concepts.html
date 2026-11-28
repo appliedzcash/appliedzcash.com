@@ -16,7 +16,7 @@
 <header class="site-head"><a href="../index.html">Zcash in Simplified Technical English</a></header>
 <main>
 <p class="ste-note">This page is the Simplified Technical English version of section 3 of the Zcash Protocol Specification. The <a href="https://zips.z.cash/protocol/protocol.pdf">source specification</a> is the normative text. Read the <a href="../rules.html">writing rules</a> to understand the marked words.</p>
-<p class="ste-note">This page is in progress. Sections 3.1 to 3.6 are on this page. For sections 3.7 to 3.12, read the <a href="https://zips.z.cash/protocol/protocol.pdf#actions">source PDF</a>.</p>
+<p class="ste-note">This page is in progress. Sections 3.1 to 3.7 are on this page. For sections 3.8 to 3.12, read the <a href="https://zips.z.cash/protocol/protocol.pdf#notecommitmenttrees">source PDF</a>.</p>
 
 <h1>3. Concepts</h1>
 
@@ -28,6 +28,7 @@
 <li><a href="#transactions"><span class="zn">3.4</span> <span class="zt">Transactions and Treestates</span></a></li>
 <li><a href="#joinsplit"><span class="zn">3.5</span> <span class="zt">JoinSplit Transfers and Descriptions</span></a></li>
 <li><a href="#spendsandoutputs"><span class="zn">3.6</span> <span class="zt">Spend Transfers, Output Transfers, and their Descriptions</span></a></li>
+<li><a href="#actions"><span class="zn">3.7</span> <span class="zt">Action Transfers and their Descriptions</span></a></li>
 </ul>
 </nav>
 
@@ -444,7 +445,7 @@
 <p class="context-label">Context</p>
 <p>A later JoinSplit transfer in a transaction can spend an output note of an earlier JoinSplit transfer, for example the change. This is important in Sprout, because each JoinSplit transfer has its own balance.</p>
 <p>Sapling and Orchard do not have interstitial treestates. For the reason, refer to <a href="#spendsandoutputs">Spend Transfers, Output Transfers, and their Descriptions</a>.</p>
-<p class="context-src verbatim">From: <a href="#spendsandoutputs">Spend Transfers, Output Transfers, and their Descriptions</a>, <a href="https://zips.z.cash/protocol/protocol.pdf#actions">Action Transfers and their Descriptions</a>, and <a href="introduction.html#overview">High-level Overview</a></p>
+<p class="context-src verbatim">From: <a href="#spendsandoutputs">Spend Transfers, Output Transfers, and their Descriptions</a>, <a href="#actions">Action Transfers and their Descriptions</a>, and <a href="introduction.html#overview">High-level Overview</a></p>
 </aside>
 
 <div class="note">
@@ -493,6 +494,49 @@
 <ul>
 <li>The Spend transfers and Action transfers of a transaction <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be consistent with its \(\vBalance{\SaplingPoolId}\) value, as specified in <a href="https://zips.z.cash/protocol/protocol.pdf#saplingbalance">Balance and Binding Signature (Sapling)</a>.</li>
 <li>The anchor of each Spend description <span class="kw" data-bcp14="MUST" tabindex="0">must</span> refer to the final Sapling-pool treestate of some earlier block. <span class="nu-nu5">For version 4 transactions, the anchor is encoded separately in each Spend description. For version 5<span class="nu-nu6-3"> or version 6</span> transactions, the anchor is encoded once and shared between all Spend descriptions.</span></li>
+</ul>
+</div>
+</section>
+
+<section id="actions" class="nu-nu5">
+<h2>3.7. Action Transfers and their Descriptions</h2>
+
+<p><dfn>Action transfers</dfn> are new in Orchard. In each Action transfer, a spend is optional, and an output is optional. <span class="nu-nu6-3">Action transfers are used for both the Orchard pool and the Ironwood pool.</span></p>
+
+<p><dfn>Action descriptions</dfn> are data in a transaction that describe Action transfers. Each version 5<span class="nu-nu6-3"> or version 6</span> transaction has a sequence of Action descriptions for the Orchard pool. <span class="nu-nu6-3">Version 6 transactions also have a sequence of Action descriptions for the Ironwood pool.</span> Version 4 transactions cannot contain Action descriptions.</p>
+<aside class="context">
+<p class="context-label">Context</p>
+<p>Each Action has one spent note and one created note. Each of these notes can be a dummy note. Thus the Actions hide the numbers of real spent notes and real created notes.</p>
+<p>Because of this property, the anonymity set of the Orchard pool increases more rapidly than the anonymity set of the Sapling pool.</p>
+<p class="context-src verbatim">From: <a href="../zips/zip-0224.html#circuit">ZIP 224, Circuit</a>, and <a href="../zips/zip-0224.html#security-and-privacy-considerations">ZIP 224, Security and Privacy Considerations</a></p>
+</aside>
+
+<p>In an Action transfer, a note \(\nOld{}\) is spent, and a note \(\nNew{}\) is created. The Action description of the transfer includes a Pedersen value commitment to the net value. The net value is the value of the spent note minus the value of the created note. For this commitment, refer also to <a href="introduction.html#fn-orchardvaluecommitments">note 2 of High-level Overview</a>.</p>
+
+<p>Each Action transfer is associated with an instance of an Action statement (refer to <a href="https://zips.z.cash/protocol/protocol.pdf#actionstatement">Action Statement (Orchard)</a>). The Action transfer has a zk-SNARK proof for this instance.</p>
+
+<p>As in <a href="#spendsandoutputs">Sapling</a>, we use the homomorphic property of Pedersen commitments to enforce balance. We add all of the value commitments. Then we use an <a href="https://zips.z.cash/protocol/protocol.pdf#orchardbalance">Orchard binding signature</a> to prove that the result commits to a value that is consistent with the net transparent value change. With this approach, all of the zk-SNARK statements are independent of each other. As a result, there can be more opportunities for precomputation.</p>
+
+<p class="nu-nu6-3">After NU6.3, there can be a binding signature for both the Orchard pool and the Ironwood pool.</p>
+
+<p>Action descriptions are different from Spend descriptions and Output descriptions in these ways:</p>
+<ul>
+<li>An Action description contains approximately the fields of a Spend description and an Output description together. But it contains only one value commitment.</li>
+<li>The zk-SNARK proof is encoded outside the Action description. Thus the space and performance optimizations of the Halo 2 proof system are easier to use (refer to <a href="https://zips.z.cash/protocol/protocol.pdf#halo2">Halo 2</a>). These optimizations apply when a set of proofs is aggregated.</li>
+<li>No separate anchor field is encoded in each Action description. The anchor is encoded once, in the \(\anchorField{Orchard}\) field<span class="nu-nu6-3">, the \(\anchorField{Ironwood}\) field, or both of these fields,</span> of the transaction.</li>
+</ul>
+
+<div class="note">
+<p><strong class="verbatim">Non-normative note:</strong> As with Sapling, interstitial treestates are not necessary for Orchard (refer to <a href="#spendsandoutputs">Spend Transfers, Output Transfers, and their Descriptions</a>). The reason is that the shielded outputs of a transaction cannot be spent in an Action transfer of the same transaction.</p>
+</div>
+
+<div class="note">
+<p><strong class="verbatim">Consensus rules:</strong></p>
+<ul>
+<li>The Orchard-pool Action transfers of a transaction <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be consistent with its \(\vBalance{\OrchardPoolId}\) value, as specified in <a href="https://zips.z.cash/protocol/protocol.pdf#orchardbalance">Balance and Binding Signature (Orchard)</a>.</li>
+<li>If the transaction has an \(\anchorField{Orchard}\) field (that is, if there are Orchard-pool Action descriptions), this field <span class="kw" data-bcp14="MUST" tabindex="0">must</span> refer to the final Orchard-pool treestate of some earlier block.</li>
+<li class="nu-nu6-3">[NU6.3 onward] The Ironwood-pool Action transfers of a transaction <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be consistent with its \(\vBalance{\IronwoodPoolId}\) value, as specified in <a href="https://zips.z.cash/protocol/protocol.pdf#orchardbalance">Balance and Binding Signature (Orchard)</a>.</li>
+<li class="nu-nu6-3">[NU6.3 onward] If the transaction has an \(\anchorField{Ironwood}\) field (that is, if there are Ironwood-pool Action descriptions), this field <span class="kw" data-bcp14="MUST" tabindex="0">must</span> refer to the final Ironwood-pool treestate of some earlier block.</li>
 </ul>
 </div>
 </section>
