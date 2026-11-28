@@ -16,7 +16,7 @@
 <header class="site-head"><a href="../index.html">Zcash in Simplified Technical English</a></header>
 <main>
 <p class="ste-note">This page is the Simplified Technical English version of section 3 of the Zcash Protocol Specification. The <a href="https://zips.z.cash/protocol/protocol.pdf">source specification</a> is the normative text. Read the <a href="../rules.html">writing rules</a> to understand the marked words.</p>
-<p class="ste-note">This page is in progress. Sections 3.1 to 3.7 are on this page. For sections 3.8 to 3.12, read the <a href="https://zips.z.cash/protocol/protocol.pdf#notecommitmenttrees">source PDF</a>.</p>
+<p class="ste-note">This page is in progress. Sections 3.1 to 3.8 are on this page. For sections 3.9 to 3.12, read the <a href="https://zips.z.cash/protocol/protocol.pdf#nullifierset">source PDF</a>.</p>
 
 <h1>3. Concepts</h1>
 
@@ -29,6 +29,7 @@
 <li><a href="#joinsplit"><span class="zn">3.5</span> <span class="zt">JoinSplit Transfers and Descriptions</span></a></li>
 <li><a href="#spendsandoutputs"><span class="zn">3.6</span> <span class="zt">Spend Transfers, Output Transfers, and their Descriptions</span></a></li>
 <li><a href="#actions"><span class="zn">3.7</span> <span class="zt">Action Transfers and their Descriptions</span></a></li>
+<li><a href="#notecommitmenttrees"><span class="zn">3.8</span> <span class="zt">Note Commitment Trees</span></a></li>
 </ul>
 </nav>
 
@@ -268,7 +269,7 @@
 
 <p>When a note is created as an output of a transaction, only a commitment (refer to <a href="https://zips.z.cash/protocol/protocol.pdf#abstractcommit">Commitment</a>) to the note contents is disclosed. This commitment is disclosed in the associated JoinSplit description<span class="nu-sapling"> or Output description</span><span class="nu-nu5"> or Action description</span>. If the transaction is entered into the block chain, each such note commitment is appended to the note commitment tree of the associated treestate. Thus the value and the recipient can be kept private. The commitment is used by the zk-SNARK proof when the note is spent, to check that it exists on the block chain.</p>
 
-<p>Treestates are described in <a href="#transactions">Transactions and Treestates</a>, and note commitment trees are described in <a href="https://zips.z.cash/protocol/protocol.pdf#notecommitmenttrees">Note Commitment Trees</a>.</p>
+<p>Treestates are described in <a href="#transactions">Transactions and Treestates</a>, and note commitment trees are described in <a href="#notecommitmenttrees">Note Commitment Trees</a>.</p>
 
 <p>A Sprout-pool <dfn>note commitment</dfn> on a note \(\NoteTuple{} = (\AuthPublic, \Value, \NoteUniqueRand, \NoteCommitRand)\) is calculated as:</p>
 <p>\[\NoteCommitment{Sprout}(\NoteTuple{}) =
@@ -395,11 +396,11 @@
 <p><strong class="verbatim">Consensus rule:</strong> The remaining value in the transparent transaction value pool <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be nonnegative.</p>
 </div>
 
-<p>Initial <dfn>treestates</dfn> for the Sprout pool<span class="nu-sapling"> and the Sapling pool<span class="nu-nu5"> and the Orchard pool</span><span class="nu-nu6-3"> and the Ironwood pool</span></span> are associated with each transaction. <span class="nu-sapling">Each</span> treestate has two parts: a note commitment tree (refer to <a href="https://zips.z.cash/protocol/protocol.pdf#notecommitmenttrees">Note Commitment Trees</a>) and a nullifier set (refer to <a href="https://zips.z.cash/protocol/protocol.pdf#nullifierset">Nullifier Sets</a>).</p>
+<p>Initial <dfn>treestates</dfn> for the Sprout pool<span class="nu-sapling"> and the Sapling pool<span class="nu-nu5"> and the Orchard pool</span><span class="nu-nu6-3"> and the Ironwood pool</span></span> are associated with each transaction. <span class="nu-sapling">Each</span> treestate has two parts: a note commitment tree (refer to <a href="#notecommitmenttrees">Note Commitment Trees</a>) and a nullifier set (refer to <a href="https://zips.z.cash/protocol/protocol.pdf#nullifierset">Nullifier Sets</a>).</p>
 
 <p>Validation state that is associated with transparent inputs and outputs, such as the UTXO (unspent transaction output) set, is not described in this document. This state is used in essentially the same way as in Bitcoin.</p>
 
-<p>An <dfn>anchor</dfn> is a Merkle tree root of one of these note commitment trees. An anchor is a unique identifier of a note commitment tree state, if the hash function of the Merkle tree has the assumed security properties. The nullifier set is always updated together with the note commitment tree. Thus an anchor is also an identifier of a particular state of the associated nullifier set.</p>
+<p>An <dfn>anchor</dfn> is a <a href="#notecommitmenttrees">Merkle root</a> of one of these note commitment trees. An anchor is a unique identifier of a note commitment tree state, if the hash function of the Merkle tree has the assumed security properties. The nullifier set is always updated together with the note commitment tree. Thus an anchor is also an identifier of a particular state of the associated nullifier set.</p>
 
 <p>In a given block chain, treestates are chained as follows <span class="nu-sapling">for each of</span> the Sprout pool<span class="nu-sapling"> and Sapling pool<span class="nu-nu5"> and Orchard pool</span><span class="nu-nu6-3"> and Ironwood pool</span></span>:</p>
 <ul>
@@ -539,6 +540,51 @@
 <li class="nu-nu6-3">[NU6.3 onward] If the transaction has an \(\anchorField{Ironwood}\) field (that is, if there are Ironwood-pool Action descriptions), this field <span class="kw" data-bcp14="MUST" tabindex="0">must</span> refer to the final Ironwood-pool treestate of some earlier block.</li>
 </ul>
 </div>
+</section>
+
+<section id="notecommitmenttrees">
+<h2>3.8. Note Commitment Trees</h2>
+
+<p>Let \(\MerkleHashLength{Sprout}\), \(\MerkleDepth{Sprout}\)<span class="nu-sapling">, \(\MerkleHashLength{Sapling}\), \(\MerkleDepth{Sapling}\)</span><span class="nu-nu5">, \(\MerkleHashLength{Orchard}\), and \(\MerkleDepth{Orchard}\)</span> be as defined in <a href="https://zips.z.cash/protocol/protocol.pdf#constants">Constants</a>.</p>
+
+<figure>
+<picture>
+<source srcset="incremental_merkle_dark.png" media="(prefers-color-scheme: dark)">
+<img src="incremental_merkle.png" alt="Image description: an incremental Merkle tree of depth 3. The leaf nodes at the bottom are the note commitments cm0, cm1, cm2, cm3 and cm4, and then one leaf node marked with a question mark. Arrows go from each pair of child nodes to their parent node, and up to the root rt at the top. In the right half of the tree, one node in the layer above the leaf nodes is also marked with a question mark. This node has no child nodes in the figure.">
+</picture>
+</figure>
+
+<p>A <dfn>note commitment tree</dfn> is an <dfn>incremental Merkle tree</dfn> of fixed depth. The depth is defined by each shielded protocol. The tree is used to store the note commitments that are produced by JoinSplit transfers<span class="nu-sapling"> or Spend transfers</span><span class="nu-nu5"> or Action transfers</span>. As with the <dfn>UTXO (unspent transaction output) set</dfn> in Bitcoin, the tree is used to show the existence of value and the ability to spend it. But protection against <a href="https://zips.z.cash/protocol/protocol.pdf#nullifierset">double-spending</a> is <em>not</em> a function of this tree, because the tree is append-only.</p>
+
+<p>A <dfn>Merkle root</dfn> of a note commitment tree is associated with the treestate of each shielded pool (refer to <a href="#transactions">Transactions and Treestates</a>).</p>
+
+<p>The terms for the parts of the tree are as follows:</p>
+<dl>
+<dt><dfn>Merkle node</dfn></dt>
+<dd>Each node in the incremental Merkle tree is a Merkle node. Each Merkle node is associated with a <dfn>Merkle hash</dfn> of \(\MerkleHashLength{Sprout}\)<span class="nu-sapling"> or \(\MerkleHashLength{Sapling}\)</span><span class="nu-nu5"> or \(\MerkleHashLength{Orchard}\)</span> bits.</dd>
+<dt><dfn>Merkle layer</dfn></dt>
+<dd>The Merkle layers have numbers. Merkle layer \(0\) is at the Merkle root. Merkle layer \(h\) has \(2^h\) Merkle nodes, with <dfn>Merkle indices</dfn> \(0\) to \(2^h-1\) inclusive.</dd>
+<dt>\(\MerkleNode{h}{i}\)</dt>
+<dd>The Merkle hash of the Merkle node at Merkle index \(i\) in Merkle layer \(h\) is written as \(\MerkleNode{h}{i}\).</dd>
+<dt><dfn>note position</dfn></dt>
+<dd>The note position of a note commitment is its Merkle index at the leafmost layer (\(\MerkleDepth{Sprout}\)<span class="nu-sapling"> or \(\MerkleDepth{Sapling}\)</span><span class="nu-nu5"> or \(\MerkleDepth{Orchard}\)</span>).</dd>
+</dl>
+
+<div class="note">
+<p><strong class="verbatim">Consensus rules:</strong></p>
+<ul>
+<li>The capacity of the Sprout-pool note commitment tree is \(2^{\MerkleDepth{Sprout}}\) leaf nodes. After the note commitments of a block are added, the number of note commitments in this tree <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> be more than this capacity.</li>
+<li class="nu-sapling">[Sapling onward] The capacity of the Sapling-pool note commitment tree is \(2^{\MerkleDepth{Sapling}}\) leaf nodes. After the note commitments of a block are added, the number of note commitments in this tree <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> be more than this capacity.</li>
+<li class="nu-nu5">[NU5 onward] The capacity of the Orchard-pool note commitment tree is \(2^{\MerkleDepth{Orchard}}\) leaf nodes. After the note commitments of a block are added, the number of note commitments in this tree <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> be more than this capacity.</li>
+<li class="nu-nu6-3">[NU6.3 onward] The capacity of the Ironwood-pool note commitment tree is \(2^{\MerkleDepth{Orchard}}\) leaf nodes. After the note commitments of a block are added, the number of note commitments in this tree <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> be more than this capacity.</li>
+</ul>
+</div>
+<aside class="context">
+<p class="context-label">Context</p>
+<p>The capacity of the Sprout-pool note commitment tree is \(2^{29}\) (536,870,912) leaf nodes.</p>
+<p class="nu-sapling">The capacity of each of the other note commitment trees is \(2^{32}\) (4,294,967,296) leaf nodes.</p>
+<p class="context-src verbatim">From: <a href="https://zips.z.cash/protocol/protocol.pdf#constants">Constants</a></p>
+</aside>
 </section>
 
 </section>

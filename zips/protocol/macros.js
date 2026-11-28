@@ -102,6 +102,7 @@ window.ZCASH_MACROS = {
   "\\MemoType": "\\byteseq{\\MemoByteLength}",
   "\\MerkleDepth": "\\mathsf{MerkleDepth}^\\mathsf{#1\\kern-0.1em}",
   "\\MerkleHashLength": "\\mathsf{\\ell}^\\mathsf{#1\\vphantom{p}}_\\mathsf{Merkle}",
+  "\\MerkleNode": "\\mathsf{M}^{#1}_{#2}",
   "\\MerkleHashOrchard": "\\range{0}{\\ParamP{q}-1}",
   "\\MinerFees": "\\mathsf{MinerFees}",
   "\\mult": "\\cdot",
