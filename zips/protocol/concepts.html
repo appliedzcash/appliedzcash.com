@@ -16,7 +16,7 @@
 <header class="site-head"><a href="../index.html">Zcash in Simplified Technical English</a></header>
 <main>
 <p class="ste-note">This page is the Simplified Technical English version of section 3 of the Zcash Protocol Specification. The <a href="https://zips.z.cash/protocol/protocol.pdf">source specification</a> is the normative text. Read the <a href="../rules.html">writing rules</a> to understand the marked words.</p>
-<p class="ste-note">This page is in progress. Sections 3.1 to 3.8 are on this page. For sections 3.9 to 3.12, read the <a href="https://zips.z.cash/protocol/protocol.pdf#nullifierset">source PDF</a>.</p>
+<p class="ste-note">This page is in progress. Sections 3.1 to 3.9 are on this page. For sections 3.10 to 3.12, read the <a href="https://zips.z.cash/protocol/protocol.pdf#subsidyconcepts">source PDF</a>.</p>
 
 <h1>3. Concepts</h1>
 
@@ -30,6 +30,7 @@
 <li><a href="#spendsandoutputs"><span class="zn">3.6</span> <span class="zt">Spend Transfers, Output Transfers, and their Descriptions</span></a></li>
 <li><a href="#actions"><span class="zn">3.7</span> <span class="zt">Action Transfers and their Descriptions</span></a></li>
 <li><a href="#notecommitmenttrees"><span class="zn">3.8</span> <span class="zt">Note Commitment Trees</span></a></li>
+<li><a href="#nullifierset"><span class="zn">3.9</span> <span class="zt">Nullifier Sets</span></a></li>
 </ul>
 </nav>
 
@@ -320,7 +321,7 @@
 
 <p>The nullifier for a note, denoted \(\nf\), is a value unique to the note that is used to prevent double-spends. A transaction that is entered into the block chain can contain one or more JoinSplit descriptions<span class="nu-sapling"> or Spend descriptions</span><span class="nu-nu5"> or Action descriptions</span>. In that case, all of the <dfn>nullifiers</dfn> for notes spent by that transaction are added to the nullifier set of the associated treestate. A transaction is not valid if a nullifier that is added to the nullifier set for this transaction is already in the set.</p>
 
-<p>Treestates are described in <a href="#transactions">Transactions and Treestates</a>, and nullifier sets are described in <a href="https://zips.z.cash/protocol/protocol.pdf#nullifierset">Nullifier Sets</a>.</p>
+<p>Treestates are described in <a href="#transactions">Transactions and Treestates</a>, and nullifier sets are described in <a href="#nullifierset">Nullifier Sets</a>.</p>
 
 <p>In more detail, when a note is spent, the spender creates a zero-knowledge proof that it knows \((\NoteUniqueRand, \AuthPrivate)\)<span class="nu-sapling"> or \((\NoteUniqueRand, \AuthSignPublic,
 \AuthProvePrivate)\)</span><span class="nu-nu5"> or \((\NoteUniqueRand, \AuthSignPublic, \NullifierKey)\)</span>. In the same proof, the spender proves that these values are consistent with the publicly disclosed nullifier and some previously committed note commitment.</p>
@@ -396,7 +397,7 @@
 <p><strong class="verbatim">Consensus rule:</strong> The remaining value in the transparent transaction value pool <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be nonnegative.</p>
 </div>
 
-<p>Initial <dfn>treestates</dfn> for the Sprout pool<span class="nu-sapling"> and the Sapling pool<span class="nu-nu5"> and the Orchard pool</span><span class="nu-nu6-3"> and the Ironwood pool</span></span> are associated with each transaction. <span class="nu-sapling">Each</span> treestate has two parts: a note commitment tree (refer to <a href="#notecommitmenttrees">Note Commitment Trees</a>) and a nullifier set (refer to <a href="https://zips.z.cash/protocol/protocol.pdf#nullifierset">Nullifier Sets</a>).</p>
+<p>Initial <dfn>treestates</dfn> for the Sprout pool<span class="nu-sapling"> and the Sapling pool<span class="nu-nu5"> and the Orchard pool</span><span class="nu-nu6-3"> and the Ironwood pool</span></span> are associated with each transaction. <span class="nu-sapling">Each</span> treestate has two parts: a note commitment tree (refer to <a href="#notecommitmenttrees">Note Commitment Trees</a>) and a nullifier set (refer to <a href="#nullifierset">Nullifier Sets</a>).</p>
 
 <p>Validation state that is associated with transparent inputs and outputs, such as the UTXO (unspent transaction output) set, is not described in this document. This state is used in essentially the same way as in Bitcoin.</p>
 
@@ -433,7 +434,7 @@
 <p class="context-src verbatim">From: <a href="https://zips.z.cash/protocol/protocol.pdf#joinsplitdesc">JoinSplit Descriptions</a>, <a href="https://zips.z.cash/protocol/protocol.pdf#txnencoding">Transaction Encoding and Consensus</a>, and <a href="../zips/zip-0211.html">ZIP 211</a></p>
 </aside>
 
-<p>A nullifier is revealed for each of the \(\NOld\) shielded inputs. These nullifiers are used to detect double-spends, as described in <a href="https://zips.z.cash/protocol/protocol.pdf#nullifierset">Nullifier Sets</a>.</p>
+<p>A nullifier is revealed for each of the \(\NOld\) shielded inputs. These nullifiers are used to detect double-spends, as described in <a href="#nullifierset">Nullifier Sets</a>.</p>
 
 <p>The input values and the output values of each JoinSplit transfer <span class="kw" data-bcp14="MUST" tabindex="0">must</span> balance exactly. This is not a consensus rule, because it cannot be checked directly. It is enforced by the <a href="https://zips.z.cash/protocol/protocol.pdf#sproutbalance">Balance</a> rule of the JoinSplit statement.</p>
 
@@ -554,7 +555,7 @@
 </picture>
 </figure>
 
-<p>A <dfn>note commitment tree</dfn> is an <dfn>incremental Merkle tree</dfn> of fixed depth. The depth is defined by each shielded protocol. The tree is used to store the note commitments that are produced by JoinSplit transfers<span class="nu-sapling"> or Spend transfers</span><span class="nu-nu5"> or Action transfers</span>. As with the <dfn>UTXO (unspent transaction output) set</dfn> in Bitcoin, the tree is used to show the existence of value and the ability to spend it. But protection against <a href="https://zips.z.cash/protocol/protocol.pdf#nullifierset">double-spending</a> is <em>not</em> a function of this tree, because the tree is append-only.</p>
+<p>A <dfn>note commitment tree</dfn> is an <dfn>incremental Merkle tree</dfn> of fixed depth. The depth is defined by each shielded protocol. The tree is used to store the note commitments that are produced by JoinSplit transfers<span class="nu-sapling"> or Spend transfers</span><span class="nu-nu5"> or Action transfers</span>. As with the <dfn>UTXO (unspent transaction output) set</dfn> in Bitcoin, the tree is used to show the existence of value and the ability to spend it. But protection against <a href="#nullifierset">double-spending</a> is <em>not</em> a function of this tree, because the tree is append-only.</p>
 
 <p>A <dfn>Merkle root</dfn> of a note commitment tree is associated with the treestate of each shielded pool (refer to <a href="#transactions">Transactions and Treestates</a>).</p>
 
@@ -585,6 +586,31 @@
 <p class="nu-sapling">The capacity of each of the other note commitment trees is \(2^{32}\) (4,294,967,296) leaf nodes.</p>
 <p class="context-src verbatim">From: <a href="https://zips.z.cash/protocol/protocol.pdf#constants">Constants</a></p>
 </aside>
+</section>
+
+<section id="nullifierset">
+<h2>3.9. Nullifier Sets</h2>
+
+<p>Each full validator keeps a <dfn>nullifier set</dfn> for each shielded pool. Each nullifier set is logically associated with the treestate of its pool (refer to <a href="#transactions">Transactions and Treestates</a>).</p>
+
+<p>Valid transactions can contain JoinSplit transfers<span class="nu-sapling"> or Spend transfers</span><span class="nu-nu5"> or Action transfers</span>. Nullifiers are revealed in these descriptions:</p>
+<ul>
+<li>JoinSplit descriptions</li>
+<li class="nu-sapling">Spend descriptions</li>
+<li class="nu-nu5">Action descriptions<span class="nu-nu6-3"> (for the Orchard pool and the Ironwood pool)</span></li>
+</ul>
+<p>When these transactions are processed, these nullifiers are added to the nullifier set that is associated with the new treestate (refer to <a href="#nullifierconcept">Nullifiers</a>). Nullifiers are unique in a valid block chain. This is enforced to prevent double-spends.</p>
+
+<div class="note">
+<p><strong class="verbatim">Consensus rule:</strong> A nullifier <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> repeat in a transaction, or across transactions in a valid block chain.</p>
+<p class="nu-sapling">The nullifiers of these pools are considered disjoint, even if they have the same bit pattern:</p>
+<ul class="nu-sapling">
+<li>the Sprout pool</li>
+<li>the Sapling pool</li>
+<li class="nu-nu5">the Orchard pool</li>
+<li class="nu-nu6-3">the Ironwood pool</li>
+</ul>
+</div>
 </section>
 
 </section>
