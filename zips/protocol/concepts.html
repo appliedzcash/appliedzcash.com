@@ -16,7 +16,7 @@
 <header class="site-head"><a href="../index.html">Zcash in Simplified Technical English</a></header>
 <main>
 <p class="ste-note">This page is the Simplified Technical English version of section 3 of the Zcash Protocol Specification. The <a href="https://zips.z.cash/protocol/protocol.pdf">source specification</a> is the normative text. Read the <a href="../rules.html">writing rules</a> to understand the marked words.</p>
-<p class="ste-note">This page is in progress. Sections 3.1 to 3.9 are on this page. For sections 3.10 to 3.12, read the <a href="https://zips.z.cash/protocol/protocol.pdf#subsidyconcepts">source PDF</a>.</p>
+<p class="ste-note">This page is in progress. Sections 3.1 to 3.10 are on this page. For sections 3.11 and 3.12, read the <a href="https://zips.z.cash/protocol/protocol.pdf#coinbasetransactions">source PDF</a>.</p>
 
 <h1>3. Concepts</h1>
 
@@ -31,6 +31,7 @@
 <li><a href="#actions"><span class="zn">3.7</span> <span class="zt">Action Transfers and their Descriptions</span></a></li>
 <li><a href="#notecommitmenttrees"><span class="zn">3.8</span> <span class="zt">Note Commitment Trees</span></a></li>
 <li><a href="#nullifierset"><span class="zn">3.9</span> <span class="zt">Nullifier Sets</span></a></li>
+<li><a href="#subsidyconcepts"><span class="zn">3.10</span> <span class="zt">Block Subsidy, Funding Streams, and Founders' Reward</span></a></li>
 </ul>
 </nav>
 
@@ -611,6 +612,40 @@
 <li class="nu-nu6-3">the Ironwood pool</li>
 </ul>
 </div>
+</section>
+
+<section id="subsidyconcepts">
+<h2>3.10. Block Subsidy, Funding Streams, and Founders' Reward</h2>
+
+<p>As in Bitcoin, currency is created when blocks are mined. The value that is created when a block is mined is called the <dfn>block subsidy</dfn>.</p>
+
+<p><span class="nu-canopy">[Pre-Canopy]</span> The block subsidy contains a <dfn>miner subsidy</dfn> and a <dfn>Founders' Reward</dfn>.</p>
+
+<p class="nu-canopy">[Canopy onward] The block subsidy contains a miner subsidy and a series of <dfn>funding streams</dfn> (refer to <a href="../zips/zip-0207.html">ZIP 207</a>).</p>
+
+<p>As in Bitcoin, the miner of a block also receives transaction fees<span class="nu-nu7"> (before NU7), or \(\MinerFees(\BlockHeight)\) (NU7 onward)</span>. For transaction fees, refer to <a href="#transactions">Transactions and Treestates</a>.</p>
+
+<p>The calculation of each of these values depends on the block height (refer to <a href="#blockchain">The Block Chain</a>):</p>
+<ul>
+<li>the block subsidy</li>
+<li>the miner subsidy</li>
+<li>the Founders' Reward</li>
+<li class="nu-canopy">the funding streams</li>
+</ul>
+<p>These calculations are described in <a href="https://zips.z.cash/protocol/protocol.pdf#subsidies">Calculating Block Subsidy, Funding Streams, Lockbox Disbursement, and Founders' Reward</a>.</p>
+
+<p class="nu-nu7">[NU7 onward] From \(\NSMReissuanceHeight\), the block subsidy also includes value that is reissued from the NSM Value Balance. The NSM Value Balance is defined in <a href="https://zips.z.cash/protocol/protocol.pdf#chainvaluepoolbalances">Chain Value Pool Balances</a>. Thus the block subsidy depends on the NSM Value Balance after the previous block, and also on the block height.</p>
+<aside class="context">
+<p class="context-label">Context</p>
+<p>NSM is the Network Sustainability Mechanism. The NSM Value Balance is the total ZEC (or TAZ on Testnet) that was removed from circulation and is not yet reissued. It includes these funds:</p>
+<ul>
+<li>funds that were removed through a registered mechanism</li>
+<li>block subsidy that coinbase transactions left unclaimed before NU6</li>
+<li>fees that coinbase transactions left unclaimed before NU6</li>
+</ul>
+<p>From the NSM reissuance height, a fixed part of the current NSM Value Balance is issued in each block. Thus these funds are reissued along a smooth curve, in addition to the halving schedule.</p>
+<p class="context-src verbatim">From: <a href="../zips/zip-0237.html#terminology">ZIP 237, Terminology</a>, and <a href="../zips/zip-0237.html#abstract">ZIP 237, Abstract</a></p>
+</aside>
 </section>
 
 </section>
