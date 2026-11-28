@@ -217,6 +217,7 @@ window.ZCASH_MACROS = {
   "\\Value": "\\mathsf{v}",
   "\\ValueLength": "\\ell_{\\mathsf{value}}",
   "\\ValueType": "\\binaryrange{\\ValueLength}",
+  "\\vBalance": "\\mathsf{v}^{#1\\pooltype{Balance}}",
   "\\vop": "\\,#3\\limits_{#1}^{#2}\\,",
   "\\vpubNew": "\\mathsf{v_{pub}^{new}}",
   "\\vpubOld": "\\mathsf{v_{pub}^{old}}",
