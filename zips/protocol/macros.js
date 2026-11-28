@@ -150,6 +150,7 @@ window.ZCASH_MACROS = {
   "\\overlap": "\\rlap{#2}\\hspace{#1}{#2}",
   "\\ParamP": "{{#1}_\\mathbb{\\hskip 0.01em P}}",
   "\\PaymentAddress": "\\mathsf{addr_{pk}}",
+  "\\prevoutField": "\\mathtt{prevout}",
   "\\Pool": "\\pooltype{pool}",
   "\\pooltype": "\\textit{#1}",
   "\\PosInt": "\\mathbb{N}^+",

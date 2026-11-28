@@ -16,7 +16,7 @@
 <header class="site-head"><a href="../index.html">Zcash in Simplified Technical English</a></header>
 <main>
 <p class="ste-note">This page is the Simplified Technical English version of section 3 of the Zcash Protocol Specification. The <a href="https://zips.z.cash/protocol/protocol.pdf">source specification</a> is the normative text. Read the <a href="../rules.html">writing rules</a> to understand the marked words.</p>
-<p class="ste-note">This page is in progress. Sections 3.1 to 3.10 are on this page. For sections 3.11 and 3.12, read the <a href="https://zips.z.cash/protocol/protocol.pdf#coinbasetransactions">source PDF</a>.</p>
+<p class="ste-note">This page is in progress. Sections 3.1 to 3.11 are on this page. For section 3.12, read the <a href="https://zips.z.cash/protocol/protocol.pdf#networks">source PDF</a>.</p>
 
 <h1>3. Concepts</h1>
 
@@ -32,6 +32,7 @@
 <li><a href="#notecommitmenttrees"><span class="zn">3.8</span> <span class="zt">Note Commitment Trees</span></a></li>
 <li><a href="#nullifierset"><span class="zn">3.9</span> <span class="zt">Nullifier Sets</span></a></li>
 <li><a href="#subsidyconcepts"><span class="zn">3.10</span> <span class="zt">Block Subsidy, Funding Streams, and Founders' Reward</span></a></li>
+<li><a href="#coinbasetransactions"><span class="zn">3.11</span> <span class="zt">Coinbase Transactions</span></a></li>
 </ul>
 </nav>
 
@@ -353,7 +354,7 @@
 
 <p>A path from the root toward the leaves of the tree is a <dfn>valid block chain</dfn> if this condition is true: the path is a sequence of one or more valid blocks that are consistent with the consensus rules.</p>
 
-<p>Each block in a <dfn>block chain</dfn> has a <dfn>block height</dfn>. The block height of the <dfn>genesis block</dfn> is \(0\), and the block height of each later block in the block chain increases by \(1\). Implementations <span class="kw" data-bcp14="MUST" tabindex="0">must</span> support all block heights that are not greater than \(2^{31} - 1\). <span class="nu-nu5">From NU5, there is a consensus rule that all coinbase transactions (refer to <a href="https://zips.z.cash/protocol/protocol.pdf#coinbasetransactions">Coinbase Transactions</a>) <span class="kw" data-bcp14="MUST" tabindex="0">must</span> have the \(\nExpiryHeight\) field set to the block height. As a result, the maximum block height is \(2^{32} - 1\) if there are no future consensus changes.</span></p>
+<p>Each block in a <dfn>block chain</dfn> has a <dfn>block height</dfn>. The block height of the <dfn>genesis block</dfn> is \(0\), and the block height of each later block in the block chain increases by \(1\). Implementations <span class="kw" data-bcp14="MUST" tabindex="0">must</span> support all block heights that are not greater than \(2^{31} - 1\). <span class="nu-nu5">From NU5, there is a consensus rule that all coinbase transactions (refer to <a href="#coinbasetransactions">Coinbase Transactions</a>) <span class="kw" data-bcp14="MUST" tabindex="0">must</span> have the \(\nExpiryHeight\) field set to the block height. As a result, the maximum block height is \(2^{32} - 1\) if there are no future consensus changes.</span></p>
 
 <p>A node selects the <dfn>best valid block chain</dfn> in its view of the full block tree as follows. For each valid block chain, the node adds together the work of all blocks in that block chain (refer to <a href="https://zips.z.cash/protocol/protocol.pdf#workdef">Definition of Work</a>). The node considers the valid block chain with the greatest total work to be the best. To break ties between leaf blocks, a node prefers the block that it received first.</p>
 
@@ -646,6 +647,23 @@
 <p>From the NSM reissuance height, a fixed part of the current NSM Value Balance is issued in each block. Thus these funds are reissued along a smooth curve, in addition to the halving schedule.</p>
 <p class="context-src verbatim">From: <a href="../zips/zip-0237.html#terminology">ZIP 237, Terminology</a>, and <a href="../zips/zip-0237.html#abstract">ZIP 237, Abstract</a></p>
 </aside>
+</section>
+
+<section id="coinbasetransactions">
+<h2>3.11. Coinbase Transactions</h2>
+
+<p>A <dfn>coinbase transaction</dfn> is a transaction that has a single transparent input with a null \(\prevoutField\) field. Each block has a single coinbase transaction. This coinbase transaction is the first transaction in the block.</p>
+
+<p>The purpose of the coinbase transaction is to collect and spend these values:</p>
+<ul>
+<li>any miner subsidy</li>
+<li>the transaction fees that are paid by the other transactions in the block<span class="nu-nu7"> (before NU7), or \(\MinerFees(\BlockHeight)\) (NU7 onward)</span></li>
+</ul>
+<p>For the miner subsidy, refer to <a href="#subsidyconcepts">Block Subsidy, Funding Streams, and Founders' Reward</a>. For transaction fees, refer to <a href="#transactions">Transactions and Treestates</a>.</p>
+
+<p><span class="nu-canopy">[Pre-Canopy]</span> As specified in <a href="https://zips.z.cash/protocol/protocol.pdf#foundersreward">Payment of Founders' Reward</a>, the Founders' Reward <span class="kw" data-bcp14="MUST" tabindex="0">must</span> also be paid by the coinbase transaction.</p>
+
+<p class="nu-canopy">[Canopy onward] As specified in <a href="https://zips.z.cash/protocol/protocol.pdf#fundingstreams">Payment of Funding Streams, Deferred Lockbox, and Lockbox Disbursement</a>, the funding streams <span class="kw" data-bcp14="MUST" tabindex="0">must</span> also be paid by the coinbase transaction.</p>
 </section>
 
 </section>
