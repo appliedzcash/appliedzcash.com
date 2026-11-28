@@ -8,6 +8,7 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.33/dist/katex.min.css" integrity="sha384-fgYS3VC1089n2J3rVcEbXDHlnDLQ9B2Y1hvpQ720q1NvxCduQqT4JoGc4u2QCnzE" crossorigin="anonymous">
 <link rel="stylesheet" href="../style.css">
 <script src="macros.js"></script>
+<script defer src="../context.js"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.33/dist/katex.min.js" integrity="sha384-YPHNAPyrxGS8BNnA7Q4ommqra8WQPEjooVSLzFgwgs8OXJBvadbyvx4QpfiFurGr" crossorigin="anonymous"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.33/dist/contrib/auto-render.min.js" integrity="sha384-JKXHIJf8PKPyDFptuKZoUyMRQJAmQKj4B4xyOca62ebJhciMYGiDdq/9twUUWyZH" crossorigin="anonymous" onload="renderMathInElement(document.body, {macros: window.ZCASH_MACROS, trust: true});"></script>
 </head>
@@ -15,7 +16,7 @@
 <header class="site-head"><a href="../index.html">Zcash in Simplified Technical English</a></header>
 <main>
 <p class="ste-note">This page is the Simplified Technical English version of section 3 of the Zcash Protocol Specification. The <a href="https://zips.z.cash/protocol/protocol.pdf">source specification</a> is the normative text. Read the <a href="../rules.html">writing rules</a> to understand the marked words.</p>
-<p class="ste-note">This page is in progress. Sections 3.1 to 3.4 are on this page. For sections 3.5 to 3.12, read the <a href="https://zips.z.cash/protocol/protocol.pdf#joinsplit">source PDF</a>.</p>
+<p class="ste-note">This page is in progress. Sections 3.1 to 3.5 are on this page. For sections 3.6 to 3.12, read the <a href="https://zips.z.cash/protocol/protocol.pdf#spendsandoutputs">source PDF</a>.</p>
 
 <h1>3. Concepts</h1>
 
@@ -25,6 +26,7 @@
 <li><a href="#notes"><span class="zn">3.2</span> <span class="zt">Shielded Pools and Notes</span></a></li>
 <li><a href="#blockchain"><span class="zn">3.3</span> <span class="zt">The Block Chain</span></a></li>
 <li><a href="#transactions"><span class="zn">3.4</span> <span class="zt">Transactions and Treestates</span></a></li>
+<li><a href="#joinsplit"><span class="zn">3.5</span> <span class="zt">JoinSplit Transfers and Descriptions</span></a></li>
 </ul>
 </nav>
 
@@ -405,7 +407,57 @@
 <li>The final treestate of a block is the output treestate of its last transaction.</li>
 </ul>
 
-<p>JoinSplit descriptions also have interstitial input and output treestates for the Sprout pool. These treestates are explained in the next section. <span class="nu-sapling">There is no equivalent of interstitial treestates for the Sapling pool<span class="nu-nu5"> or the Orchard pool</span><span class="nu-nu6-3"> or the Ironwood pool</span>.</span></p>
+<p>JoinSplit descriptions also have interstitial input and output treestates for the Sprout pool. These treestates are explained in <a href="#joinsplit">the next section</a>. <span class="nu-sapling">There is no equivalent of interstitial treestates for the Sapling pool<span class="nu-nu5"> or the Orchard pool</span><span class="nu-nu6-3"> or the Ironwood pool</span>.</span></p>
+</section>
+
+<section id="joinsplit">
+<h2>3.5. JoinSplit Transfers and Descriptions</h2>
+
+<p>A <dfn>JoinSplit description</dfn> is data in a transaction that describes a <dfn>JoinSplit transfer</dfn>, that is, a shielded value transfer. In Sprout, this type of value transfer was the primary Zcash-specific operation in transactions. Each transaction has a sequence of JoinSplit descriptions. For an overview, refer to <a href="introduction.html#overview">High-level Overview</a>.</p>
+
+<p>In a JoinSplit transfer, \(\NOld\) notes \(\nOld{\allOld}\) and the transparent input \(\vpubOld\) are spent. Also, \(\NNew\) notes \(\nNew{\allNew}\) and the transparent output \(\vpubNew\) are created. Each JoinSplit transfer is associated with an instance of the JoinSplit statement (refer to <a href="https://zips.z.cash/protocol/protocol.pdf#joinsplitstatement">JoinSplit Statement (Sprout)</a>). The JoinSplit transfer has a zk-SNARK proof for this instance.</p>
+<aside class="context">
+<p class="context-label">Context</p>
+<p>Here, "transparent input" and "transparent output" are relative to the JoinSplit transfer. Relative to the transparent transaction value pool, the direction is opposite. \(\vpubOld\) is removed from the pool, and \(\vpubNew\) is added to the pool. Thus \(\vpubOld\) is treated like an output value, and \(\vpubNew\) is treated like an input value.</p>
+<p class="context-src verbatim">From: <a href="https://zips.z.cash/protocol/protocol.pdf#joinsplitbalance">Balance (Sprout)</a></p>
+</aside>
+
+<p>The total \(\vpubNew\) value is added to the transparent transaction value pool of the transaction that contains the JoinSplit transfers. The total \(\vpubOld\) value is subtracted from this pool.</p>
+<aside class="context">
+<p class="context-label">Context</p>
+<p>From the Canopy network upgrade, \(\vpubOld\) is zero in each JoinSplit description. This is a consensus rule. Thus no new value can go into the Sprout pool. Value that is already in the Sprout pool can still be spent.</p>
+<p>Transaction versions 2 to 4 have JoinSplit fields. Transaction versions 5 and later do not have JoinSplit fields.</p>
+<p class="context-src verbatim">From: <a href="https://zips.z.cash/protocol/protocol.pdf#joinsplitdesc">JoinSplit Descriptions</a>, <a href="https://zips.z.cash/protocol/protocol.pdf#txnencoding">Transaction Encoding and Consensus</a>, and <a href="../zips/zip-0211.html">ZIP 211</a></p>
+</aside>
+
+<p>A nullifier is revealed for each of the \(\NOld\) shielded inputs. These nullifiers are used to detect double-spends, as described in <a href="https://zips.z.cash/protocol/protocol.pdf#nullifierset">Nullifier Sets</a>.</p>
+
+<p>The input values and the output values of each JoinSplit transfer <span class="kw" data-bcp14="MUST" tabindex="0">must</span> balance exactly. This is not a consensus rule, because it cannot be checked directly. It is enforced by the <a href="https://zips.z.cash/protocol/protocol.pdf#sproutbalance">Balance</a> rule of the JoinSplit statement.</p>
+
+<p>The anchor of each JoinSplit description in a transaction refers to a Sprout-pool treestate. For anchors and treestates, refer to <a href="#transactions">Transactions and Treestates</a>.</p>
+
+<p>For each JoinSplit description in a transaction, an interstitial output treestate is created. To create it, the note commitments and nullifiers of the JoinSplit description are added to an input treestate. This input treestate is the treestate that the anchor of the JoinSplit description refers to. The interstitial output treestate can be used as the anchor of later JoinSplit descriptions in the same transaction. Thus, in general, the interstitial treestates of a transaction form a tree. In this tree, the parent of each node is the treestate that its anchor refers to.</p>
+
+<p>Interstitial treestates are necessary because the position of a transaction in a mined block is not known when the transaction is created. Thus the anchors of the transaction must be independent of its final position.</p>
+<aside class="context">
+<p class="context-label">Context</p>
+<p>A later JoinSplit transfer in a transaction can spend an output note of an earlier JoinSplit transfer, for example the change. This is important in Sprout, because each JoinSplit transfer has its own balance.</p>
+<p>Sapling and Orchard do not have interstitial treestates. In these protocols, a transfer cannot spend an output of the same transaction. This restriction is acceptable because the balance applies only to the whole transaction.</p>
+<p class="context-src verbatim">From: <a href="https://zips.z.cash/protocol/protocol.pdf#spendsandoutputs">Spend Transfers, Output Transfers, and their Descriptions</a>, <a href="https://zips.z.cash/protocol/protocol.pdf#actions">Action Transfers and their Descriptions</a>, and <a href="introduction.html#overview">High-level Overview</a></p>
+</aside>
+
+<div class="note">
+<p><strong class="verbatim">Consensus rules:</strong></p>
+<ul>
+<li>For the first JoinSplit description of a transaction, the anchor <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be the output Sprout-pool treestate of a previous block.</li>
+<li>The anchor of each JoinSplit description in a transaction <span class="kw" data-bcp14="MUST" tabindex="0">must</span> refer to one of these treestates:
+<ul>
+<li>the final Sprout-pool treestate of an earlier block</li>
+<li>the interstitial output treestate of any earlier JoinSplit description in the same transaction</li>
+</ul>
+</li>
+</ul>
+</div>
 </section>
 
 </section>
