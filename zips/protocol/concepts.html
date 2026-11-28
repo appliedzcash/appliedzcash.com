@@ -16,7 +16,6 @@
 <header class="site-head"><a href="../index.html">Zcash in Simplified Technical English</a></header>
 <main>
 <p class="ste-note">This page is the Simplified Technical English version of section 3 of the Zcash Protocol Specification. The <a href="https://zips.z.cash/protocol/protocol.pdf">source specification</a> is the normative text. Read the <a href="../rules.html">writing rules</a> to understand the marked words.</p>
-<p class="ste-note">This page is in progress. Sections 3.1 to 3.11 are on this page. For section 3.12, read the <a href="https://zips.z.cash/protocol/protocol.pdf#networks">source PDF</a>.</p>
 
 <h1>3. Concepts</h1>
 
@@ -33,6 +32,7 @@
 <li><a href="#nullifierset"><span class="zn">3.9</span> <span class="zt">Nullifier Sets</span></a></li>
 <li><a href="#subsidyconcepts"><span class="zn">3.10</span> <span class="zt">Block Subsidy, Funding Streams, and Founders' Reward</span></a></li>
 <li><a href="#coinbasetransactions"><span class="zn">3.11</span> <span class="zt">Coinbase Transactions</span></a></li>
+<li><a href="#networks"><span class="zn">3.12</span> <span class="zt">Mainnet and Testnet</span></a></li>
 </ul>
 </nav>
 
@@ -360,7 +360,7 @@
 
 <p>The consensus protocol is designed to make sure of this result for any given block height: the vast majority of well-connected nodes eventually agree on their best valid block chain up to that height. <span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> a full validator <a class="ref" href="#fn-nonfullvalidators">[note 1]</a> tries to get candidate blocks from more than one source. The purpose is to increase the likelihood that the full validator finds a valid block chain that corresponds to a recent consensus state.</p>
 
-<p>A network upgrade is <dfn>settled</dfn> on a given network when there is a social consensus that it activated with a given activation block hash. A full validator that potentially risks Mainnet funds or shows Mainnet transaction information to a user <span class="kw" data-bcp14="MUST" tabindex="0">must</span> do so only for these block chains: block chains that include the activation block of the most recent settled network upgrade, with the corresponding activation block hash. At this time, social consensus is that NU6.3 activated on the Zcash Mainnet and Testnet with the activation block hashes given in <a href="https://zips.z.cash/protocol/protocol.pdf#networks">Mainnet and Testnet</a>.</p>
+<p>A network upgrade is <dfn>settled</dfn> on a given network when there is a social consensus that it activated with a given activation block hash. A full validator that potentially risks Mainnet funds or shows Mainnet transaction information to a user <span class="kw" data-bcp14="MUST" tabindex="0">must</span> do so only for these block chains: block chains that include the activation block of the most recent settled network upgrade, with the corresponding activation block hash. At this time, social consensus is that NU6.3 activated on the Zcash Mainnet and Testnet with the activation block hashes given in <a href="#networks">Mainnet and Testnet</a>.</p>
 
 <p>A full validator <span class="kw" data-bcp14="MAY" tabindex="0">can</span> set a limit on the number of blocks that it rolls back. This limit applies when the full validator changes from one best valid block chain to a different one that is not a descendant. For zcashd and zebra, this limit is \(100\) blocks.</p>
 </section>
@@ -666,12 +666,64 @@
 <p class="nu-canopy">[Canopy onward] As specified in <a href="https://zips.z.cash/protocol/protocol.pdf#fundingstreams">Payment of Funding Streams, Deferred Lockbox, and Lockbox Disbursement</a>, the funding streams <span class="kw" data-bcp14="MUST" tabindex="0">must</span> also be paid by the coinbase transaction.</p>
 </section>
 
+<section id="networks">
+<h2>3.12. Mainnet and Testnet</h2>
+
+<p>The production Zcash <dfn>network</dfn> has the ZEC token. The name of this network is <dfn>Mainnet</dfn>.</p>
+
+<p>The governance of the Mainnet protocol is by social consensus on these items:</p>
+<ul>
+<li>the full validator implementations that are considered to be faithful implementations of the intended Mainnet consensus rules</li>
+<li>how to change those implementations</li>
+</ul>
+<p>At this time, these implementations are:</p>
+<ul>
+<li>zebra. The Zcash Foundation maintains this implementation.</li>
+<li>zcashd. The Zcash Open Development Lab maintains this implementation.</li>
+</ul>
+
+<p class="nu-nu6-3">The Zcash Open Development Lab maintains the zcashd full validator implementation. This implementation will not support the consensus changes that are defined for NU6.3.</p>
+
+<p>Each version of this document is intended to describe a version (or a planned version) of the Zcash protocol, subject to errors and omissions.</p>
+
+<p>All block hashes in this section are in <dfn>RPC byte order</dfn>. That is, they are byte-reversed relative to the normal order for a SHA-256 hash.</p>
+
+<dl class="verbatim hashes">
+<dt>Mainnet genesis block</dt>
+<dd><code>00040fe8ec8471911baa1db1266ea15dd06b4a8a5c453883c000b031973dce08</code></dd>
+<dt>Mainnet NU6.3 activation block</dt>
+<dd><code>00000000001a8b54bbde4e8996373417a6b33ee2bd984bcf02882e5d8128d761</code></dd>
+<dt>Mainnet NU7 activation block</dt>
+<dd><code>0000000000246a2b1fecb3f465770894d146f6b7044e46b13ffb65e57e4ccd4a</code></dd>
+</dl>
+
+<p>There is also a public test network. The name of this network is <dfn>Testnet</dfn>. Testnet has a TAZ token. The TAZ token is intended to have no monetary value.</p>
+
+<p>By convention, network upgrades are usually activated on Testnet before Mainnet (refer to <a href="https://zips.z.cash/protocol/protocol.pdf#networkupgrades">Network Upgrades</a>). The purpose is that errors or ambiguities in the specification and implementation of network upgrades can be found. The Testnet block chain can be rolled back to an earlier block at any time.</p>
+
+<dl class="verbatim hashes">
+<dt>Testnet genesis block</dt>
+<dd><code>05a60a92d99d85997cce3b87616c089f6124d7342af37106edc76126334a2c38</code></dd>
+<dt>Testnet NU6.3 activation block</dt>
+<dd><code>000003943e1a2c60c17b69ed4d448ea9296019a247f1134b507917941957fccd</code></dd>
+<dt>Testnet NU7 activation block</dt>
+<dd><code>000089ba27100beede16d64b34e3d1b626b428cb7ee9fe6dcfdc217ce24e78af</code></dd>
+</dl>
+
+<p>We call the smallest units of currency (on either network) zatoshi. <a class="ref" href="#fn-tazoshi">[note 2]</a></p>
+
+<p>On Mainnet, \(1\) ZEC = \(\pow{10}{8}\) zatoshi. On Testnet, \(1\) TAZ = \(\pow{10}{8}\) zatoshi.</p>
+
+<p>Other networks that use variants of the Zcash protocol can exist, but they are not described in this specification.</p>
+</section>
+
 </section>
 
 <section id="footnotes">
 <h2>Footnotes</h2>
 <ol>
 <li id="fn-nonfullvalidators">There is reason to obey the requirements in this section for non-full&nbsp;validators also, but those are outside the scope of this protocol specification.</li>
+<li id="fn-tazoshi"><dfn>"tazoshi"</dfn> can be used for the smallest units of currency on Testnet. But it is usually more convenient to use a term that does not depend on the network.</li>
 </ol>
 </section>
 

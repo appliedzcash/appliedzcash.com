@@ -197,4 +197,5 @@ details.group > summary { font-family: var(--serif); font-size: 1.3125rem; color
 .filter p { margin: 0; font-size: .875rem; color: var(--muted); }
 .filter #filter-count { color: var(--ink); font-weight: 600; }
 .doclist .zt { overflow-wrap: anywhere; }
+.hashes code { overflow-wrap: anywhere; }
 @media (max-width: 40rem) { .doclist a { grid-template-columns: minmax(0, 1fr); } }
