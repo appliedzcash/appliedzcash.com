@@ -273,7 +273,7 @@ label[.N]    an optional short name of the recipient
 message[.N]  an optional message about the whole URI</code></pre>
       <p>
         The index N goes from 1 to 9999. The first payment can use no index. Each parameter of one payment uses the
-        same index. For a unified recipient with no shielded receiver, the URI omits the memo of that payment.
+        same index. A transparent address has no memo. A URI with a memo for a transparent address is invalid.
       </p>
       <p>
         A valid URI has one payment or more. A URI with one payment is a Payment link.
