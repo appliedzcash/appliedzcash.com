@@ -90,8 +90,9 @@
           the same transaction. Bind a hash of the full record in the root note. Thus, each chunk is in the binding.
         </li>
         <li>
-          <strong>Use the free action.</strong> An Orchard-protocol bundle has two actions or more. The builder adds a
-          padding action to a bundle with one action. The root note (spend and output) is in one action. A fee from a
+          <strong>Use the free action.</strong> With its default settings, the <code>orchard</code> builder makes an
+          Orchard-protocol bundle with two actions or more. The builder adds a padding action to a bundle with one
+          action. The root note (spend and output) is in one action. A fee from a
           shielded note and its change are in the second action. With a transparent fee, the second action is padding.
           Thus, the cost of a record of one memo is two actions, and the cost of each chunk is one more action.
         </li>
