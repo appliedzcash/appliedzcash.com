@@ -57,7 +57,7 @@
         Examples are a research result of an agent, a sealed bid, and a report from an employee.
       </p>
       <p>
-        Only the recipient of a shielded payment can read its memo. Thus, outsiders cannot see that the service
+        Only the recipient and the sender of a shielded payment can read its memo. Thus, outsiders cannot see that the service
         received the memo. In a public post, all persons can read the text.
       </p>
       <p>
@@ -297,11 +297,13 @@
           fewer, of 32 bytes each. For 1,000 leaves, a path has 10 hashes or fewer.
         </li>
         <li>
-          <strong>Relay</strong> The <code>OP_RETURN</code> script of a record is 45 bytes. Nodes relay an
-          <code>OP_RETURN</code> script of 83 bytes or fewer.
+          <strong>Relay</strong> The <code>OP_RETURN</code> script of a record is 45 bytes. By default, Zebra nodes relay an
+          <code>OP_RETURN</code> script of 83 bytes or fewer. They refuse a record with less than 54 zatoshis in
+          output 1.
         </li>
         <li>
-          <strong>Wallet support</strong> ZIP 321 with memos. The wallet must send the memo bytes unchanged.
+          <strong>Wallet support</strong> ZIP 321 with memos. The wallet must send the memo bytes unchanged. The service address has
+          shielded receivers only.
         </li>
       </ul>
 
@@ -309,7 +311,7 @@
       <div class="notice warning">
         <p class="notice-title">Warning</p>
         <p>
-          With a text hash in the memo, the reader sees the topic and a hash only. With the text in the memo, the
+          With a text hash in the memo, the reader cannot read the text. With the text in the memo, the
           reader sees the text and the salt. Then the service can show each recorded text as its own. Put the text in
           the memo only if the service can read it safely.
         </p>
@@ -317,8 +319,8 @@
       <ul>
         <li>
           <strong>Refusal.</strong> The service can ignore a payment and still send a valid record.
-          After the maximum delay, the author can find a refusal if all relevant leaf lists are available and verified.
-          With a missing list, inclusion stays unknown. To show the payment to other persons, the author needs a payment disclosure
+          After the maximum delay, the author compares each leaf list with the root of its record. If no list contains
+          the leaf, or a list is absent, the author sees a refusal. To show the payment to other persons, the author needs a payment disclosure
           (<a href="https://zips.z.cash/zip-0311">ZIP 311</a>, draft).
         </li>
         <li>
@@ -326,8 +328,14 @@
           in the memo, the reader cannot read the text. Thus, the reader can select payments to ignore by the topic,
           the amount and the time. An author can tell the service the leaf of
           a memo. Thus, the service can keep that leaf and ignore the others.
-          For sealed bids, each author must use the <a href="#receipt">Receipt</a> steps to verify a receipt.
+          For sealed bids, each author must use the <a href="#receipt">Receipt</a> steps to examine a receipt.
           The authors must do this before they show their bids.
+        </li>
+        <li>
+          <strong>Author keys.</strong> The wallet of the author can use its outgoing viewing key for each payment.
+          Then each holder of the full viewing key of the author can read the memo and calculate its leaf. Thus, that
+          holder knows which record contains a memo of the author. Pay from an account with a viewing key that only
+          the author has.
         </li>
         <li>
           <strong>Enclave.</strong> As an option, the service can run the reader and the writer in an enclave, a trusted
@@ -341,8 +349,9 @@
               It gets the chain tip from sources that are independent of the operator.
               The operator can hold back blocks or the chain tip. Thus, the enclave sends no records, and the authors see
               the delay.</li>
-            <li>The writer key stays in the enclave. The writer public key must be in the verified attestation.
-              For this option, the verifier checks this key against record 0 and each recovery record 0.</li>
+            <li>The writer key stays in the enclave. Each writer public key that the enclave makes must be in a verified attestation.
+              The verifier calculates the hash of each writer public key. The hash must be the same as the record
+              address in output 1 of its record 0 or recovery record 0.</li>
           </ul>
           The verifier then trusts the maker of the chip. An enclave decreases the risk. Attacks on enclaves are
           known. Thus, a payment disclosure stays necessary.
@@ -493,7 +502,7 @@ output 1  the change, to the record address of the service</code></pre>
       <p>
         The service publishes a maximum delay, as a number of blocks. For each payment with a valid memo and amount,
         a record must contain the leaf. The block of that record is not more than the maximum delay after the block of
-        the payment. Thus, an author can see a refusal at a known block.
+        the payment. The service publishes the leaf list of that record before the end of the maximum delay. Thus, an author can see a refusal at a known block.
       </p>
       <p>
         Each record after record 0 has one leaf or more. For a period with no new leaves, the writer sends no
