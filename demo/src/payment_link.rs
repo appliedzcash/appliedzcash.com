@@ -9,6 +9,7 @@ use zcash_protocol::{memo::MemoBytes, value::Zatoshis};
 use zip321::{Payment, TransactionRequest};
 
 /// A payment request: the URI and the QR code of the URI as SVG.
+#[derive(Debug)]
 #[wasm_bindgen(getter_with_clone)]
 pub struct PaymentLink {
     pub uri: String,
@@ -26,6 +27,17 @@ pub fn payment_link(
     message: &str,
 ) -> Result<PaymentLink, JsError> {
     build(address, amount, memo, label, message).map_err(|error| JsError::new(&error))
+}
+
+/// Makes a ZIP 321 URI for a batch of payments. Each row is one payment.
+/// The three slices must have the same length.
+#[wasm_bindgen]
+pub fn batch_payment_link(
+    addresses: Vec<String>,
+    amounts: Vec<String>,
+    memos: Vec<String>,
+) -> Result<PaymentLink, JsError> {
+    build_batch(&addresses, &amounts, &memos).map_err(|error| JsError::new(&error))
 }
 
 /// Parses a ZEC amount with 8 decimal places or fewer into zatoshis.
@@ -46,7 +58,7 @@ fn some(text: &str) -> Option<String> {
     (!text.is_empty()).then(|| text.to_string())
 }
 
-fn build(address: &str, amount: &str, memo: &str, label: &str, message: &str) -> Result<PaymentLink, String> {
+fn make_payment(address: &str, amount: &str, memo: &str, label: &str, message: &str) -> Result<Payment, String> {
     let recipient = ZcashAddress::try_from_encoded(address.trim())
         .map_err(|_| "The address is not a valid Zcash address.".to_string())?;
     let amount = some(amount).map(|amount| parse_zec(&amount)).transpose()?;
@@ -56,9 +68,39 @@ fn build(address: &str, amount: &str, memo: &str, label: &str, message: &str) ->
         .transpose()
         .map_err(|_| format!("The memo is {memo_length} bytes. The limit is 512 bytes."))?;
 
-    let payment = Payment::new(recipient, amount, memo, some(label), some(message), vec![])
-        .map_err(|_| "A payment to a transparent address has no memo. Clear the memo, or use a shielded address.".to_string())?;
+    Payment::new(recipient, amount, memo, some(label), some(message), vec![])
+        .map_err(|_| "A payment to a transparent address has no memo. Clear the memo, or use a shielded address.".to_string())
+}
+
+fn build(address: &str, amount: &str, memo: &str, label: &str, message: &str) -> Result<PaymentLink, String> {
+    let memo_length = memo.len() as u32;
+    let payment = make_payment(address, amount, memo, label, message)?;
     let uri = TransactionRequest::new(vec![payment])
+        .map_err(|error| format!("The demo cannot make the request: {error}."))?
+        .to_uri();
+    let qr_svg = crate::qr_svg(&uri)?;
+
+    Ok(PaymentLink { uri, qr_svg, memo_length })
+}
+
+fn build_batch(addresses: &[String], amounts: &[String], memos: &[String]) -> Result<PaymentLink, String> {
+    if addresses.is_empty() {
+        return Err("Add at least one row.".to_string());
+    }
+    if addresses.len() != amounts.len() || addresses.len() != memos.len() {
+        return Err("Each row needs an address, an amount and a memo.".to_string());
+    }
+
+    let mut payments = Vec::with_capacity(addresses.len());
+    let mut memo_length = 0u32;
+    for (i, ((address, amount), memo)) in addresses.iter().zip(amounts.iter()).zip(memos.iter()).enumerate() {
+        let payment = make_payment(address, amount, memo, "", "")
+            .map_err(|error| format!("Row {}: {}", i + 1, error))?;
+        memo_length += memo.len() as u32;
+        payments.push(payment);
+    }
+
+    let uri = TransactionRequest::new(payments)
         .map_err(|error| format!("The demo cannot make the request: {error}."))?
         .to_uri();
     let qr_svg = crate::qr_svg(&uri)?;
@@ -107,5 +149,38 @@ mod tests {
         assert!(build(SHOP, "0.1.2", "", "", "").is_err());
         assert!(build(SHOP, "1", &"x".repeat(513), "", "").is_err());
         assert!(build("t1Hsc1LR8yKnbbe3twRp88p6vFfC5t7DLbs", "1", "hello", "", "").is_err());
+    }
+
+    #[test]
+    fn batch_uri_has_many_payments() {
+        let addresses = vec![SHOP.to_string(), SHOP.to_string(), SHOP.to_string()];
+        let amounts = vec!["0.1".to_string(), "0.2".to_string(), "0.3".to_string()];
+        let memos = vec!["Payment 1".to_string(), "Payment 2".to_string(), "Payment 3".to_string()];
+        let link = build_batch(&addresses, &amounts, &memos).unwrap();
+        let request = TransactionRequest::from_uri(&link.uri).unwrap();
+        assert_eq!(request.payments().len(), 3);
+        assert!(link.qr_svg.starts_with("<?xml"));
+    }
+
+    #[test]
+    fn batch_rejects_empty() {
+        assert!(build_batch(&[], &[], &[]).is_err());
+    }
+
+    #[test]
+    fn batch_rejects_mismatched_lengths() {
+        let addresses = vec![SHOP.to_string()];
+        let amounts = vec!["0.1".to_string(), "0.2".to_string()];
+        let memos = vec!["one".to_string()];
+        assert!(build_batch(&addresses, &amounts, &memos).is_err());
+    }
+
+    #[test]
+    fn batch_names_bad_row() {
+        let addresses = vec![SHOP.to_string(), "not-an-address".to_string()];
+        let amounts = vec!["0.1".to_string(), "0.2".to_string()];
+        let memos = vec!["ok".to_string(), "bad".to_string()];
+        let error = build_batch(&addresses, &amounts, &memos).unwrap_err();
+        assert!(error.starts_with("Row 2:"));
     }
 }
