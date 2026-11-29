@@ -57,7 +57,7 @@
         Examples are a research result of an agent, a sealed bid, and a report from an employee.
       </p>
       <p>
-        Only the recipient and the sender of a shielded payment can read its memo. Thus, outsiders cannot see that the service
+        Only the recipient, the sender and the holders of their viewing keys can read the memo of a shielded payment. Thus, outsiders cannot see that the service
         received the memo. In a public post, all persons can read the text.
       </p>
       <p>
@@ -333,8 +333,8 @@
         </li>
         <li>
           <strong>Author keys.</strong> The wallet of the author can use its outgoing viewing key for each payment.
-          Then each holder of the full viewing key of the author can read the memo and calculate its leaf. Thus, that
-          holder knows which record contains a memo of the author. Pay from an account with a viewing key that only
+          Thus, each holder of the full viewing key of the author can read the memo. That holder can also calculate
+          its leaf. Thus, that holder knows which record contains a memo of the author. Pay from an account with a viewing key that only
           the author has.
         </li>
         <li>
@@ -350,8 +350,8 @@
               The operator can hold back blocks or the chain tip. Thus, the enclave sends no records, and the authors see
               the delay.</li>
             <li>The writer key stays in the enclave. Each writer public key that the enclave makes must be in a verified attestation.
-              The verifier calculates the hash of each writer public key. The hash must be the same as the record
-              address in output 1 of its record 0 or recovery record 0.</li>
+              The verifier calculates the P2PKH address of each writer public key. This address must be the record
+              address of its record 0 or recovery record 0.</li>
           </ul>
           The verifier then trusts the maker of the chip. An enclave decreases the risk. Attacks on enclaves are
           known. Thus, a payment disclosure stays necessary.
