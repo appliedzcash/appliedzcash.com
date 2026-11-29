@@ -10,20 +10,33 @@ const values = $("batch-values");
 const qr = $("batch-qr");
 const status = $("demo-status");
 
+// The Rust side validates each amount first, so these helpers see valid decimals only.
+const toZatoshis = (amount) => {
+  const [whole, fraction = ""] = amount.trim().split(".");
+  return BigInt(whole) * 100000000n + BigInt(fraction.padEnd(8, "0"));
+};
+const formatZec = (zatoshis) => {
+  const fraction = (zatoshis % 100000000n).toString().padStart(8, "0").replace(/0+$/, "");
+  return `${zatoshis / 100000000n}${fraction ? "." + fraction : ""}`;
+};
+
+let rowCount = 0;
+
 function makeRow(address = "", amount = "", memo = "") {
+  const n = ++rowCount;
   const row = document.createElement("div");
   row.className = "batch-row";
   row.innerHTML = `
-    <label>Address</label>
-    <textarea class="row-address" rows="2" spellcheck="false"></textarea>
+    <label for="row-${n}-address">Address</label>
+    <textarea id="row-${n}-address" class="row-address" rows="2" spellcheck="false"></textarea>
     <div class="field-row">
       <div>
-        <label>Amount in ZEC</label>
-        <input class="row-amount" type="text" inputmode="decimal" autocomplete="off" />
+        <label for="row-${n}-amount">Amount in ZEC</label>
+        <input id="row-${n}-amount" class="row-amount" type="text" inputmode="decimal" autocomplete="off" />
       </div>
       <div>
-        <label>Memo</label>
-        <input class="row-memo" type="text" autocomplete="off" spellcheck="false" />
+        <label for="row-${n}-memo">Memo</label>
+        <input id="row-${n}-memo" class="row-memo" type="text" autocomplete="off" spellcheck="false" />
       </div>
     </div>
     <div class="actions">
@@ -57,6 +70,7 @@ try {
       const link = demo.batch_payment_link(addresses, amounts, memos);
       const rows = [
         ["Payments", String(addresses.length)],
+        ["Total", `${formatZec(amounts.reduce((sum, a) => sum + toZatoshis(a), 0n))} ZEC`],
         ["ZIP 321 URI", link.uri],
       ];
       showValues(values, rows);

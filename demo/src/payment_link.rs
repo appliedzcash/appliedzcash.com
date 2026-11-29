@@ -94,6 +94,9 @@ fn build_batch(addresses: &[String], amounts: &[String], memos: &[String]) -> Re
     let mut payments = Vec::with_capacity(addresses.len());
     let mut memo_length = 0u32;
     for (i, ((address, amount), memo)) in addresses.iter().zip(amounts.iter()).zip(memos.iter()).enumerate() {
+        if amount.trim().is_empty() {
+            return Err(format!("Row {}: Type the amount.", i + 1));
+        }
         let payment = make_payment(address, amount, memo, "", "")
             .map_err(|error| format!("Row {}: {}", i + 1, error))?;
         memo_length += memo.len() as u32;
@@ -159,7 +162,23 @@ mod tests {
         let link = build_batch(&addresses, &amounts, &memos).unwrap();
         let request = TransactionRequest::from_uri(&link.uri).unwrap();
         assert_eq!(request.payments().len(), 3);
+        for (i, zatoshis) in [10_000_000u64, 20_000_000, 30_000_000].iter().enumerate() {
+            let payment = &request.payments()[&i];
+            assert_eq!(payment.amount().unwrap().into_u64(), *zatoshis);
+            assert!(payment.memo().unwrap().as_slice().starts_with(format!("Payment {}", i + 1).as_bytes()));
+        }
         assert!(link.qr_svg.starts_with("<?xml"));
+    }
+
+    #[test]
+    fn batch_rejects_empty_amount() {
+        let addresses = vec![SHOP.to_string(), SHOP.to_string()];
+        let amounts = vec!["0.1".to_string(), " ".to_string()];
+        let memos = vec!["a".to_string(), "b".to_string()];
+        match build_batch(&addresses, &amounts, &memos) {
+            Err(error) => assert!(error.starts_with("Row 2:")),
+            Ok(_) => panic!("expected an error"),
+        }
     }
 
     #[test]

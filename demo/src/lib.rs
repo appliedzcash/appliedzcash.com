@@ -17,7 +17,7 @@ pub use customer_addresses::{customer_addresses, find_customer, CustomerAddresse
 pub use inspect::{inspect, Inspection};
 pub use orders::{order, Order};
 pub use pairing::{pair, Bundle};
-pub use payment_link::{payment_link, PaymentLink};
+pub use payment_link::{batch_payment_link, payment_link, PaymentLink};
 pub use threshold::{threshold, Threshold};
 pub use verified_address::{verified_record, VerifiedRecord};
 pub use viewing_keys::{viewing_keys, ViewingKeys};

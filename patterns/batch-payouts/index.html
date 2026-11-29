@@ -25,7 +25,6 @@
     <link rel="preload" href="../../fonts/source-serif-4.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="../../styles/main.css" />
     <script type="module" src="../../scripts/site.js"></script>
-    <script type="module" src="../../scripts/batch-payouts.js"></script>
   </head>
   <body>
     <a class="skip" href="#main">Go to the content</a>
@@ -144,14 +143,11 @@
         </li>
         <li>
           <strong>Fee</strong> Under <a href="https://zips.z.cash/zip-2009">ZIP 2009</a>, the fee is 1,000 zatoshis per
-          logical action. A wallet with the older rule of ZIP 317 pays 5,000 zatoshis for each action. A payout to 20
-          recipients from an Ironwood note has 21 actions, with one change output. The fee is 21,000 zatoshis. With
-          zcash_client_backend 0.25.0, the same payout from an Orchard note had 22 actions. Two actions were in an Orchard bundle, for the
-          spend and the change. The fee was 22,000 zatoshis.
+          logical action. A payout to 20 recipients with 21 outputs and 21 spends or fewer has a fee of 21,000 zatoshis.
         </li>
         <li>
-          <strong>Compare</strong> 20 separate payments from Ironwood notes cost about 40,000 zatoshis. Each payment has
-          two actions. With the same library, 20 separate payments from Orchard notes had 80 actions and cost 80,000 zatoshis.
+          <strong>Compare</strong> 20 separate payments cost about 40,000 zatoshis. Each separate payment has two
+          actions: one output and the change.
         </li>
         <li>
           <strong>Block limit</strong> Under NU7 (<a href="https://zips.z.cash/zip-0218">ZIP 218</a>), one block holds
@@ -274,44 +270,16 @@
 amount[.N]   the payment amount in ZEC, decimal
 memo[.N]     the memo as base64url, no padding
 label[.N]    an optional short name of the recipient
-message[.N]  an optional message about this payment</code></pre>
+message[.N]  an optional message about the whole URI</code></pre>
       <p>
         The index N goes from 1 to 9999. The first payment can use no index. Each parameter of one payment uses the
-        same index. A transparent address has no memo. A URI with a memo for a transparent address is invalid.
+        same index. For a unified recipient with no shielded receiver, the URI omits the memo of that payment.
       </p>
       <p>
         A valid URI has one payment or more. A URI with one payment is a Payment link.
       </p>
 
-      <h2 id="demo">Demo: a small batch</h2>
-      <p>
-        The demo writes one ZIP 321 URI from three rows. Each row has an address, an amount and a memo. Add or remove
-        rows. The demo updates the URI and the QR code after each change.
-      </p>
-      <div class="notice caution">
-        <p class="notice-title">Caution</p>
-        <p>
-          The sample addresses are Testnet. Do not send Mainnet funds to these addresses.
-        </p>
-      </div>
-
-      <div class="demo" id="batch-demo">
-        <div class="demo-head">
-          <span class="demo-label">Demo</span>
-          <p class="status" id="demo-status" role="status" data-state="loading">Wait</p>
-        </div>
-
-        <div id="rows"></div>
-        <div class="actions">
-          <button type="button" id="add-row" disabled>Add row</button>
-        </div>
-
-        <h3 id="link">Link</h3>
-        <dl class="values" id="batch-values"></dl>
-        <div class="qr" id="batch-qr"></div>
-      </div>
-
-            <aside class="ask">
+      <aside class="ask">
         <p><strong>Do you have a question about batch payouts?</strong> Other builders on Zcash are in the Signal group.</p>
         <a class="button signal" href="https://signal.group/#CjQKIGlpdEugkIjUIm3WGa_6V2Xhi6zEvJGB9UADaU3zNKGCEhCSrRufVMaAncHsqeeBZj_U">Ask in the Signal group</a>
       </aside>
