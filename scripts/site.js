@@ -1,5 +1,7 @@
 // Site chrome.
 
+import { mountPill } from "./testnet-pill.js";
+
 // Heading anchors: a "#" link on each section heading that has an id.
 for (const heading of document.querySelectorAll("main h2[id], main h3[id]")) {
   if (heading.closest(".demo")) continue;
@@ -51,3 +53,5 @@ if (headings.length >= 10) {
   );
   for (const heading of headings) observer.observe(heading);
 }
+
+mountPill(document);

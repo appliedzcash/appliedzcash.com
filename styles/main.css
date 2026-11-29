@@ -894,6 +894,26 @@ main > ol:not(.bytes) > li:not(:last-child)::after {
   border-color: color-mix(in srgb, var(--bad) 40%, var(--line));
 }
 
+/* The Testnet control of a demo: a button (the look of the demo buttons), a notice and a status (the look of the demo status). */
+.demo .chain-pill {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-3);
+  align-items: center;
+  margin: 0 0 var(--space-3);
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.demo .chain-pill .status:empty {
+  padding: 0;
+  border: 0;
+}
+
+.demo .chain-pill .status:empty::before {
+  display: none;
+}
+
 @keyframes pulse {
   to {
     opacity: 0.2;
