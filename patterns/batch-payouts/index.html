@@ -143,11 +143,14 @@
         </li>
         <li>
           <strong>Fee</strong> Under <a href="https://zips.z.cash/zip-2009">ZIP 2009</a>, the fee is 1,000 zatoshis per
-          logical action. A payout to 20 recipients with 21 outputs and 21 spends or fewer has a fee of 21,000 zatoshis.
+          logical action. A wallet with the older rule of ZIP 317 pays 5,000 zatoshis for each action. A payout to 20
+          recipients from an Ironwood note has 21 actions, with one change output. The fee is 21,000 zatoshis. With
+          zcash_client_backend 0.25.0, the same payout from an Orchard note had 22 actions. Two actions were in an Orchard bundle, for the
+          spend and the change. The fee was 22,000 zatoshis.
         </li>
         <li>
-          <strong>Compare</strong> 20 separate payments cost about 40,000 zatoshis. Each separate payment has two
-          actions: one output and the change.
+          <strong>Compare</strong> 20 separate payments from Ironwood notes cost about 40,000 zatoshis. Each payment has
+          two actions. With the same library, 20 separate payments from Orchard notes had 80 actions and cost 80,000 zatoshis.
         </li>
         <li>
           <strong>Block limit</strong> Under NU7 (<a href="https://zips.z.cash/zip-0218">ZIP 218</a>), one block holds
