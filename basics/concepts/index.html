@@ -66,7 +66,7 @@
       <p>
         An action contains one spend and one output. A bundle contains the actions of one transaction in one pool.
         With its default settings, the <code>orchard</code> builder makes a bundle with two actions or more. The
-        builder adds dummy spends and dummy outputs to fill the actions. With the <code>UNPADDED</code> setting, the
+        builder adds dummy spends and dummy outputs to fill the actions. With the <code>BundleType::UNPADDED</code> setting, the
         builder can make a bundle with one action.
       </p>
       <p>Outsiders see the number of actions. The real spends and outputs stay secret.</p>
