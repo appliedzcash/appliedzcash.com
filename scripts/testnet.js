@@ -69,10 +69,14 @@ export async function* call(endpoint, method, request, fetchImpl = fetch) {
     headers: { "content-type": "application/grpc-web+proto", "x-grpc-web": "1" },
     body: frame(Uint8Array.from(request)),
   });
-  if (!res.ok) throw new Error(`${method}: HTTP ${res.status}`);
+  const refuse = async (message) => {
+    await res.body?.cancel().catch(() => {}); // an answer that is refused is not read
+    throw new Error(message);
+  };
+  if (!res.ok) await refuse(`${method}: HTTP ${res.status}`);
   const status = res.headers.get("grpc-status");
   if (status !== null && status !== "0") {
-    throw new Error(`${method}: grpc-status ${status} ${res.headers.get("grpc-message") ?? ""}`);
+    await refuse(`${method}: grpc-status ${status} ${res.headers.get("grpc-message") ?? ""}`);
   }
   const reader = res.body.getReader();
   try {
@@ -94,7 +98,7 @@ export async function* call(endpoint, method, request, fetchImpl = fetch) {
         if (buf[0] & 0x80) {
           sawTrailer = true;
           const text = new TextDecoder().decode(body);
-          const m = /grpc-status:\s*(\d+)/i.exec(text);
+          const m = /(?:^|\n)grpc-status:\s*(\d+)/i.exec(text);
           if (!m) throw new Error(`${method}: a trailer with no status`);
           if (m[1] !== "0") throw new Error(`${method}: grpc-status ${m[1]} ${text.trim()}`);
         } else {
@@ -131,8 +135,12 @@ export async function latestBlock(endpoint = ENDPOINT, fetchImpl = fetch) {
 export const blocks = (start, end, endpoint = ENDPOINT, fetchImpl = fetch) =>
   call(endpoint, "GetBlockRange", blockRange(start, end), fetchImpl);
 
-// One full transaction: { data, height }. The txid is 32 bytes in the order of CompactTx.hash.
+// One full transaction: { data, height, chain }. The txid is 32 bytes in the order of CompactTx.hash.
+// RawTransaction.height is 0 in the mempool and 0xffffffffffffffff on a fork (lightwallet-protocol v0.6.0).
+// Thus chain is "main" (height is a Number), "mempool" (height 0) or "fork" (height null).
 export async function transaction(txidBytes, endpoint = ENDPOINT, fetchImpl = fetch) {
   const f = fields(await only(call(endpoint, "GetTransaction", txFilter(txidBytes), fetchImpl), "GetTransaction"));
-  return { data: f[1] ?? new Uint8Array(0), height: Number(f[2] ?? 0n) };
+  const raw = f[2] ?? 0n;
+  const chain = raw === 0n ? "mempool" : raw === 0xffffffffffffffffn ? "fork" : "main";
+  return { data: f[1] ?? new Uint8Array(0), height: chain === "fork" ? null : Number(raw), chain };
 }

@@ -46,6 +46,15 @@ test("GetTransaction sends the TxFilter and reads data and height", async () => 
   assert.equal(hex(body), "00000000041a020908");
   assert.equal(hex(tx.data), "aabb");
   assert.equal(tx.height, 7);
+  assert.equal(tx.chain, "main");
+});
+
+test("GetTransaction: height 0 is the mempool, and the fork sentinel stays a fork", async () => {
+  const one = async (...bytes) => transaction(Uint8Array.of(1), URL, async () => answer([frame(Uint8Array.of(0x0a, 0, ...bytes)), trailer("0")]));
+  assert.deepEqual(await one(), { data: new Uint8Array(0), height: 0, chain: "mempool" });
+  // 0xffffffffffffffff as a varint: nine bytes of 0xff and a 0x01.
+  const fork = await one(0x10, ...Array(9).fill(0xff), 0x01);
+  assert.deepEqual([fork.height, fork.chain], [null, "fork"]);
 });
 
 test("fields reads a varint and a bytes field", () => {
@@ -63,10 +72,16 @@ test("call: a stream split in one-byte chunks yields each message", async () => 
 test("call: Trailers-Only, an empty body with the status in the headers", async () => {
   assert.deepEqual(await collect(answer([], { "grpc-status": "0" })), []);
   await assert.rejects(collect(answer([], { "grpc-status": "14", "grpc-message": "down" })), /grpc-status 14 down/);
+  const res = answer([], { "grpc-status": "14" });
+  await assert.rejects(collect(res), /grpc-status 14/);
+  assert.equal(res.bodyCancelled, 1);
 });
 
 test("call: each failure is an error", async () => {
   await assert.rejects(collect({ ok: false, status: 415 }), /HTTP 415/);
+  const bad = Object.assign(answer([]), { ok: false, status: 503 });
+  await assert.rejects(collect(bad), /HTTP 503/);
+  assert.equal(bad.bodyCancelled, 1);
   await assert.rejects(collect(answer([trailer("14")])), /grpc-status 14/);
   await assert.rejects(collect(answer([frame(Uint8Array.of(1))])), /ended with no status/);
   await assert.rejects(collect(answer([frame(Uint8Array.of(1, 2, 3)).subarray(0, 6)])), /inside a message/);
@@ -80,6 +95,13 @@ test("call: each failure is an error", async () => {
 
 test("a non-zero trailer after a message is an error, also for a one-answer call", async () => {
   await assert.rejects(collect(answer([frame(Uint8Array.of(1)), trailer("2")])), /grpc-status 2/);
+  // Another field with the name "x-grpc-status" must not hide the real status, or stand for it.
+  const two = frame(new TextEncoder().encode("x-grpc-status: 0\r\ngrpc-status: 14\r\n"));
+  two[0] = 0x80;
+  await assert.rejects(collect(answer([two])), /grpc-status 14/);
+  const only = frame(new TextEncoder().encode("x-grpc-status: 0\r\n"));
+  only[0] = 0x80;
+  await assert.rejects(collect(answer([only])), /trailer with no status/);
   await assert.rejects(latestBlock(URL, async () => answer([TIP, trailer("2")])), /grpc-status 2/);
 });
 
@@ -113,7 +135,9 @@ function answer(chunks, headers = {}) {
     status: 200,
     headers: new Headers(headers),
     cancelled: 0,
+    bodyCancelled: 0,
     body: {
+      cancel: async () => void res.bodyCancelled++,
       getReader: () => ({
         read: async () => (i < chunks.length ? { value: chunks[i++], done: false } : { done: true }),
         cancel: async () => void res.cancelled++,
