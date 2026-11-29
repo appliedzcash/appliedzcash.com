@@ -25,6 +25,7 @@
     <link rel="preload" href="../../fonts/source-serif-4.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="../../styles/main.css" />
     <script type="module" src="../../scripts/site.js"></script>
+    <script type="module" src="../../scripts/batch-payouts.js"></script>
   </head>
   <body>
     <a class="skip" href="#main">Go to the content</a>
@@ -282,7 +283,35 @@ message[.N]  an optional message about this payment</code></pre>
         A valid URI has one payment or more. A URI with one payment is a Payment link.
       </p>
 
-      <aside class="ask">
+      <h2 id="demo">Demo: a small batch</h2>
+      <p>
+        The demo writes one ZIP 321 URI from three rows. Each row has an address, an amount and a memo. Add or remove
+        rows. The URI and the QR code update on each change.
+      </p>
+      <div class="notice caution">
+        <p class="notice-title">Caution</p>
+        <p>
+          The sample addresses are Testnet. Do not send Mainnet funds to these addresses.
+        </p>
+      </div>
+
+      <div class="demo" id="batch-demo">
+        <div class="demo-head">
+          <span class="demo-label">Demo</span>
+          <p class="status" id="demo-status" role="status" data-state="loading">Wait</p>
+        </div>
+
+        <div id="rows"></div>
+        <div class="actions">
+          <button type="button" id="add-row" disabled>Add row</button>
+        </div>
+
+        <h3 id="link">Link</h3>
+        <dl class="values" id="batch-values"></dl>
+        <div class="qr" id="batch-qr"></div>
+      </div>
+
+            <aside class="ask">
         <p><strong>Do you have a question about batch payouts?</strong> Other builders on Zcash are in the Signal group.</p>
         <a class="button signal" href="https://signal.group/#CjQKIGlpdEugkIjUIm3WGa_6V2Xhi6zEvJGB9UADaU3zNKGCEhCSrRufVMaAncHsqeeBZj_U">Ask in the Signal group</a>
       </aside>
