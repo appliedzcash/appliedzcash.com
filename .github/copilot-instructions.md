@@ -7,7 +7,7 @@ This repository is appliedzcash.com, a reference site for apps on Zcash.
 These rules apply to all site text:
 
 - the pages (`*.html`), including meta descriptions and SVG titles and descriptions;
-- `README.md` and `CONTRIBUTING.md`;
+- `README.md`, `CONTRIBUTING.md` and `ROADMAP.md`;
 - the UI strings in `scripts/`;
 - the error strings in `demo/src/`.
 
