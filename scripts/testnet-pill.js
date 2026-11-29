@@ -37,7 +37,11 @@ export function mountPill(doc, fetchImpl = fetch, clock = timers) {
     const mine = ++latest;
     if (status.dataset.state === "ready") status.setAttribute("aria-live", "off");
     try {
-      const { height } = await latestBlock(undefined, fetchImpl);
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 20000);
+      const { height } = await latestBlock(undefined, (url, options) =>
+        fetchImpl(url, { ...options, signal: controller.signal })
+      ).finally(() => clearTimeout(timeout));
       if (mine !== latest) return;
       const first = status.dataset.state !== "ready";
       status.dataset.state = "ready";
