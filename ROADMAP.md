@@ -76,6 +76,7 @@ All site text is in ASD-STE100 Simplified Technical English. The rules are in `.
 
 - Hub pages at `/basics/`, `/patterns/` and `/wishlist/`, then breadcrumbs in the JSON-LD.
 - More wishlist pages: ZIP 68, ZIP 231 memo bundles, ZSAs, and what each one makes possible.
+- Wishlist pages from open issues: payment disclosure (#91), static addresses with OMR (#92) and shielded spending conditions (#93).
 - A Vale check in CI for STE: sentence length, passive voice and the ASD-STE100 word list.
 - Testnet demos that read and verify only: the wallet of the visitor pays, and the page scans with a published viewing key.
 - A link from each spec page to its `zcash/zips` PR, when the PR exists.
