@@ -26,11 +26,12 @@ For many findings, open one issue for each finding. Use the writing rules for is
 Put each pattern in `patterns/<name>/index.html`. Each page has these sections, in this order:
 
 1. **Problem:** the task that an app must do.
-2. **Mechanism:** how an app does the task with the shielded protocol.
-3. **Cost:** the fee, the scan time and the size of the pattern.
-4. **Spec:** the normative text, or a link to the ZIP.
-5. **Demo:** a live demo in the browser.
-6. **Toy example:** a small app that uses the pattern, for example a timestamp registry or a counter.
+2. **Use cases:** the jobs that a person or an app can do with the pattern as written. Each entry has the job, how the pattern fits and any limit that matters.
+3. **Mechanism:** how an app does the task with the shielded protocol.
+4. **Cost:** the fee, the scan time and the size of the pattern.
+5. **Spec:** the normative text, or a link to the ZIP.
+6. **Demo:** a live demo in the browser.
+7. **Toy example:** a small app that uses the pattern, for example a timestamp registry or a counter.
 
 ## Wishlist page template
 

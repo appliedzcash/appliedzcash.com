@@ -12,7 +12,7 @@ Zcash has no smart contracts. An app can bind data and rules to shielded notes. 
 |---|---|
 | Audience | App builders first. Wallet teams and grant reviewers read the same pages. |
 | Brand | Neutral and community. |
-| Shape | Three sections. Basics: one page for each building block, with its use, mechanism, limits and a demo. Patterns: one page for each pattern, with the problem, mechanism, cost, spec, demo and a toy example. Wishlist: designs that need new software. |
+| Shape | Three sections. Basics: one page for each building block, with its use, mechanism, limits and a demo. Patterns: one page for each pattern, with the problem, use cases, mechanism, cost, spec, demo and a toy example. Wishlist: designs that need new software. |
 | Examples | Toy examples that are new for the site, for example a timestamp registry or a counter. |
 | Demos | One in-browser demo for each basics page and pattern page. A wishlist page has no demo. |
 | Specs | A spec page shows a ZIP draft after its review. When a `zcash/zips` PR exists, the page links to it. |
