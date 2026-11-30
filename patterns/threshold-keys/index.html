@@ -235,7 +235,7 @@ object key = A_G + [t]G</code></pre>
       <h2 id="cost">Cost</h2>
       <ul>
         <li><strong>Chain</strong> Zero. The spend has one usual RedPallas signature. To outsiders, it looks like a spend with one key.</li>
-        <li><strong>Rounds</strong> Two FROST rounds. With commitments published ahead of time, each member acts one time for each spend. A nested group adds one hash round before the commitments.</li>
+        <li><strong>Rounds</strong> Two FROST rounds. Members can send commitments ahead of time. Thus, each member sends its signature share in one round for each spend. A nested group has one hash round before the commitments.</li>
         <li><strong>Liveness</strong> <code>t</code> members must approve each spend. In round one, each member uses only its share (<a href="https://www.rfc-editor.org/rfc/rfc9591.html#section-5.1">RFC 9591</a>). Thus, members can publish commitments ahead of time. Then each member signs when it approves, and the members can sign at different times. This is for the plain group key of section 1. Its use with the nested group of section 3 needs review.</li>
         <li><strong>Keygen</strong> One DKG for each role. A new object has a public tweak, with zero keygen.</li>
       </ul>
