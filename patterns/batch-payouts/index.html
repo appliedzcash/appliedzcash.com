@@ -79,6 +79,30 @@
         </li>
       </ul>
 
+      <h2 id="use-cases">Use cases</h2>
+      <ul>
+        <li>
+          <strong>Payroll.</strong> An employer pays each employee in one transaction. Each memo can contain one payslip
+          line, for example the period and the amount. Each employee can estimate the number of employees from the
+          number of actions. See <a href="#limits">Limits</a>. A payroll with more actions than the block limit needs two
+          or more transactions. See <a href="#cost">Cost</a>.
+        </li>
+        <li>
+          <strong>Bounty payouts.</strong> A project pays the accepted bounties of a period in one transaction. Each memo
+          contains the name of the bounty.
+        </li>
+        <li>
+          <strong>Grant payouts.</strong> A grant program pays milestone payments to several grantees in one transaction.
+          Each memo contains the grant name and the milestone. A transparent address has no memo. Transparent amounts are
+          visible. See <a href="#limits">Limits</a>.
+        </li>
+        <li>
+          <strong>Refund batches.</strong> A shop returns funds to many buyers in one transaction. Each memo contains the
+          order number. A shielded payment has no address of the buyer. Thus, the shop asks each buyer for a refund
+          address, for example in the memo of the order payment.
+        </li>
+      </ul>
+
       <h2 id="mechanism">Mechanism</h2>
       <dl class="terms">
         <dt>Sender</dt>
