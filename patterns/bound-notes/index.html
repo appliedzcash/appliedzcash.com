@@ -75,6 +75,26 @@
         commitment has these two properties.
       </p>
 
+      <h2 id="use-cases">Use cases</h2>
+      <ul>
+        <li>
+          <strong>Timestamp registry.</strong> The app puts a hash of each document in the fields of one stamp. Anyone
+          with the document can then show that it existed at the block height of the stamp. The demo below is a
+          timestamp registry. The transaction builder must accept an <code>rseed</code> from the app. See
+          <a href="#cost">Cost</a>.
+        </li>
+        <li>
+          <strong>Name registry.</strong> The app writes each registration as one record in a chain of bound notes.
+          Each tip has one successor at most. Thus, the registry is an append-only record. The app pins a genesis note.
+          Only the descendants of that note are part of the record. See <a href="#authority">Authority</a>.
+        </li>
+        <li>
+          <strong>Decision market.</strong> The app writes the public record of a market as one record, for example
+          its result. Anyone with the data can examine the whole chain. Each wallet tries to decrypt each action on the
+          chain. Thus, the app keeps the number of records small. See <a href="#cost">Cost</a>.
+        </li>
+      </ul>
+
       <h2 id="mechanism">Mechanism</h2>
       <figure class="diagram">
         <svg viewBox="0 0 360 495" role="img" aria-labelledby="fig-bn-title fig-bn-desc">

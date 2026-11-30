@@ -27,7 +27,7 @@ Each pattern is possible with the consensus rules of today. Each pattern page ha
 
 An app on Zcash can put its data and rules on shielded notes. Anyone can then verify the result from chain data. The patterns for this work are on the site, one page for each pattern.
 
-Each pattern page has six sections: problem, mechanism, cost, spec, demo, and toy example.
+Each pattern page has seven sections: problem, use cases, mechanism, cost, spec, demo, and toy example.
 
 The site is plain HTML, one stylesheet (`styles/main.css`), and vanilla JavaScript modules. The demos are one Rust crate in `demo/`, with one module for each demo. CI builds the crate to WASM.
 

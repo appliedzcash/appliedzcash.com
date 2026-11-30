@@ -76,6 +76,27 @@
         structure of the signers is the only path to liveness.
       </p>
 
+      <h2 id="use-cases">Use cases</h2>
+      <ul>
+        <li>
+          <strong>Group treasuries.</strong> The members of a treasury make one FROST group key with a DKG. Any
+          <code>t</code> of <code>n</code> members can sign a spend. Thus, <code>t</code> members can sign while the
+          other members are away. Nodes see one usual spend signature. FROST on the Ironwood pool is unaudited. See
+          <a href="#limits">Limits</a>.
+        </li>
+        <li>
+          <strong>Registry and guard roles.</strong> An app gives one group key to each of its roles, for example a
+          registry or a guard. Any <code>t</code> of the <code>n</code> members of a role can sign for the role. A
+          group is one unit of trust. Thus, <code>t</code> bad members are a bad role. See <a href="#limits">Limits</a>.
+        </li>
+        <li>
+          <strong>Deeds and titles.</strong> Each deed has its own key from a public tweak of the group key. The owner
+          and a guard group sign each move together. The guard members examine each move for the rules of the app. If
+          all guard members refuse, the deed stays frozen. Review of the nested construction by a cryptographer is
+          necessary. See <a href="#limits">Limits</a>. The demo below is a deed with a guard group.
+        </li>
+      </ul>
+
       <h2 id="mechanism">Mechanism</h2>
       <figure class="diagram">
         <svg viewBox="0 0 360 450" role="img" aria-labelledby="fig-tk-title fig-tk-desc">

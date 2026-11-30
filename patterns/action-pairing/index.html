@@ -67,6 +67,27 @@
         </li>
       </ul>
 
+      <h2 id="use-cases">Use cases</h2>
+      <ul>
+        <li>
+          <strong>Chains of bound notes.</strong> After a reorg, a builder makes a transaction of the chain again.
+          With the same inputs, each output has the same <code>cmx</code>. Thus, each later note of the chain stays
+          valid. The builder must accept a pairing key and a context. See <a href="#cost">Cost</a>.
+        </li>
+        <li>
+          <strong>Treasuries with several signers.</strong> With FROST over a PCZT, the coordinator makes the canonical
+          build as the Constructor. Each signer with the pairing key makes the bundle again before it signs. The signer
+          compares <code>nf</code>, <code>cmx</code> and <code>epk</code> of each action. Each signer keeps the pairing
+          key as secret as a viewing key. See <a href="#limits">Limits</a>.
+        </li>
+        <li>
+          <strong>Receipts before mining.</strong> An app gives a user the note commitment of a note before the
+          transaction is mined. When a builder makes the transaction again with the same inputs, the note commitment
+          stays the same. With a different fee input, the note commitments are different. See
+          <a href="#limits">Limits</a>.
+        </li>
+      </ul>
+
       <h2 id="mechanism">Mechanism</h2>
       <figure class="diagram">
         <svg viewBox="0 0 360 400" role="img" aria-labelledby="fig-pair-title fig-pair-desc">

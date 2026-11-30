@@ -71,6 +71,27 @@
         record has a height, and the service has one list.
       </p>
 
+      <h2 id="use-cases">Use cases</h2>
+      <ul>
+        <li>
+          <strong>Vote eligibility.</strong> A user shows a verifier that an address was verified before the deadline
+          of a vote. The height of the block of the record is the time of the claim. One user can register many
+          addresses. Thus, the number of users can be smaller than the number of records. See
+          <a href="#limits">Limits</a>.
+        </li>
+        <li>
+          <strong>Checks between apps.</strong> A second app accepts the check of a first service. The second app
+          examines the receipt against the directory of that service. The record is the statement of the service.
+          Thus, the second app must trust the service for the code check. See <a href="#limits">Limits</a>.
+        </li>
+        <li>
+          <strong>Audits of verified marks.</strong> An auditor examines the full list of a service that gives
+          "verified" marks. The service can publish only the first part of its chain. Thus, the auditor calculates the
+          nullifier of the last listed record. That nullifier must be absent from the chain up to a checkpoint height.
+          See <a href="#public-list">Public list</a>.
+        </li>
+      </ul>
+
       <h2 id="mechanism">Mechanism</h2>
       <h3 id="roles">Roles</h3>
       <dl class="terms">

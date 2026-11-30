@@ -65,6 +65,23 @@
         <li>some wallets pay the first payment only and show no error (<a href="../batch-payouts/#wallet-support">Batch payouts</a>).</li>
       </ul>
 
+      <h2 id="use-cases">Use cases</h2>
+      <ul>
+        <li>
+          <strong>Polls.</strong> A participant sends each answer as a command in an order memo, for example
+          <code>q1 YES</code>. In the demo scheme, one memo can contain 9 answers or fewer. The operator knows each
+          session key. Thus, the operator can make a false order. Use this pattern only for polls with small stakes.
+          See <a href="#limits">Limits</a>.
+        </li>
+        <li>
+          <strong>Credit rounds.</strong> An operator runs a round with small stakes, for example credits. The welcome
+          to the payout address can contain funds for the first orders. After the round, the operator pays the final
+          balance of each participant to that address. A holder of the incoming viewing key of the payout address can
+          get the session key of the participant. Thus, each participant joins with a payout address with a private
+          viewing key. See <a href="#limits">Limits</a>.
+        </li>
+      </ul>
+
       <h2 id="mechanism">Mechanism</h2>
       <h3 id="roles">Roles</h3>
       <dl class="terms">

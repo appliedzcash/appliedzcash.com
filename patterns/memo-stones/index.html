@@ -87,6 +87,28 @@
         </li>
       </ul>
 
+      <h2 id="use-cases">Use cases</h2>
+      <ul>
+        <li>
+          <strong>Research claims.</strong> For each result, an agent of a lab sends the text hash of a claim in a
+          memo. Later, the lab shows the receipts to a funder, for example for a retrospective grant. A receipt is weak
+          evidence of who wrote the text. To show the author, the lab can put a signature of a known key in the text.
+          See <a href="#receipt-facts">What a verifier knows from a receipt</a>.
+        </li>
+        <li>
+          <strong>Sealed bids.</strong> Each bidder sends the text hash of a bid in a memo. Later, the bidder shows the
+          bid, the text salt and the receipt. The service can select payments to ignore by the topic, the amount and
+          the time. Thus, each bidder examines a receipt before the bidders show their bids. See
+          <a href="#limits">Limits</a>.
+        </li>
+        <li>
+          <strong>Employee reports.</strong> An employee sends the text hash of a report in a memo. With the receipt,
+          the employee can show that the report existed at the time of the record. Each holder of the full viewing key
+          of the employee can read the memo. Thus, the employee pays from an account with a viewing key that only the
+          employee has. See <a href="#limits">Limits</a>.
+        </li>
+      </ul>
+
       <h2 id="mechanism">Mechanism</h2>
       <dl class="terms">
         <dt>Author</dt>

@@ -61,6 +61,27 @@
         it receives. These two functions are the base of this pattern.
       </p>
 
+      <h2 id="use-cases">Use cases</h2>
+      <ul>
+        <li>
+          <strong>Website accounts.</strong> Each user logs in to an app with a unified address. The address is the
+          account of the user. One wallet can make many addresses. Thus, one user can have many accounts. See
+          <a href="#limits">Limits</a>.
+        </li>
+        <li>
+          <strong>Login through OpenID Connect.</strong> A server can run the flow as an OpenID Connect provider, as
+          ZcashMe does. An app sends the user there with a usual OIDC library. After the login, the app receives the
+          unified address of the user as the <code>sub</code> claim. Apps that get the same address can link the
+          accounts of the user. See <a href="#openid-connect">OpenID Connect</a> and <a href="#limits">Limits</a>.
+        </li>
+        <li>
+          <strong>Payout address check.</strong> An app asks a user to log in with an address before the app sends
+          funds to it. With a correct code, the app knows that the user can read the memos of that address. A holder of
+          the incoming viewing key of the address can also read the code. A correct code is a claim about one receiver
+          of the address only. See <a href="#limits">Limits</a>.
+        </li>
+      </ul>
+
       <h2 id="mechanism">Mechanism</h2>
       <h3 id="roles">Roles</h3>
       <dl class="terms">

@@ -85,7 +85,7 @@
           <strong>Payroll.</strong> An employer pays each employee in one transaction. Each memo can contain one payslip
           line, for example the period and the amount. Each employee can estimate the size of the batch from the
           number of actions. See <a href="#limits">Limits</a>. An employer splits a payroll with more actions than the
-          block limit into two or more transactions. See <a href="#cost">Cost</a>.
+          block limit across two or more blocks. See <a href="#cost">Cost</a>.
         </li>
         <li>
           <strong>Bounty payouts.</strong> A project operator pays the accepted bounties of a period in one transaction.
@@ -98,8 +98,8 @@
         </li>
         <li>
           <strong>Refund batches.</strong> A shop returns funds to many buyers in one transaction. Each memo contains the
-          order number. The note of a shielded payment contains the address of the shop, the amount and the memo. Thus, the shop asks each buyer
-          for a refund address, for example in the memo of the order payment.
+          order number. The sender of a shielded payment is secret. Thus, the shop asks each buyer for a refund address,
+          for example in the memo of the order payment.
         </li>
       </ul>
 

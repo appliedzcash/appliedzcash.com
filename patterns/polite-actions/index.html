@@ -52,6 +52,27 @@
         increases with each user of the app.
       </p>
 
+      <h2 id="use-cases">Use cases</h2>
+      <ul>
+        <li>
+          <strong>Game scoreboard.</strong> The app puts the score of each player in a leaf of a Merkle tree. The app
+          binds the root in one bound note for each epoch. In the <a href="#example-results">example results</a>, with
+          20 changed players in each block, the app makes 6,912 actions each day. With one note for each player, the
+          app makes 76,032 actions each day. Each player gets a leaf proof from the app. If the app holds back a proof,
+          the player can see the delay. See <a href="#cost">Cost</a>.
+        </li>
+        <li>
+          <strong>Membership lists.</strong> The app puts the state of each member in a leaf. With one note for each
+          member, outsiders see how many members changed in each epoch. With leaves, the action count stays the same.
+          Each payment to a member is still one action. See <a href="#cost">Cost</a>.
+        </li>
+        <li>
+          <strong>Public epoch records.</strong> The app puts the public record of each epoch in the memo of the root
+          note. Only the wallets that read the record pay for its memo bytes. For a long record, the app adds chunk
+          notes to the same transaction. Each chunk note is one more action. See <a href="#techniques">Techniques</a>.
+        </li>
+      </ul>
+
       <h2 id="mechanism">Mechanism</h2>
       <p>
         A light wallet downloads compact blocks. A compact block has about 148 bytes of each Orchard-protocol action:
