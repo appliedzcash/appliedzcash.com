@@ -2,7 +2,7 @@
 // cmx values with the previous build of the same mode and the same inputs.
 
 import { loadDemo } from "./wasm.js";
-import { setStatus, showValues, swatch } from "./values.js";
+import { setStatus, showValues, swatch, u32 } from "./values.js";
 
 const $ = (id) => document.getElementById(id);
 const keyInput = $("pkey-input");
@@ -59,15 +59,22 @@ function show(bundle, mode) {
   );
 }
 
+// A required number field: empty is an error here, since a button runs the build.
+function count(input, name) {
+  const value = u32(input.value, name);
+  if (value === null) throw new Error(`${name} is empty.`);
+  return value;
+}
+
 function run(demo, mode) {
   const inputs = [keyInput.value, ctxInput.value, spendsInput.value, outputsInput.value, actionsInput.value];
   try {
     const bundle = demo.pair(
       keyInput.value,
       ctxInput.value,
-      Number(spendsInput.value) >>> 0,
-      Number(outputsInput.value) >>> 0,
-      Number(actionsInput.value) >>> 0,
+      count(spendsInput, "The number of spends"),
+      count(outputsInput, "The number of outputs"),
+      count(actionsInput, "The number of actions"),
       mode === "canonical",
       randomHex(32),
     );

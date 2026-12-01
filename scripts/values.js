@@ -22,6 +22,18 @@ export function memoMeter(memo) {
   return box;
 }
 
+// A number field as a u32: a whole number from 0 to 4294967295. An empty field gives null,
+// so the caller can wait for input. Other input is an error, not a wrapped number.
+export function u32(text, name) {
+  const trimmed = text.trim();
+  if (trimmed === "") return null;
+  const value = Number(trimmed);
+  if (!Number.isInteger(value) || value < 0 || value > 0xffffffff) {
+    throw new Error(`${name} must be a whole number from 0 to 4294967295.`);
+  }
+  return value;
+}
+
 const HEX = /^[0-9a-f]{16,}$/;
 const shown = new WeakMap(); // list -> Map(name -> last value), to mark changed groups
 

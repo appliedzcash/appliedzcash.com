@@ -1,7 +1,7 @@
 // Address per customer demo: addresses of the demo shop key, and the index of a pasted address.
 
 import { loadDemo } from "./wasm.js";
-import { setStatus, showValues } from "./values.js";
+import { setStatus, showValues, u32 } from "./values.js";
 
 const $ = (id) => document.getElementById(id);
 const start = $("start-input");
@@ -15,7 +15,10 @@ try {
   const demo = await loadDemo();
   const list = () => {
     try {
-      const addresses = demo.customer_addresses(Number(start.value) >>> 0, Number(count.value) >>> 0);
+      const first = u32(start.value, "The start index");
+      const n = u32(count.value, "The count");
+      if (first === null || n === null) return; // An empty field: wait for input.
+      const addresses = demo.customer_addresses(first, n);
       showValues(
         values,
         Array.from(addresses.indexes, (j, i) => [`Customer j = ${j}`, addresses.addresses[i]]),

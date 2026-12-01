@@ -2,7 +2,7 @@
 // The WASM module writes the memo with its MAC, the ZIP 321 URI, and the QR code.
 
 import { loadDemo } from "./wasm.js";
-import { memoMeter, setStatus, showValues } from "./values.js";
+import { memoMeter, setStatus, showValues, u32 } from "./values.js";
 
 const $ = (id) => document.getElementById(id);
 const keyInput = $("key-input");
@@ -18,28 +18,16 @@ const status = $("demo-status");
 const randomHex = (bytes) =>
   Array.from(crypto.getRandomValues(new Uint8Array(bytes)), (b) => b.toString(16).padStart(2, "0")).join("");
 
-// A whole number from 0 to 4294967295 (u32). Other input is an error, not a wrapped number.
-const u32 = (text, name) => {
-  const value = Number(text.trim());
-  if (!/^\d+$/.test(text.trim()) || value > 0xffffffff) {
-    throw new Error(`${name} must be a whole number from 0 to 4294967295.`);
-  }
-  return value;
-};
-
 let nonce = randomHex(4);
 
 try {
   const demo = await loadDemo();
   const update = () => {
     try {
-      const order = demo.order(
-        keyInput.value,
-        u32(participantInput.value, "The participant number"),
-        nonce,
-        u32(expiryInput.value, "The expiry height"),
-        commandsInput.value,
-      );
+      const participant = u32(participantInput.value, "The participant number");
+      const expiry = u32(expiryInput.value, "The expiry height");
+      if (participant === null || expiry === null) return; // An empty field: wait for input.
+      const order = demo.order(keyInput.value, participant, nonce, expiry, commandsInput.value);
       showValues(values, [
         ["Inbox", order.inbox],
         ["Memo", order.memo],
