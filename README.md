@@ -96,8 +96,6 @@ The Pages workflow (`.github/workflows/pages.yml`) builds the site for each pull
 
 Pull requests are accepted. Read [CONTRIBUTING.md](CONTRIBUTING.md) first. It contains the page template and the writing rules for all site text. [ROADMAP.md](ROADMAP.md) contains the plan, the site map and the ideas for new pages.
 
-Ask questions in the [Signal group for builders](https://signal.group/#CjQKIGlpdEugkIjUIm3WGa_6V2Xhi6zEvJGB9UADaU3zNKGCEhCSrRufVMaAncHsqeeBZj_U).
-
 ## License
 
 - Code: [0BSD](LICENSE) © 2026 the Applied Zcash contributors.
