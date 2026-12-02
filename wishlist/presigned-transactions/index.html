@@ -1,0 +1,294 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Presigned transactions: sign now, send later | Applied Zcash</title>
+    <meta name="description" content="A key holder signs a Zcash transaction now. A wallet on a different device completes the transaction and sends it later, also after a network upgrade. The design is a draft ZIP. Nothing is deployed." />
+    <link rel="canonical" href="https://appliedzcash.com/wishlist/presigned-transactions/" />
+    <meta property="og:type" content="article" />
+    <meta property="og:site_name" content="Applied Zcash" />
+    <meta property="og:title" content="Presigned transactions: sign now, send later" />
+    <meta property="og:description" content="A key holder signs a Zcash transaction now. A wallet on a different device completes the transaction and sends it later, also after a network upgrade. The design is a draft ZIP. Nothing is deployed." />
+    <meta property="og:url" content="https://appliedzcash.com/wishlist/presigned-transactions/" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta property="og:image" content="https://appliedzcash.com/images/og/presigned-transactions.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Presigned transactions: sign now, send later. Applied Zcash." />
+    <meta name="twitter:image:alt" content="Presigned transactions: sign now, send later. Applied Zcash." />
+    <meta name="theme-color" content="#f6f4ee" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1011" media="(prefers-color-scheme: dark)" />
+    <link rel="icon" href="../../images/mark.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="../../images/apple-touch-icon.png" />
+    <script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Presigned transactions", "description": "A key holder signs a Zcash transaction now. A wallet on a different device completes the transaction and sends it later, also after a network upgrade. The design is a draft ZIP. Nothing is deployed.", "url": "https://appliedzcash.com/wishlist/presigned-transactions/", "inLanguage": "en", "about": {"@type": "Thing", "name": "Zcash", "sameAs": "https://en.wikipedia.org/wiki/Zcash"}, "isPartOf": {"@type": "WebSite", "name": "Applied Zcash", "url": "https://appliedzcash.com/"}, "image": "https://appliedzcash.com/images/og/presigned-transactions.png", "author": {"@type": "Organization", "name": "Applied Zcash", "url": "https://appliedzcash.com/"}, "publisher": {"@type": "Organization", "name": "Applied Zcash", "url": "https://appliedzcash.com/", "logo": "https://appliedzcash.com/images/apple-touch-icon.png", "sameAs": ["https://github.com/appliedzcash"]}, "license": "https://creativecommons.org/publicdomain/zero/1.0/"}</script>
+    <link rel="preload" href="../../fonts/source-serif-4.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="../../styles/main.css" />
+    <script type="module" src="../../scripts/site.js"></script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Go to the content</a>
+    <header>
+      <a class="site-name" href="../../"><svg class="mark" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="1.75" /><circle cx="15.25" cy="15.25" r="2.75" /></svg>Applied Zcash</a>
+      <nav><a href="../../#basics">Basics</a> <a href="../../#patterns">Patterns</a> <a href="../../#wishlist">Wishlist</a> <a href="https://github.com/appliedzcash/appliedzcash.com">GitHub</a></nav>
+    </header>
+    <main id="main">
+      <p class="kicker">Wishlist</p>
+      <h1>Presigned transactions</h1>
+      <p class="lede">
+        A key holder signs a transaction now. A wallet on a different device completes the transaction and sends it
+        later, also after a network upgrade.
+      </p>
+      <p>
+        The design is in a draft ZIP by <a href="https://github.com/nuttycom">Kris Nuttycombe (nuttycom)</a>:
+        <a href="https://zips.z.cash/draft-nuttycom-deferred-broadcast-sighash">Sighash Variant for Deferred Broadcast</a>.
+        The draft has no ZIP number yet. Its deployment is not scheduled. Thus, no wallet or node has this function
+        today. On this page, a presigned transaction is a transaction that a key holder signs now. A wallet sends
+        it later.
+      </p>
+
+      <h2 id="necessary-changes">Necessary changes</h2>
+      <dl class="terms">
+        <dt>Improves</dt>
+        <dd><a href="../../patterns/threshold-keys/">Threshold keys</a>, offline signing and scheduled payments.</dd>
+        <dt>Wallets</dt>
+        <dd>New rules to sign, complete, keep and cancel presigned transactions. Support for the v7 transaction format.</dd>
+        <dt>ZIP</dt>
+        <dd>
+          Sighash variant 1 is in the draft, as an addition to the v7 format of
+          <a href="https://zips.z.cash/zip-0248">ZIP 248</a> (Draft). Changes to the draft are in an open pull request,
+          <a href="https://github.com/zcash/zips/pull/1484">zcash/zips#1484</a>. A change to the lock time of ZIP 248
+          is in <a href="https://github.com/zcash/zips/pull/1497">zcash/zips#1497</a> (open).
+        </dd>
+        <dt>Consensus</dt>
+        <dd>
+          A network upgrade with the v7 format and variant 1. The v7 format is outside NU7
+          (<a href="https://zips.z.cash/zip-0259">ZIP 259</a>).
+        </dd>
+        <dt>Status</dt>
+        <dd>Draft. The deployment is not scheduled. The draft has no reference implementation yet.</dd>
+      </dl>
+
+      <h2 id="problem">Problem</h2>
+      <p>
+        In v5 and v6, the consensus branch ID and the expiry height are signed
+        (<a href="https://zips.z.cash/zip-0244">ZIP 244</a>, <a href="https://zips.z.cash/zip-0229">ZIP 229</a>). Both
+        ZIPs are Final. Thus, a key holder must know both values at the time of signing.
+      </p>
+      <p>
+        In <a href="https://zips.z.cash/zip-0203">ZIP 203</a>, the default expiry height recommended by
+        <a href="https://zips.z.cash/zip-0218">ZIP 218</a> is 120 blocks after the current height, from NU7. If the
+        transaction is sent later, the key holder must sign a later expiry height or no expiry. Both values are different
+        from the values of other wallets. Thus, an observer can find the transactions with these values. The signing time
+        can also be found from a later expiry height.
+      </p>
+      <p>
+        A signature is valid on one consensus branch only. After a network upgrade, the signed transaction is invalid. A
+        key holder can sign one copy for each consensus branch. This is possible only for a network upgrade with a known
+        consensus branch ID.
+      </p>
+      <p>
+        In <a href="https://zips.z.cash/zip-0318">ZIP 318</a> (Draft), a wallet should sign the Orchard to Ironwood
+        migration transactions in advance and keep them. It sends each one at its scheduled height. The wallet must sign
+        one copy for each consensus branch in the validity range of a transaction. The expiry height is calculated from
+        30-day periods. That value is still different from the default.
+      </p>
+      <p>
+        Before v6, the anchors were part of the signed data too. In the v6 format, the anchors are authorizing data
+        (ZIP 229). Thus, a wallet can make the proofs after the signature, with a new anchor.
+      </p>
+
+      <h2 id="mechanism">Mechanism</h2>
+      <h3 id="sighash-variant-1">Sighash variant 1</h3>
+      <p>
+        In the v7 format of ZIP 248, each signature has a sighash variant. The signed data of variant 0 is all the
+        effecting data of the transaction. This data contains the consensus branch ID and the expiry height.
+      </p>
+      <p>
+        Variant 1 is in the draft. The signed data of variant 1 is the same data, without these two fields. Variant 1 is
+        for spend authorization signatures and transparent input signatures. Variant 0 is necessary for binding
+        signatures. That is a consensus rule in the draft.
+      </p>
+      <p>
+        The sighash variant of each signature is visible on the chain. Thus, the draft has a recommendation for wallets
+        with this function. They should use variant 1 for each v7 transaction with a shielded bundle. This includes the
+        transactions that they send immediately.
+      </p>
+
+      <h3 id="complete">Complete and send</h3>
+      <p>Before a wallet sends a presigned transaction, it completes the transaction in these steps:</p>
+      <ol>
+        <li>The wallet sets the consensus branch ID of the target height. The target height is the height of the next block.</li>
+        <li>The wallet sets the expiry height as for a transaction that it signs now. This value must be independent of the signing time.</li>
+        <li>The wallet selects the anchor of each shielded bundle. If the proofs do not exist yet, it makes them against that anchor.</li>
+        <li>The wallet makes the binding signature of each shielded bundle.</li>
+      </ol>
+      <p>
+        Thus, these fields are independent of the signing time. The wallet needs the binding signing key of each
+        shielded bundle. To make new proofs, the wallet also needs the private inputs of the proofs. The values and the
+        addresses of the notes are in these inputs. The spending key stays with the key holder.
+      </p>
+
+      <h3 id="who-can-send">Who can send the transaction</h3>
+      <p>
+        The builder of a shielded bundle knows its binding signing key. Each party that receives the value commitment
+        randomness from the builder also knows it. In the draft, a FROST coordinator sends each participant the openings
+        of the value commitments. Then each participant can check the values. These openings contain the value
+        commitment randomness. Thus, each participant has the binding signing keys. With the private inputs of the
+        proofs, a participant can complete the transaction. In ZIP 312, the coordinator "possibly" sends these openings,
+        and the mechanism is outside its scope. Without them, a participant does not have the binding signing keys, and
+        only the coordinator could complete the transaction. The draft has an open issue on this point: whether
+        participants can check the values without the openings.
+      </p>
+      <p>
+        Only a shielded bundle has a binding signature. If each transparent input of a transparent-only transaction
+        has a variant 1 signature, any party can change the two fields. The transaction identifier is then different too.
+      </p>
+
+      <h3 id="validity">Validity and cancellation</h3>
+      <p>
+        A variant 1 signature stays valid until an input of the transaction is spent. The signature also becomes
+        invalid when nodes stop accepting the transaction version or a bundle variant. The signature stays valid after
+        an expiry height and after a network upgrade. Each time a wallet completes the transaction, the transaction
+        identifier is different. All these transactions have the same inputs. Thus, at most one of them can be mined.
+      </p>
+      <p>
+        In the draft on main, a wallet cancels a presigned transaction with a spend of one of its inputs. The wallet
+        treats the cancellation as effective only after the transaction with that spend is mined. After a completed
+        transaction expires, the wallet does not treat the presigned transaction as cancelled or failed. In
+        zcash/zips#1484 (open), these rules are removed, and other rules are added. One new rule is for an expired
+        transaction. While another party can complete it again, a wallet must not assume that its effects can no longer
+        be applied.
+      </p>
+      <p>
+        A variant 1 signature has no limit on the height or the consensus branch at which the transaction is mined. In
+        the draft, a wallet that asks a user to confirm such a signature should say this. It must not show an expiry
+        height as a limit on the approval. After the signatures and the proofs are public, each party with the binding
+        signing keys can complete the transaction again. This is possible later, until an input is spent, on each
+        consensus branch where nodes accept the transaction. Thus, in the draft, a wallet should give a binding signing
+        key only to a party that needs it.
+      </p>
+
+      <h3 id="lock-time">Lock time</h3>
+      <p>
+        A lock time is a block height or a time. Nodes accept the transaction only in a block with a height or a time
+        after the lock time. Nodes use the lock time only if a transparent input has a sequence number other than
+        <code>0xFFFFFFFF</code>. This rule is in the Zebra code:
+        <a href="https://github.com/ZcashFoundation/zebra/blob/98f4b0d21735ef619fbd7fbf135f32e4ea4d0062/zebra-chain/src/transaction.rs#L133-L152"><code>lock_time</code></a>
+        and
+        <a href="https://github.com/ZcashFoundation/zebra/blob/98f4b0d21735ef619fbd7fbf135f32e4ea4d0062/zebra-consensus/src/transaction/check.rs#L71-L103"><code>lock_time_has_passed</code></a>.
+        This rule is not explicit in the protocol specification yet
+        (<a href="https://github.com/zcash/zips/issues/539">zcash/zips#539</a>, open).
+      </p>
+      <p>
+        Thus, for a transaction with only shielded inputs, nodes ignore the lock time. The wallet that keeps such a
+        presigned transaction decides when to send it. In the draft, a key holder that uses variant 1 should sign only
+        transactions with a lock time of zero. The exception is a transaction for which a lock time is necessary. In
+        <a href="https://github.com/zcash/zips/pull/1497">zcash/zips#1497</a> (open), the lock time is in the transparent
+        bundle of ZIP 248. There, the lock time field is present only when the transaction has transparent inputs.
+      </p>
+
+      <h3 id="use-cases">Use cases</h3>
+      <ul>
+        <li>
+          <strong>Offline signing.</strong> A hardware wallet or a wallet on an offline device signs. A wallet on a
+          different device completes the transaction and sends it later. That wallet needs the binding signing keys, and
+          the private inputs for new proofs. See <a href="#who-can-send">Who can send the transaction</a>.
+        </li>
+        <li>
+          <strong>Threshold groups.</strong> A FROST group signs with variant 1. The members can finish the signing
+          session later, also after a network upgrade. The approval stays valid until one of the inputs is spent. If a
+          completed transaction expires, each participant can complete it again. Changes to ZIP 312 are necessary before
+          this. See <a href="#spec-parts">Parts of a spec</a> and
+          <a href="../../patterns/threshold-keys/">Threshold keys</a>.
+        </li>
+        <li>
+          <strong>Scheduled payments.</strong> A wallet signs a schedule of payments in one session. Then it sends them
+          over days or weeks, as in the ZIP 318 migration. Nodes ignore the lock time of a payment with only shielded
+          inputs. Thus, the wallet that keeps the payments decides when to send them. See
+          <a href="#lock-time">Lock time</a>.
+        </li>
+        <li>
+          <strong>Inheritance and dead-man switch.</strong> These jobs are outside the text of the draft. Only the
+          rules above, from the draft and the Zebra code, are used in this item. An owner signs a payment to an heir. The
+          owner gives it to a second party, with the binding signing keys and the private inputs for new proofs. If the
+          owner stops contact with that party, the party sends the payment. Nodes ignore the lock time of a payment with
+          only shielded inputs. Thus, that party decides when to send the payment. The owner must trust that party. The
+          payment can have a lock time and a transparent input with a sequence number other than
+          <code>0xFFFFFFFF</code>. Then nodes apply an earliest height or time. The payment has fixed inputs. After the
+          owner spends one of them, the payment is invalid. Then the owner signs a new payment. With the binding signing
+          keys, that party can also complete the payment again until one of the inputs is spent.
+        </li>
+      </ul>
+
+      <h2 id="comparison">Comparison</h2>
+      <div class="table-wrap">
+        <table class="cost-table compare-table">
+          <thead>
+            <tr><th scope="col">Signature</th><th scope="col">Consensus branch ID signed</th><th scope="col">Expiry height signed</th><th scope="col">Anchor signed</th><th scope="col">Valid until</th><th scope="col">Status</th></tr>
+          </thead>
+          <tbody>
+            <tr><th scope="row">v5 (<a href="https://zips.z.cash/zip-0225">ZIP 225</a>)</th><td>Yes</td><td>Yes</td><td>Yes</td><td>The expiry height, a network upgrade or a spend of an input</td><td>Deployed</td></tr>
+            <tr><th scope="row">v6 (ZIP 229)</th><td>Yes</td><td>Yes</td><td>No</td><td>The expiry height, a network upgrade or a spend of an input</td><td>Deployed</td></tr>
+            <tr><th scope="row">v7, variant 0 (ZIP 248)</th><td>Yes</td><td>Yes</td><td>No</td><td>The expiry height, a network upgrade or a spend of an input</td><td>Draft</td></tr>
+            <tr><th scope="row">v7, variant 1 (the draft)</th><td>No</td><td>No</td><td>No</td><td>A spend of an input, or the end of its transaction version or bundle variant</td><td>Draft</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2 id="spec-parts">Parts of a spec</h2>
+      <p>The draft has the first three parts. The other parts are open issues in the draft or in open pull requests.</p>
+      <ul>
+        <li>
+          <strong>Variant 1 digest.</strong> The signed data of variant 1, as a change to the variant 0 digest of
+          ZIP 248. It is in the draft.
+        </li>
+        <li>
+          <strong>Consensus rules.</strong> The variant of binding signatures is 0. The consensus branch ID field of a v7
+          transaction is the consensus branch ID of the epoch of its block. Both rules are in the draft on main. In
+          zcash/zips#1484, the second rule is in § 7.1.2 of the protocol specification instead.
+        </li>
+        <li>
+          <strong>Wallet rules.</strong> The rules to sign, complete, keep and cancel presigned transactions. They are in
+          the draft. In zcash/zips#1484, their text is changed, and the cancellation rules are removed.
+        </li>
+        <li>
+          <strong>Lock time.</strong> The field and its effect in a v7 transaction. In zcash/zips#1497, the field is in
+          the transparent bundle. It is present only when the transaction has transparent inputs.
+        </li>
+        <li>
+          <strong>Transparent-only transactions.</strong> An open issue in the draft. One option is a rule that each v7
+          transaction has at least one variant 0 signature.
+        </li>
+        <li>
+          <strong>PCZT fields.</strong> An open issue in the draft. <a href="https://zips.z.cash/zip-0374">ZIP 374</a>
+          (Draft) must contain a field for the sighash variant of each signature. A role for the two fields is also
+          necessary in ZIP 374.
+        </li>
+        <li>
+          <strong>Threshold signing.</strong> An open issue in the draft. <a href="https://zips.z.cash/zip-0312">ZIP 312</a>
+          (Draft) must contain the signed message for each variant. A statement that an approval stays valid until a
+          spend must also be in its threat model.
+        </li>
+        <li>
+          <strong>Variant number and test vectors.</strong> Open issues in the draft. The number 1 is provisional until
+          the ZIP Editors confirm it.
+        </li>
+      </ul>
+      <nav class="pager" aria-label="Pages">
+        <a class="prev" href="../../wishlist/signature-login/"><span>Previous</span>Signature login</a>
+      </nav>
+      <p class="edit"><a href="https://github.com/appliedzcash/appliedzcash.com/blob/main/wishlist/presigned-transactions/index.html">Change this page on GitHub</a></p>
+    </main>
+    <footer>
+      <p>
+        Applied Zcash is a community site. Anyone can propose a pattern. The
+        <a href="https://github.com/appliedzcash/appliedzcash.com">source</a> is on GitHub.
+      </p>
+      <p class="licenses">
+        Text: <a href="https://github.com/appliedzcash/appliedzcash.com/blob/main/LICENSE-CC0">CC0 1.0</a>. Code: <a href="https://github.com/appliedzcash/appliedzcash.com/blob/main/LICENSE">0BSD</a>. The demos include
+        crates under their own licenses: <a href="../../wasm/notices.html">notices</a>.
+      </p>
+    </footer>
+  </body>
+</html>
