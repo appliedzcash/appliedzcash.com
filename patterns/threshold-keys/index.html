@@ -266,7 +266,7 @@ object key = A_G + [t]G</code></pre>
         A P2SH multisig address also needs <code>t</code> of <code>n</code> keys for a spend. At each spend, nodes examine
         the redeem script and each of the <code>t</code> signatures. The wallet rules are in <a href="https://zips.z.cash/zip-0048">ZIP 48</a>
         (Draft). In the <a href="https://zips.z.cash/protocol/protocol.pdf#fundingstreams">protocol specification</a>
-        (§ 7.10), the standard redeem script hashes of P2SH multisig addresses are defined in ZIP 48.
+        (§ 7.10), ZIP 48 is the reference for standard redeem script hashes of P2SH multisig addresses.
       </p>
       <p>
         The one-time lockbox payment of <a href="https://zips.z.cash/zip-0271">ZIP 271</a> (Final) is to the 2-of-3
@@ -279,7 +279,7 @@ object key = A_G + [t]G</code></pre>
             <tr><th scope="col">Item</th><th scope="col">P2SH multisig (ZIP 48)</th><th scope="col">FROST (ZIP 312)</th></tr>
           </thead>
           <tbody>
-            <tr><th scope="row">On the chain</th><td>The redeem script: all <code>n</code> public keys, <code>t</code> and <code>n</code>. The <code>t</code> signatures, the amounts and the addresses.</td><td>One spend signature under a randomized key. The amounts and the addresses are encrypted. To outsiders, it looks like a spend with one key.</td></tr>
+            <tr><th scope="row">On the chain</th><td>The redeem script: all <code>n</code> public keys, <code>t</code> and <code>n</code>. The <code>t</code> signatures, the amounts and the addresses.</td><td>One spend signature for each action, under a randomized key, and a binding signature. The amounts and the addresses are encrypted. To outsiders, it looks like a spend with one key.</td></tr>
             <tr><th scope="row">Keys</th><td>Each member has a full key from its own seed.</td><td>Each member has a share of one key. After a DKG, each member has only a share of the secret.</td></tr>
             <tr><th scope="row">Keygen</th><td>Each member gives an extended public key one time. Then each wallet makes the same sequence of addresses.</td><td>A DKG, with rounds between the members. Key generation is outside the published ZIP 312. A text for it is in an open pull request, <a href="https://github.com/zcash/zips/pull/895">zcash/zips#895</a>.</td></tr>
             <tr><th scope="row">Signing</th><td>One round. Each member adds its signature to a copy of the PCZT. One member combines <code>t</code> copies.</td><td>Two rounds through a coordinator. Members can send commitments ahead of time. Thus, each member sends its signature share in one round for each spend.</td></tr>
@@ -293,7 +293,7 @@ object key = A_G + [t]G</code></pre>
       <p>
         Each fee and size is for a spend with one input, one payment and one change output. In the P2SH case, both
         outputs are to P2SH addresses. In the FROST case, both outputs are Ironwood notes, and the spend has two Ironwood
-        actions. The format is v6 (<a href="https://zips.z.cash/zip-0229">ZIP 229</a>, Final). From block 3,590,000,
+        actions. The format is v6 (<a href="https://zips.z.cash/zip-0229#transactionformat">ZIP 229</a>, Final). From block 3,590,000,
         the fee rule for wallets is in <a href="https://zips.z.cash/zip-2009">ZIP 2009</a> (Proposed). Mainnet is past
         that block. The fees above are for the ZIP 2009 rule. A wallet with the older rule, Revision 1 of
         <a href="https://zips.z.cash/zip-0317">ZIP 317</a> (Active), pays five times these fees. The shielded transaction
@@ -330,7 +330,7 @@ fee = 1,000 × max(2, logical actions) zatoshis
 Ironwood transaction = 20 + 6 + 2 × 820 + 44
                      + (2720 + 2 × 2272) + 3 × 64 = 9,166 bytes
 
-20               the common fields
+20               the five common fields of 4 bytes each
 1, 4, 6          1, 4 or 6 count fields of one byte each
 820              one action
 44               the flags, the value balance, the anchor and
