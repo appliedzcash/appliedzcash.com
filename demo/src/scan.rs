@@ -102,8 +102,23 @@ fn action(msg: &[u8]) -> Result<CompactAction, String> {
     Ok(CompactAction::from_parts(nf, cmx, EphemeralKeyBytes(epk.ok_or(BAD)?), enc.ok_or(BAD)?))
 }
 
-fn orchard_ivk(_uivk: &str) -> Result<PreparedIncomingViewingKey, String> {
-    Err("Paste a UIVK with an Orchard key.".into())
+/// The Orchard incoming viewing key of a Testnet UIVK. The text can have spaces around it.
+fn orchard_ivk(uivk: &str) -> Result<PreparedIncomingViewingKey, String> {
+    const BAD_KEY: &str = "Paste a UIVK with an Orchard key.";
+    let (network, _, uivk) = Uivk::decode(uivk.trim()).map_err(|_| BAD_KEY)?;
+    if network != NetworkType::Test {
+        return Err("Paste a Testnet UIVK.".into());
+    }
+    let bytes = uivk
+        .items()
+        .into_iter()
+        .find_map(|item| match item {
+            Ivk::Orchard(bytes) => Some(bytes),
+            _ => None,
+        })
+        .ok_or(BAD_KEY)?;
+    let ivk = IncomingViewingKey::from_bytes(&bytes).into_option().ok_or(BAD_KEY)?;
+    Ok(PreparedIncomingViewingKey::new(&ivk))
 }
 
 /// Decodes one compact block and tries each Orchard action and each Ironwood action with the UIVK.
@@ -113,32 +128,62 @@ pub fn scan_block(block: &[u8], uivk: &str) -> Result<BlockScan, JsError> {
     scan(block, Some(&ivk)).map_err(|error| JsError::new(&error))
 }
 
-/// Decodes one compact block and counts its Orchard actions and its Ironwood actions.
+/// Decodes one compact block and counts its actions. It needs no key, so the lists are empty.
 #[wasm_bindgen]
 pub fn block_actions(block: &[u8]) -> Result<BlockScan, JsError> {
     scan(block, None).map_err(|error| JsError::new(&error))
 }
 
-// Stub: the block has its counts, and no payment, no txid and no key check.
+/// The textual form of a txid is the hex of the bytes in reverse order. `CompactTx.txid` has protocol order.
+fn txid_text(mut bytes: [u8; 32]) -> String {
+    bytes.reverse();
+    hex::encode(bytes)
+}
+
 /// A block with no height field has height 0. Proto3 does not write a field that has its default value.
-fn scan(block: &[u8], _ivk: Option<&PreparedIncomingViewingKey>) -> Result<BlockScan, String> {
+fn scan(block: &[u8], ivk: Option<&PreparedIncomingViewingKey>) -> Result<BlockScan, String> {
     let mut out = BlockScan::default();
     for (number, field) in fields(block)? {
         match (number, field) {
             (2, Field::Varint(height)) => out.height = u32::try_from(height).map_err(|_| BAD)?,
             (7, Field::Bytes(tx)) => {
-                for (n, f) in fields(tx)? {
-                    match (n, f) {
-                        (6 | 9, Field::Bytes(bytes)) => {
-                            action(bytes)?;
-                            if n == 6 {
-                                out.orchard_actions += 1;
-                            } else {
-                                out.ironwood_actions += 1;
-                            }
+                let tx = fields(tx)?;
+                let txid = tx.iter().rev().find_map(|(n, f)| match (n, f) {
+                    (2, Field::Bytes(bytes)) => Some(*bytes),
+                    _ => None,
+                });
+                let txid = txid_text(<[u8; 32]>::try_from(txid.ok_or(BAD)?).map_err(|_| BAD)?);
+                for (n, f) in &tx {
+                    let n = *n;
+                    let Field::Bytes(bytes) = f else {
+                        if matches!(n, 2 | 6 | 9) {
+                            return Err(BAD.into());
                         }
-                        (6 | 9, _) => return Err(BAD.into()),
-                        _ => {}
+                        continue;
+                    };
+                    if n != 6 && n != 9 {
+                        continue;
+                    }
+                    let compact = action(bytes)?;
+                    let orchard = n == 6;
+                    if orchard {
+                        out.orchard_actions += 1;
+                    } else {
+                        out.ironwood_actions += 1;
+                    }
+                    let Some(ivk) = ivk else { continue };
+                    // The two domains have the same key agreement. Each domain has one lead byte for the plaintext.
+                    // Thus, a note of the other pool fails.
+                    let found = if orchard {
+                        try_compact_note_decryption(&OrchardDomain::for_compact_action(&compact), ivk, &compact)
+                    } else {
+                        try_compact_note_decryption(&IronwoodDomain::for_compact_action(&compact), ivk, &compact)
+                    };
+                    if let Some((note, address)) = found {
+                        out.txids.push(txid.clone());
+                        out.pools.push(if orchard { "Orchard" } else { "Ironwood" }.into());
+                        out.amounts.push(note.value().inner().to_string());
+                        out.addresses.push(crate::testnet_address(&address));
                     }
                 }
             }
