@@ -25,7 +25,7 @@ pub use offline_signing::{read_pczt, PcztReading};
 pub use orders::{order, Order};
 pub use pairing::{pair, Bundle};
 pub use payment_link::{batch_payment_link, payment_link, PaymentLink};
-pub use scan::{block_actions, BlockScan};
+pub use scan::{block_actions, scan_block, BlockScan};
 pub use threshold::{threshold, Threshold};
 pub use txid::{tx_digests, txid_sample, TxDigests};
 pub use verified_address::{verified_record, VerifiedRecord};

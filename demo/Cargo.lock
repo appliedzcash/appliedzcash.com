@@ -368,6 +368,7 @@ dependencies = [
  "reddsa 0.5.2",
  "wasm-bindgen",
  "zcash_address",
+ "zcash_note_encryption",
  "zcash_protocol",
  "zip32",
  "zip321",

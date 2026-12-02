@@ -25,6 +25,7 @@ rand_core = "0.6"
 reddsa = { version = "=0.5.2", features = ["frost"] }
 wasm-bindgen = "0.2"
 zcash_address = "0.14"
+zcash_note_encryption = "0.5.1"
 zcash_protocol = "0.11"
 zip32 = "0.3"
 zip321 = "0.10"
