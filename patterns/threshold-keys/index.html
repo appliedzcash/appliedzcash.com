@@ -297,14 +297,14 @@ object key = A_G + [t]G</code></pre>
         the fee rule for wallets is in <a href="https://zips.z.cash/zip-2009">ZIP 2009</a> (Proposed). Mainnet is past
         that block. The fees above are for the ZIP 2009 rule. A wallet with the older rule, Revision 1 of
         <a href="https://zips.z.cash/zip-0317">ZIP 317</a> (Active), pays five times these fees. The shielded transaction
-        is larger. The fee is calculated from the logical actions only.
+        is larger. A wallet calculates the fee from the logical actions only.
       </p>
       <p>
         In ZIP 317, the logical actions of the transparent part are the larger of two numbers. One is the size of the
-        inputs divided by 150 bytes. The other is the size of the outputs divided by 34 bytes. Both are rounded up. A
-        P2SH multisig input contains the redeem script and the <code>t</code> signatures. Thus, for a larger
-        <code>t</code> or <code>n</code>, the input is larger. The fee can also be higher. The input sizes are for the
-        largest signature in ZIP 317 (72 bytes) and for compressed keys (33 bytes):
+        inputs divided by 150 bytes. The other is the size of the outputs divided by 34 bytes. A wallet calculates the
+        ceiling of each number. A P2SH multisig input contains the redeem script and the <code>t</code> signatures.
+        Thus, for a larger <code>t</code> or <code>n</code>, the input is larger. Thus, the fee can also be higher.
+        The input sizes are for the largest signature in ZIP 317 (72 bytes) and for compressed keys (33 bytes):
       </p>
       <pre><code>2-of-3 input = 36 + 3 + 1 + 2 × 74 + 2 + 105 + 4 = 299 bytes
 3-of-5 input = 36 + 3 + 1 + 3 × 74 + 2 + 173 + 4 = 441 bytes
