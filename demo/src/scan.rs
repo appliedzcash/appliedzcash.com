@@ -18,7 +18,71 @@ pub struct BlockScan {
     pub ironwood_actions: u32,
 }
 
+/// One field of a protobuf message: a varint or a byte string.
+enum Field<'a> {
+    Varint(u64),
+    Bytes(&'a [u8]),
+}
+
 const BAD: &str = "The compact block is not valid.";
+
+fn varint(msg: &mut &[u8]) -> Result<u64, String> {
+    let mut value = 0u64;
+    for shift in (0..64).step_by(7) {
+        let (&byte, rest) = msg.split_first().ok_or(BAD)?;
+        *msg = rest;
+        // The 10th byte has room for bit 63 only. A larger byte is a value of more than 64 bits.
+        if shift == 63 && byte > 1 {
+            return Err(BAD.into());
+        }
+        value |= u64::from(byte & 127) << shift;
+        if byte & 128 == 0 {
+            return Ok(value);
+        }
+    }
+    Err(BAD.into())
+}
+
+/// Each field of a message. Compact blocks have varint fields and byte fields only.
+/// Thus, a field of wire type 1 or 5 is an error. The reader skips a field with an unknown number.
+fn fields(mut msg: &[u8]) -> Result<Vec<(u64, Field<'_>)>, String> {
+    let mut out = Vec::new();
+    while !msg.is_empty() {
+        let tag = varint(&mut msg)?;
+        let field = match tag & 7 {
+            0 => Field::Varint(varint(&mut msg)?),
+            2 => {
+                let len = usize::try_from(varint(&mut msg)?).map_err(|_| BAD)?;
+                if len > msg.len() {
+                    return Err(BAD.into());
+                }
+                let (bytes, rest) = msg.split_at(len);
+                msg = rest;
+                Field::Bytes(bytes)
+            }
+            _ => return Err(BAD.into()),
+        };
+        out.push((tag >> 3, field));
+    }
+    Ok(out)
+}
+
+/// A `CompactOrchardAction`: the nullifier, `cmx`, the ephemeral key and 52 bytes of ciphertext.
+/// A missing field or a field of the wrong size is an error. A field with an unknown number is skipped.
+fn action(msg: &[u8]) -> Result<([u8; 32], [u8; 32], [u8; 32], [u8; 52]), String> {
+    let (mut nf, mut cmx, mut epk, mut enc) = (None, None, None, None);
+    for (number, field) in fields(msg)? {
+        match (number, field) {
+            (1, Field::Bytes(bytes)) => nf = <[u8; 32]>::try_from(bytes).ok(),
+            (2, Field::Bytes(bytes)) => cmx = <[u8; 32]>::try_from(bytes).ok(),
+            (3, Field::Bytes(bytes)) => epk = <[u8; 32]>::try_from(bytes).ok(),
+            (4, Field::Bytes(bytes)) => enc = <[u8; 52]>::try_from(bytes).ok(),
+            (1..=4, Field::Varint(_)) => return Err(BAD.into()),
+            _ => {}
+        }
+    }
+    Ok((nf.ok_or(BAD)?, cmx.ok_or(BAD)?, epk.ok_or(BAD)?, enc.ok_or(BAD)?))
+}
 
 /// Decodes one compact block and counts its Orchard actions and its Ironwood actions.
 #[wasm_bindgen]
@@ -26,10 +90,33 @@ pub fn block_actions(block: &[u8]) -> Result<BlockScan, JsError> {
     scan(block).map_err(|error| JsError::new(&error))
 }
 
-// Stub: the reader is not written yet.
-fn scan(_block: &[u8]) -> Result<BlockScan, String> {
-    let _ = BAD;
-    Ok(BlockScan::default())
+/// A block with no height field has height 0. Proto3 does not write a field that has its default value.
+fn scan(block: &[u8]) -> Result<BlockScan, String> {
+    let mut out = BlockScan::default();
+    for (number, field) in fields(block)? {
+        match (number, field) {
+            (2, Field::Varint(height)) => out.height = u32::try_from(height).map_err(|_| BAD)?,
+            (7, Field::Bytes(tx)) => {
+                for (n, f) in fields(tx)? {
+                    match (n, f) {
+                        (6 | 9, Field::Bytes(bytes)) => {
+                            action(bytes)?;
+                            if n == 6 {
+                                out.orchard_actions += 1;
+                            } else {
+                                out.ironwood_actions += 1;
+                            }
+                        }
+                        (6 | 9, Field::Varint(_)) => return Err(BAD.into()),
+                        _ => {}
+                    }
+                }
+            }
+            (2, Field::Bytes(_)) | (7, Field::Varint(_)) => return Err(BAD.into()),
+            _ => {}
+        }
+    }
+    Ok(out)
 }
 
 #[cfg(test)]
