@@ -161,12 +161,14 @@
         assume that its effects can no longer be applied.
       </p>
       <p>
-        A variant 1 signature has no limit on the height or the consensus branch at which the transaction is mined. In
-        the draft, a wallet that asks a user to confirm such a signature should say this. It must not show an expiry
-        height as a limit on the approval. After the signatures and the proofs are public, each party with the binding
-        signing keys can complete the transaction again. This is possible later, until an input is spent, on each
-        consensus branch where nodes accept the transaction. Thus, in the draft, a wallet should give a binding signing
-        key only to a party that needs it.
+        A variant 1 signature has no upper limit on the height at which the transaction is mined. In the draft, a wallet
+        that asks a user to confirm such a signature should say this. It must not show an expiry height as a limit on
+        the approval. The lock time is in the signed data. Thus, a lower limit is possible. When nodes use the lock
+        time, the transaction has an earliest height or time. See <a href="#lock-time">Lock time</a>. A variant 1
+        signature has no limit on the consensus branch. After the signatures and the proofs are public, each party with
+        the binding signing keys can complete the transaction again. This is possible later, until an input is spent, on
+        each consensus branch where nodes accept the transaction. Thus, in the draft, a wallet should give a binding
+        signing key only to a party that needs it.
       </p>
 
       <h3 id="lock-time">Lock time</h3>
