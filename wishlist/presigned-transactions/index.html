@@ -76,11 +76,11 @@
         ZIPs are Final. Thus, a key holder must know both values at the time of signing.
       </p>
       <p>
-        In <a href="https://zips.z.cash/zip-0203">ZIP 203</a>, the default expiry height recommended by
-        <a href="https://zips.z.cash/zip-0218">ZIP 218</a> is 120 blocks after the current height, from NU7. If the
-        transaction is sent later, the key holder must sign a later expiry height or no expiry. Both values are different
-        from the values of other wallets. Thus, an observer can find the transactions with these values. The signing time
-        can also be found from a later expiry height.
+        In <a href="https://zips.z.cash/zip-0203">ZIP 203</a>, the default expiry height is 40 blocks after the current
+        height. From NU7, the recommendation in <a href="https://zips.z.cash/zip-0218">ZIP 218</a> is 120 blocks
+        (ZIP 203, Changes for NU7). If the transaction is sent later, the key holder must sign a later expiry height or
+        no expiry. Both values are different from the values of other wallets. Thus, an observer can find the
+        transactions with these values. The signing time can also be found from a later expiry height.
       </p>
       <p>
         A signature is valid on one consensus branch only. After a network upgrade, the signed transaction is invalid. A
@@ -120,13 +120,13 @@
       <ol>
         <li>The wallet sets the consensus branch ID of the target height. The target height is the height of the next block.</li>
         <li>The wallet sets the expiry height as for a transaction that it signs now. This value must be independent of the signing time.</li>
-        <li>The wallet selects the anchor of each shielded bundle. If the proofs do not exist yet, it makes them against that anchor.</li>
+        <li>If the proofs do not exist yet, the wallet selects the anchor of each shielded bundle. Then it makes the proofs against that anchor. If the proofs exist, the wallet keeps their anchor. If the wallet selects a new anchor, it must make new proofs.</li>
         <li>The wallet makes the binding signature of each shielded bundle.</li>
       </ol>
       <p>
-        Thus, these fields are independent of the signing time. The wallet needs the binding signing key of each
-        shielded bundle. To make new proofs, the wallet also needs the private inputs of the proofs. The values and the
-        addresses of the notes are in these inputs. The spending key stays with the key holder.
+        Thus, these fields are independent of the signing time. The exception is the anchor of existing proofs. The wallet
+        needs the binding signing key of each shielded bundle. To make new proofs, the wallet also needs the private inputs
+        of the proofs. The values and the addresses of the notes are in these inputs. The spending key stays with the key holder.
       </p>
 
       <h3 id="who-can-send">Who can send the transaction</h3>
@@ -153,12 +153,12 @@
         identifier is different. All these transactions have the same inputs. Thus, at most one of them can be mined.
       </p>
       <p>
-        In the draft on main, a wallet cancels a presigned transaction with a spend of one of its inputs. The wallet
-        treats the cancellation as effective only after the transaction with that spend is mined. After a completed
-        transaction expires, the wallet does not treat the presigned transaction as cancelled or failed. In
-        zcash/zips#1484 (open), these rules are removed, and other rules are added. One new rule is for an expired
-        transaction. While another party can complete it again, a wallet must not assume that its effects can no longer
-        be applied.
+        In the draft on main, a wallet can cancel a presigned transaction. To do this, it spends an input of that
+        transaction in a different transaction. The wallet treats the cancellation as effective only after that
+        different transaction is mined. After a completed transaction expires, the wallet does not treat the presigned
+        transaction as cancelled or failed. In zcash/zips#1484 (open), these rules are removed, and other rules are
+        added. One new rule is for an expired transaction. While another party can complete it again, a wallet must not
+        assume that its effects can no longer be applied.
       </p>
       <p>
         A variant 1 signature has no limit on the height or the consensus branch at which the transaction is mined. In
@@ -172,18 +172,18 @@
       <h3 id="lock-time">Lock time</h3>
       <p>
         A lock time is a block height or a time. Nodes accept the transaction only in a block with a height or a time
-        after the lock time. Nodes use the lock time only if a transparent input has a sequence number other than
-        <code>0xFFFFFFFF</code>. This rule is in the Zebra code:
-        <a href="https://github.com/ZcashFoundation/zebra/blob/98f4b0d21735ef619fbd7fbf135f32e4ea4d0062/zebra-chain/src/transaction.rs#L133-L152"><code>lock_time</code></a>
-        and
+        after the lock time. Current nodes use the lock time only if a transparent input has a sequence number other than
+        <code>0xFFFFFFFF</code>. This rule is in the zcashd code
+        (<a href="https://github.com/zcash/zcash/blob/558f686599586f55def3db86955d74d3be44605e/src/main.cpp#L770-L780"><code>IsFinalTx</code></a>) and in the Zebra code:
+        <a href="https://github.com/ZcashFoundation/zebra/blob/98f4b0d21735ef619fbd7fbf135f32e4ea4d0062/zebra-chain/src/transaction.rs#L133-L152"><code>lock_time</code></a> and
         <a href="https://github.com/ZcashFoundation/zebra/blob/98f4b0d21735ef619fbd7fbf135f32e4ea4d0062/zebra-consensus/src/transaction/check.rs#L71-L103"><code>lock_time_has_passed</code></a>.
-        This rule is not explicit in the protocol specification yet
-        (<a href="https://github.com/zcash/zips/issues/539">zcash/zips#539</a>, open).
+        This rule is not explicit in the protocol specification yet (<a href="https://github.com/zcash/zips/issues/539">zcash/zips#539</a>, open).
       </p>
       <p>
-        Thus, for a transaction with only shielded inputs, nodes ignore the lock time. The wallet that keeps such a
-        presigned transaction decides when to send it. In the draft, a key holder that uses variant 1 should sign only
-        transactions with a lock time of zero. The exception is a transaction for which a lock time is necessary. In
+        Thus, for a transaction with only shielded inputs, current nodes ignore the lock time. In a future node or with a
+        v7 rule, this can be different. The wallet that keeps such a presigned transaction decides when to send it. In the
+        draft, a key holder that uses variant 1 should sign only transactions with a lock time of zero. The exception is a
+        transaction for which a lock time is necessary. In
         <a href="https://github.com/zcash/zips/pull/1497">zcash/zips#1497</a> (open), the lock time is in the transparent
         bundle of ZIP 248. There, the lock time field is present only when the transaction has transparent inputs.
       </p>
@@ -203,8 +203,8 @@
           <a href="../../patterns/threshold-keys/">Threshold keys</a>.
         </li>
         <li>
-          <strong>Scheduled payments.</strong> A wallet signs a schedule of payments in one session. Then it sends them
-          over days or weeks, as in the ZIP 318 migration. Nodes ignore the lock time of a payment with only shielded
+          <strong>Scheduled payments.</strong> A wallet signs a series of payments in one session. Then it sends them
+          over days or weeks, as in the ZIP 318 migration. Current nodes ignore the lock time of a payment with only shielded
           inputs. Thus, the wallet that keeps the payments decides when to send them. See
           <a href="#lock-time">Lock time</a>.
         </li>
@@ -212,7 +212,7 @@
           <strong>Inheritance and dead-man switch.</strong> These jobs are outside the text of the draft. Only the
           rules above, from the draft and the Zebra code, are used in this item. An owner signs a payment to an heir. The
           owner gives it to a second party, with the binding signing keys and the private inputs for new proofs. If the
-          owner stops contact with that party, the party sends the payment. Nodes ignore the lock time of a payment with
+          owner stops contact with that party, the party sends the payment. Current nodes ignore the lock time of a payment with
           only shielded inputs. Thus, that party decides when to send the payment. The owner must trust that party. The
           payment can have a lock time and a transparent input with a sequence number other than
           <code>0xFFFFFFFF</code>. Then nodes apply an earliest height or time. The payment has fixed inputs. After the
@@ -228,10 +228,10 @@
             <tr><th scope="col">Signature</th><th scope="col">Consensus branch ID signed</th><th scope="col">Expiry height signed</th><th scope="col">Anchor signed</th><th scope="col">Valid until</th><th scope="col">Status</th></tr>
           </thead>
           <tbody>
-            <tr><th scope="row">v5 (<a href="https://zips.z.cash/zip-0225">ZIP 225</a>)</th><td>Yes</td><td>Yes</td><td>Yes</td><td>The expiry height, a network upgrade or a spend of an input</td><td>Deployed</td></tr>
-            <tr><th scope="row">v6 (ZIP 229)</th><td>Yes</td><td>Yes</td><td>No</td><td>The expiry height, a network upgrade or a spend of an input</td><td>Deployed</td></tr>
-            <tr><th scope="row">v7, variant 0 (ZIP 248)</th><td>Yes</td><td>Yes</td><td>No</td><td>The expiry height, a network upgrade or a spend of an input</td><td>Draft</td></tr>
-            <tr><th scope="row">v7, variant 1 (the draft)</th><td>No</td><td>No</td><td>No</td><td>A spend of an input, or the end of its transaction version or bundle variant</td><td>Draft</td></tr>
+            <tr><th scope="row">v5 (<a href="https://zips.z.cash/zip-0225">ZIP 225</a>)</th><td>Yes</td><td>Yes</td><td>Yes</td><td>The expiry height, a network upgrade, or when an input is spent</td><td>Deployed</td></tr>
+            <tr><th scope="row">v6 (ZIP 229)</th><td>Yes</td><td>Yes</td><td>No</td><td>The expiry height, a network upgrade, or when an input is spent</td><td>Deployed</td></tr>
+            <tr><th scope="row">v7, variant 0 (ZIP 248)</th><td>Yes</td><td>Yes</td><td>No</td><td>The expiry height, a network upgrade, or when an input is spent</td><td>Draft</td></tr>
+            <tr><th scope="row">v7, variant 1 (the draft)</th><td>No</td><td>No</td><td>No</td><td>When an input is spent, or the end of its transaction version or bundle variant</td><td>Draft</td></tr>
           </tbody>
         </table>
       </div>
@@ -268,7 +268,7 @@
         <li>
           <strong>Threshold signing.</strong> An open issue in the draft. <a href="https://zips.z.cash/zip-0312">ZIP 312</a>
           (Draft) must contain the signed message for each variant. A statement that an approval stays valid until a
-          spend must also be in its threat model.
+          wallet spends an input must also be in its threat model.
         </li>
         <li>
           <strong>Variant number and test vectors.</strong> Open issues in the draft. The number 1 is provisional until
