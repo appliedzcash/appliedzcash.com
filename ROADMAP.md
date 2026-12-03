@@ -12,8 +12,8 @@ Zcash has no smart contracts. An app can bind data and rules to shielded notes. 
 |---|---|
 | Audience | App builders first. Wallet teams and grant reviewers read the same pages. |
 | Brand | Neutral and community. |
-| Shape | Three sections. Basics: one page for each building block, with its use, mechanism, limits and a demo. Patterns: one page for each pattern, with the problem, use cases, mechanism, cost, spec, demo and a toy example. Wishlist: designs that need new software. Each section has a hub page that puts its pages in groups by topic. The header links to the three hubs. |
-| Status | Experimental is a status, not a section. An experimental pattern stays at its URL. Its tag is on the hub and the home page, and the warning at the top of its page gives the open item and the condition that removes the tag. |
+| Shape | Three sections. Basics: one page for each building block, with its use, mechanism, limits and a demo. Patterns: one page for each pattern, with the problem, use cases, mechanism, cost, spec, demo and a toy example. Wishlist: designs that need new software. Each section has a hub page with its pages in groups by topic. The header has a link to each hub. |
+| Status | Experimental is a tag on a pattern. An experimental pattern stays at its URL in Patterns. The tag is on the hub and on the home page. The warning at the top of the page has the open item. It also has the condition for the removal of the tag. |
 | Examples | Toy examples that are new for the site, for example a timestamp registry or a counter. |
 | Demos | One in-browser demo for each basics page and pattern page. A wishlist page has no demo. |
 | Specs | A spec page shows a ZIP draft after its review. When a `zcash/zips` PR exists, the page links to it. |
@@ -68,7 +68,7 @@ tools/              checks and generators that CI runs
 1. Copy the header, the footer and the head links of a page in the same section. `tools/check_chrome.py` examines them in CI.
 2. Add the page to its list on the home page. `tools/site_index.py` uses that list for `sitemap.xml`, `llms.txt` and the page order. Also add the page to a group on the hub of its section. If no group fits, add a group.
 3. Run `tools/og_cards.py` one time. It makes the social card of the page in `images/og/`.
-4. For an experimental pattern, put the Experimental tag on the home page and the hub, and give the open item and the condition that removes the tag in the warning at the top of the page.
+4. For an experimental pattern, put the Experimental tag on the home page and on the hub. In the warning at the top of the page, write the open item. Then write the condition for the removal of the tag.
 5. If you add a top-level folder, add it to the `cp` line in `.github/workflows/pages.yml`.
 
 ## Writing rules
