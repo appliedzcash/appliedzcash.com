@@ -147,6 +147,11 @@
         not see the other payments. Thus, the sender signs a partial payment. The wallet shows no error.
       </p>
       <p>
+        Some wallets show the first payment only, but send all payments. The sender pays more than the confirmation
+        screen shows. This is a hidden payment. Newer versions of some wallets refuse a multi-payment URI and show an
+        error.
+      </p>
+      <p>
         An app cannot know the wallet of the sender from the URI. As a check, the app shows the number of payments and
         the total. The sender compares the two values with the confirmation screen of the wallet. See
         <a href="#wallet-support">Wallet support</a>.
@@ -207,13 +212,15 @@
       <p>
         The support of each tested wallet for multi-payment ZIP 321 URIs is in the table. The results are from November
         2026. The tester used one URI with two or three payments to unified addresses. Each payment had a different amount and a
-        different memo.
+        different memo. A row with "Not tested" in the Network column comes from the source code and the changelog of
+        the wallet.
       </p>
       <div class="notice warning">
         <p class="notice-title">Warning</p>
         <p>
           With a partial payment, the wallet pays one recipient of a batch. The sender sees one confirmation, and the
-          batch looks complete. The other recipients receive nothing.
+          batch looks complete. The other recipients receive nothing. With a hidden payment, the wallet pays all
+          recipients, but the sender sees one payment only.
         </p>
       </div>
       <table class="wallets">
@@ -254,10 +261,32 @@
             <td>Partial payment. Reads payment 1 only. Ignores the other payments.</td>
           </tr>
           <tr>
-            <th scope="row">Zodl</th>
-            <td>3.19.0</td>
-            <td>Mainnet</td>
-            <td>Partial payment. Reads payment 1 only. Ignores the other payments.</td>
+            <th scope="row">Vizor</th>
+            <td>0.0.67</td>
+            <td>Not tested</td>
+            <td>
+              Refuses a multi-payment URI. See the
+              <a href="https://github.com/chainapsis/vizor-wallet/commit/66ac61de4fae6e78a26ac7db36502425cf7eff1a">Vizor commit</a>.
+            </td>
+          </tr>
+          <tr>
+            <th scope="row">Zodl Android</th>
+            <td>3.19.0 to 3.21.2</td>
+            <td>Not tested</td>
+            <td>
+              Hidden payment. The review screen shows payment 1 only. The wallet signs and sends all payments. See the
+              <a href="https://github.com/zodl-inc/zodl-android/blob/3.22.0-4021/CHANGELOG.md">Zodl changelog</a> for 3.22.0
+              (MOB-1341).
+            </td>
+          </tr>
+          <tr>
+            <th scope="row">Zodl Android</th>
+            <td>3.22.0</td>
+            <td>Not tested</td>
+            <td>
+              Refuses a multi-payment URI. Shows "Multi-recipient payment requests are not supported." See the
+              <a href="https://github.com/zodl-inc/zodl-android/commit/9d7483d0cf5a9673dc7716d0bfba093be14419ac">Zodl commit</a>.
+            </td>
           </tr>
         </tbody>
       </table>
@@ -273,7 +302,8 @@
       <h2 id="limits">Limits</h2>
       <ul>
         <li>
-          <strong>Partial payment.</strong> Some wallets ignore the extra payments and show no error. The app shows the number of
+          <strong>Partial payment.</strong> Some wallets ignore the extra payments and show no error. Other wallets send all
+          payments, but show the first payment only. The app shows the number of
           payments and the total. The sender compares the two values with the confirmation screen of the wallet. See
           <a href="#wallet-support">Wallet support</a>.
         </li>
