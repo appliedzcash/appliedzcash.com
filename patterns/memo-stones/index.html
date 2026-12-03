@@ -31,7 +31,7 @@
     <a class="skip" href="#main">Go to the content</a>
     <header>
       <a class="site-name" href="../../"><svg class="mark" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="1.75" /><circle cx="15.25" cy="15.25" r="2.75" /></svg>Applied Zcash</a>
-      <nav><a href="../../#basics">Basics</a> <a href="../../#patterns">Patterns</a> <a href="../../#wishlist">Wishlist</a> <a href="https://github.com/appliedzcash/appliedzcash.com">GitHub</a></nav>
+      <nav><a href="../../basics/">Basics</a> <a href="../../patterns/">Patterns</a> <a href="../../wishlist/">Wishlist</a> <a href="https://github.com/appliedzcash/appliedzcash.com">GitHub</a></nav>
     </header>
     <main id="main">
       <p class="kicker">Pattern · Experimental</p>
@@ -49,6 +49,7 @@
         <p>
           This pattern is a proposal. It has no deployed service and no review. Use it on Testnet only.
         </p>
+        <p>The Experimental tag stays until a reviewer examines the design and a service runs it on Testnet. See <a href="../#status">Status</a>.</p>
       </div>
 
       <h2 id="problem">Problem</h2>
@@ -404,8 +405,9 @@
           cannot complete their receipts. The authors can see the delay.
         </li>
         <li>
-          <strong>Empty leaves.</strong> The writer can put any hash in a record. Thus, the leaf count is the maximum
-          number of real memos.
+          <strong>Empty leaves.</strong> The writer can put any hash in a record.
+          The verifier must use paths with at most ⌈log₂ n⌉ hashes for a record with n leaves.
+          Thus, the maximum number of real memos is two to the power of ⌈log₂ n⌉.
         </li>
         <li>
           <strong>Copies.</strong> The reader drops a leaf that is equal to a leaf of the open period or of a record.
@@ -568,6 +570,9 @@ text       the text, for a memo with a text hash</code></pre>
       <ol>
         <li>The verifier examines the format of the memo.</li>
         <li>The verifier calculates the leaf from the memo.</li>
+        <li>
+          The verifier makes sure that the path has ⌈log₂ n⌉ hashes or fewer. Here n is the leaf count of the record.
+        </li>
         <li>The verifier calculates the root from the leaf and the path.</li>
         <li>
           The verifier gets the record transaction and makes sure that it is valid. It compares the root with the root
@@ -578,7 +583,7 @@ text       the text, for a memo with a text hash</code></pre>
           must be its output 1. Its record number must be smaller by 1.
         </li>
         <li>
-          The verifier does step 5 again for each record, back to record 0 of that chain.
+          The verifier does step 6 again for each record, back to record 0 of that chain.
         </li>
         <li>
           The verifier compares the ID of that record 0 with the ID that the service published. If they are equal, the
@@ -599,8 +604,8 @@ text       the text, for a memo with a text hash</code></pre>
         </li>
       </ol>
       <p>
-        If one step fails, the receipt is invalid. In step 8, the verifier also examines each last correct record
-        as in steps 4 to 6.
+        If one step fails, the receipt is invalid. In step 9, the verifier also examines each last correct record
+        as in steps 5 to 7.
       </p>
 
       <h2 id="demo">Demo: research claims</h2>

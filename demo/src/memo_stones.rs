@@ -294,13 +294,25 @@ fn find_path(leaves: &[String], leaf: &str) -> Result<Vec<String>, String> {
 /// with the root in the record.
 #[wasm_bindgen]
 pub fn stone_check(memo: &str, path: Vec<String>, record: &str) -> Result<StoneCheck, JsError> {
-    check_receipt(memo, &path, record).map_err(|error| JsError::new(&error))
+    check_receipt(&memo, &path, record).map_err(|error| JsError::new(&error))
 }
 
 fn check_receipt(memo: &str, path: &[String], record: &str) -> Result<StoneCheck, String> {
     let (topic, _salt, body) = read_memo(memo)?;
     let path = path.iter().map(|hash| decode32(hash)).collect::<Result<Vec<_>, _>>()?;
     let (record_number, leaf_count, record_root) = read_record(record)?;
+    // A record of n leaves has paths of ceil(log2 n) hashes or fewer. A longer path would
+    // let a writer put more leaves under the root than the record says.
+    if leaf_count == 0 {
+        return Err("The record has a leaf count of 0. It has no leaves.".to_string());
+    }
+    let longest = u32::BITS - (u32::from(leaf_count) - 1).leading_zeros();
+    if path.len() as u32 > longest {
+        return Err(format!(
+            "The path has {} hashes. The maximum for {leaf_count} leaves is {longest} hashes.",
+            path.len()
+        ));
+    }
     let leaf = leaf_hash(memo.as_bytes());
     let root = root_from(leaf, &path);
     Ok(StoneCheck {
@@ -341,6 +353,24 @@ mod tests {
     // The reference values are from a Python implementation:
     //   leaf = hashlib.blake2b(memo, digest_size=32, person=b"MemoStones__Leaf")
     //   node = hashlib.blake2b(min(a, b) + max(a, b), digest_size=32, person=b"MemoStones__Node")
+
+    #[test]
+    fn the_leaf_count_bounds_the_path() {
+        // A record with 5 leaves allows paths of 3 hashes or fewer.
+        let root = [9u8; 32];
+        let record = hex::encode(record_bytes(7, 5, &root));
+        let memo = memo(0);
+        let hash = |i: u8| hex::encode([i; 32]);
+        let ok = check_receipt(&memo, &[hash(1), hash(2), hash(3)], &record);
+        assert!(ok.is_ok());
+        let long = check_receipt(&memo, &[hash(1), hash(2), hash(3), hash(4)], &record);
+        assert!(long.err().unwrap().contains("The maximum for 5 leaves is 3 hashes."));
+        let one = hex::encode(record_bytes(7, 1, &root));
+        assert!(check_receipt(&memo, &[hash(1)], &one).is_err());
+        assert!(check_receipt(&memo, &[], &one).is_ok());
+        let genesis = hex::encode(record_bytes(0, 0, &root));
+        assert!(check_receipt(&memo, &[], &genesis).is_err());
+    }
 
     #[test]
     fn leaf_matches_reference_vector() {

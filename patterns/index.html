@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Zcash app patterns: records, orders, logins and roles | Applied Zcash</title>
+    <meta name="description" content="App patterns for Zcash, in groups: records, payments and orders, login and roles, and transaction shape. Each pattern is possible with the consensus rules of today. Each pattern page has a live demo." />
+    <link rel="canonical" href="https://appliedzcash.com/patterns/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Applied Zcash" />
+    <meta property="og:title" content="Zcash app patterns: records, orders, logins and roles" />
+    <meta property="og:description" content="App patterns for Zcash, in groups: records, payments and orders, login and roles, and transaction shape. Each pattern is possible with the consensus rules of today. Each pattern page has a live demo." />
+    <meta property="og:url" content="https://appliedzcash.com/patterns/" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta property="og:image" content="https://appliedzcash.com/images/og/patterns.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Zcash app patterns: records, orders, logins and roles. Applied Zcash." />
+    <meta name="twitter:image:alt" content="Zcash app patterns: records, orders, logins and roles. Applied Zcash." />
+    <meta name="theme-color" content="#f6f4ee" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1011" media="(prefers-color-scheme: dark)" />
+    <link rel="icon" href="../images/mark.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="../images/apple-touch-icon.png" />
+    <script type="application/ld+json">{"@context": "https://schema.org", "@type": "CollectionPage", "headline": "Patterns", "description": "App patterns for Zcash, in groups: records, payments and orders, login and roles, and transaction shape. Each pattern is possible with the consensus rules of today. Each pattern page has a live demo.", "url": "https://appliedzcash.com/patterns/", "inLanguage": "en", "about": {"@type": "Thing", "name": "Zcash", "sameAs": "https://en.wikipedia.org/wiki/Zcash"}, "isPartOf": {"@type": "WebSite", "name": "Applied Zcash", "url": "https://appliedzcash.com/"}, "image": "https://appliedzcash.com/images/og/patterns.png", "publisher": {"@type": "Organization", "name": "Applied Zcash", "url": "https://appliedzcash.com/", "logo": "https://appliedzcash.com/images/apple-touch-icon.png", "sameAs": ["https://github.com/appliedzcash"]}, "license": "https://creativecommons.org/publicdomain/zero/1.0/"}</script>
+    <link rel="preload" href="../fonts/source-serif-4.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="../styles/main.css" />
+    <script type="module" src="../scripts/site.js"></script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Go to the content</a>
+    <header>
+      <a class="site-name" href="../"><svg class="mark" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="1.75" /><circle cx="15.25" cy="15.25" r="2.75" /></svg>Applied Zcash</a>
+      <nav><a href="../basics/">Basics</a> <a href="../patterns/">Patterns</a> <a href="../wishlist/">Wishlist</a> <a href="https://github.com/appliedzcash/appliedzcash.com">GitHub</a></nav>
+    </header>
+    <main id="main">
+      <p class="kicker">Section</p>
+      <h1>Patterns</h1>
+      <p class="lede">
+        With an app pattern, an app binds data and rules to shielded notes, memos and keys. Each pattern is possible with the consensus rules of today.
+      </p>
+      <p>Each pattern page has the problem, the use cases, the mechanism and the cost. It also has the spec, a demo and a toy example.</p>
+      <h2 id="records">Records</h2>
+      <p class="section-intro">Keep a record that a verifier can find on the chain later.</p>
+      <ul class="pattern-list">
+        <li>
+          <svg class="glyph" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="9" width="10" height="10" rx="3" class="faint" /><path d="M12 14h1.5" class="faint" /><rect x="13" y="5" width="10" height="10" rx="3" /><circle cx="18" cy="10" r="2" class="s" /></svg>
+          <a href="bound-notes/">Bound notes</a>
+          <p>Put a hash of app data in the <code>rseed</code> of a zero-value note. Standard wallets can decrypt the note.</p>
+        </li>
+        <li>
+          <svg class="glyph" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" /><path d="M8 12.5l3 3 5-6.5" class="sl" /></svg>
+          <a href="verified-address/">Verified address</a> <span class="tag">Experimental</span>
+          <p>Write a record of an address check in a bound note. A verifier with the receipt examines the record.</p>
+        </li>
+        <li>
+          <svg class="glyph" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 19 6v5.5c0 4.5-2.9 7.4-7 9-4.1-1.6-7-4.5-7-9V6z" /><circle cx="9.25" cy="9.5" r="1.5" class="s" /><circle cx="14.75" cy="9.5" r="1.5" class="s" /><circle cx="12" cy="14.5" r="1.5" class="s" /></svg>
+          <a href="memo-stones/">Memo stones</a> <span class="tag">Experimental</span>
+          <p>Put one hash for many shielded memos in a public record. The author of a memo keeps a receipt.</p>
+        </li>
+      </ul>
+      <h2 id="payments-and-orders">Payments and orders</h2>
+      <p class="section-intro">Receive an order, or pay many recipients.</p>
+      <ul class="pattern-list">
+        <li>
+          <svg class="glyph" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" /><path d="M7 9h10M7 12.5h6" /><circle cx="16" cy="16" r="2" class="s" /></svg>
+          <a href="wallet-native-orders/">Wallet-native orders</a>
+          <p>Put an order in the memo of a ZIP 321 payment URI.</p>
+        </li>
+        <li>
+          <svg class="glyph" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" /><circle cx="7" cy="8" r="1.25" class="s" /><circle cx="7" cy="12" r="1.25" class="s" /><circle cx="7" cy="16" r="1.25" class="s" /></svg>
+          <a href="batch-payouts/">Batch payouts</a> <span class="tag">Experimental</span>
+          <p>Pay many recipients in one shielded transaction. Each recipient receives its own amount and memo.</p>
+        </li>
+      </ul>
+      <h2 id="login-and-roles">Login and roles</h2>
+      <p class="section-intro">Find who controls an address, or share one role among many people.</p>
+      <ul class="pattern-list">
+        <li>
+          <svg class="glyph" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" /><circle cx="8" cy="12" r="1.5" class="s" /><circle cx="12" cy="12" r="1.5" class="s" /><circle cx="16" cy="12" r="1.5" class="s" /></svg>
+          <a href="log-in-with-zcash/">Log in with Zcash</a>
+          <p>Send a one-time code in a memo to the address of a user. The user types the code to log in.</p>
+        </li>
+        <li>
+          <svg class="glyph" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" /><circle cx="12" cy="8.5" r="1.9" class="s" /><circle cx="8.2" cy="15" r="1.9" class="s" /><circle cx="15.8" cy="15" r="1.9" /></svg>
+          <a href="threshold-keys/">Threshold keys</a> <span class="tag">Experimental</span>
+          <p>Give each app role one FROST group key. Any t of n members can sign for the role.</p>
+        </li>
+      </ul>
+      <h2 id="transaction-shape">Transaction shape</h2>
+      <p class="section-intro">Make transactions with fewer actions and a fixed order of actions.</p>
+      <ul class="pattern-list">
+        <li>
+          <svg class="glyph" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="9" width="5.5" height="5.5" rx="1.6" class="faint" /><rect x="9.25" y="9" width="5.5" height="5.5" rx="1.6" class="faint" /><rect x="16" y="9" width="5.5" height="5.5" rx="1.6" class="s" /></svg>
+          <a href="polite-actions/">Polite actions</a>
+          <p>Each wallet must try to decrypt each action. Thus, an app must use a small number of actions.</p>
+        </li>
+        <li>
+          <svg class="glyph" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="6" width="8" height="12" rx="2.5" /><rect x="13.5" y="6" width="8" height="12" rx="2.5" /><path d="M10.5 12h3" class="sl" /></svg>
+          <a href="action-pairing/">Canonical action pairing</a>
+          <p>Use a keyed sort to put the spends and the outputs of a bundle in order. The pairs are the result of the order.</p>
+        </li>
+      </ul>
+      <h2 id="status">Status</h2>
+      <p>
+        A pattern with the <span class="tag">Experimental</span> tag has an open item: a review, an implementation or
+        support in wallets. The open item is in the warning at the top of its page. The condition for the removal of the
+        tag is also in the warning. Read the warning before you use the pattern on Mainnet.
+      </p>
+      <p class="edit"><a href="https://github.com/appliedzcash/appliedzcash.com/blob/main/patterns/index.html">Change this page on GitHub</a></p>
+    </main>
+    <footer>
+      <p>
+        Applied Zcash is a community site. Anyone can propose a pattern. The
+        <a href="https://github.com/appliedzcash/appliedzcash.com">source</a> is on GitHub.
+      </p>
+      <p class="licenses">
+        Text: <a href="https://github.com/appliedzcash/appliedzcash.com/blob/main/LICENSE-CC0">CC0 1.0</a>. Code: <a href="https://github.com/appliedzcash/appliedzcash.com/blob/main/LICENSE">0BSD</a>. The demos include
+        crates under their own licenses: <a href="../wasm/notices.html">notices</a>.
+      </p>
+    </footer>
+  </body>
+</html>

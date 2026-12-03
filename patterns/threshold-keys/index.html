@@ -31,7 +31,7 @@
     <a class="skip" href="#main">Go to the content</a>
     <header>
       <a class="site-name" href="../../"><svg class="mark" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="1.75" /><circle cx="15.25" cy="15.25" r="2.75" /></svg>Applied Zcash</a>
-      <nav><a href="../../#basics">Basics</a> <a href="../../#patterns">Patterns</a> <a href="../../#wishlist">Wishlist</a> <a href="https://github.com/appliedzcash/appliedzcash.com">GitHub</a></nav>
+      <nav><a href="../../basics/">Basics</a> <a href="../../patterns/">Patterns</a> <a href="../../wishlist/">Wishlist</a> <a href="https://github.com/appliedzcash/appliedzcash.com">GitHub</a></nav>
     </header>
     <main id="main">
       <p class="kicker">Pattern · Experimental</p>
@@ -46,6 +46,7 @@
           FROST on the Ironwood pool is unaudited, and <a href="https://zips.z.cash/zip-0312">ZIP 312</a> is a draft. Review by a cryptographer is necessary for
           the nested construction on this page. Use it on Testnet only.
         </p>
+        <p>The Experimental tag stays until a cryptographer reviews the nested construction. See <a href="../#status">Status</a>.</p>
       </div>
       <div class="notice">
         <p class="notice-title">Test coins</p>
@@ -260,6 +261,89 @@ object key = A_G + [t]G</code></pre>
         <li><strong>Liveness</strong> <code>t</code> members must approve each spend. In round one, each member uses only its share (<a href="https://www.rfc-editor.org/rfc/rfc9591.html#section-5.1">RFC 9591</a>). Thus, members can send commitments ahead of time (<a href="https://eprint.iacr.org/2020/852">FROST paper</a>, section 5.2). Then each member signs when it approves, and the members can sign at different times. Each signature share is for one set of at least <code>t</code> members. The coordinator chooses this set before the first member signs. Each chosen member must sign before the expiry height. This is for the plain group key of section 1. Review of the nested group of section 3 with stored commitments is necessary.</li>
         <li><strong>Keygen</strong> One DKG for each role. A new object has a public tweak, with zero keygen.</li>
       </ul>
+
+      <h2 id="transparent-multisig">Comparison with transparent multisig</h2>
+      <p>
+        A P2SH multisig address also needs <code>t</code> of <code>n</code> keys for a spend. At each spend, nodes examine
+        the redeem script and each of the <code>t</code> signatures. The wallet rules are in <a href="https://zips.z.cash/zip-0048">ZIP 48</a>
+        (Draft). In the <a href="https://zips.z.cash/protocol/protocol.pdf#fundingstreams">protocol specification</a>
+        (§ 7.10), ZIP 48 is the reference for standard redeem script hashes of P2SH multisig addresses.
+      </p>
+      <p>
+        The one-time lockbox payment of <a href="https://zips.z.cash/zip-0271">ZIP 271</a> (Final) is to the 2-of-3
+        P2SH multisig address of the Key-Holder Organizations. One reason for P2SH there is in ZIP 271: key generation is
+        outside ZIP 312 (Draft). In ZIP 271, a later spend of these funds to a FROST address is presumed.
+      </p>
+      <div class="table-wrap">
+        <table class="cost-table compare-table">
+          <thead>
+            <tr><th scope="col">Item</th><th scope="col">P2SH multisig (ZIP 48)</th><th scope="col">FROST (ZIP 312)</th></tr>
+          </thead>
+          <tbody>
+            <tr><th scope="row">On the chain</th><td>The redeem script: all <code>n</code> public keys, <code>t</code> and <code>n</code>. The <code>t</code> signatures, the amounts and the addresses.</td><td>One spend signature for each action, under a randomized key, and a binding signature. The amounts and the addresses are encrypted. To outsiders, it looks like a spend with one key.</td></tr>
+            <tr><th scope="row">Keys</th><td>Each member has a full key from its own seed.</td><td>Each member has a share of one key. After a DKG, each member has only a share of the secret.</td></tr>
+            <tr><th scope="row">Keygen</th><td>Each member gives an extended public key one time. Then each wallet makes the same sequence of addresses.</td><td>A DKG, with rounds between the members. Key generation is outside the published ZIP 312. A text for it is in an open pull request, <a href="https://github.com/zcash/zips/pull/895">zcash/zips#895</a>.</td></tr>
+            <tr><th scope="row">Signing</th><td>One round. Each member adds its signature to a copy of the PCZT. One member combines <code>t</code> copies.</td><td>Two rounds through a coordinator. Members can send commitments ahead of time. Thus, each member sends its signature share in one round for each spend.</td></tr>
+            <tr><th scope="row">New threshold or key set</th><td>A new redeem script and a new address. The members must move the funds to it.</td><td>After a share refresh, each member has a new share. The members can remove a member in a refresh. The group key and the address stay the same. In a refresh, the threshold <code>t</code> stays the same (<a href="https://github.com/ZcashFoundation/frost/blob/frost-core/v3.0.0/frost-core/src/keys/refresh.rs#L48">frost-core</a>). With their old shares, <code>t</code> of the old members can still calculate the group secret key (<a href="https://frost.zfnd.org/frost.html#refreshing-shares">FROST book</a>).</td></tr>
+            <tr><th scope="row">Wallet support</th><td><a href="https://github.com/zcash/librustzcash">librustzcash</a> has code for ZIP 48 account keys. In <a href="https://github.com/zcash/zallet/blob/main/book/src/zcashd/rpc_status.md">Zallet</a>, <code>addmultisigaddress</code> is not implemented yet.</td><td>The reference implementation of ZIP 312 is the <code>reddsa</code> crate. The <a href="https://github.com/hhanh00/zkool2">Zkool</a> wallet has FROST accounts with a DKG.</td></tr>
+            <tr><th scope="row">Fee</th><td>2-of-3: 2,000 zatoshis. 3-of-5: 3,000 zatoshis.</td><td>2,000 zatoshis for all values of <code>t</code> and <code>n</code>.</td></tr>
+            <tr><th scope="row">Size</th><td>2-of-3: 389 bytes at most. 3-of-5: 531 bytes at most.</td><td>9,166 bytes for all values of <code>t</code> and <code>n</code>.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>
+        Each fee and size is for a spend with one input, one payment and one change output. In the P2SH case, both
+        outputs are to P2SH addresses. In the FROST case, both outputs are Ironwood notes, and the spend has two Ironwood
+        actions. The format is v6 (<a href="https://zips.z.cash/zip-0229#transactionformat">ZIP 229</a>, Final). From block 3,590,000,
+        the fee rule for wallets is in <a href="https://zips.z.cash/zip-2009">ZIP 2009</a> (Proposed). Mainnet is past
+        that block. The fees above are for the ZIP 2009 rule. A wallet with the older rule, Revision 1 of
+        <a href="https://zips.z.cash/zip-0317">ZIP 317</a> (Active), pays five times these fees. The shielded transaction
+        is larger. A wallet calculates the fee from the logical actions only.
+      </p>
+      <p>
+        In ZIP 317, the logical actions of the transparent part are the larger of two numbers. One is the size of the
+        inputs divided by 150 bytes. The other is the size of the outputs divided by 34 bytes. A wallet calculates the
+        ceiling of each number. A P2SH multisig input contains the redeem script and the <code>t</code> signatures.
+        Thus, for a larger <code>t</code> or <code>n</code>, the input is larger. Thus, the fee can also be higher.
+        The input sizes are for the largest signature in ZIP 317 (72 bytes) and for compressed keys (33 bytes):
+      </p>
+      <pre><code>2-of-3 input = 36 + 3 + 1 + 2 × 74 + 2 + 105 + 4 = 299 bytes
+3-of-5 input = 36 + 3 + 1 + 3 × 74 + 2 + 173 + 4 = 441 bytes
+2 P2SH outputs = 2 × (8 + 1 + 23) = 64 bytes
+
+logical actions, 2-of-3 = max(⌈299 / 150⌉, ⌈64 / 34⌉) = 2
+logical actions, 3-of-5 = max(⌈441 / 150⌉, ⌈64 / 34⌉) = 3
+fee = 1,000 × max(2, logical actions) zatoshis
+
+36        the outpoint
+3         the length of the script
+1         OP_0
+74        one signature: a push byte, 72 bytes, the sighash type
+2         OP_PUSHDATA1 and the length of the redeem script
+105, 173  the redeem script, 3 + 34 × n: OP_t, OP_n,
+          OP_CHECKMULTISIG and n keys (a push byte and 33 bytes)
+4         the sequence number
+8         the value of an output
+1 + 23    the P2SH script with its length: OP_HASH160,
+          a push byte, a 20-byte hash, OP_EQUAL</code></pre>
+      <pre><code>2-of-3 transaction = 20 + 1 + 299 + 1 + 64 + 4 = 389 bytes
+3-of-5 transaction = 20 + 1 + 441 + 1 + 64 + 4 = 531 bytes
+Ironwood transaction = 20 + 6 + 2 × 820 + 44
+                     + (2720 + 2 × 2272) + 3 × 64 = 9,166 bytes
+
+20               the five common fields of 4 bytes each
+1, 4, 6          1, 4 or 6 count fields of one byte each
+820              one action
+44               the flags, the value balance, the anchor and
+                 the length of the proofs: 1 + 8 + 32 + 3
+2720 + 2 × 2272  the proofs of two actions
+64               one signature: two spend signatures (one for each
+                 action) and one binding signature</code></pre>
+      <p>
+        The script formats are in the P2SH and multisig sections of the
+        <a href="https://developer.bitcoin.org/devguide/transactions.html">Bitcoin developer guide</a>. These two
+        sections are also in the references of the protocol specification.
+      </p>
 
       <h2 id="limits">Limits</h2>
       <ul>

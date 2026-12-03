@@ -1,9 +1,10 @@
 """Write the two machine indexes of the site: sitemap.xml and llms.txt.
 
 The deploy step runs this tool. The sections and the page order come from the
-home page. The date of a sitemap entry is the date of the last commit that
-changed the page, so the checkout needs the full history. The text of llms.txt
-is the og:title and the description of each page.
+home page, and the hub of each section comes first. The date of a sitemap
+entry is the date of the last commit that changed the page, so the checkout
+needs the full history. The text of llms.txt is the og:title and the
+description of each page.
 Run: python3 tools/site_index.py <output folder>
 """
 
@@ -40,7 +41,9 @@ sections = []
 for folder, heading in re.findall(r'<h2 id="([a-z0-9-]+)">([^<]*)</h2>', home):
     paths = [f"{folder}/{page.parent.name}/" for page in ROOT.glob(f"{folder}/*/index.html")]
     if paths:
-        sections.append((unescape(heading), sorted(paths, key=position)))
+        # The hub of a section comes first.
+        hub = [f"{folder}/"] if (ROOT / folder / "index.html").is_file() else []
+        sections.append((unescape(heading), hub + sorted(paths, key=position)))
 
 out = Path(sys.argv[1])
 

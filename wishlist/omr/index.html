@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Static address with OMR: find payments without a trial scan | Applied Zcash</title>
+    <meta name="description" content="A server finds the payments of a wallet and does not learn which they are. What OMR changes for a Zcash address, what it costs, and the open parts of the design." />
+    <link rel="canonical" href="https://appliedzcash.com/wishlist/omr/" />
+    <meta property="og:type" content="article" />
+    <meta property="og:site_name" content="Applied Zcash" />
+    <meta property="og:title" content="Static address with OMR: find payments without a trial scan" />
+    <meta property="og:description" content="A server finds the payments of a wallet and does not learn which they are. What OMR changes for a Zcash address, what it costs, and the open parts of the design." />
+    <meta property="og:url" content="https://appliedzcash.com/wishlist/omr/" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta property="og:image" content="https://appliedzcash.com/images/og/omr.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Static address with OMR: find payments without a trial scan. Applied Zcash." />
+    <meta name="twitter:image:alt" content="Static address with OMR: find payments without a trial scan. Applied Zcash." />
+    <meta name="theme-color" content="#f6f4ee" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1011" media="(prefers-color-scheme: dark)" />
+    <link rel="icon" href="../../images/mark.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="../../images/apple-touch-icon.png" />
+    <script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Static address with OMR", "description": "A server finds the payments of a wallet and does not learn which they are. What OMR changes for a Zcash address, what it costs, and the open parts of the design.", "url": "https://appliedzcash.com/wishlist/omr/", "inLanguage": "en", "about": {"@type": "Thing", "name": "Zcash", "sameAs": "https://en.wikipedia.org/wiki/Zcash"}, "isPartOf": {"@type": "WebSite", "name": "Applied Zcash", "url": "https://appliedzcash.com/"}, "image": "https://appliedzcash.com/images/og/omr.png", "author": {"@type": "Organization", "name": "Applied Zcash", "url": "https://appliedzcash.com/"}, "publisher": {"@type": "Organization", "name": "Applied Zcash", "url": "https://appliedzcash.com/", "logo": "https://appliedzcash.com/images/apple-touch-icon.png", "sameAs": ["https://github.com/appliedzcash"]}, "license": "https://creativecommons.org/publicdomain/zero/1.0/"}</script>
+    <link rel="preload" href="../../fonts/source-serif-4.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="../../styles/main.css" />
+    <script type="module" src="../../scripts/site.js"></script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Go to the content</a>
+    <header>
+      <a class="site-name" href="../../"><svg class="mark" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="1.75" /><circle cx="15.25" cy="15.25" r="2.75" /></svg>Applied Zcash</a>
+      <nav><a href="../../basics/">Basics</a> <a href="../../patterns/">Patterns</a> <a href="../../wishlist/">Wishlist</a> <a href="https://github.com/appliedzcash/appliedzcash.com">GitHub</a></nav>
+    </header>
+    <main id="main">
+      <p class="kicker">Wishlist</p>
+      <h1>Static address with OMR</h1>
+      <p class="lede">
+        A tip jar has one address for all senders. With oblivious message retrieval (OMR), a server finds the payments
+        for the wallet. The server does not learn which payments they are.
+      </p>
+      <p>
+        A static address already works on Zcash today. With OMR, a wallet finds its payments in a new way. The set of people who
+        can pay the address stays the same. That change, its cost and the open parts of the design are on this page.
+      </p>
+
+      <h2 id="necessary-changes">Necessary changes</h2>
+      <dl class="terms">
+        <dt>Improves</dt>
+        <dd>Each wallet that syncs with a server. Each app that publishes one address, for example a tip jar.</dd>
+        <dt>Wallets</dt>
+        <dd>A clue key in the address. A detection key for the server. A function that reads the digest from the server.</dd>
+        <dt>Senders</dt>
+        <dd>A clue with each payment, about 1 KB for each output in the design of the Zcash Foundation.</dd>
+        <dt>Servers</dt>
+        <dd>A service that scans all clues for each wallet that registers. It does homomorphic encryption work for each clue.</dd>
+        <dt>ZIP</dt>
+        <dd>A new ZIP for the clue, the address and the server protocol. None exists. See <a href="#spec-parts">Parts of a spec</a>.</dd>
+        <dt>Consensus</dt>
+        <dd>Depends on where the clue is. A new field in each output changes the transaction format.</dd>
+        <dt>Status</dt>
+        <dd>Proposal. Research schemes exist. The Zcash design is an open issue in the Tachyon repository, and its author says it is not proven.</dd>
+      </dl>
+
+      <h2 id="problem">Problem</h2>
+      <p>
+        On Zcash today, a wallet finds its payments by trial decryption: it tries its incoming viewing key on each
+        action on the chain. A light wallet gets compact blocks from a server such as lightwalletd for this. After it
+        finds a payment, it asks the server for the full transaction. Then the server knows that this wallet, at this
+        time, requested this transaction
+        (<a href="https://zfnd.org/oblivious-message-retrieval/">Zcash Foundation, March 2023</a>). A wallet can
+        download all transactions in full to hide this, but the cost is almost the size of the chain.
+      </p>
+      <p>
+        Shielded outputs to one address do not link to each other on the chain. The leak is in the sync with the server.
+      </p>
+      <p>
+        <a href="https://github.com/tachyon-zcash/tachyon/issues/368">Tachyon issue 368</a> shows a second problem. In
+        the Tachyon payment protocol, a first payment has a tag <code>H(ek)</code>, which the recipient finds with
+        private information retrieval (PIR). Each holder of the key <code>ek</code> can calculate the same tag.
+        Thus, the Tachyon book makes a new address for each sender. There is no safe way to publish one address for
+        everyone. After Tachyon, a static address needs a tag that only the recipient can recognize.
+      </p>
+
+      <h2 id="mechanism">Mechanism</h2>
+      <p>
+        OMR is from <a href="https://eprint.iacr.org/2021/1256">Liu and Tromer</a>. The scheme is based on lattice-based
+        fully homomorphic encryption. The Zcash Foundation described how it can work for Zcash:
+      </p>
+      <ol>
+        <li>The address has a clue key, in addition to its other keys.</li>
+        <li>The sender pays as usual. The transaction also has a clue ciphertext for the recipient, about 1 KB for each shielded output.</li>
+        <li>The recipient makes a detection key and gives it to a server. The server cannot read the key.</li>
+        <li>The server scans each clue with the detection key, under encryption. The server adds the clues that match into one encrypted digest.</li>
+        <li>The recipient decrypts the digest and gets the transactions that are for the wallet.</li>
+      </ol>
+      <p>
+        The server learns that the wallet uses OMR. It does not learn which transactions are for the wallet.
+      </p>
+
+      <h3 id="tachyon-proposal">The Tachyon proposal</h3>
+      <p>
+        Issue 368 has a new first-payment tag: a 32-byte clue field in place of <code>H(ek)</code>. The field is
+        different in each payment. Only the recipient can recognize it, with a secret. The clue is made from a value of
+        the ML-KEM ciphertext. Thus, a clue adds only a few numbers to the ciphertext. The sizes in the issue:
+      </p>
+      <pre><code>address         2,368 bytes   (pk 32 + ek 1,184 + ck 1,152)
+entry           1,249 bytes   (marker 1 + field 32 + ciphertext 1,088 + note 128)
+detection key  52,256 bytes   (one RLWE key and two packing keys)</code></pre>
+      <p>
+        Its author lists two open questions. The same randomness <code>r</code> is in the ML-KEM ciphertext and in the
+        clue. No paper studies this combination. The protection against fake clues ("snake-eye" attacks)
+        is new. The paper that it comes from has a warning: the obvious Ring-LWE version is not secure. According to
+        the issue, nobody outside has reviewed it.
+      </p>
+
+      <h2 id="costs">Costs</h2>
+      <p>
+        The papers have different message sizes, parameters and computers. Read the numbers as orders of size.
+      </p>
+      <div class="table-wrap">
+        <table class="cost-table compare-table">
+          <thead>
+            <tr><th scope="col">Source</th><th scope="col">Server</th><th scope="col">Wallet and network</th></tr>
+          </thead>
+          <tbody>
+            <tr><th scope="row"><a href="https://eprint.iacr.org/2021/1256">Liu and Tromer, 2021</a></th><td>About $1 for each million messages scanned</td><td>Digest of a few bits for each message scanned. About 20 ms to decode.</td></tr>
+            <tr><th scope="row"><a href="https://eprint.iacr.org/2024/204">PerfOMR, 2024</a></th><td>Describes prior schemes as about 0.1 s for each message. One protocol is 13.8 times faster. The other is about 40 ms for each message.</td><td>Prior schemes: about 1 KB for each message and 132 KB for the public keys. In the second protocol, the keys are about 235 times smaller and the message about 1.6 times smaller.</td></tr>
+            <tr><th scope="row"><a href="https://eprint.iacr.org/2026/910">UnifOMR, 2026</a></th><td>About 25 s for 2<sup>19</sup> messages of 612 bytes. SophOMR needs more than 1,250 s.</td><td>4 MB of communication, against 260 KB for SophOMR. Two rounds between the detector and the client.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>
+        UnifOMR has a proof that an OMR scheme with strong detection-key unlinkability is at least as hard as PIR.
+        Thus, OMR is unlikely to be much cheaper than PIR.
+      </p>
+      <p>
+        Each payment carries a clue. The clue has about 1 KB in the Foundation design. An entry has 1,249 bytes in the
+        Tachyon proposal. The wallet pays for the detection key and for the digest. The server pays for the scan. A
+        server must do this for each wallet that registers.
+      </p>
+
+      <h2 id="comparison">Comparison</h2>
+      <div class="table-wrap">
+        <table class="cost-table compare-table">
+          <thead>
+            <tr><th scope="col">Method</th><th scope="col">Who finds the payments</th><th scope="col">What the server learns</th><th scope="col">Added to each payment</th></tr>
+          </thead>
+          <tbody>
+            <tr><th scope="row">Trial decryption of all actions</th><td>The wallet</td><td>Nothing, if the wallet downloads all actions in full</td><td>Nothing</td></tr>
+            <tr><th scope="row">Compact blocks, then fetch</th><td>The wallet</td><td>Which transactions the wallet fetches, and when</td><td>Nothing</td></tr>
+            <tr><th scope="row">OMR</th><td>The server, for the wallet</td><td>That the wallet uses OMR</td><td>A clue, about 1 KB</td></tr>
+            <tr><th scope="row">Tachyon tag with PIR</th><td>The wallet, with PIR</td><td>The query, which PIR hides</td><td>A tag. Needs a new address for each sender.</td></tr>
+            <tr><th scope="row">Tachyon clue (issue 368)</th><td>The server, for the wallet</td><td>That the wallet uses OMR</td><td>A clue field of 32 bytes, in an entry of 1,249 bytes. Static address.</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2 id="limits">Limits</h2>
+      <p>
+        The issue has three limits of its design. <strong>Reactions.</strong> A person can send fake payments to a
+        known address and watch how the recipient reacts. After many checks, this can show the clue secret and thus
+        which first payments are the recipient's. The attacker learns no amounts and gets no spend authority.
+        <strong>Dishonest servers.</strong> A server can hide payments. It can also add fakes, which makes the reaction
+        attack cheaper. <strong>Wrong address.</strong> The sender must be sure that the complete address belongs to the
+        recipient.
+      </p>
+
+      <h2 id="spec-parts">Parts of a spec</h2>
+      <ul>
+        <li>
+          <strong>Clue format.</strong> The size, the place in the transaction and the version. A new field in an output
+          changes the transaction format.
+        </li>
+        <li>
+          <strong>Address.</strong> The clue key is in the address. In Tachyon it makes the address 2,368 bytes. The spec
+          must give the encoding, for example as a new receiver in a unified address.
+        </li>
+        <li>
+          <strong>Server protocol.</strong> How a wallet registers a detection key, asks for a range of blocks and
+          gets the digest. UnifOMR has two rounds.
+        </li>
+        <li>
+          <strong>Protection against fake clues.</strong> A scheme with protection against snake-eye attacks, with a
+          proof or a review.
+        </li>
+        <li>
+          <strong>Who runs servers.</strong> The cost of a scan is for each wallet and for each message. A wallet needs
+          a server that it can pay or trust to be available.
+        </li>
+      </ul>
+
+      <aside class="ask">
+        <p><strong>Do you have a question about static addresses with OMR?</strong> Other builders on Zcash are in the Signal group.</p>
+        <a class="button signal" href="https://signal.group/#CjQKIGlpdEugkIjUIm3WGa_6V2Xhi6zEvJGB9UADaU3zNKGCEhCSrRufVMaAncHsqeeBZj_U">Ask in the Signal group</a>
+      </aside>
+      <nav class="pager" aria-label="Pages">
+        <a class="prev" href="../signature-login/"><span>Previous</span>Signature login</a>
+      </nav>
+      <p class="edit"><a href="https://github.com/appliedzcash/appliedzcash.com/blob/main/wishlist/omr/index.html">Change this page on GitHub</a></p>
+    </main>
+    <footer>
+      <p>
+        Applied Zcash is a community site. Anyone can propose a pattern. The
+        <a href="https://github.com/appliedzcash/appliedzcash.com">source</a> is on GitHub.
+      </p>
+      <p class="licenses">
+        Text: <a href="https://github.com/appliedzcash/appliedzcash.com/blob/main/LICENSE-CC0">CC0 1.0</a>. Code: <a href="https://github.com/appliedzcash/appliedzcash.com/blob/main/LICENSE">0BSD</a>. The demos include
+        crates under their own licenses: <a href="../../wasm/notices.html">notices</a>.
+      </p>
+    </footer>
+  </body>
+</html>

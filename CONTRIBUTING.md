@@ -43,7 +43,7 @@ A wishlist page is for a design that needs new software: a wallet function, a ZI
 4. **Comparison:** the design and the pattern of today, in one table.
 5. **Parts of a spec:** the items that a ZIP for the design must have.
 
-After you add a pattern page or a wishlist page, run `python3 tools/og_cards.py`. It makes the social card of the page.
+After you add a pattern page or a wishlist page, run `python3 tools/og_cards.py`. It makes the social card of the page. Then add the page to the list on the home page. Also add it to a group on the hub of its section. The hubs are `basics/index.html`, `patterns/index.html` and `wishlist/index.html`. For an experimental pattern, write the open item in the warning at the top of the page. Then write the condition for the removal of the Experimental tag.
 
 ## Writing rules
 
