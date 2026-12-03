@@ -116,7 +116,7 @@ fn build_batch(addresses: &[String], amounts: &[String], memos: &[String]) -> Re
 mod tests {
     use super::*;
 
-    const SHOP: &str = "u1j8gmxccf6g59x2er94h7ym959ehr7dmavhsk5vu9lu3wmtltffcwdlc7pa32mj0dxtrcans43hr6sl8d3w4mhn6klxry4w3kz6lkzwphvthrhwak506ah6fzmxzlsaeu7ghky3xcq23nt6fhwrnwc8rtupggntn4hfhjprfxtvaz6nkx";
+    const SHOP: &str = "u1pg2aaph7jp8rpf6yhsza25722sg5fcn3vaca6ze27hqjw7jvvhhuxkpcg0ge9xh6drsgdkda8qjq5chpehkcpxf87rnjryjqwymdheptpvnljqqrjqzjwkc2ma6hcq666kgwfytxwac8eyex6ndgr6ezte66706e3vaqrd25dzvzkc69kw0jgywtd0cmq52q5lkw6uh7hyvzjse8ksx";
 
     #[test]
     fn amounts_parse_to_zatoshis() {
@@ -174,12 +174,12 @@ mod tests {
     #[test]
     fn long_batch_keeps_the_uri_and_drops_the_qr_code() {
         let rows = |n: usize| (vec![SHOP.to_string(); n], vec!["1".to_string(); n], vec!["x".to_string(); n]);
-        let (a, b, c) = rows(14);
+        let (a, b, c) = rows(11);
         assert!(build_batch(&a, &b, &c).unwrap().qr_svg.starts_with("<?xml"));
-        let (a, b, c) = rows(15);
+        let (a, b, c) = rows(12);
         let link = build_batch(&a, &b, &c).unwrap();
         assert!(link.qr_svg.is_empty());
-        assert_eq!(TransactionRequest::from_uri(&link.uri).unwrap().payments().len(), 15);
+        assert_eq!(TransactionRequest::from_uri(&link.uri).unwrap().payments().len(), 12);
     }
 
     #[test]
