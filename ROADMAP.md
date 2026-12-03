@@ -12,7 +12,8 @@ Zcash has no smart contracts. An app can bind data and rules to shielded notes. 
 |---|---|
 | Audience | App builders first. Wallet teams and grant reviewers read the same pages. |
 | Brand | Neutral and community. |
-| Shape | Three sections. Basics: one page for each building block, with its use, mechanism, limits and a demo. Patterns: one page for each pattern, with the problem, use cases, mechanism, cost, spec, demo and a toy example. Wishlist: designs that need new software. |
+| Shape | Three sections. Basics: one page for each building block, with its use, mechanism, limits and a demo. Patterns: one page for each pattern, with the problem, use cases, mechanism, cost, spec, demo and a toy example. Wishlist: designs that need new software. Each section has a hub page that puts its pages in groups by topic. The header links to the three hubs. |
+| Status | Experimental is a status, not a section. An experimental pattern stays at its URL. Its tag is on the hub and the home page, and the warning at the top of its page gives the open item and the condition that removes the tag. |
 | Examples | Toy examples that are new for the site, for example a timestamp registry or a counter. |
 | Demos | One in-browser demo for each basics page and pattern page. A wishlist page has no demo. |
 | Specs | A spec page shows a ZIP draft after its review. When a `zcash/zips` PR exists, the page links to it. |
@@ -24,12 +25,14 @@ Zcash has no smart contracts. An app can bind data and rules to shielded notes. 
 
 ```
 /                                 Home: the basics list, the pattern list, the wishlist
+/basics/                          Basics hub: Start, Receive payments
 /basics/start-here/               Start here: a reading order, the network status and a list of tools
 /basics/smart-contracts/          Smart contracts on Zcash: contract tasks and the Zcash pattern for each
 /basics/concepts/                 Concepts: notes, pools, actions, memos, keys, addresses
 /basics/payment-links/            Payment links: ZIP 321 URI and QR code
 /basics/address-per-customer/     Address per customer: diversified addresses
 /basics/watch-only-keys/          Watch-only keys: UFVK and UIVK for servers
+/patterns/                        Patterns hub: Records, Payments and orders, Login and roles, Transaction shape, Status
 /patterns/bound-notes/            Bound notes
 /patterns/polite-actions/         Polite actions
 /patterns/wallet-native-orders/   Wallet-native orders
@@ -38,7 +41,9 @@ Zcash has no smart contracts. An app can bind data and rules to shielded notes. 
 /patterns/log-in-with-zcash/      Log in with Zcash: a one-time code in a memo
 /patterns/verified-address/       Verified address: a login record in a bound note (experimental)
 /patterns/memo-stones/            Memo stones: a root of memo hashes in a transparent record (experimental)
+/patterns/batch-payouts/          Batch payouts: many payments in one ZIP 321 URI (experimental)
 /specs/<name>/                    ZIP drafts after review, one for each pattern
+/wishlist/                        Wishlist hub: Wallet functions, Protocol changes
 /wishlist/signature-login/        Wishlist page 1: log in with a wallet key
 /wishlist/omr/                    Wishlist page 2: a static address with OMR
 ```
@@ -47,6 +52,7 @@ Zcash has no smart contracts. An app can bind data and rules to shielded notes. 
 
 ```
 index.html
+basics/index.html   patterns/index.html   wishlist/index.html   (hubs)
 basics/<name>/index.html
 patterns/<name>/index.html
 wishlist/<name>/index.html
@@ -60,9 +66,10 @@ tools/              checks and generators that CI runs
 ## Add a page
 
 1. Copy the header, the footer and the head links of a page in the same section. `tools/check_chrome.py` examines them in CI.
-2. Add the page to its list on the home page. `tools/site_index.py` uses that list for `sitemap.xml`, `llms.txt` and the page order.
+2. Add the page to its list on the home page. `tools/site_index.py` uses that list for `sitemap.xml`, `llms.txt` and the page order. Also add the page to a group on the hub of its section. If no group fits, add a group.
 3. Run `tools/og_cards.py` one time. It makes the social card of the page in `images/og/`.
-4. If you add a top-level folder, add it to the `cp` line in `.github/workflows/pages.yml`.
+4. For an experimental pattern, put the Experimental tag on the home page and the hub, and give the open item and the condition that removes the tag in the warning at the top of the page.
+5. If you add a top-level folder, add it to the `cp` line in `.github/workflows/pages.yml`.
 
 ## Writing rules
 
@@ -75,7 +82,7 @@ All site text is in ASD-STE100 Simplified Technical English. The rules are in `.
 
 ## Ideas
 
-- Hub pages at `/basics/`, `/patterns/` and `/wishlist/`, then breadcrumbs in the JSON-LD.
+- Breadcrumbs in the JSON-LD of each page, from the section hubs.
 - More wishlist pages: ZIP 68, ZIP 231 memo bundles, ZSAs, and what each one makes possible.
 - Wishlist pages from open issues: payment disclosure (#91) and shielded spending conditions (#93).
 - A Vale check in CI for STE: sentence length, passive voice and the ASD-STE100 word list.
