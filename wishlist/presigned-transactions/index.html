@@ -58,7 +58,7 @@
           Sighash variant 1 is in the draft, as an addition to the v7 format of
           <a href="https://zips.z.cash/zip-0248">ZIP 248</a> (Draft). Changes to the draft are in an open pull request,
           <a href="https://github.com/zcash/zips/pull/1484">zcash/zips#1484</a>. A change to the lock time of ZIP 248
-          is in <a href="https://github.com/zcash/zips/pull/1497">zcash/zips#1497</a> (open).
+          is in <a href="https://github.com/zcash/zips/pull/1497">zcash/zips#1497</a> (merged).
         </dd>
         <dt>Consensus</dt>
         <dd>
@@ -163,7 +163,7 @@
       <p>
         A variant 1 signature has no upper limit on the height at which the transaction is mined. In the draft, a wallet
         that asks a user to confirm such a signature should say this. It must not show an expiry height as a limit on
-        the approval. The lock time is in the signed data. Thus, a lower limit is possible. When nodes use the lock
+        the approval. In a transaction with transparent inputs, the lock time is in the signed data. Thus, a lower limit is possible. When nodes use the lock
         time, the transaction has an earliest height or time. See <a href="#lock-time">Lock time</a>. A variant 1
         signature has no limit on the consensus branch. After the signatures and the proofs are public, each party with
         the binding signing keys can complete the transaction again. This is possible later, until an input is spent, on
@@ -182,12 +182,11 @@
         This rule is not explicit in the protocol specification yet (<a href="https://github.com/zcash/zips/issues/539">zcash/zips#539</a>, open).
       </p>
       <p>
-        Thus, for a transaction with only shielded inputs, current nodes ignore the lock time. In a future node or with a
-        v7 rule, this can be different. The wallet that keeps such a presigned transaction decides when to send it. In the
-        draft, a key holder that uses variant 1 should sign only transactions with a lock time of zero. The exception is a
-        transaction for which a lock time is necessary. In
-        <a href="https://github.com/zcash/zips/pull/1497">zcash/zips#1497</a> (open), the lock time is in the transparent
-        bundle of ZIP 248. There, the lock time field is present only when the transaction has transparent inputs.
+        Thus, for a transaction with only shielded inputs, current nodes ignore the lock time. The result is the same
+        in the v7 format of ZIP 248 (Draft). The wallet that keeps such a presigned transaction decides when to send
+        it. In the draft, a key holder that uses variant 1 should sign only transactions with a lock time of zero. The
+        exception is a transaction for which a lock time is necessary. In the v7 format, the lock time is in the
+        transparent bundle. There, the lock time field is present only when the transaction has transparent inputs.
       </p>
 
       <h3 id="use-cases">Use cases</h3>
@@ -239,7 +238,7 @@
       </div>
 
       <h2 id="spec-parts">Parts of a spec</h2>
-      <p>The draft has the first three parts. The other parts are open issues in the draft or in open pull requests.</p>
+      <p>The draft has the first three parts. ZIP 248 has the fourth part. The other parts are open issues in the draft.</p>
       <ul>
         <li>
           <strong>Variant 1 digest.</strong> The signed data of variant 1, as a change to the variant 0 digest of
@@ -255,7 +254,7 @@
           the draft. In zcash/zips#1484, their text is changed, and the cancellation rules are removed.
         </li>
         <li>
-          <strong>Lock time.</strong> The field and its effect in a v7 transaction. In zcash/zips#1497, the field is in
+          <strong>Lock time.</strong> The field and its effect in a v7 transaction. In ZIP 248, the field is in
           the transparent bundle. It is present only when the transaction has transparent inputs.
         </li>
         <li>
