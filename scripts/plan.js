@@ -15,6 +15,7 @@ const instructions = $("plan-instructions").textContent.trim();
 let site = ""; // The full text of the site.
 let file = null; // The spec file: { name, text }.
 let fileError = "";
+let reading = null; // The chosen spec file while the script reads it. Then there is no prompt.
 let prompt = ""; // The prompt for the current input, or "" if there is no input.
 
 // A spec file must be Markdown or plain text in UTF-8. Other bytes are an error.
@@ -45,27 +46,37 @@ function size() {
 
 function update() {
   const description = app.value.trim();
-  prompt = !fileError && (description || file) ? build(description) : "";
+  prompt = !reading && !fileError && (description || file) ? build(description) : "";
   copy.disabled = download.disabled = !prompt;
   result.textContent = prompt ? size() : "";
-  setStatus(status, fileError);
+  if (reading) {
+    status.dataset.state = "loading";
+    status.textContent = "Wait";
+  } else {
+    setStatus(status, fileError);
+  }
 }
 
 app.addEventListener("input", update);
 
 spec.addEventListener("change", async () => {
-  const chosen = spec.files[0];
+  const chosen = spec.files[0] ?? null;
   file = null;
   fileError = "";
-  if (chosen) {
-    try {
-      const text = await readText(chosen);
-      if (spec.files[0] !== chosen) return; // The builder chose a different file in the meantime.
-      file = { name: chosen.name, text };
-    } catch (error) {
-      fileError = error.message;
-    }
+  reading = chosen;
+  update(); // Clear the prompt of the last file at once.
+  if (!chosen) return;
+  let text = null;
+  let error = "";
+  try {
+    text = await readText(chosen);
+  } catch (failure) {
+    error = failure.message;
   }
+  if (reading !== chosen) return; // The builder chose a different file in the meantime.
+  reading = null;
+  if (error) fileError = error;
+  else file = { name: chosen.name, text };
   update();
 });
 
