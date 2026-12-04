@@ -83,6 +83,7 @@
         <p>
           The script finds each link to a page of appliedzcash.com in the plan. The check prompt also contains your text
           and your spec file from step 1. Paste the check prompt in a new chat. Then the check is separate from the plan chat.
+          If you attached a PDF or a Word file in step 1, attach it again in the new chat.
         </p>
         <div class="actions">
           <button type="button" id="check-copy" disabled>Copy the check prompt</button>
@@ -144,8 +145,9 @@ Rules:
         <figcaption>The end of the check prompt</figcaption>
         <pre id="check-instructions"><code>Check the plan in &lt;plan&gt;. An AI assistant made the plan from short versions of
 the pages of appliedzcash.com. &lt;pages&gt; has the full text of each page with a
-link in the plan. &lt;spec&gt; has the text and the spec of the builder, if any.
-&lt;unknown&gt; has the links in the plan with no page on the site, if any.
+link in the plan. &lt;spec&gt; has the text and the spec of the builder, if any. A
+file that is attached to this message is also part of the spec. &lt;unknown&gt; has
+the links in the plan that are not pages of the site, if any.
 
 Write the check in these four parts:
 
@@ -153,7 +155,8 @@ Write the check in these four parts:
    - Supported: the cited page has the claim. Quote the sentence.
    - Different: the cited page has a different statement. Quote it and tell
      the difference.
-   - No source: the claim has no link, or its link is in &lt;unknown&gt;.
+   - No source: the claim has no link, its link is in &lt;unknown&gt;, or the cited
+     page has no statement about the claim.
 2. Status. List each pattern of the plan with the Experimental tag on its
    page. Tell if the tag and the open item are in the plan.
 3. Limits and costs. List each limit and each cost on the pages that is
