@@ -9,9 +9,9 @@ import { setStatus } from "./values.js";
 const SITE = "https://appliedzcash.com/";
 // tools/site_index.py starts each page of llms-brief.txt and llms-full.txt with this text.
 const PAGE_START = `\n---\n\nPage: ${SITE}`;
-// A link to the site in a plan. The path ends at "/", "#", a bracket, a space, the end, or a punctuation mark
-// before a space or the end. Thus "appliedzcash.com/llms-full.txt" gives no path.
-const LINK = /appliedzcash\.com\/([a-z0-9-]+(?:\/[a-z0-9-]+)*)(?=[/#)\]>\s]|[.,;:](?:\s|$)|$)/g;
+// A link to the site in a plan: the host as a full word (also with "https://"), then the text up to a space, a
+// quote or a bracket. "notappliedzcash.com", "appliedzcash.community" and "appliedzcash.com.example" are no links.
+const LINK = /(?<![\w.-])(?:https?:\/\/)?appliedzcash\.com(?![\w-]|\.[\w-])(?:\/[^\s"'<>()[\]]*)?/gi;
 
 const $ = (id) => document.getElementById(id);
 const app = $("app-input");
@@ -99,10 +99,19 @@ function specBlock() {
   return parts.join("\n");
 }
 
-// The paths of the site in a plan, in order, with no repeats: the paths of pages and the other paths.
+// The links to the site in a plan, in order, with no repeats. A cited link has the exact host and the exact path of
+// a page, with or without the last "/". The script keeps the path of a cited link, and the full URL of each other link.
 function links(plan) {
-  const found = new Set([...plan.matchAll(LINK)].map((match) => `${match[1]}/`));
-  return { cited: [...found].filter((path) => pages.has(path)), unknown: [...found].filter((path) => !pages.has(path)) };
+  const cited = new Set();
+  const unknown = new Set();
+  for (const [text] of plan.matchAll(LINK)) {
+    const link = text.replace(/[.,;:!?]+$/, ""); // A punctuation mark after a link ends the sentence.
+    const url = new URL(/^https?:\/\//i.test(link) ? link : `https://${link}`);
+    const path = url.pathname.slice(1).replace(/([^/])$/, "$1/");
+    if (url.hostname === "appliedzcash.com" && pages.has(path)) cited.add(path);
+    else unknown.add(`${url.origin}${url.pathname}`);
+  }
+  return { cited: [...cited], unknown: [...unknown] };
 }
 
 // In each prompt, the long text comes first and the instructions come last.
@@ -113,7 +122,7 @@ function planPrompt(specText) {
 function checkPrompt(plan, cited, unknown, specText) {
   const parts = ["<pages>", cited.map((path) => `Page: ${SITE}${path}\n\n${pages.get(path)}`).join("\n\n---\n\n"), "</pages>", ""];
   if (specText) parts.push(specText, "");
-  if (unknown.length) parts.push("<unknown>", ...unknown.map((path) => SITE + path), "</unknown>", "");
+  if (unknown.length) parts.push("<unknown>", ...unknown, "</unknown>", "");
   parts.push("<plan>", plan, "</plan>", "", checkInstructions);
   return parts.join("\n");
 }
@@ -137,7 +146,7 @@ function update() {
     return;
   }
   let note = `The plan has links to ${cited.length} ${cited.length === 1 ? "page" : "pages"} of the site.`;
-  if (unknown.length) note += ` These links have no page on the site: ${unknown.map((path) => SITE + path).join(", ")}.`;
+  if (unknown.length) note += ` These links are not pages of the site: ${unknown.join(", ")}.`;
   show(boxes.check, checkPrompt(plan, cited, unknown, specText), { note });
 }
 
