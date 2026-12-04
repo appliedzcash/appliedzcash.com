@@ -16,7 +16,7 @@ function setup(heights = [300], fail = false, delays = [], demo = true) { // fai
     Object.defineProperty(e, "textContent", { get: () => e.text, set: (v) => ((e.text = v), e.writes++) });
     return e;
   };
-  const page = { hidden: false, on: {}, activeElement: null, queries: [], placed: null, querySelector: (s) => (page.queries.push(s), s === ".demo .demo-head" && demo ? { after: (e) => (page.placed = e) } : null), createElement: () => (els.push(el()), els.at(-1)), addEventListener: (t, fn) => (page.on[t] = fn) };
+  const page = { hidden: false, on: {}, activeElement: null, queries: [], placed: null, querySelector: (s) => (page.queries.push(s), s === ".demo:not(.tool) .demo-head" && demo ? { after: (e) => (page.placed = e) } : null), createElement: () => (els.push(el()), els.at(-1)), addEventListener: (t, fn) => (page.on[t] = fn) };
   const calls = { fetch: 0, set: 0, clear: 0 };
   const fetchImpl = async () => {
     const n = calls.fetch++;

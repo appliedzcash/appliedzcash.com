@@ -1,5 +1,5 @@
 // The Testnet control of a demo: a button, a notice and a status (role="status"), right after the head of the demo.
-// A page with no demo gets none. No request before a click. After a click, the status shows "Testnet, block N"
+// A page with no demo gets none. A tool box (.demo.tool, for example the planner) is not a demo. No request before a click. After a click, the status shows "Testnet, block N"
 // and refreshes every 30 seconds while visible. It has its own status, apart from the one of the demo. Nothing is stored.
 
 import { latestBlock } from "./testnet.js";
@@ -8,7 +8,7 @@ const NOTE = "The server sees your IP address and the blocks the page gets.";
 const timers = { set: (fn, ms) => setInterval(fn, ms), clear: (id) => clearInterval(id) };
 
 export function mountPill(doc, fetchImpl = fetch, clock = timers) {
-  const head = doc.querySelector(".demo .demo-head");
+  const head = doc.querySelector(".demo:not(.tool) .demo-head");
   if (!head) return null;
   const pill = doc.createElement("span");
   pill.className = "chain-pill";

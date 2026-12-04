@@ -52,7 +52,7 @@ jobs:
           GH_TOKEN: ${{ github.token }} # tools/contributors.py reads the contributors from the GitHub API
         run: |
           mkdir _site
-          cp -r index.html 404.html robots.txt basics patterns wishlist styles scripts images fonts _site/
+          cp -r index.html 404.html robots.txt basics patterns wishlist plan styles scripts images fonts _site/
           python3 tools/site_index.py _site
           python3 tools/contributors.py _site/index.html
           wasm-bindgen --target web --no-typescript --out-dir _site/wasm \
