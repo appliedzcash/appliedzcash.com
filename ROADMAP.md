@@ -48,6 +48,7 @@ Zcash has no smart contracts. An app can bind data and rules to shielded notes. 
 /wishlist/signature-login/        Wishlist page 1: log in with a wallet key
 /wishlist/omr/                    Wishlist page 2: a static address with OMR
 /wishlist/presigned-transactions/ Wishlist page 3: sign now, send later (draft ZIP)
+/wishlist/payment-disclosure/     Wishlist page 4: prove a payment to a third party
 ```
 
 ## Repo layout
@@ -86,7 +87,7 @@ All site text is in ASD-STE100 Simplified Technical English. The rules are in `.
 
 - Breadcrumbs in the JSON-LD of each page, from the section hubs.
 - More wishlist pages: ZIP 68, ZIP 231 memo bundles, ZSAs, and what each one makes possible.
-- Wishlist pages from open issues: payment disclosure (#91) and shielded spending conditions (#93).
+- Wishlist pages from open issues: shielded spending conditions (#93).
 - A Vale check in CI for STE: sentence length, passive voice and the ASD-STE100 word list.
 - Testnet demos that read and verify only: the wallet of the visitor pays, and the page scans with a published viewing key.
 - A link from each spec page to its `zcash/zips` PR, when the PR exists.

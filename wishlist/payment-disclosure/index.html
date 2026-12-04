@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Payment disclosure: prove a payment to a third party | Applied Zcash</title>
+    <meta name="description" content="Prove to a third party that a shielded payment happened, with the amount, the recipient and the memo. ZIP 311 is a draft for Sapling outputs. Orchard has a draft for outputs and no spec for spend authority." />
+    <link rel="canonical" href="https://appliedzcash.com/wishlist/payment-disclosure/" />
+    <meta property="og:type" content="article" />
+    <meta property="og:site_name" content="Applied Zcash" />
+    <meta property="og:title" content="Payment disclosure: prove a payment to a third party" />
+    <meta property="og:description" content="Prove to a third party that a shielded payment happened, with the amount, the recipient and the memo. ZIP 311 is a draft for Sapling outputs. Orchard has a draft for outputs and no spec for spend authority." />
+    <meta property="og:url" content="https://appliedzcash.com/wishlist/payment-disclosure/" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta property="og:image" content="https://appliedzcash.com/images/og/payment-disclosure.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Payment disclosure: prove a payment to a third party. Applied Zcash." />
+    <meta name="twitter:image:alt" content="Payment disclosure: prove a payment to a third party. Applied Zcash." />
+    <meta name="theme-color" content="#f6f4ee" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1011" media="(prefers-color-scheme: dark)" />
+    <link rel="icon" href="../../images/mark.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="../../images/apple-touch-icon.png" />
+    <script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Payment disclosure", "description": "Prove to a third party that a shielded payment happened, with the amount, the recipient and the memo. ZIP 311 is a draft for Sapling outputs. Orchard has a draft for outputs and no spec for spend authority.", "url": "https://appliedzcash.com/wishlist/payment-disclosure/", "inLanguage": "en", "about": {"@type": "Thing", "name": "Zcash", "sameAs": "https://en.wikipedia.org/wiki/Zcash"}, "isPartOf": {"@type": "WebSite", "name": "Applied Zcash", "url": "https://appliedzcash.com/"}, "image": "https://appliedzcash.com/images/og/payment-disclosure.png", "author": {"@type": "Organization", "name": "Applied Zcash", "url": "https://appliedzcash.com/"}, "publisher": {"@type": "Organization", "name": "Applied Zcash", "url": "https://appliedzcash.com/", "logo": "https://appliedzcash.com/images/apple-touch-icon.png", "sameAs": ["https://github.com/appliedzcash"]}, "license": "https://creativecommons.org/publicdomain/zero/1.0/"}</script>
+    <link rel="preload" href="../../fonts/source-serif-4.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="../../styles/main.css" />
+    <script type="module" src="../../scripts/site.js"></script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Go to the content</a>
+    <header>
+      <a class="site-name" href="../../"><svg class="mark" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="1.75" /><circle cx="15.25" cy="15.25" r="2.75" /></svg>Applied Zcash</a>
+      <nav><a href="../../basics/">Basics</a> <a href="../../patterns/">Patterns</a> <a href="../../wishlist/">Wishlist</a> <a href="https://github.com/appliedzcash/appliedzcash.com">GitHub</a></nav>
+    </header>
+    <main id="main">
+      <p class="kicker">Wishlist</p>
+      <h1>Payment disclosure</h1>
+      <p class="lede">
+        A sender gives a third party a disclosure of a shielded payment. The disclosure shows the recipient, the
+        amount and the memo of the output. A third party who has the transaction can examine it with no help from the
+        sender's wallet.
+      </p>
+      <p>
+        <a href="https://zips.z.cash/zip-0311">ZIP 311</a> is the draft for this. Its status is Draft. It has outputs for Sapling, and spend authority for Sapling and
+        transparent inputs. Orchard has no spec for spend authority.
+        <a href="https://github.com/zcash/zips/pull/1406">PR 1406</a> in the zips repository is a draft change for
+        Orchard and Ironwood outputs only. This page lists what a wallet needs.
+      </p>
+
+      <h2 id="necessary-changes">Necessary changes</h2>
+      <dl class="terms">
+        <dt>Improves</dt>
+        <dd>Each pattern in which a payment is evidence: <a href="../../patterns/batch-payouts/">Batch payouts</a> and <a href="../../patterns/log-in-with-zcash/">Log in with Zcash</a>.</dd>
+        <dt>Wallets</dt>
+        <dd>Keep the key that recovers outputs. Make a disclosure from a transaction ID. Examine a disclosure. A new proof of spend authority for Orchard.</dd>
+        <dt>ZIP</dt>
+        <dd>ZIP 311 for Sapling outputs, and for Sapling and transparent inputs. A change for Orchard outputs is in PR 1406. See <a href="#spec-parts">Parts of a spec</a>.</dd>
+        <dt>Consensus</dt>
+        <dd>No change.</dd>
+        <dt>Status</dt>
+        <dd>Draft spec for Sapling. For Orchard, a draft change for outputs. The proof of spend authority for Orchard is open.</dd>
+      </dl>
+
+      <h2 id="problem">Problem</h2>
+      <p>
+        A sender pays an exchange, a seller or an employee. Later, a third party asks for proof of the payment. The
+        transaction is on the chain, but a shielded output shows no recipient, no amount and no memo. The sender can
+        send the viewing key of the wallet, but that key shows every payment of the account. A signed message from the
+        wallet does not help: the third party cannot link it to the transaction.
+      </p>
+      <p>
+        A disclosure shows one payment and nothing else. Transparent Zcash and other chains with a public ledger do
+        not have this problem. A shielded wallet needs it for each audit, dispute and tax report.
+      </p>
+
+      <h2 id="mechanism">Mechanism</h2>
+      <p>
+        A disclosure has two independent parts. The first part shows what the output contains. The second part shows
+        that the discloser made the payment.
+      </p>
+
+      <h3 id="output">Which key recovers the output</h3>
+      <p>
+        The sender made the output, so the sender wallet can recover it in two steps. First, the wallet calculates a key
+        <code>ock</code> from the outgoing viewing key <code>ovk</code> and from public values of the output. The key
+        <code>ock</code> decrypts the sender copy of the output. That copy has <code>pk_d</code> (the receiver key)
+        and <code>esk</code> (the ephemeral secret key). Second, the wallet uses these two values to calculate the
+        shared key and to decrypt the recipient copy. That copy has the amount and the memo.
+      </p>
+      <pre><code>Sapling:  ock = PRF(ovk, cv, cmu, epk)
+Orchard:  ock = PRF(ovk, cv_net, cmx, epk)
+
+ovk  the outgoing viewing key of the sender
+cv, cmu, epk  public values of a Sapling output, in the transaction
+cv_net, cmx, epk  public values of an Orchard action, in the transaction</code></pre>
+      <p>
+        The wallet gives <code>ock</code> for one output only. The third party decrypts that output and no other
+        output, because each output has its own <code>ock</code>. The wallet keeps <code>ovk</code> private. With
+        <code>ovk</code>, the third party can find each output that the wallet sent with it.
+      </p>
+      <p>
+        The sender can make an output with an <code>ovk</code> of ⊥. This means that the output has no recovery key.
+        Nobody can recover such an output from the sender copy. Thus, the wallet must keep the real <code>ovk</code> to make a
+        disclosure later. A wallet that sends with ⊥ cannot make disclosures for these payments.
+      </p>
+
+      <h3 id="authority">Which key proves that the sender made the payment</h3>
+      <p>
+        <code>ock</code> shows what an output contains. It does not show who sent it. Anyone who knows an output and its
+        <code>ock</code> can give the same disclosure. Thus, ZIP 311 has a second part: the discloser proves spend
+        authority for at least one input of the transaction. A verifier rejects a disclosure with no such proof.
+      </p>
+      <ul>
+        <li>For a Sapling input, the discloser makes a spend authority signature with a randomized key and a Sapling spend proof. The disclosure message is under the signature.</li>
+        <li>For a transparent input, the discloser signs with the key of the input. ZIP 311 refers to BIP 322 for this, with open TODOs.</li>
+        <li>For an Orchard input, no spec exists. A circuit is necessary for the signature. In the circuit, the randomized key is proved to belong to a spent note in the transaction. The <a href="../signature-login/">app key signature</a> of Signature login uses a randomized key of the same kind. It has no link to a spent note.</li>
+      </ul>
+      <p>
+        The discloser can also give the sender address. ZIP 304 has a signature by an address for Sapling. An
+        Orchard version is not specified. The sender address is optional: a disclosure of the payment does not need it.
+      </p>
+
+      <h3 id="sequence">Sequence</h3>
+      <ol>
+        <li>The third party gives the transaction ID. For an interactive proof, the third party also gives a nonce.</li>
+        <li>The wallet finds the transaction and the output. It calculates <code>ock</code> for that output.</li>
+        <li>The wallet makes the disclosure. It contains the transaction ID, the disclosed outputs with their <code>ock</code>, the proofs of spend authority and a message. The message is empty or holds the nonce. For Sapling and transparent inputs, the wallet signs a hash of the whole unsigned disclosure. For an Orchard input, no signature exists.</li>
+        <li>The wallet sends the signed disclosure to the third party.</li>
+        <li>The third party gets the transaction from the chain and decrypts the output with <code>ock</code>.</li>
+        <li>The third party examines the recipient, the amount and the memo. For a Sapling or transparent input, it also examines the proof of spend authority and the nonce. Thus, the third party accepts the disclosure if all checks pass. For an Orchard input, the third party can examine the output part only. The nonce has no effect, and the disclosure does not show who sent it.</li>
+      </ol>
+
+      <h2 id="comparison">Comparison</h2>
+      <div class="table-wrap">
+        <table class="cost-table compare-table">
+          <thead>
+            <tr><th scope="col">Method</th><th scope="col">Content</th><th scope="col">Sender identified</th><th scope="col">Other payments exposed</th><th scope="col">Status</th></tr>
+          </thead>
+          <tbody>
+            <tr><th scope="row">Incoming viewing key</th><td>Each payment to the account</td><td>No</td><td>All incoming payments</td><td>Exists. Outgoing payments are visible through the outgoing viewing key only.</td></tr>
+            <tr><th scope="row">Outgoing viewing key</th><td>Each output that a wallet sent with this key</td><td>No</td><td>All outputs sent with this key</td><td>Exists</td></tr>
+            <tr><th scope="row">Disclosure with <code>ock</code></th><td>One output: recipient, amount, memo</td><td>No</td><td>None</td><td>Output part only. ZIP 311 always adds the proof. PR 1406 is for Orchard and Ironwood outputs.</td></tr>
+            <tr><th scope="row"><code>ock</code> with a proof of spend authority</th><td>One output and the right to spend an input</td><td>Yes</td><td>None</td><td>Sapling: ZIP 311 draft. Orchard: not specified.</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2 id="what-it-shows">What a verifier learns</h2>
+      <p>
+        A verifier of a correct disclosure learns that the transaction has an output to this recipient, with this
+        amount and this memo. Two facts stay open: whether the recipient can spend the value, and whether the discloser
+        controls the sending wallet. Only the proof of spend authority answers the second fact.
+      </p>
+      <p>
+        <code>ock</code> is a bearer value for one output. Each holder of <code>ock</code> can decrypt that output, and
+        the third party can pass it to others. A verifier refuses an old signature when the nonce is new. Thus, a
+        signature is not reusable, and <code>ock</code> stays shareable. For an Orchard input, no signature exists, and
+        anyone who has <code>ock</code> can resend it. A wallet tells the user this before it gives <code>ock</code>.
+      </p>
+
+      <h2 id="spec-parts">Parts of a spec</h2>
+      <ul>
+        <li>
+          <strong>Outputs.</strong> Sapling in ZIP 311. Orchard and Ironwood in PR 1406. The authors of the spec must give the
+          version of the note encryption for each pool.
+        </li>
+        <li>
+          <strong>Proof of spend authority for Orchard.</strong> A circuit and a signature for a randomized key, with a link to a spent note. This is
+          the open part. Signature login has a related randomized key signature.
+        </li>
+        <li>
+          <strong>Message format.</strong> The fields of the disclosure and their sequence. A nonce from the
+          verifier is optional in ZIP 311. It is necessary only for an interactive proof, with Sapling or transparent
+          inputs. For Orchard, the nonce has no effect until a spend authority spec exists.
+        </li>
+        <li>
+          <strong>Wallet storage.</strong> A rule for <code>ovk</code>: which payments use a real <code>ovk</code> and
+          which use ⊥. The default sets which payments a wallet can disclose later.
+        </li>
+        <li>
+          <strong>Verifier.</strong> A function that takes the transaction ID and a disclosure. It gives the output
+          fields and a result for the proof.
+        </li>
+      </ul>
+
+      <aside class="ask">
+        <p><strong>Do you have a question about payment disclosure?</strong> Other builders on Zcash are in the Signal group.</p>
+        <a class="button signal" href="https://signal.group/#CjQKIGlpdEugkIjUIm3WGa_6V2Xhi6zEvJGB9UADaU3zNKGCEhCSrRufVMaAncHsqeeBZj_U">Ask in the Signal group</a>
+      </aside>
+      <nav class="pager" aria-label="Pages">
+        <a class="prev" href="../presigned-transactions/"><span>Previous</span>Presigned transactions</a>
+      </nav>
+      <p class="edit"><a href="https://github.com/appliedzcash/appliedzcash.com/blob/main/wishlist/payment-disclosure/index.html">Change this page on GitHub</a></p>
+    </main>
+    <footer>
+      <p>
+        Applied Zcash is a community site. Anyone can propose a pattern. The
+        <a href="https://github.com/appliedzcash/appliedzcash.com">source</a> is on GitHub.
+      </p>
+      <p class="licenses">
+        Text: <a href="https://github.com/appliedzcash/appliedzcash.com/blob/main/LICENSE-CC0">CC0 1.0</a>. Code: <a href="https://github.com/appliedzcash/appliedzcash.com/blob/main/LICENSE">0BSD</a>. The demos include
+        crates under their own licenses: <a href="../../wasm/notices.html">notices</a>.
+      </p>
+    </footer>
+  </body>
+</html>
