@@ -4,12 +4,12 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Plan your Zcash app with an AI assistant | Applied Zcash</title>
-    <meta name="description" content="Describe your Zcash app or add its spec. Copy one prompt with your text and the full text of Applied Zcash. Your AI assistant makes an implementation plan from it." />
+    <meta name="description" content="Describe your Zcash app or add its spec. Copy a plan prompt for your AI assistant. Then check the plan against the full pages of Applied Zcash." />
     <link rel="canonical" href="https://appliedzcash.com/plan/" />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Applied Zcash" />
     <meta property="og:title" content="Plan your Zcash app with an AI assistant" />
-    <meta property="og:description" content="Describe your Zcash app or add its spec. Copy one prompt with your text and the full text of Applied Zcash. Your AI assistant makes an implementation plan from it." />
+    <meta property="og:description" content="Describe your Zcash app or add its spec. Copy a plan prompt for your AI assistant. Then check the plan against the full pages of Applied Zcash." />
     <meta property="og:url" content="https://appliedzcash.com/plan/" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta property="og:image" content="https://appliedzcash.com/images/og.png" />
@@ -21,7 +21,7 @@
     <meta name="theme-color" content="#0f1011" media="(prefers-color-scheme: dark)" />
     <link rel="icon" href="../images/mark.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="../images/apple-touch-icon.png" />
-    <script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebPage", "headline": "Plan your app", "description": "Describe your Zcash app or add its spec. Copy one prompt with your text and the full text of Applied Zcash. Your AI assistant makes an implementation plan from it.", "url": "https://appliedzcash.com/plan/", "inLanguage": "en", "about": {"@type": "Thing", "name": "Zcash", "sameAs": "https://en.wikipedia.org/wiki/Zcash"}, "isPartOf": {"@type": "WebSite", "name": "Applied Zcash", "url": "https://appliedzcash.com/"}, "image": "https://appliedzcash.com/images/og.png", "publisher": {"@type": "Organization", "name": "Applied Zcash", "url": "https://appliedzcash.com/", "logo": "https://appliedzcash.com/images/apple-touch-icon.png", "sameAs": ["https://github.com/appliedzcash"]}, "license": "https://creativecommons.org/publicdomain/zero/1.0/"}</script>
+    <script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebPage", "headline": "Plan your app", "description": "Describe your Zcash app or add its spec. Copy a plan prompt for your AI assistant. Then check the plan against the full pages of Applied Zcash.", "url": "https://appliedzcash.com/plan/", "inLanguage": "en", "about": {"@type": "Thing", "name": "Zcash", "sameAs": "https://en.wikipedia.org/wiki/Zcash"}, "isPartOf": {"@type": "WebSite", "name": "Applied Zcash", "url": "https://appliedzcash.com/"}, "image": "https://appliedzcash.com/images/og.png", "publisher": {"@type": "Organization", "name": "Applied Zcash", "url": "https://appliedzcash.com/", "logo": "https://appliedzcash.com/images/apple-touch-icon.png", "sameAs": ["https://github.com/appliedzcash"]}, "license": "https://creativecommons.org/publicdomain/zero/1.0/"}</script>
     <link rel="preload" href="../fonts/source-serif-4.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="../styles/main.css" />
     <script type="module" src="../scripts/site.js"></script>
@@ -37,21 +37,28 @@
       <p class="kicker">Tool</p>
       <h1>Plan your app</h1>
       <p class="lede">
-        Describe the app that you want to build. Then your AI assistant makes an implementation plan from the basics,
-        the patterns and the wishlist of this site.
+        Describe the app that you want to build. Your AI assistant makes an implementation plan from the basics, the
+        patterns and the wishlist of this site. Then your AI assistant checks the plan against the full pages.
       </p>
       <p>
-        A script on this page makes one prompt. The prompt contains your text, the full text of this site and the
-        instructions for the plan. You paste the prompt in the AI assistant that you use, for example Claude or ChatGPT.
+        A script on this page makes two prompts. You paste each prompt in the AI assistant that you use, for example
+        Claude or ChatGPT.
       </p>
+      <ol>
+        <li>
+          <strong>Plan.</strong> Your text, a short version of each page and the plan instructions. The short version of
+          a page has its summary, problem, use cases, costs and limits.
+        </li>
+        <li><strong>Check.</strong> The plan, the full text of each page with a link in the plan, and the check instructions.</li>
+      </ol>
       <p>
-        Your text stays in your browser until you paste the prompt. The full text of the site is also in
-        <a href="../llms-full.txt">llms-full.txt</a>.
+        Your text stays in your browser until you paste a prompt. The short pages are in
+        <a href="../llms-brief.txt">llms-brief.txt</a>. The full pages are in <a href="../llms-full.txt">llms-full.txt</a>.
       </p>
 
       <div class="demo tool" id="plan-tool">
         <div class="demo-head">
-          <span class="demo-label">Planner</span>
+          <span class="demo-label">Step 1: Plan</span>
           <p class="status" id="plan-status" role="status" data-state="loading">Wait</p>
         </div>
         <label for="app-input">The app that you want to build</label>
@@ -60,25 +67,45 @@
         <input type="file" id="spec-input" accept=".md,.markdown,.txt" disabled />
         <p>For a PDF or a Word file, attach the file in your AI assistant. Then paste the prompt.</p>
         <div class="actions">
-          <button type="button" id="copy-button" disabled>Copy the prompt</button>
-          <button type="button" id="download-button" class="secondary" disabled>Download the prompt</button>
+          <button type="button" id="plan-copy" disabled>Copy the plan prompt</button>
+          <button type="button" id="plan-download" class="secondary" disabled>Download the plan prompt</button>
         </div>
         <p class="result" id="plan-result" aria-live="polite"></p>
       </div>
 
+      <div class="demo tool" id="check-tool">
+        <div class="demo-head">
+          <span class="demo-label">Step 2: Check</span>
+          <p class="status" id="check-status" role="status" data-state="loading">Wait</p>
+        </div>
+        <label for="plan-input">The plan from your AI assistant</label>
+        <textarea id="plan-input" rows="8" disabled placeholder="Paste the plan with its links to appliedzcash.com."></textarea>
+        <p>
+          The script finds each link to a page of appliedzcash.com in the plan. The check prompt also contains your text
+          and your spec file from step 1. Paste the check prompt in a new chat. Then the check is separate from the plan chat.
+        </p>
+        <div class="actions">
+          <button type="button" id="check-copy" disabled>Copy the check prompt</button>
+          <button type="button" id="check-download" class="secondary" disabled>Download the check prompt</button>
+        </div>
+        <p class="result" id="check-result" aria-live="polite"></p>
+      </div>
+
       <div class="notice">
         <p class="notice-title">Note</p>
-        <p>An AI assistant can make mistakes. Before you build, read each page that the plan cites.</p>
+        <p>An AI assistant can make mistakes, also in the check. Before you build, read each page with a link in the plan.</p>
       </div>
 
       <h2 id="instructions">The instructions</h2>
-      <p>The prompt ends with these instructions. Your AI assistant writes the plan in seven parts.</p>
+      <p>Each prompt ends with its instructions. Your AI assistant writes the plan in seven parts and the check in four parts.</p>
       <figure class="code">
-        <figcaption>The end of the prompt</figcaption>
+        <figcaption>The end of the plan prompt</figcaption>
         <pre id="plan-instructions"><code>Make an implementation plan for the app in &lt;spec&gt;. A file that is attached to
 this message is also part of the spec.
 
-Use the pages in &lt;site&gt;. They are the full text of appliedzcash.com:
+Use the pages in &lt;site&gt;. They are short versions of the pages of
+appliedzcash.com. Each short version has the summary, the problem, the use
+cases, the costs and the limits of a page:
 - The basics are the building blocks of a shielded payment.
 - The patterns are app designs that are possible with the consensus rules of
   today. A pattern with the Experimental tag has an open item.
@@ -107,10 +134,38 @@ Write the plan in these seven parts:
    wallets and the data that each server sees.
 
 Rules:
-- For each claim about Zcash, give the URL of its page.
+- For each claim about Zcash, give the full URL of its page, for example
+  https://appliedzcash.com/patterns/bound-notes/.
 - If your own knowledge is different from the pages, use the pages. Tell the
   builder about the difference.
 - Zcash has no smart contracts. Use the patterns of the pages.</code></pre>
+      </figure>
+      <figure class="code">
+        <figcaption>The end of the check prompt</figcaption>
+        <pre id="check-instructions"><code>Check the plan in &lt;plan&gt;. An AI assistant made the plan from short versions of
+the pages of appliedzcash.com. &lt;pages&gt; has the full text of each page with a
+link in the plan. &lt;spec&gt; has the text and the spec of the builder, if any.
+&lt;unknown&gt; has the links in the plan with no page on the site, if any.
+
+Write the check in these four parts:
+
+1. Claims. For each claim about Zcash in the plan, give one verdict:
+   - Supported: the cited page has the claim. Quote the sentence.
+   - Different: the cited page has a different statement. Quote it and tell
+     the difference.
+   - No source: the claim has no link, or its link is in &lt;unknown&gt;.
+2. Status. List each pattern of the plan with the Experimental tag on its
+   page. Tell if the tag and the open item are in the plan.
+3. Limits and costs. List each limit and each cost on the pages that is
+   important for this app and missing from the plan.
+4. Coverage. List each requirement of the spec that is missing from the plan
+   and from its list of gaps.
+
+End with the changes to the plan, the highest risk first.
+
+Rules:
+- Use only &lt;pages&gt; and &lt;spec&gt; as sources.
+- If your own knowledge is different from the pages, tell the builder.</code></pre>
       </figure>
       <p class="edit"><a href="https://github.com/appliedzcash/appliedzcash.com/blob/main/plan/index.html">Change this page on GitHub</a></p>
     </main>

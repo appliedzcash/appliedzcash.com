@@ -1,22 +1,80 @@
-// Plan page: one prompt from the text of the builder, an optional spec file, the full text of the site
-// (llms-full.txt) and the instructions on the page. The prompt stays in the browser until the builder copies it.
+// Plan page: two prompts for the AI assistant of a builder. The text stays in the browser until the builder copies
+// a prompt.
+// Step 1, plan: the short pages (llms-brief.txt), the text and the spec file of the builder, and the plan instructions.
+// Step 2, check: the full text of each page with a link in the plan (llms-full.txt), the spec, the links with no
+// page, the plan and the check instructions.
 
 import { setStatus } from "./values.js";
+
+const SITE = "https://appliedzcash.com/";
+// tools/site_index.py starts each page of llms-brief.txt and llms-full.txt with this text.
+const PAGE_START = `\n---\n\nPage: ${SITE}`;
+// A link to the site in a plan. The path ends at "/", "#", a bracket, a space, the end, or a punctuation mark
+// before a space or the end. Thus "appliedzcash.com/llms-full.txt" gives no path.
+const LINK = /appliedzcash\.com\/([a-z0-9-]+(?:\/[a-z0-9-]+)*)(?=[/#)\]>\s]|[.,;:](?:\s|$)|$)/g;
 
 const $ = (id) => document.getElementById(id);
 const app = $("app-input");
 const spec = $("spec-input");
-const copy = $("copy-button");
-const download = $("download-button");
-const result = $("plan-result");
-const status = $("plan-status");
-const instructions = $("plan-instructions").textContent.trim();
+const planInput = $("plan-input");
+const planInstructions = $("plan-instructions").textContent.trim();
+const checkInstructions = $("check-instructions").textContent.trim();
 
-let site = ""; // The full text of the site.
+let brief = ""; // The short pages of the site.
+const pages = new Map(); // The full text of each page, by path, for example "patterns/bound-notes/".
 let file = null; // The spec file: { name, text }.
 let fileError = "";
 let reading = null; // The chosen spec file while the script reads it. Then there is no prompt.
-let prompt = ""; // The prompt for the current input, or "" if there is no input.
+
+// One box for each step: the prompt, its buttons, its result line and its status pill.
+const boxes = {};
+for (const step of ["plan", "check"]) {
+  const box = {
+    prompt: "",
+    info: "",
+    file: `zcash-app-${step}-prompt.md`,
+    copy: $(`${step}-copy`),
+    download: $(`${step}-download`),
+    result: $(`${step}-result`),
+    status: $(`${step}-status`),
+  };
+  box.copy.addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(box.prompt);
+      box.result.textContent = `${box.info} The prompt is on your clipboard. Paste it in your AI assistant.`;
+    } catch (error) {
+      setStatus(box.status, `the browser cannot copy the prompt (${error.message}). Download the prompt.`);
+    }
+  });
+  box.download.addEventListener("click", () => {
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(new Blob([box.prompt], { type: "text/markdown" }));
+    link.download = box.file;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+    box.result.textContent = `${box.info} The prompt is in ${box.file}. Attach the file in your AI assistant.`;
+  });
+  boxes[step] = box;
+}
+
+function size(prompt) {
+  const tokens = Math.round(prompt.length / 4000) * 1000; // About 4 characters for each token.
+  return `The prompt has ${prompt.length.toLocaleString("en")} characters (about ${tokens.toLocaleString("en")} tokens).`;
+}
+
+// Shows the prompt of a box, or its state: "wait" while the script reads a file, or an error.
+function show(box, prompt, { note = "", error = "", wait = false } = {}) {
+  box.prompt = prompt;
+  box.info = prompt ? [note, size(prompt)].filter(Boolean).join(" ") : "";
+  box.copy.disabled = box.download.disabled = !prompt;
+  box.result.textContent = box.info;
+  if (wait) {
+    box.status.dataset.state = "loading";
+    box.status.textContent = "Wait";
+  } else {
+    setStatus(box.status, error);
+  }
+}
 
 // A spec file must be Markdown or plain text in UTF-8. Other bytes are an error.
 async function readText(chosen) {
@@ -30,41 +88,68 @@ async function readText(chosen) {
   }
 }
 
-// The long text comes first and the instructions come last.
-function build(description) {
-  const parts = ["<site>", site, "</site>", "", "<spec>"];
+// The text and the spec file of the builder, or "" if there is neither.
+function specBlock() {
+  const description = app.value.trim();
+  if (!description && !file) return "";
+  const parts = ["<spec>"];
   if (description) parts.push(description);
   if (file) parts.push(`<file name="${file.name}">`, file.text, "</file>");
-  parts.push("</spec>", "", instructions);
+  parts.push("</spec>");
   return parts.join("\n");
 }
 
-function size() {
-  const tokens = Math.round(prompt.length / 4000) * 1000; // About 4 characters for each token.
-  return `The prompt has ${prompt.length.toLocaleString("en")} characters (about ${tokens.toLocaleString("en")} tokens).`;
+// The paths of the site in a plan, in order, with no repeats: the paths of pages and the other paths.
+function links(plan) {
+  const found = new Set([...plan.matchAll(LINK)].map((match) => `${match[1]}/`));
+  return { cited: [...found].filter((path) => pages.has(path)), unknown: [...found].filter((path) => !pages.has(path)) };
+}
+
+// In each prompt, the long text comes first and the instructions come last.
+function planPrompt(specText) {
+  return ["<site>", brief, "</site>", "", specText, "", planInstructions].join("\n");
+}
+
+function checkPrompt(plan, cited, unknown, specText) {
+  const parts = ["<pages>", cited.map((path) => `Page: ${SITE}${path}\n\n${pages.get(path)}`).join("\n\n---\n\n"), "</pages>", ""];
+  if (specText) parts.push(specText, "");
+  if (unknown.length) parts.push("<unknown>", ...unknown.map((path) => SITE + path), "</unknown>", "");
+  parts.push("<plan>", plan, "</plan>", "", checkInstructions);
+  return parts.join("\n");
 }
 
 function update() {
-  const description = app.value.trim();
-  prompt = !reading && !fileError && (description || file) ? build(description) : "";
-  copy.disabled = download.disabled = !prompt;
-  result.textContent = prompt ? size() : "";
-  if (reading) {
-    status.dataset.state = "loading";
-    status.textContent = "Wait";
-  } else {
-    setStatus(status, fileError);
+  if (reading || fileError) {
+    for (const box of Object.values(boxes)) show(box, "", { error: fileError, wait: Boolean(reading) });
+    return;
   }
+  const specText = specBlock();
+  show(boxes.plan, specText ? planPrompt(specText) : "");
+
+  const plan = planInput.value.trim();
+  if (!plan) {
+    show(boxes.check, "");
+    return;
+  }
+  const { cited, unknown } = links(plan);
+  if (!cited.length) {
+    show(boxes.check, "", { error: "the plan has no link to a page of appliedzcash.com. Ask your AI assistant for the URL of each page." });
+    return;
+  }
+  let note = `The plan has links to ${cited.length} ${cited.length === 1 ? "page" : "pages"} of the site.`;
+  if (unknown.length) note += ` These links have no page on the site: ${unknown.map((path) => SITE + path).join(", ")}.`;
+  show(boxes.check, checkPrompt(plan, cited, unknown, specText), { note });
 }
 
 app.addEventListener("input", update);
+planInput.addEventListener("input", update);
 
 spec.addEventListener("change", async () => {
   const chosen = spec.files[0] ?? null;
   file = null;
   fileError = "";
   reading = chosen;
-  update(); // Clear the prompt of the last file at once.
+  update(); // Clear the prompts of the last file at once.
   if (!chosen) return;
   let text = null;
   let error = "";
@@ -80,30 +165,22 @@ spec.addEventListener("change", async () => {
   update();
 });
 
-copy.addEventListener("click", async () => {
-  try {
-    await navigator.clipboard.writeText(prompt);
-    result.textContent = `${size()} The prompt is on your clipboard. Paste it in your AI assistant.`;
-  } catch (error) {
-    setStatus(status, `the browser cannot copy the prompt (${error.message}). Download the prompt.`);
-  }
-});
-
-download.addEventListener("click", () => {
-  const link = document.createElement("a");
-  link.href = URL.createObjectURL(new Blob([prompt], { type: "text/markdown" }));
-  link.download = "zcash-app-plan-prompt.md";
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
-  result.textContent = `${size()} The prompt is in zcash-app-plan-prompt.md. Attach the file in your AI assistant.`;
-});
+async function load(name) {
+  const response = await fetch(`../${name}`);
+  if (!response.ok) throw new Error(`${name}: HTTP ${response.status}`);
+  return (await response.text()).trim();
+}
 
 try {
-  const response = await fetch("../llms-full.txt");
-  if (!response.ok) throw new Error(`HTTP ${response.status}`);
-  site = (await response.text()).trim();
-  app.disabled = spec.disabled = false;
+  const [briefText, fullText] = await Promise.all([load("llms-brief.txt"), load("llms-full.txt")]);
+  brief = briefText;
+  for (const chunk of fullText.split(PAGE_START).slice(1)) {
+    const end = chunk.indexOf("\n");
+    pages.set(chunk.slice(0, end), chunk.slice(end).trim());
+  }
+  if (!pages.size) throw new Error("llms-full.txt has no pages");
+  app.disabled = spec.disabled = planInput.disabled = false;
   update();
 } catch (error) {
-  setStatus(status, `the browser cannot load the text of the site (${error.message}).`);
+  for (const box of Object.values(boxes)) setStatus(box.status, `the browser cannot load the text of the site (${error.message}).`);
 }

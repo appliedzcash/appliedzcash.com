@@ -1,4 +1,4 @@
-"""Write the three machine indexes of the site: sitemap.xml, llms.txt and llms-full.txt.
+"""Write the machine indexes of the site: sitemap.xml, llms.txt, llms-brief.txt and llms-full.txt.
 
 The deploy step runs this tool. The sections and the page order come from the
 home page, and the hub of each section comes first. The sitemap also has each
@@ -6,7 +6,9 @@ top-level page outside the sections, for example /plan/. The date of a sitemap
 entry is the date of the last commit that changed the page, so the checkout
 needs the full history. The text of llms.txt is the og:title and the
 description of each page. The text of llms-full.txt is the <main> text of each
-page, as markdown. The plan page puts llms-full.txt in its prompt.
+page, as markdown. llms-brief.txt is the same text without the sections in
+BRIEF_LEAVES_OUT. The plan page puts llms-brief.txt in the plan prompt, and the
+cited pages of llms-full.txt in the check prompt.
 Run: python3 tools/site_index.py <output folder>
 """
 
@@ -62,7 +64,8 @@ class MainText(HTMLParser):
         super().__init__()
         # One entry for each open element: (tag, state). The state is False (keep), "svg" (keep only <desc>) or True (skip).
         self.stack = []
-        self.blocks = []
+        self.blocks = []  # (the id of the <h2> section, or "" before the first <h2>; the markdown text)
+        self.section = ""
         self.text = []
         self.prefix = [""]
         self.pre = False
@@ -72,12 +75,13 @@ class MainText(HTMLParser):
     def flush(self):
         text = re.sub(r"\s+", " ", "".join(self.text)).strip()
         if text:
-            self.blocks.append(self.prefix[-1] + text + (" |" if self.prefix[-1] == "| " else ""))
+            self.blocks.append((self.section, self.prefix[-1] + text + (" |" if self.prefix[-1] == "| " else "")))
         self.text = []
 
     def handle_starttag(self, tag, attrs):
         parent = self.stack[-1][1] if self.stack else False
-        classes = set((dict(attrs).get("class") or "").split())
+        attributes = dict(attrs)
+        classes = set((attributes.get("class") or "").split())
         if parent is True or tag in self.SKIP_TAGS or classes & self.SKIP_CLASSES:
             state = True
         elif parent == "svg" or tag == "svg":
@@ -90,6 +94,8 @@ class MainText(HTMLParser):
             return
         if tag in self.BLOCK:
             self.flush()
+            if tag == "h2":
+                self.section = attributes.get("id", "")
             self.prefix.append(self.BLOCK[tag])
             self.cells = 0
         elif tag == "pre":
@@ -123,7 +129,7 @@ class MainText(HTMLParser):
             self.flush()
             self.prefix.pop()
         elif tag == "pre":
-            self.blocks.append("```\n" + "".join(self.text).strip("\n") + "\n```")
+            self.blocks.append((self.section, "```\n" + "".join(self.text).strip("\n") + "\n```"))
             self.text = []
             self.pre = False
         elif tag == "code" and not self.pre:
@@ -140,11 +146,20 @@ class MainText(HTMLParser):
             self.text.append(data)
 
 
-def main_text(page):
+# The <h2> sections that llms-brief.txt leaves out: how a design works, its spec and its demo.
+BRIEF_LEAVES_OUT = {"mechanism", "spec", "spec-parts", "demo", "toy-example", "comparison", "transparent-multisig",
+                    "what-each-signature-shows"}
+
+
+def main_text(page, leave_out=frozenset()):
     parser = MainText()
     parser.feed(re.search(r'<main id="main">(.*)</main>', page, re.S).group(1))
     parser.flush()
-    return "\n\n".join(parser.blocks)
+    kept = [text for section, text in parser.blocks if section not in leave_out]
+    left_out = [text[3:] for section, text in parser.blocks if section in leave_out and text.startswith("## ")]
+    if left_out:
+        kept.append(f"Not in this short version: {', '.join(left_out)}. The full page is at its URL.")
+    return "\n\n".join(kept)
 
 
 home = (ROOT / "index.html").read_text()
@@ -191,7 +206,14 @@ for heading, paths in sections:
         llms.append(f"- [{meta(page, 'property', 'og:title')}]({SITE}{path}): {meta(page, 'name', 'description')}")
 (out / "llms.txt").write_text("\n".join(llms) + "\n")
 
-full = llms[:3] + ["", "This file has the full text of each page. A diagram is given as its text description. The demos are left out."]
-for path in section_paths:
-    full += ["", "---", "", f"Page: {SITE}{path}", "", main_text((ROOT / path / "index.html").read_text())]
-(out / "llms-full.txt").write_text("\n".join(full) + "\n")
+
+# scripts/plan.js finds each page by the line "---", a blank line and "Page: <URL>".
+def write_pages(name, intro, leave_out=frozenset()):
+    text = llms[:3] + ["", intro]
+    for path in section_paths:
+        text += ["", "---", "", f"Page: {SITE}{path}", "", main_text((ROOT / path / "index.html").read_text(), leave_out)]
+    (out / name).write_text("\n".join(text) + "\n")
+
+
+write_pages("llms-full.txt", "This file has the full text of each page. A diagram is given as its text description. The demos are left out.")
+write_pages("llms-brief.txt", "This file has a short version of each page: the summary, the problem, the use cases, the costs and the limits. The mechanism, the spec and the demo of each page are in llms-full.txt.", BRIEF_LEAVES_OUT)
