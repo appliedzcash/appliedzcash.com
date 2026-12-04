@@ -39,7 +39,7 @@ wishlist/<name>/      wishlist pages
 styles/main.css       the stylesheet
 scripts/              site modules and demo loaders
 demo/                 Rust crate for the demos
-tools/                CI check and the source of the Open Graph image
+tools/                CI check and the sources of the social cards
 ```
 
 ## Install

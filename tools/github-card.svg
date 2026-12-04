@@ -1,0 +1,47 @@
+<!-- Source of the GitHub social preview of this repo (1280 x 640). Fonts: as tools/og.svg. Render: PANGOCAIRO_BACKEND=fc rsvg-convert tools/github-card.svg -o github-card.png. Upload the PNG in the repo settings, under Social preview. GitHub keeps the PNG, so the repo has only this source. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="640" viewBox="0 0 1280 640">
+  <defs><marker id="a" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 8 4 0 8z" fill="#585d61" /></marker></defs>
+  <rect width="1280" height="640" fill="#f6f4ee" />
+  <rect y="630" width="1280" height="10" fill="#e8a317" />
+
+  <rect x="98" y="86" width="44" height="44" rx="12" fill="none" stroke="#16171a" stroke-width="4.25" />
+  <circle cx="128" cy="116" r="6.75" fill="#e8a317" />
+  <text x="164" y="121" font-family="AZSerif600" font-size="36" fill="#16171a">Applied Zcash</text>
+
+  <text font-family="AZSerif700" font-size="104" fill="#16171a" letter-spacing="-1.5">
+    <tspan x="94" y="284">Build apps</tspan>
+    <tspan x="94" y="392">on Zcash</tspan>
+  </text>
+  <text x="96" y="460" font-family="AZSerif400" font-size="27" fill="#585d61">Patterns and live demos for developers.</text>
+
+  <text x="96" y="554" font-family="AZMono400" font-size="24" fill="#8a5a00">github.com/appliedzcash/appliedzcash.com</text>
+  <text x="1186" y="554" font-family="AZMono400" font-size="20" fill="#585d61" text-anchor="end">0BSD · CC0</text>
+
+  <g font-family="AZMono400" font-size="24" text-anchor="middle">
+    <text x="822" y="190" font-size="20" fill="#585d61">a payment has</text>
+    <text x="1079" y="190" font-size="20" fill="#585d61">an app gets</text>
+    <g fill="none" stroke="#585d61" stroke-width="2.5" marker-end="url(#a)">
+      <path d="M894 250H968" />
+      <path d="M894 338H968" />
+      <path d="M894 426H968" />
+    </g>
+    <g fill="#fffdf8" stroke="#c9c3b4" stroke-width="2.5">
+      <rect x="750" y="218" width="144" height="64" rx="14" />
+      <rect x="750" y="306" width="144" height="64" rx="14" />
+      <rect x="750" y="394" width="144" height="64" rx="14" />
+    </g>
+    <g fill="#f5ead1" stroke="#8a5a00" stroke-width="3">
+      <rect x="972" y="218" width="214" height="64" rx="14" />
+      <rect x="972" y="306" width="214" height="64" rx="14" />
+      <rect x="972" y="394" width="214" height="64" rx="14" />
+    </g>
+    <g fill="#16171a">
+      <text x="822" y="258">a note</text>
+      <text x="1079" y="258">a record</text>
+      <text x="822" y="346">a memo</text>
+      <text x="1079" y="346">an order</text>
+      <text x="822" y="434">a key</text>
+      <text x="1079" y="434">a shared role</text>
+    </g>
+  </g>
+</svg>
