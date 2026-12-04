@@ -30,11 +30,26 @@ def last_change(path):
     return subprocess.run(log, cwd=ROOT, capture_output=True, text=True, check=True).stdout.strip()
 
 
+# <sup> and <sub> text in Unicode: 2<sup>88</sup> is 2⁸⁸ and μ<sub>j</sub> is μⱼ.
+SCRIPTS = {
+    "sup": ("^", str.maketrans("0123456789+-−=()ni", "⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻⁻⁼⁽⁾ⁿⁱ")),
+    "sub": ("_", str.maketrans("0123456789+-−=()aehijklmnoprstuvx", "₀₁₂₃₄₅₆₇₈₉₊₋₋₌₍₎ₐₑₕᵢⱼₖₗₘₙₒₚᵣₛₜᵤᵥₓ")),
+}
+
+
+def script_text(text, tag):
+    # A character with no Unicode form gives the whole text as ^(text) or _(text).
+    mark, table = SCRIPTS[tag]
+    if all(ord(c) in table for c in text):
+        return text.translate(table)
+    return f"{mark}({text})"
+
+
 class MainText(HTMLParser):
     """The text of the <main> element of a page, as markdown.
 
-    A diagram becomes the text of its <desc>. The demos, the forms, the kicker and
-    the page navigation are left out.
+    A diagram becomes the text of its <desc>. <sup> and <sub> become Unicode. The
+    demos, the forms, the kicker and the page navigation are left out.
     """
 
     BLOCK = {"h1": "# ", "h2": "## ", "h3": "### ", "h4": "#### ", "p": "", "li": "- ", "dt": "- ", "dd": "  ",
@@ -52,6 +67,7 @@ class MainText(HTMLParser):
         self.prefix = [""]
         self.pre = False
         self.cells = 0
+        self.script_start = 0  # The place in self.text where the open <sup> or <sub> starts.
 
     def flush(self):
         text = re.sub(r"\s+", " ", "".join(self.text)).strip()
@@ -87,6 +103,8 @@ class MainText(HTMLParser):
             self.text.append("`")
         elif tag == "strong":
             self.text.append("**")
+        elif tag in SCRIPTS:
+            self.script_start = len(self.text)
 
     def handle_endtag(self, tag):
         tags = [open_tag for open_tag, _ in self.stack]
@@ -112,6 +130,10 @@ class MainText(HTMLParser):
             self.text.append("`")
         elif tag == "strong":
             self.text.append("**")
+        elif tag in SCRIPTS:
+            inner = "".join(self.text[self.script_start:]).strip()
+            del self.text[self.script_start:]
+            self.text.append(script_text(inner, tag))
 
     def handle_data(self, data):
         if not (self.stack and self.stack[-1][1]):
@@ -143,9 +165,15 @@ for folder, heading in re.findall(r'<h2 id="([a-z0-9-]+)">([^<]*)</h2>', home):
         hub = [f"{folder}/"] if (ROOT / folder / "index.html").is_file() else []
         sections.append((unescape(heading), hub + sorted(paths, key=position)))
 section_paths = [path for _, paths in sections for path in paths]
-top_pages = sorted(f"{page.parent.name}/" for page in ROOT.glob("*/index.html") if f"{page.parent.name}/" not in section_paths)
 
-out = Path(sys.argv[1])
+out = Path(sys.argv[1]).resolve()
+
+# The deploy step writes to _site/ in the checkout. That folder is the output, not a page.
+top_pages = sorted(
+    f"{page.parent.name}/"
+    for page in ROOT.glob("*/index.html")
+    if f"{page.parent.name}/" not in section_paths and page.parent.resolve() != out
+)
 
 sitemap = ['<?xml version="1.0" encoding="UTF-8"?>', '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']
 for path in [""] + section_paths + top_pages:
