@@ -50,7 +50,7 @@
 
       <h2 id="mechanism">Mechanism</h2>
       <figure class="diagram">
-        <svg viewBox="0 0 360 310" role="img" aria-labelledby="fig-wok-title fig-wok-desc">
+        <svg viewBox="0 0 360 380" role="img" aria-labelledby="fig-wok-title fig-wok-desc">
           <title id="fig-wok-title">Each key is made from the key above it</title>
           <desc id="fig-wok-desc">The spending key is made from the seed with ZIP 32. The full viewing key is made from the spending key. The incoming viewing key is made from the full viewing key. The outgoing viewing key is made from the full viewing key.</desc>
           <defs><marker id="fig-wok-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 8 4 0 8z" /></marker></defs>
@@ -59,6 +59,7 @@
             <path d="M110 100V128" />
             <path d="M110 160V198" />
             <path d="M110 230V268" />
+            <path d="M25 222H12V355H23" />
           </g>
           <rect class="v" x="25" y="10" width="170" height="30" rx="7" />
           <text x="110" y="25">seed</text>
@@ -75,10 +76,9 @@
           <text x="110" y="285">incoming viewing key</text>
           <text class="m start" x="210" y="278">see in</text>
           <text class="m start" x="210" y="294">make addresses</text>
-          <rect class="v" x="25" y="310" width="170" height="30" rx="7" />
-          <text x="110" y="325">outgoing viewing key</text>
-          <text class="m start" x="210" y="318">see out</text>
-          <text class="m start" x="210" y="334">decrypt sent outputs</text>
+          <rect class="v" x="25" y="340" width="170" height="30" rx="7" />
+          <text x="110" y="355">outgoing viewing key</text>
+          <text class="m start" x="210" y="355">see out</text>
         </svg>
         <figcaption>The holder of a key can make each key below it, and no key above it.</figcaption>
       </figure>
@@ -101,7 +101,7 @@
       </div>
       <h2 id="outgoing-viewing-key">Outgoing viewing key</h2>
       <p>
-        The outgoing viewing key (OVK) allows a sender to decrypt outputs that it sent. With the OVK, the sender can see:
+        A sender uses the outgoing viewing key (OVK) to decrypt the outputs that it sent. With the OVK, the sender sees:
       </p>
       <ul>
         <li>the recipient of the payment</li>
@@ -109,14 +109,11 @@
         <li>the memo field (if any)</li>
       </ul>
       <p>
-        Unlike the full viewing key, the OVK cannot see incoming payments or create new addresses. It is designed specifically for tracking outgoing transactions.
-      </p>
-      <p>
-        The OVK is part of the unified full viewing key specification (<a href="https://zips.z.cash/zip-0316">ZIP 316</a>). Like other viewing keys, it is derived from the spending key and cannot be used to spend funds.
+        The OVK is made from the full viewing key. The OVK is a viewing key. Its scope is the payments out of the account only.
       </p>
       <p>
         A unified key (<a href="https://zips.z.cash/zip-0316">ZIP 316</a>) is the encoding of a viewing key, like a unified address. The prefix of a UFVK is
-        <code>uview1</code>. The prefix of a UIVK is <code>uivk1</code>. The OVK is not encoded as a separate unified address type but is part of the UFVK. On Testnet, the prefixes are
+        <code>uview1</code>. The prefix of a UIVK is <code>uivk1</code>. The OVK is in the UFVK: a wallet makes the OVK from the Sapling or Orchard part of the UFVK. On Testnet, the prefixes are
         <code>uviewtest1</code> and <code>uivktest1</code>.
       </p>
       <p>Select the smallest key for each task:</p>
@@ -124,7 +121,7 @@
         <li>Keep the seed and the spending key in an offline wallet or a hardware wallet.</li>
         <li>Give the shop server the UIVK. The server makes addresses and finds payments.</li>
         <li>Give an auditor the UFVK. The auditor also sees the payments out of the account.</li>
-        <li>For a server that needs to decrypt sent outputs (recipient, amount, memo), give it the OVK. The server can track payments it sent without access to the spending key.</li>
+        <li>Give the OVK to a server that keeps records of the payments out of the account. The server sees the recipient, the amount and the memo.</li>
       </ol>
 
       <h2 id="limits">Limits</h2>
