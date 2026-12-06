@@ -122,6 +122,17 @@
       <p>See <a href="../watch-only-keys/">Watch-only keys</a>.</p>
 
       <h2 id="addresses">Addresses</h2>
+      <p class="section-intro">Different address types for different use cases.</p>
+      <h3 id="tex-addresses">TEX Addresses</h3>
+      <p>TEX addresses (Transparent Exchange addresses) are a special transparent address format defined in ZIP 320. They are used by exchanges to receive funds from users while maintaining compatibility with exchange infrastructure.</p>
+      <p>When sending funds to an exchange, you must not spend shielded notes directly to a TEX address. Instead, you need to follow a two-step process:</p>
+      <ol>
+        <li>First, move your shielded funds to a transparent address</li>
+        <li>Then, send funds from that transparent address to the exchange's TEX address</li>
+      </ol>
+      <p>This separation ensures that shielded funds are not directly exposed to the exchange's transparent address, maintaining privacy as long as possible in the transaction chain.</p>
+      <p>TEX addresses start with a specific prefix that identifies them as exchange addresses. This allows wallets to recognize them and apply the appropriate two-step payment process.</p>
+      <p class="note"><strong>Note:</strong> Always check with your exchange for their specific address requirements and any additional steps they may require for deposits.</p>
       <p>
         A wallet sends a note to an address. A unified address (<a href="https://zips.z.cash/zip-0316">ZIP 316</a>) contains one receiver for each pool that
         the recipient accepts. The wallet of the sender selects the best receiver.
