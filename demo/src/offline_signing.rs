@@ -26,8 +26,69 @@ pub fn read_pczt(bytes: &[u8]) -> Result<PcztReading, JsError> {
     read(bytes).map_err(|error| JsError::new(&error))
 }
 
-fn read(_bytes: &[u8]) -> Result<PcztReading, String> {
-    Err(String::new())
+fn read(bytes: &[u8]) -> Result<PcztReading, String> {
+    if bytes.len() > MAX_PCZT_BYTES {
+        return Err("The PCZT bytes are too large. The demo reads up to 1 MiB.".into());
+    }
+    if bytes.is_empty() {
+        return Err("There are no PCZT bytes. Give the bytes of a PCZT.".into());
+    }
+    let pczt = pczt::parse(bytes).map_err(|error| match error {
+        pczt::ParseError::TooShort => "The PCZT bytes are too short.".to_string(),
+        pczt::ParseError::NotPczt => "The PCZT bytes do not start with the PCZT header.".to_string(),
+        pczt::ParseError::UnknownVersion(version) => {
+            format!("This PCZT has version {version}. The demo reads versions 1 and 2.")
+        }
+        pczt::ParseError::Invalid(_) | pczt::ParseError::MissingRequiredField(_) => {
+            "The PCZT bytes are cut or not valid.".to_string()
+        }
+    })?;
+    // The parse accepted the header, so bytes 4 to 8 hold the version.
+    let encoding_version = u32::from_le_bytes([bytes[4], bytes[5], bytes[6], bytes[7]]);
+    let global = pczt.global();
+    let mut rows = Rows::default();
+    rows.present("tx_version", global.tx_version().to_string());
+    rows.present("version_group_id", format!("{:#010x}", global.version_group_id()));
+    rows.present("consensus_branch_id", format!("{:#010x}", global.consensus_branch_id()));
+    match global.fallback_lock_time() {
+        Some(time) => rows.present("fallback_lock_time", time.to_string()),
+        None => rows.absent("fallback_lock_time"),
+    }
+    rows.present("expiry_height", global.expiry_height().to_string());
+    rows.present("coin_type", global.coin_type().to_string());
+    rows.present("transparent_inputs_modifiable", global.inputs_modifiable().to_string());
+    rows.present("transparent_outputs_modifiable", global.outputs_modifiable().to_string());
+    rows.present("has_sighash_single", global.has_sighash_single().to_string());
+    rows.present("shielded_modifiable", global.shielded_modifiable().to_string());
+    // The demo shows the keys of the proprietary entries. The values stay private.
+    if global.proprietary().is_empty() {
+        rows.absent("proprietary");
+    } else {
+        let keys: Vec<&str> = global.proprietary().keys().map(String::as_str).collect();
+        rows.present("proprietary", keys.join(", "));
+    }
+    Ok(PcztReading { encoding_version, names: rows.names, states: rows.states, values: rows.values })
+}
+
+#[derive(Default)]
+struct Rows {
+    names: Vec<String>,
+    states: Vec<String>,
+    values: Vec<String>,
+}
+
+impl Rows {
+    fn present(&mut self, name: &str, value: String) {
+        self.names.push(name.into());
+        self.states.push("present".into());
+        self.values.push(value);
+    }
+
+    fn absent(&mut self, name: &str) {
+        self.names.push(name.into());
+        self.states.push("absent".into());
+        self.values.push(String::new());
+    }
 }
 
 #[cfg(test)]
