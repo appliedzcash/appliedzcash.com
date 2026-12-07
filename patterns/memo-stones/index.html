@@ -345,8 +345,13 @@
         <li>
           <strong>Refusal.</strong> The service can ignore a payment and still send a valid record.
           After the maximum delay, the author compares each leaf list with the root of its record. If no list contains
-          the leaf, or a list is absent, the author sees a refusal. To show the payment to other persons, the author needs a payment disclosure
-          (<a href="https://zips.z.cash/zip-0311">ZIP 311</a>, draft).
+          the leaf, or a list is absent, the author sees a refusal. To show the payment to other persons, the author can disclose the note of the payment.
+          The author gives the transaction ID, the action index in the Ironwood bundle and the ephemeral secret key <code>esk</code>.
+          A verifier decrypts the note with <code>esk</code> and the receiver of the service address, then calculates <code>cmx</code> again.
+          See <a href="../wallet-native-orders/#record-and-disclosure">Record and disclosure</a> in Wallet-native orders.
+          The verifier sees the receiver, the amount and the memo, and no proof of the sender.
+          In <a href="https://zips.z.cash/zip-0311">ZIP 311</a> (draft), a payment disclosure is specified for Sapling outputs only.
+          With it, the sender also proves spend authority for an input.
         </li>
         <li>
           <strong>Selection.</strong> The reader sees the full memo and the amount of each payment. With a text hash
@@ -379,7 +384,7 @@
               address of its record 0 or recovery record 0.</li>
           </ul>
           The verifier then trusts the maker of the chip. An enclave decreases the risk. Attacks on enclaves are
-          known. Thus, a payment disclosure stays necessary.
+          known. Thus, the disclosure of the note stays necessary.
         </li>
         <li>
           <strong>Refunds.</strong> The sender of a payment is secret. Thus, the service cannot send back a payment with

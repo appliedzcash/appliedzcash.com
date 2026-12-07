@@ -128,7 +128,15 @@
       <ul>
         <li>
           <strong>All or nothing.</strong> The holder of a viewing key sees all the past and future payments of the account. To show
-          one payment only, use a payment disclosure (<a href="https://zips.z.cash/zip-0311">ZIP 311</a>, draft).
+          one payment only, disclose the note of that payment. For an Orchard-protocol note, give the transaction ID, the bundle,
+          the action index and the ephemeral secret key <code>esk</code>. The wallet of the sender gets <code>esk</code> with its outgoing viewing key, unless it sent the payment without one.
+          The wallet of the recipient calculates <code>esk</code> from <code>rseed</code> and ρ
+          (<a href="https://zips.z.cash/zip-0212">ZIP 212</a>, <a href="https://zips.z.cash/zip-2005">ZIP 2005</a>).
+          A verifier decrypts the note with <code>esk</code> and the receiver of the note, then calculates <code>cmx</code> again.
+          See <a href="../../patterns/wallet-native-orders/#record-and-disclosure">Record and disclosure</a> in Wallet-native orders.
+          The verifier sees the receiver, the amount and the memo, and no proof of the sender.
+          For a Sapling output, <a href="https://zips.z.cash/zip-0311">ZIP 311</a> (draft) has a payment disclosure.
+          With it, the sender also proves spend authority for an input.
         </li>
         <li>
           <strong>Permanent access.</strong> A key that you give out stays valid. To stop new access, move the funds to a
