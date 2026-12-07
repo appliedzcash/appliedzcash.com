@@ -73,9 +73,9 @@ fn from_text(text: &str) -> MemoView {
 
 fn from_hex(hex: &str) -> Result<MemoView, String> {
     let digits: String = hex.split_whitespace().collect();
-    let digits = digits.strip_prefix("0x").unwrap_or(&digits);
+    let digits = digits.strip_prefix("0x").or_else(|| digits.strip_prefix("0X")).unwrap_or(&digits);
     if !digits.bytes().all(|b| b.is_ascii_hexdigit()) {
-        return Err("Type the bytes in hex: the digits 0 to 9 and the letters a to f.".into());
+        return Err("Type the bytes in hex: the digits 0 to 9 and the letters a to f (or A to F).".into());
     }
     if digits.len() % 2 == 1 {
         return Err("Type two hex digits for each byte.".into());
@@ -259,6 +259,7 @@ mod tests {
     #[test]
     fn hex_input_is_checked_and_limited() {
         assert_eq!(hex_view("0x4869").text, "Hi");
+        assert_eq!(hex_view("0X4869").text, "Hi");
         assert_eq!(hex_view("48\n69").length, 2);
         assert!(from_hex("4g").is_err());
         assert!(from_hex("486").is_err());
