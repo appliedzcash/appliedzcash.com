@@ -4,12 +4,12 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Zcash concepts for app developers | Applied Zcash</title>
-    <meta name="description" content="The parts of a shielded Zcash payment: notes, pools, actions, memos, keys, addresses and trial decryption. The demo builds a unified address from its receivers." />
+    <meta name="description" content="The parts of a shielded Zcash payment: notes, pools, actions, memos, keys, addresses and trial decryption. The demos encode a memo and build a unified address from its receivers." />
     <link rel="canonical" href="https://appliedzcash.com/basics/concepts/" />
     <meta property="og:type" content="article" />
     <meta property="og:site_name" content="Applied Zcash" />
     <meta property="og:title" content="Zcash concepts for app developers" />
-    <meta property="og:description" content="The parts of a shielded Zcash payment: notes, pools, actions, memos, keys, addresses and trial decryption. The demo builds a unified address from its receivers." />
+    <meta property="og:description" content="The parts of a shielded Zcash payment: notes, pools, actions, memos, keys, addresses and trial decryption. The demos encode a memo and build a unified address from its receivers." />
     <meta property="og:url" content="https://appliedzcash.com/basics/concepts/" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta property="og:image" content="https://appliedzcash.com/images/og/concepts.png" />
@@ -21,11 +21,12 @@
     <meta name="theme-color" content="#0f1011" media="(prefers-color-scheme: dark)" />
     <link rel="icon" href="../../images/mark.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="../../images/apple-touch-icon.png" />
-    <script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Concepts", "description": "The parts of a shielded Zcash payment: notes, pools, actions, memos, keys, addresses and trial decryption. The demo builds a unified address from its receivers.", "url": "https://appliedzcash.com/basics/concepts/", "inLanguage": "en", "about": {"@type": "Thing", "name": "Zcash", "sameAs": "https://en.wikipedia.org/wiki/Zcash"}, "isPartOf": {"@type": "WebSite", "name": "Applied Zcash", "url": "https://appliedzcash.com/"}, "image": "https://appliedzcash.com/images/og/concepts.png", "author": {"@type": "Organization", "name": "Applied Zcash", "url": "https://appliedzcash.com/"}, "publisher": {"@type": "Organization", "name": "Applied Zcash", "url": "https://appliedzcash.com/", "logo": "https://appliedzcash.com/images/apple-touch-icon.png", "sameAs": ["https://github.com/appliedzcash"]}, "license": "https://creativecommons.org/publicdomain/zero/1.0/"}</script>
+    <script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Concepts", "description": "The parts of a shielded Zcash payment: notes, pools, actions, memos, keys, addresses and trial decryption. The demos encode a memo and build a unified address from its receivers.", "url": "https://appliedzcash.com/basics/concepts/", "inLanguage": "en", "about": {"@type": "Thing", "name": "Zcash", "sameAs": "https://en.wikipedia.org/wiki/Zcash"}, "isPartOf": {"@type": "WebSite", "name": "Applied Zcash", "url": "https://appliedzcash.com/"}, "image": "https://appliedzcash.com/images/og/concepts.png", "author": {"@type": "Organization", "name": "Applied Zcash", "url": "https://appliedzcash.com/"}, "publisher": {"@type": "Organization", "name": "Applied Zcash", "url": "https://appliedzcash.com/", "logo": "https://appliedzcash.com/images/apple-touch-icon.png", "sameAs": ["https://github.com/appliedzcash"]}, "license": "https://creativecommons.org/publicdomain/zero/1.0/"}</script>
     <link rel="preload" href="../../fonts/source-serif-4.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="../../styles/main.css" />
     <script type="module" src="../../scripts/site.js"></script>
     <script type="module" src="../../scripts/concepts.js"></script>
+    <script type="module" src="../../scripts/memo.js"></script>
   </head>
   <body>
     <a class="skip" href="#main">Go to the content</a>
@@ -104,6 +105,91 @@
         sender can read it with the outgoing viewing key. The format is in <a href="https://zips.z.cash/zip-0302">ZIP 302</a>. A text memo is UTF-8 text.
       </p>
       <p>A payment to a transparent address has no memo.</p>
+      <p>The kind of a memo is in its first byte (<a href="https://zips.z.cash/zip-0302#specification">ZIP 302</a>, draft):</p>
+      <dl class="terms memo-kinds">
+        <div>
+          <dt><code>0xF4</code> or less</dt>
+          <dd>
+            UTF-8 text. The memo is filled to 512 bytes with zero bytes: the padding. A reader strips the trailing zero
+            bytes and decodes the rest as UTF-8.
+          </dd>
+        </div>
+        <div>
+          <dt><code>0xF6</code>, then 511 zero bytes</dt>
+          <dd>No memo. The <code>zcash_protocol</code> crate makes this memo from empty text.</dd>
+        </div>
+        <div>
+          <dt><code>0xFF</code> or <code>0xF5</code></dt>
+          <dd>
+            Arbitrary data. The other 511 bytes can have any value. Apps used <code>0xF5</code> by private agreement in
+            the past. Thus, use <code>0xFF</code> for binary data.
+          </dd>
+        </div>
+        <div>
+          <dt><code>0xF7</code> to <code>0xFE</code>, or <code>0xF6</code> with other bytes after it</dt>
+          <dd>Reserved for future versions of ZIP 302.</dd>
+        </div>
+      </dl>
+      <p>
+        Valid UTF-8 text always starts with a byte of <code>0xF4</code> or less. Thus, a memo made from text is always a
+        text memo. Only a memo made from bytes can have a different kind.
+      </p>
+      <p>
+        The limit of 512 bytes is in UTF-8 bytes. A letter such as é has 2 bytes. A CJK character has 3 bytes, and an
+        emoji has 4 bytes or more. Thus, multibyte text gets to the limit before 512 characters.
+      </p>
+
+      <h3 id="memo-demo">Demo: encode a memo</h3>
+      <p>
+        Type text, or type bytes in hex. The demo encodes the memo with the <code>zcash_protocol</code> crate, compiled
+        to WebAssembly. The demo shows the 512 bytes and the padding. Then it reads the memo back, as a wallet does.
+      </p>
+      <p>
+        The demo rejects a memo of more than 512 bytes. A wallet can also cut long text. An app that anchors data in a
+        memo must know the method of its wallet. A wallet that cuts text must cut at a character boundary. Otherwise,
+        the memo contains invalid UTF-8.
+      </p>
+
+      <div class="demo tool" id="memo-encoder">
+        <div class="demo-head">
+          <span class="demo-label">Demo</span>
+          <p class="status" id="memo-status" role="status" data-state="loading">Wait</p>
+        </div>
+        <fieldset class="memo-modes">
+          <legend>Input</legend>
+          <label><input type="radio" name="memo-mode" value="text" checked disabled /> Text</label>
+          <label><input type="radio" name="memo-mode" value="hex" disabled /> Bytes in hex</label>
+        </fieldset>
+        <textarea id="memo-input" rows="2" spellcheck="false" aria-label="Text" disabled>Café ☕ 日本 😀</textarea>
+        <div class="memo-examples">
+          <div role="group" aria-labelledby="memo-text-examples">
+            <span class="memo-examples-label" id="memo-text-examples">Text</span>
+            <button type="button" class="secondary" data-memo-example="multibyte" disabled>Multibyte</button>
+            <button type="button" class="secondary" data-memo-example="511" disabled>511 bytes</button>
+            <button type="button" class="secondary" data-memo-example="512" disabled>512 bytes</button>
+            <button type="button" class="secondary" data-memo-example="513" disabled>513 bytes</button>
+            <button type="button" class="secondary" data-memo-example="nul" disabled>Ends with U+0000</button>
+          </div>
+          <div role="group" aria-labelledby="memo-byte-examples">
+            <span class="memo-examples-label" id="memo-byte-examples">Bytes</span>
+            <button type="button" class="secondary" data-memo-example="no-memo" disabled>No memo (F6)</button>
+            <button type="button" class="secondary" data-memo-example="arbitrary" disabled>Data (FF)</button>
+            <button type="button" class="secondary" data-memo-example="f5" disabled>Old data (F5)</button>
+            <button type="button" class="secondary" data-memo-example="reserved" disabled>Reserved (F6 01)</button>
+            <button type="button" class="secondary" data-memo-example="zeros" disabled>Zeros</button>
+            <button type="button" class="secondary" data-memo-example="invalid" disabled>Invalid UTF-8</button>
+          </div>
+        </div>
+        <dl class="values" id="memo-values"></dl>
+        <p class="result" id="memo-result" aria-live="polite"></p>
+        <div id="memo-bytes" hidden>
+            <div class="memo-dump" id="memo-dump" role="region" aria-label="The 512 bytes of the memo, in hex"></div>
+            <p class="bytes-note">
+              The kind of the memo is in the first byte, in color. The padding is gray. The rows of zero bytes in the
+              middle are collapsed.
+            </p>
+          </div>
+      </div>
 
       <h2 id="keys">Keys</h2>
       <p>All the keys of a wallet are made from one seed. Each key in this table is made from the key above it, and has less power.</p>

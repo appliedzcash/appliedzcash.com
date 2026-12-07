@@ -1108,6 +1108,129 @@ code.hex .changed,
   font-variant-numeric: tabular-nums;
 }
 
+/* Concepts: the memo kinds, as cards of equal width. Two cards in a row on a wide screen, one on a phone. */
+.terms.memo-kinds {
+  grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+  gap: var(--space-3);
+  margin: var(--space-3) 0;
+}
+
+.memo-kinds div {
+  padding: var(--space-2) var(--space-3);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+.memo-kinds dt {
+  margin-bottom: var(--space-1);
+}
+
+.memo-kinds dd {
+  font-size: 0.9rem;
+}
+
+/* Concepts: the memo encoder. One line for the input mode, two rows of small example
+   buttons, then the 512 bytes in rows of 16. */
+.memo-modes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  align-items: center;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.memo-modes legend {
+  float: left;
+  padding: 0;
+  font-weight: 600;
+}
+
+.demo .memo-modes label {
+  display: inline-flex;
+  gap: var(--space-1);
+  align-items: center;
+  font-weight: 400;
+}
+
+.demo .memo-modes input {
+  width: auto;
+  margin: 0;
+}
+
+.demo #memo-input {
+  margin: var(--space-2) 0;
+}
+
+.memo-examples {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0 0 var(--space-3);
+}
+
+/* The label of each row hangs to the left. Thus, wrapped buttons stay in line with the first button. */
+.memo-examples div {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  padding-left: 3.25rem;
+}
+
+.memo-examples-label {
+  position: absolute;
+  top: 0.2rem;
+  left: 0;
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.demo .memo-examples button {
+  padding: 0.1rem 0.6rem;
+  font-size: 0.8rem;
+  font-weight: 500;
+  border-radius: 999px;
+}
+
+.demo .result + #memo-bytes {
+  margin-top: var(--space-3);
+}
+
+.memo-dump {
+  overflow-x: auto;
+  padding: var(--space-2) var(--space-3);
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  line-height: 1.6;
+}
+
+.memo-dump div {
+  white-space: pre;
+}
+
+.memo-dump .offset,
+.memo-dump .gap {
+  color: var(--muted);
+}
+
+.memo-dump .pad {
+  color: color-mix(in srgb, var(--muted) 55%, var(--bg));
+}
+
+.memo-dump .lead {
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.memo-dump + .bytes-note {
+  margin-top: var(--space-2);
+}
+
 /* Polite actions: the ratio and one bar for each design. */
 .ratio-line {
   margin: var(--space-3) 0;
@@ -1600,6 +1723,10 @@ figure.hero-figure svg {
   .chip,
   .ua-bar span {
     border: 1px solid CanvasText;
+  }
+
+  .memo-dump .lead {
+    text-decoration: underline;
   }
 
   .diagram text {

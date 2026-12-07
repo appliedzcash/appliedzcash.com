@@ -264,8 +264,10 @@
         <li>
           <strong>Builders</strong> The transaction builder must accept an <code>rseed</code> from its caller. It must
           also let the caller put the successor in the action in which the predecessor is spent. The
-          <code>orchard</code> crate samples <code>rseed</code> at random. <code>add_output_with_rseed</code> is in a
-          patch. The patch is pending upstream. In a PCZT (<a href="https://zips.z.cash/zip-0374">ZIP 374</a>), the usual <code>rseed</code> field is sufficient
+          <code>orchard</code> crate samples <code>rseed</code> at random. <code>add_output_with_rseed</code> is in the
+          <a href="https://github.com/zcashme/orchard">ZcashMe fork</a> of the crate, with the feature <code>unsafe-zns</code>. The
+          request for the upstream crate is <a href="https://github.com/zcash/orchard/issues/596">zcash/orchard#596</a>.
+          In a PCZT (<a href="https://zips.z.cash/zip-0374">ZIP 374</a>), the usual <code>rseed</code> field is sufficient
           for a bound output.
         </li>
       </ul>

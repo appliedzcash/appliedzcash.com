@@ -7,8 +7,9 @@ export function setStatus(el, error) {
 }
 
 // A memo holds 512 bytes. The meter counts UTF-8 bytes, and turns red above 90 percent.
+// The argument is the memo text, or a number of bytes.
 export function memoMeter(memo) {
-  const bytes = new TextEncoder().encode(memo).length;
+  const bytes = typeof memo === "number" ? memo : new TextEncoder().encode(memo).length;
   const meter = document.createElement("meter");
   meter.max = 512;
   meter.high = 460;
