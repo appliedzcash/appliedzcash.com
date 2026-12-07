@@ -11,7 +11,10 @@ use wasm_bindgen::prelude::*;
 pub(crate) const MAX_PCZT_BYTES: usize = 1 << 20;
 
 /// The Global fields of one PCZT. `names`, `states` and `values` are parallel lists, one row for
-/// each field. A state is `present` or `absent`. A row of an absent field has an empty value.
+/// each field. The field `tx_modifiable` has four rows, one for each flag. Their names are
+/// `transparent_inputs_modifiable`, `transparent_outputs_modifiable`, `has_sighash_single` and
+/// `shielded_modifiable`. A state is `present` or `absent`. A row of an absent field has an empty
+/// value.
 #[wasm_bindgen(getter_with_clone)]
 pub struct PcztReading {
     pub encoding_version: u32,
@@ -31,16 +34,16 @@ fn read(bytes: &[u8]) -> Result<PcztReading, String> {
         return Err("The PCZT bytes are too large. The demo reads up to 1 MiB.".into());
     }
     if bytes.is_empty() {
-        return Err("There are no PCZT bytes. Give the bytes of a PCZT.".into());
+        return Err("The PCZT bytes are empty. Give the bytes of a PCZT.".into());
     }
     let pczt = pczt::parse(bytes).map_err(|error| match error {
         pczt::ParseError::TooShort => "The PCZT bytes are too short.".to_string(),
-        pczt::ParseError::NotPczt => "The PCZT bytes do not start with the PCZT header.".to_string(),
+        pczt::ParseError::NotPczt => "The PCZT header is incorrect.".to_string(),
         pczt::ParseError::UnknownVersion(version) => {
-            format!("This PCZT has version {version}. The demo reads versions 1 and 2.")
+            format!("This PCZT has encoding version {version}. The demo reads encoding versions 1 and 2.")
         }
         pczt::ParseError::Invalid(_) | pczt::ParseError::MissingRequiredField(_) => {
-            "The PCZT bytes are cut or not valid.".to_string()
+            "The PCZT bytes are incomplete or invalid.".to_string()
         }
     })?;
     // The parse accepted the header, so bytes 4 to 8 hold the version.
@@ -227,7 +230,7 @@ mod tests {
 
     #[test]
     fn empty_bytes_are_an_error() {
-        assert_eq!(read(&[]).err().unwrap(), "There are no PCZT bytes. Give the bytes of a PCZT.");
+        assert_eq!(read(&[]).err().unwrap(), "The PCZT bytes are empty. Give the bytes of a PCZT.");
     }
 
     #[test]
@@ -244,7 +247,7 @@ mod tests {
         bytes[0] = b'X';
         assert_eq!(
             read(&bytes).err().unwrap(),
-            "The PCZT bytes do not start with the PCZT header."
+            "The PCZT header is incorrect."
         );
     }
 
@@ -254,7 +257,7 @@ mod tests {
         bytes[4..8].copy_from_slice(&3u32.to_le_bytes());
         assert_eq!(
             read(&bytes).err().unwrap(),
-            "This PCZT has version 3. The demo reads versions 1 and 2."
+            "This PCZT has encoding version 3. The demo reads encoding versions 1 and 2."
         );
     }
 
@@ -264,7 +267,7 @@ mod tests {
         for cut in [9, bytes.len() / 2, bytes.len() - 1] {
             assert_eq!(
                 read(&bytes[..cut]).err().unwrap(),
-                "The PCZT bytes are cut or not valid.",
+                "The PCZT bytes are incomplete or invalid.",
                 "cut at {cut}"
             );
         }
