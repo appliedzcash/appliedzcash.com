@@ -4,6 +4,7 @@
 mod bound_notes;
 mod customer_addresses;
 mod inspect;
+mod offline_signing;
 mod orders;
 mod pairing;
 mod payment_link;
@@ -17,6 +18,7 @@ mod memo_stones;
 pub use bound_notes::{genesis_rho, stamp, Stamp};
 pub use customer_addresses::{customer_addresses, find_customer, CustomerAddresses};
 pub use inspect::{inspect, Inspection};
+pub use offline_signing::{read_pczt, PcztReading};
 pub use orders::{order, Order};
 pub use pairing::{pair, Bundle};
 pub use payment_link::{batch_payment_link, payment_link, PaymentLink};
