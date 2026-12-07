@@ -5,7 +5,7 @@
 //! Ironwood actions. The two fields have the same message type, `CompactOrchardAction`.
 //! A block from the server is data of a third party. Thus, a known field with the wrong wire type is an error.
 //! A cut field, a field of the wrong size and a bad action are errors too.
-//! A field with an unknown number is skipped if its wire type is 0 or 2. Wire types 1 and 5 are errors.
+//! A field with an unknown number is skipped if its wire type is 0, 1, 2 or 5.
 
 use wasm_bindgen::prelude::*;
 
@@ -18,10 +18,11 @@ pub struct BlockScan {
     pub ironwood_actions: u32,
 }
 
-/// One field of a protobuf message: a varint or a byte string.
+/// One field of a protobuf message. A fixed size field has no value here: no known field has this type.
 enum Field<'a> {
     Varint(u64),
     Bytes(&'a [u8]),
+    Fixed,
 }
 
 const BAD: &str = "The compact block is not valid.";
@@ -43,8 +44,6 @@ fn varint(msg: &mut &[u8]) -> Result<u64, String> {
     Err(BAD.into())
 }
 
-/// Each field of a message. Compact blocks have varint fields and byte fields only.
-/// Thus, a field of wire type 1 or 5 is an error. The reader skips a field with an unknown number.
 fn fields(mut msg: &[u8]) -> Result<Vec<(u64, Field<'_>)>, String> {
     let mut out = Vec::new();
     while !msg.is_empty() {
@@ -60,6 +59,7 @@ fn fields(mut msg: &[u8]) -> Result<Vec<(u64, Field<'_>)>, String> {
                 msg = rest;
                 Field::Bytes(bytes)
             }
+            wire @ (1 | 5) => { msg = msg.get(if wire == 1 { 8 } else { 4 }..).ok_or(BAD)?; Field::Fixed }
             _ => return Err(BAD.into()),
         };
         out.push((tag >> 3, field));
@@ -77,7 +77,7 @@ fn action(msg: &[u8]) -> Result<([u8; 32], [u8; 32], [u8; 32], [u8; 52]), String
             (2, Field::Bytes(bytes)) => cmx = <[u8; 32]>::try_from(bytes).ok(),
             (3, Field::Bytes(bytes)) => epk = <[u8; 32]>::try_from(bytes).ok(),
             (4, Field::Bytes(bytes)) => enc = <[u8; 52]>::try_from(bytes).ok(),
-            (1..=4, Field::Varint(_)) => return Err(BAD.into()),
+            (1..=4, _) => return Err(BAD.into()),
             _ => {}
         }
     }
@@ -107,12 +107,12 @@ fn scan(block: &[u8]) -> Result<BlockScan, String> {
                                 out.ironwood_actions += 1;
                             }
                         }
-                        (6 | 9, Field::Varint(_)) => return Err(BAD.into()),
+                        (6 | 9, _) => return Err(BAD.into()),
                         _ => {}
                     }
                 }
             }
-            (2, Field::Bytes(_)) | (7, Field::Varint(_)) => return Err(BAD.into()),
+            (2 | 7, _) => return Err(BAD.into()),
             _ => {}
         }
     }
@@ -222,15 +222,17 @@ mod tests {
 
     #[test]
     fn a_field_with_an_unknown_number_is_skipped_at_each_level() {
+        let later = |out: &mut Vec<u8>| {
+            put_varint(out, 15, 9);
+            put(out, 14, b"later");
+            out.extend([[13 << 3 | 5; 5].to_vec(), vec![12 << 3 | 1; 9]].concat());
+        };
         let mut action = dummy();
-        put_varint(&mut action, 15, 9);
-        put(&mut action, 14, b"later");
+        later(&mut action);
         let mut tx = tx(&txid(0), &[(9, action)]);
-        put_varint(&mut tx, 15, 9);
-        put(&mut tx, 14, b"later");
+        later(&mut tx);
         let mut bytes = block(8, &[tx]);
-        put_varint(&mut bytes, 15, 9);
-        put(&mut bytes, 14, b"later");
+        later(&mut bytes);
         assert_eq!(counts(&scan(&bytes).unwrap()), (8, 0, 1));
     }
 
@@ -265,8 +267,9 @@ mod tests {
             (3..good.len()).map(|n| (format!("block cut at {n}"), good[..n].to_vec())).collect();
         cases.extend(
             [
-                ("fixed32 field", vec![0x0d, 0, 0, 0, 0]),
-                ("fixed64 field", vec![0x09, 0, 0, 0, 0, 0, 0, 0, 0]),
+                ("cut fixed32 field", vec![15 << 3 | 5, 0, 0, 0]),
+                ("cut fixed64 field", vec![15 << 3 | 1, 0, 0, 0, 0, 0, 0, 0]),
+                ("action with a fixed64 nullifier", with(vec![1 << 3 | 1, 0, 0, 0, 0, 0, 0, 0, 0])),
                 ("varint of 11 bytes", vec![0x80; 11]),
                 ("varint over 64 bits, 10th byte 2", [vec![0x80; 9], vec![2, 0]].concat()),
                 ("varint over 64 bits, 10th byte 0x7f", [vec![0x80; 9], vec![0x7f, 0]].concat()),
@@ -276,21 +279,18 @@ mod tests {
                 ("actions (6) as varint", tx_with(vf(6, 1))),
                 ("ironwood actions (9) as varint", tx_with(vf(9, 1))),
                 ("tx with a cut last field", tx_with(vec![6 << 3 | 2, 5, 1])),
-                ("nullifier as varint", with(vf(1, 1))),
-                ("cmx as varint", with(vf(2, 1))),
-                ("ephemeral key as varint", with(vf(3, 1))),
-                ("ciphertext as varint", with(vf(4, 1))),
                 ("action with a cut last field", act(cut)),
                 ("action with four fields and a cut field", with(vec![15 << 3 | 2, 5, 1])),
                 ("no nullifier", act([bf(2, &[2; 32]), bf(3, &[3; 32]), bf(4, &[4; 52])].concat())),
-                ("empty nullifier", act(raw(&[], &[2; 32], &[3; 32], &[4; 52]))),
-                ("empty cmx", act(raw(&[1; 32], &[], &[3; 32], &[4; 52]))),
-                ("empty ephemeral key", act(raw(&[1; 32], &[2; 32], &[], &[4; 52]))),
-                ("ciphertext of 51 bytes", act(raw(&[1; 32], &[2; 32], &[3; 32], &[4; 51]))),
-                ("ciphertext of 53 bytes", act(raw(&[1; 32], &[2; 32], &[3; 32], &[4; 53]))),
             ]
             .map(|(label, bytes)| (label.to_string(), bytes)),
         );
+        cases.extend((1..=4).map(|n| (format!("field {n} as varint"), with(vf(n, 1)))));
+        let sized = |i: usize, len: usize| {
+            let part = |k: usize| vec![k as u8 + 1; if k == i { len } else { [32, 32, 32, 52][k] }];
+            act(raw(&part(0), &part(1), &part(2), &part(3)))
+        };
+        cases.extend([(0, 0), (1, 0), (2, 0), (3, 51), (3, 53)].map(|(i, len)| (format!("field {} of {len} bytes", i + 1), sized(i, len))));
         for (label, bytes) in cases {
             assert_eq!(scan(&bytes), Err(BAD.to_string()), "{label}");
         }
