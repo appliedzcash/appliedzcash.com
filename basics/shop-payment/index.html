@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Take a Zcash payment in a shop | Applied Zcash</title>
+    <meta name="description" content="Follow a shop order from a ZIP 321 link to a simulated receipt. See how a UIVK, confirmations and expiry affect the shop." />
+    <link rel="canonical" href="https://appliedzcash.com/basics/shop-payment/" />
+    <meta property="og:type" content="article" />
+    <meta property="og:site_name" content="Applied Zcash" />
+    <meta property="og:title" content="Take a Zcash payment in a shop" />
+    <meta property="og:description" content="Follow a shop order from a ZIP 321 link to a simulated receipt. See how a UIVK, confirmations and expiry affect the shop." />
+    <meta property="og:url" content="https://appliedzcash.com/basics/shop-payment/" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta property="og:image" content="https://appliedzcash.com/images/og/shop-payment.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Take a Zcash payment in a shop. Applied Zcash." />
+    <meta name="twitter:image:alt" content="Take a Zcash payment in a shop. Applied Zcash." />
+    <meta name="theme-color" content="#f6f4ee" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1011" media="(prefers-color-scheme: dark)" />
+    <link rel="icon" href="../../images/mark.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="../../images/apple-touch-icon.png" />
+    <script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Take a Zcash payment in a shop", "description": "Follow a shop order from a ZIP 321 link to a simulated receipt. See how a UIVK, confirmations and expiry affect the shop.", "url": "https://appliedzcash.com/basics/shop-payment/", "inLanguage": "en", "about": {"@type": "Thing", "name": "Zcash", "sameAs": "https://en.wikipedia.org/wiki/Zcash"}, "isPartOf": {"@type": "WebSite", "name": "Applied Zcash", "url": "https://appliedzcash.com/"}, "image": "https://appliedzcash.com/images/og/shop-payment.png", "author": {"@type": "Organization", "name": "Applied Zcash", "url": "https://appliedzcash.com/"}, "publisher": {"@type": "Organization", "name": "Applied Zcash", "url": "https://appliedzcash.com/", "logo": "https://appliedzcash.com/images/apple-touch-icon.png", "sameAs": ["https://github.com/appliedzcash"]}, "license": "https://creativecommons.org/publicdomain/zero/1.0/"}</script>
+    <link rel="preload" href="../../fonts/source-serif-4.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="../../styles/main.css" />
+    <script type="module" src="../../scripts/site.js"></script>
+    <script type="module" src="../../scripts/shop-payment.js"></script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Go to the content</a>
+    <header>
+      <a class="site-name" href="../../"><svg class="mark" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="1.75" /><circle cx="15.25" cy="15.25" r="2.75" /></svg>Applied Zcash</a>
+      <nav><a href="../../basics/">Basics</a> <a href="../../patterns/">Patterns</a> <a href="../../wishlist/">Wishlist</a> <a href="https://github.com/appliedzcash/appliedzcash.com">GitHub</a></nav>
+    </header>
+    <main id="main">
+      <p class="kicker">Basic</p>
+      <h1>Take a payment in a shop</h1>
+      <p class="lede">
+        Follow one order from a ZIP 321 request to the shop's receipt. The offline demo simulates receipt and confirmations.
+      </p>
+
+      <h2 id="flow">One order</h2>
+      <ol>
+        <li>The shop makes an address for the order. See <a href="../address-per-customer/">Address per customer</a>.</li>
+        <li>The till makes a ZIP 321 link with the address, amount and order number. See <a href="../payment-links/">Payment links</a>.</li>
+        <li>The customer scans the QR code and reviews the request in a wallet.</li>
+        <li>The payer approves the transaction in the wallet. The link does not prove receipt.</li>
+        <li>The server scans incoming notes with a UIVK. It matches the address and amount to the order.</li>
+        <li>The till shows “seen” after the server finds a matching note.</li>
+        <li>The shop marks the order paid after it applies its confirmation policy.</li>
+        <li>The shop moves funds with the spending key. The server keeps only the UIVK.</li>
+      </ol>
+      <p>
+        A payment link is a request, not a receipt. The shop must find a matching note before it updates the order.
+      </p>
+
+      <h2 id="keys">Keys for the till</h2>
+      <p>
+        A UIVK lets a server see incoming payments and make addresses. It cannot spend funds. See <a href="../watch-only-keys/">Watch-only keys</a>.
+      </p>
+      <p>
+        Keep the spending key in a wallet, apart from the shop server. Use the spending key when the shop moves funds.
+      </p>
+
+      <h2 id="wait-policy">When is an order paid?</h2>
+      <p>
+        A shop needs a written confirmation policy. ZIP 315 recommends 10 confirmations for an untrusted note that a shop receives.
+      </p>
+      <p>
+        ZIP 315 recommends 3 confirmations for a trusted note from a transaction that the wallet made.
+        At 25-second blocks, 10 confirmations take about 4 minutes. Three take about 75 seconds.
+      </p>
+      <p>
+        Since NU7, the default expiry delta is 120 blocks, about 50 minutes. A transaction that is not mined by its expiry height is invalid.
+        Check the chain before a payer retries.
+      </p>
+      <p>
+        ZIP 218 sets a limit of 330 Orchard and Ironwood actions in one block. A large transaction can wait longer.
+        These values guide a policy. They do not prove that a payment arrived.
+      </p>
+      <p>
+        Read <a href="https://zips.z.cash/zip-0315">ZIP 315</a> (draft),
+        <a href="https://zips.z.cash/zip-0203">ZIP 203</a> and
+        <a href="https://zips.z.cash/zip-0218">ZIP 218</a>.
+      </p>
+
+      <h2 id="daily-work">Daily work</h2>
+      <p>
+        The server scans each block and matches incoming notes to open orders. It checks the address, amount and required memo.
+      </p>
+      <p>
+        Some wallets let the payer change a requested amount. The shop must compare the received note with the order.
+      </p>
+      <p>
+        The ZIP 321 amount is in ZEC. For a local-currency price, set the ZEC amount when the shop makes the link.
+        The exchange rate can change before payment.
+      </p>
+      <p>
+        At day end, the owner uses the spending key in a wallet to move funds from the till.
+        The payer's wallet shows its fee before it sends a payment.
+      </p>
+
+      <h2 id="limits">Limits</h2>
+      <ul>
+        <li>A UIVK holder can read all incoming payments for the account and make its addresses. The key cannot spend.</li>
+        <li>A ZIP 321 link can be edited by a payer. Verify the received address and amount.</li>
+        <li>The memo is visible to anyone with the UIVK. Do not put secret customer data in it.</li>
+        <li>The offline demo uses a Testnet address with a public seed. Anyone can view or spend funds sent to it. Do not send ZEC.</li>
+        <li>The demo makes no network request and does not scan Testnet.</li>
+      </ul>
+
+      <h2 id="demo">Demo: an offline shop</h2>
+      <p>
+        The demo makes a ZIP 321 request with the shared demo shop address. The simulator shows one incoming payment and its confirmations.
+        It does not send a transaction or read a block.
+      </p>
+      <div class="notice caution">
+        <p class="notice-title">Caution</p>
+        <p>
+          The demo address and seed are public. Anyone can spend Testnet coins sent to the address.
+          Do not send real funds to it.
+        </p>
+      </div>
+
+      <div class="demo" id="shop-demo">
+        <div class="demo-head">
+          <span class="demo-label">Offline simulation</span>
+          <p class="status" id="demo-status" role="status" data-state="loading">Wait</p>
+        </div>
+        <div class="field-row">
+          <div>
+            <label for="order-input">Order number</label>
+            <input id="order-input" type="text" autocomplete="off" value="1042" disabled />
+          </div>
+          <div>
+            <label for="amount-input">Amount in ZEC</label>
+            <input id="amount-input" type="text" inputmode="decimal" autocomplete="off" value="0.25" disabled />
+          </div>
+        </div>
+        <h3 id="payment-request">Payment request</h3>
+        <dl class="values" id="payment-values"></dl>
+        <div class="qr" id="payment-qr"></div>
+        <div class="actions">
+          <button type="button" id="simulate-payment" disabled>Simulate incoming payment</button>
+          <button type="button" id="confirm-payment" class="secondary" disabled>Simulate 9 more confirmations</button>
+          <button type="button" id="reset-payment" class="secondary" disabled>Start again</button>
+        </div>
+        <p class="result" id="payment-state" role="status" aria-live="polite">No payment received.</p>
+      </div>
+
+      <nav class="pager" aria-label="Pages">
+        <a class="prev" href="../concepts/"><span>Previous</span>Concepts</a>
+        <a class="next" href="../payment-links/"><span>Next</span>Payment links</a>
+      </nav>
+      <p class="edit"><a href="https://github.com/appliedzcash/appliedzcash.com/blob/main/basics/shop-payment/index.html">Change this page on GitHub</a></p>
+    </main>
+    <footer>
+      <p>
+        Applied Zcash is a community site. Anyone can propose a pattern. The
+        <a href="https://github.com/appliedzcash/appliedzcash.com">source</a> is on GitHub.
+      </p>
+      <p class="licenses">
+        Text: <a href="https://github.com/appliedzcash/appliedzcash.com/blob/main/LICENSE-CC0">CC0 1.0</a>. Code: <a href="https://github.com/appliedzcash/appliedzcash.com/blob/main/LICENSE">0BSD</a>. The demos include
+        crates under their own licenses: <a href="../../wasm/notices.html">notices</a>.
+      </p>
+    </footer>
+  </body>
+</html>
