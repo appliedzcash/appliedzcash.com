@@ -246,9 +246,9 @@
       <p>
         To keep a record private, put a secret of 256 bits or more in the fields. Examples are the hash of a secret
         key and a random blinding value. Then a person without the secret cannot guess the record. Thus, the record
-        stays private until a holder of the record shows it. Each holder of a viewing key of the recipient can still
-        decrypt the note. A holder of the outgoing viewing key of the sender can also decrypt it. Each of these holders
-        sees <code>rseed</code>, the value and the memo. <code>rseed</code> is a hash of the record. Thus, these holders
+        stays private until a holder of the record shows it. Each holder of an incoming or full viewing key of the
+        recipient can still decrypt the note. A holder of the outgoing viewing key of the sender can also decrypt it.
+        Each of these holders sees <code>rseed</code>, the value and the memo. <code>rseed</code> is a hash of the record. Thus, these holders
         cannot calculate the fields from <code>rseed</code>. Keep the secret out of the memo. For an example, see
         <a href="../verified-address/#private-and-public-records">Private and public records</a> in Verified address.
       </p>
