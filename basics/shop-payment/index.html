@@ -45,14 +45,14 @@
         <li>The shop makes an address for the order. See <a href="../address-per-customer/">Address per customer</a>.</li>
         <li>The till makes a ZIP 321 link with the address, amount and order number. See <a href="../payment-links/">Payment links</a>.</li>
         <li>The customer scans the QR code and reviews the request in a wallet.</li>
-        <li>The payer approves the transaction in the wallet. The link does not prove receipt.</li>
+        <li>The payer approves the transaction in the wallet.</li>
         <li>The server scans incoming notes with a UIVK. It matches the address and amount to the order.</li>
         <li>The till shows “seen” after the server finds a matching note.</li>
         <li>The shop marks the order paid after it applies its confirmation policy.</li>
         <li>The shop moves funds with the spending key. The server keeps only the UIVK.</li>
       </ol>
       <p>
-        A payment link is a request, not a receipt. The shop must find a matching note before it updates the order.
+        The shop makes a ZIP 321 link to ask for a payment. The shop updates the order only after the server finds a matching note.
       </p>
 
       <h2 id="keys">Keys for the till</h2>
@@ -72,12 +72,12 @@
         At 25-second blocks, 10 confirmations take about 4 minutes. Three take about 75 seconds.
       </p>
       <p>
-        Since NU7, the default expiry delta is 120 blocks, about 50 minutes. A transaction that is not mined by its expiry height is invalid.
-        Check the chain before a payer retries.
+        From NU7 activation, the default expiry delta is 120 blocks, about 50 minutes at 25-second blocks (ZIP 218). A node rejects a transaction after its expiry height.
+        Thus, check the chain before a payer retries.
       </p>
       <p>
-        ZIP 218 sets a limit of 330 Orchard and Ironwood actions in one block. A large transaction can wait longer.
-        These values guide a policy. They do not prove that a payment arrived.
+        The per-pool limit in ZIP 218 is 330 Orchard actions and 330 Ironwood actions in each block. The global shielded budget is 330 actions across pools. A large transaction can wait longer.
+        A shop uses these values for its policy. The shop counts a payment as received when it finds the matching note.
       </p>
       <p>
         Read <a href="https://zips.z.cash/zip-0315">ZIP 315</a> (draft),
@@ -107,13 +107,12 @@
         <li>A ZIP 321 link can be edited by a payer. Verify the received address and amount.</li>
         <li>The memo is visible to anyone with the UIVK. Do not put secret customer data in it.</li>
         <li>The offline demo uses a Testnet address with a public seed. Anyone can view or spend funds sent to it. Do not send ZEC.</li>
-        <li>The demo makes no network request and does not scan Testnet.</li>
+        <li>The simulation runs in this page and reads no block. The site adds an optional Connect to Testnet control to the demo header. That control asks a Testnet endpoint for the block height every 30 seconds. The simulation works without it.</li>
       </ul>
 
       <h2 id="demo">Demo: an offline shop</h2>
       <p>
-        The demo makes a ZIP 321 request with the shared demo shop address. The simulator shows one incoming payment and its confirmations.
-        It does not send a transaction or read a block.
+        The demo makes a ZIP 321 request for the order. The demo uses the order number as the address index. Thus, order 1042 gets address 1042 of the demo shop. The demo then shows one incoming payment and its confirmations in this page.
       </p>
       <div class="notice caution">
         <p class="notice-title">Caution</p>
@@ -150,8 +149,8 @@
       </div>
 
       <nav class="pager" aria-label="Pages">
-        <a class="prev" href="../concepts/"><span>Previous</span>Concepts</a>
-        <a class="next" href="../payment-links/"><span>Next</span>Payment links</a>
+        <a class="prev" href="../watch-only-keys/"><span>Previous</span>Watch-only keys</a>
+        <a class="next" href="../transaction-ids/"><span>Next</span>Transaction IDs</a>
       </nav>
       <p class="edit"><a href="https://github.com/appliedzcash/appliedzcash.com/blob/main/basics/shop-payment/index.html">Change this page on GitHub</a></p>
     </main>

@@ -32,15 +32,22 @@ function renderPayment() {
 
 try {
   const demo = await loadDemo();
-  const address = demo.customer_addresses(0, 1).addresses[0];
+  // The order number is the address index, so each order gets its own address.
   const update = () => {
     state = newPaymentState();
     requestReady = false;
     try {
       const orderNumber = order.value.trim();
       if (!orderNumber) throw new Error("Enter an order number.");
-      const link = demo.payment_link(address, amount.value, `Order ${orderNumber}`, "Demo shop", `Order ${orderNumber}`);
-      showValues(values, [["Demo address", address], ["ZIP 321 URI", link.uri]]);
+      if (!/^[0-9]+$/.test(orderNumber)) throw new Error("Enter an order number in digits.");
+      const zec = amount.value.trim();
+      if (!zec) throw new Error("Enter an amount in ZEC.");
+      if (!/^[0-9]+(\.[0-9]{1,8})?$/.test(zec) || Number(zec) <= 0) {
+        throw new Error("Enter an amount in ZEC with 8 decimal places or fewer.");
+      }
+      const orderAddress = demo.customer_addresses(Number(orderNumber), 1).addresses[0];
+      const link = demo.payment_link(orderAddress, zec, `Order ${orderNumber}`, "Demo shop", `Order ${orderNumber}`);
+      showValues(values, [["Address of the order", orderAddress], ["ZIP 321 URI", link.uri]]);
       qr.innerHTML = link.qr_svg;
       if (!link.qr_svg) qr.textContent = "The URI is too long for a QR code. Copy the URI.";
       setStatus(status);
