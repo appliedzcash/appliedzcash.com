@@ -1,29 +1,119 @@
 //! Offline signing: read a PCZT (ZIP 374). A PCZT is the file for a transaction that moves between
 //! roles.
 //!
-//! The demo parses the PCZT bytes and lists each Global field with its state and, for a public
-//! field, its value. The function runs in the browser and keeps no copy of the PCZT bytes: it has
-//! no storage and no network call.
+//! The demo parses the PCZT bytes and lists each field of Global with its state, its value, and
+//! the roles that ZIP 374 names for it. The role table also covers the fields of the Orchard and
+//! Ironwood bundles, for the rows that a later change adds.
+//! The function runs in the browser and keeps no copy of the PCZT bytes: it has no storage and no
+//! network call.
+
+use std::collections::BTreeMap;
 
 use wasm_bindgen::prelude::*;
 
 /// The largest number of PCZT bytes that the demo reads.
 pub(crate) const MAX_PCZT_BYTES: usize = 1 << 20;
 
-/// The Global fields of one PCZT. `names`, `states` and `values` are parallel lists, one row for
-/// each field. The field `tx_modifiable` has four rows, one for each flag. Their names are
-/// `transparent_inputs_modifiable`, `transparent_outputs_modifiable`, `has_sighash_single` and
-/// `shielded_modifiable`. A state is `present` or `absent`. A row of an absent field has an empty
-/// value.
+/// The commit of zcash/zips whose ZIP 374 text the role table follows.
+pub(crate) const ZIP_374_COMMIT: &str = "f61eb3e35802dfe8d71f73f20f6b200eb55d5596";
+
+/// The pczt crate version whose fields the role table covers. A test compares it with Cargo.toml.
+#[cfg(test)]
+pub(crate) const PCZT_VERSION: &str = "=0.10.0";
+
+const NO_ROLE: &str = "No role named in ZIP 374";
+
+/// The roles that ZIP 374 names for one field, in the field's own text or in the section
+/// "Roles". `sets` holds the roles that write the field, `clears` the roles that remove it, and
+/// `reads` the roles that need it or check it. An empty `clears` or `reads` means that the ZIP
+/// names no role. The Combiner merges every field; `reads` names it only where its merge rules
+/// name the field. The table leaves out the Verifier. ZIP 374 says that the Verifier is not a step
+/// in the transaction lifecycle, and that anyone can run it to check that the fields agree.
+struct Roles {
+    field: &'static str,
+    sets: &'static str,
+    clears: &'static str,
+    reads: &'static str,
+    section: &'static str,
+    note: &'static str,
+}
+
+const fn r(field: &'static str, sets: &'static str, clears: &'static str, reads: &'static str, section: &'static str, note: &'static str) -> Roles {
+    Roles { field, sets, clears, reads, section, note }
+}
+
+const FLAG_CLEARS: &str = "Constructor, IO Finalizer, Signer, Combiner";
+
+/// One row for each field. A field of an action has the prefix `actions.`. The Ironwood bundle
+/// uses the same fields as the Orchard bundle (ZIP 374, `IronwoodBundle`).
+const ROLES: &[Roles] = &[
+    r("tx_version", "Creator", "", "Constructor, Combiner, Transaction Extractor", "Global", ""),
+    r("version_group_id", "Creator", "", "Combiner, Transaction Extractor", "Global", ""),
+    r("consensus_branch_id", "Creator", "", "Combiner, Transaction Extractor", "Global", ""),
+    r("fallback_lock_time", "Creator", "", "Combiner", "Global", "If absent, the lock time is 0."),
+    r("expiry_height", "Creator", "", "Combiner", "Global", ""),
+    r("coin_type", "Creator", "", "Combiner", "Global", "Roles that encode network-specific information, for example derivation paths, should check against it."),
+    r("transparent_inputs_modifiable", "Creator", FLAG_CLEARS, "Constructor", "Global", "Bit 0 of tx_modifiable. The IO Finalizer clears it if there are shielded spends or outputs. A Signer clears it unless its signature uses SIGHASH_ANYONECANPAY."),
+    r("transparent_outputs_modifiable", "Creator", FLAG_CLEARS, "Constructor", "Global", "Bit 1 of tx_modifiable. The IO Finalizer clears it if there are shielded spends or outputs. A Signer clears it unless its signature uses SIGHASH_NONE."),
+    r("has_sighash_single", "Creator, Constructor, Signer, Combiner", "", "Constructor", "Global", "Bit 2 of tx_modifiable."),
+    r("shielded_modifiable", "Creator", FLAG_CLEARS, "Constructor", "Global", "Bit 7 of tx_modifiable. The IO Finalizer clears it if there are shielded spends or outputs. Every Signer clears it."),
+    r("proprietary", NO_ROLE, "", "Combiner", "Proprietary Use fields", "For internal processes only."),
+    r("actions", "Constructor", "", "", "OrchardBundle", "An Updater, IO Finalizer, Signer, Combiner or Spend Finalizer modifies entries."),
+    r("flags", "Creator", "", "Constructor, IO Finalizer, Combiner", "OrchardBundle", ""),
+    r("value_sum", "Creator, Constructor", "", "IO Finalizer, Combiner", "OrchardBundle", ""),
+    r("anchor", "Creator, Updater", "", "Combiner, Constructor, Prover, Signer, Transaction Extractor", "OrchardBundle", "Transaction version 5: the Creator sets it, it does not change, and a Signer needs it. Transaction version 6: an Updater can set or replace it before proving."),
+    r("note_version", "Creator", "", "Combiner", "OrchardBundle", "V2 for Orchard, V3 for Ironwood."),
+    r("zkproof", "Prover", "Updater", "Transaction Extractor", "OrchardBundle", "Transaction version 6: it MUST be cleared if the anchor is replaced."),
+    r("bsk", "IO Finalizer", "", "Combiner, Transaction Extractor", "OrchardBundle", ""),
+    r("actions.cv_net", "Constructor", "", "Signer, Combiner", "OrchardAction", ""),
+    r("actions.spend", "Constructor", "", "", "OrchardAction", "The rows of its fields follow."),
+    r("actions.output", "Constructor", "", "", "OrchardAction", "The rows of its fields follow."),
+    r("actions.rcv", "Constructor", "Redactor", "IO Finalizer, Prover, Signer", "OrchardAction", ""),
+    r("actions.spend.nullifier", "Constructor", "", "Combiner", "OrchardSpend", ""),
+    r("actions.spend.rk", "Constructor", "", "Combiner, Transaction Extractor", "OrchardSpend", ""),
+    r("actions.spend.spend_auth_sig", "Signer, IO Finalizer", "", "Transaction Extractor", "OrchardSpend", "The IO Finalizer signs the dummy spends."),
+    r("actions.spend.recipient", "Constructor", "", "Prover, IO Finalizer", "OrchardSpend", ""),
+    r("actions.spend.value", NO_ROLE, "Redactor", "Prover, Signer", "OrchardSpend", ""),
+    r("actions.spend.rho", "Constructor", "", "Prover", "OrchardSpend", ""),
+    r("actions.spend.rseed", "Constructor", "", "Prover", "OrchardSpend", ""),
+    r("actions.spend.fvk", "Updater", "", "Prover", "OrchardSpend", ""),
+    r("actions.spend.witness", "Constructor, Updater", "", "Prover", "OrchardSpend", "Transaction version 6: an Updater can add it after signing."),
+    r("actions.spend.alpha", "Constructor", "Redactor", "Prover, Signer", "OrchardSpend", ""),
+    r("actions.spend.zip32_derivation", "Updater", "", "", "OrchardSpend", "Key paths for signing spends."),
+    r("actions.spend.dummy_sk", "Constructor", "IO Finalizer", "IO Finalizer, Signer", "OrchardSpend", "Signers MUST reject a PCZT that contains it."),
+    r("actions.spend.proprietary", NO_ROLE, "", "", "Proprietary Use fields", "For internal processes only."),
+    r("actions.output.cmx", "Constructor", "", "Combiner", "OrchardOutput", ""),
+    r("actions.output.ephemeral_key", "Constructor", "", "Combiner", "OrchardOutput", ""),
+    r("actions.output.enc_ciphertext", "Constructor", "", "Signer, Combiner", "OrchardOutput", ""),
+    r("actions.output.out_ciphertext", "Constructor", "", "Signer, Combiner", "OrchardOutput", ""),
+    r("actions.output.recipient", "Constructor", "", "Prover, IO Finalizer, Signer", "OrchardOutput", ""),
+    r("actions.output.value", NO_ROLE, "", "Prover, Signer", "OrchardOutput", "ZIP 374 says that it can be dropped for Signers who do not need it."),
+    r("actions.output.rseed", "Constructor", "", "Prover", "OrchardOutput", ""),
+    r("actions.output.ock", NO_ROLE, "", "Signer", "OrchardOutput", "Absent if the Constructor used no OVK."),
+    r("actions.output.zip32_derivation", NO_ROLE, "", "", "OrchardOutput", ""),
+    r("actions.output.user_address", "Updater", "", "Signer", "OrchardOutput", "Signers MUST check that it contains the recipient."),
+    r("actions.output.proprietary", NO_ROLE, "", "", "Proprietary Use fields", "For internal processes only."),
+];
+
+/// The fields of one PCZT. The lists are parallel, one row for each field. The field
+/// `tx_modifiable` has four rows, one for each flag. A state is `present` or `absent`. The
+/// columns `sets`, `clears`, `reads`, `sections` and `notes` come from the role table.
+/// `zip_374_commit` is the zcash/zips commit whose ZIP 374 text the role columns follow.
 #[wasm_bindgen(getter_with_clone)]
 pub struct PcztReading {
     pub encoding_version: u32,
+    pub zip_374_commit: String,
     pub names: Vec<String>,
     pub states: Vec<String>,
     pub values: Vec<String>,
+    pub sets: Vec<String>,
+    pub clears: Vec<String>,
+    pub reads: Vec<String>,
+    pub sections: Vec<String>,
+    pub notes: Vec<String>,
 }
 
-/// Reads the Global fields of the PCZT bytes in `bytes`.
+/// Reads the fields of the PCZT bytes in `bytes`.
 #[wasm_bindgen]
 pub fn read_pczt(bytes: &[u8]) -> Result<PcztReading, JsError> {
     read(bytes).map_err(|error| JsError::new(&error))
@@ -63,14 +153,10 @@ fn read(bytes: &[u8]) -> Result<PcztReading, String> {
     rows.present("transparent_outputs_modifiable", global.outputs_modifiable().to_string());
     rows.present("has_sighash_single", global.has_sighash_single().to_string());
     rows.present("shielded_modifiable", global.shielded_modifiable().to_string());
-    // The demo shows the keys of the proprietary entries. The values stay private.
-    if global.proprietary().is_empty() {
-        rows.absent("proprietary");
-    } else {
-        let keys: Vec<&str> = global.proprietary().keys().map(String::as_str).collect();
-        rows.present("proprietary", keys.join(", "));
-    }
-    Ok(PcztReading { encoding_version, names: rows.names, states: rows.states, values: rows.values })
+    rows.keys("proprietary", global.proprietary());
+    let Rows { names, states, values, sets, clears, reads, sections, notes } = rows;
+    let zip_374_commit = ZIP_374_COMMIT.to_string();
+    Ok(PcztReading { encoding_version, zip_374_commit, names, states, values, sets, clears, reads, sections, notes })
 }
 
 #[derive(Default)]
@@ -78,19 +164,46 @@ struct Rows {
     names: Vec<String>,
     states: Vec<String>,
     values: Vec<String>,
+    sets: Vec<String>,
+    clears: Vec<String>,
+    reads: Vec<String>,
+    sections: Vec<String>,
+    notes: Vec<String>,
 }
 
 impl Rows {
-    fn present(&mut self, name: &str, value: String) {
+    fn push(&mut self, name: &str, state: &str, value: String) {
+        let roles = ROLES.iter().find(|roles| roles.field == name);
+        let column = |get: fn(&Roles) -> &'static str| roles.map_or("", get).to_string();
+        self.sets.push(column(|roles| roles.sets));
+        self.clears.push(column(|roles| roles.clears));
+        self.reads.push(column(|roles| roles.reads));
+        self.sections.push(column(|roles| roles.section));
+        self.notes.push(column(|roles| roles.note));
         self.names.push(name.into());
-        self.states.push("present".into());
+        self.states.push(state.into());
         self.values.push(value);
     }
 
+    fn present(&mut self, name: &str, value: String) {
+        self.push(name, "present", value);
+    }
+
     fn absent(&mut self, name: &str) {
-        self.names.push(name.into());
-        self.states.push("absent".into());
-        self.values.push(String::new());
+        self.push(name, "absent", String::new());
+    }
+
+    fn add(&mut self, name: &str, value: Option<String>) {
+        match value {
+            Some(value) => self.present(name, value),
+            None => self.absent(name),
+        }
+    }
+
+    /// The demo shows the keys of the proprietary entries. The values stay private.
+    fn keys(&mut self, name: &str, map: &BTreeMap<String, Vec<u8>>) {
+        let keys: Vec<&str> = map.keys().map(String::as_str).collect();
+        self.add(name, (!keys.is_empty()).then(|| keys.join(", ")));
     }
 }
 
@@ -226,6 +339,120 @@ mod tests {
             let reading = read(&with_flags(&bytes, 0)).unwrap();
             assert_eq!(flag_rows(&reading), ["false", "false", "false", "false"]);
         }
+    }
+
+    /// The orchard builder takes an RNG of rand_core 0.10. This wraps a seeded ChaCha20 RNG.
+    struct TestRng(rand_chacha::ChaCha20Rng);
+
+    impl rand_core_010::TryRng for TestRng {
+        type Error = core::convert::Infallible;
+        fn try_next_u32(&mut self) -> Result<u32, Self::Error> {
+            Ok(rand_core::RngCore::next_u32(&mut self.0))
+        }
+        fn try_next_u64(&mut self) -> Result<u64, Self::Error> {
+            Ok(rand_core::RngCore::next_u64(&mut self.0))
+        }
+        fn try_fill_bytes(&mut self, bytes: &mut [u8]) -> Result<(), Self::Error> {
+            rand_core::RngCore::fill_bytes(&mut self.0, bytes);
+            Ok(())
+        }
+    }
+
+    /// A PCZT with one Orchard or Ironwood output to an address of a fixed key. The builder pads
+    /// the bundle with a dummy spend, so the bundle has spend and output fields.
+    fn shielded_bytes(ironwood: bool) -> Vec<u8> {
+        use orchard::builder::{Builder, BundleType};
+        use orchard::bundle::{BundleVersion, Flags};
+        use orchard::keys::{FullViewingKey, Scope, SpendingKey};
+        use orchard::{tree::Anchor, value::NoteValue};
+        use rand_core::SeedableRng;
+        use zcash_primitives::transaction::{builder::PcztParts, TxVersion};
+        let (version, tx, id) = match ironwood {
+            false => (BundleVersion::orchard_v2(), TxVersion::V5, BranchId::Nu6_2),
+            true => (BundleVersion::ironwood_v3(), TxVersion::V6, BranchId::Nu6_3),
+        };
+        let fvk = FullViewingKey::from(&SpendingKey::from_bytes([7; 32]).unwrap());
+        let mut builder = Builder::new(BundleType::DEFAULT, version, Flags::ENABLED, Anchor::empty_tree()).unwrap();
+        let address = fvk.address_at(0u32, Scope::External);
+        builder.add_output(Some(fvk.to_ovk(Scope::External)), address, NoteValue::from_raw(5000), [0; 512]).unwrap();
+        let (bundle, _) = builder.build_for_pczt(TestRng(rand_chacha::ChaCha20Rng::seed_from_u64(1))).unwrap();
+        let (orchard, ironwood) = if ironwood { (None, Some(bundle)) } else { (Some(bundle), None) };
+        let parts = PcztParts {
+            params: zcash_protocol::consensus::MainNetwork,
+            version: tx,
+            consensus_branch_id: id,
+            lock_time: 0,
+            expiry_height: 3_000_000.into(),
+            transparent: None,
+            sapling: None,
+            orchard,
+            ironwood,
+        };
+        Creator::build_from_parts(parts).unwrap().serialize().unwrap()
+    }
+
+    #[test]
+    fn each_row_has_an_entry_in_the_role_table() {
+        for bytes in [creator_bytes(), with_flags(&creator_bytes(), 0x87)] {
+            let reading = read(&bytes).unwrap();
+            for (name, sets) in reading.names.iter().zip(&reading.sets) {
+                assert!(!sets.is_empty(), "{name} has no entry in the role table");
+            }
+        }
+        let reading = read(&creator_bytes()).unwrap();
+        let row = |name: &str| reading.names.iter().position(|n| n == name).unwrap();
+        let i = row("tx_version");
+        assert_eq!((reading.sets[i].as_str(), reading.reads[i].as_str()), ("Creator", "Constructor, Combiner, Transaction Extractor"));
+        let i = row("has_sighash_single");
+        assert_eq!((reading.clears[i].as_str(), reading.notes[i].as_str()), ("", "Bit 2 of tx_modifiable."));
+        assert_eq!(reading.sections[row("proprietary")], "Proprietary Use fields");
+        let anchor = ROLES.iter().find(|roles| roles.field == "anchor").unwrap();
+        assert_eq!(anchor.reads, "Combiner, Constructor, Prover, Signer, Transaction Extractor");
+    }
+
+    /// The field names in the Debug text of `text`, each with the struct that holds it.
+    fn debug_fields(text: &str) -> Vec<String> {
+        let mut path: Vec<&str> = Vec::new();
+        let mut fields = Vec::new();
+        let tokens: Vec<&str> = text.split(|c: char| c.is_whitespace() || c == ',' || c == '(' || c == '[').filter(|t| !t.is_empty()).collect();
+        for (i, token) in tokens.iter().enumerate() {
+            if *token == "{" {
+                path.push(tokens[i - 1]);
+            } else if token.starts_with('}') {
+                path.pop();
+            } else if let Some(field) = token.strip_suffix(':') {
+                let prefix = match path.last() {
+                    Some(&"Action") => "actions.",
+                    Some(&"Spend") => "actions.spend.",
+                    Some(&"Output") => "actions.output.",
+                    Some(&"Bundle") => "",
+                    _ => continue,
+                };
+                fields.push(format!("{prefix}{field}"));
+            }
+        }
+        fields
+    }
+
+    #[test]
+    fn the_role_table_covers_each_field_of_the_pczt_crate() {
+        assert!(include_str!("../Cargo.toml").contains(&format!("pczt = {{ version = \"{PCZT_VERSION}\"")), "check the role table against the new pczt version, then change PCZT_VERSION");
+        let mut known = read(&creator_bytes()).unwrap().names;
+        for ironwood in [false, true] {
+            let pczt = pczt::parse(&shielded_bytes(ironwood)).unwrap();
+            let text = if ironwood { format!("{:#?}", pczt.ironwood()) } else { format!("{:#?}", pczt.orchard()) };
+            let fields = debug_fields(&text);
+            assert_eq!(fields.len(), 7 + 2 * 28, "{fields:?}");
+            for field in &fields {
+                assert!(ROLES.iter().any(|roles| &roles.field == field), "{field} has no entry in the role table");
+            }
+            known.extend(fields);
+        }
+        for (i, roles) in ROLES.iter().enumerate() {
+            assert!(known.iter().any(|field| field == roles.field), "{} is not a field of the pczt crate", roles.field);
+            assert!(ROLES[..i].iter().all(|other| other.field != roles.field), "{} has two rows", roles.field);
+        }
+        assert_eq!(read(&creator_bytes()).unwrap().zip_374_commit, ZIP_374_COMMIT);
     }
 
     #[test]
