@@ -9,11 +9,13 @@ import { formatZec } from "./values.js";
 
 export const WINDOW = 40;
 export const TIP_EVENT = "testnet-tip";
+const STALL_MS = 30000; // a stream with no block for this long is cut, in line with the poll of the control
+const timers = { set: (fn, ms) => setTimeout(fn, ms), clear: (id) => clearTimeout(id) };
 
 const COLUMNS = ["Block", "Pool", "Amount", "Address", "Transaction"];
 
 // list: a <tbody> for the payments. summary: an element for the progress and the last error.
-export function mountScan(doc, demo, { list, summary }, fetchImpl = fetch) {
+export function mountScan(doc, demo, { list, summary }, fetchImpl = fetch, clock = timers) {
   let uivk = null;
   let tip = 0;
   let next = null; // the next block to scan, for the current key
@@ -55,13 +57,22 @@ export function mountScan(doc, demo, { list, summary }, fetchImpl = fetch) {
 
   async function pass() {
     const mine = generation;
-    if (!uivk || !tip) return;
+    if (!uivk || !tip || doc.hidden) return; // a visible page sends a height, and the scan starts then
     problem = "";
     next ??= Math.max(1, tip - WINDOW + 1);
     if (next > tip) return say();
+    const controller = new AbortController();
+    let timer;
+    const arm = () => {
+      clock.clear(timer);
+      timer = clock.set(() => controller.abort(), STALL_MS);
+    };
+    const withSignal = (url, options) => fetchImpl(url, { ...options, signal: controller.signal });
     try {
-      for await (const block of blocks(next, tip, ENDPOINT, fetchImpl)) {
+      arm();
+      for await (const block of blocks(next, tip, ENDPOINT, withSignal)) {
         if (mine !== generation || doc.hidden) break;
+        arm();
         const height = next;
         next += 1;
         try {
@@ -71,7 +82,9 @@ export function mountScan(doc, demo, { list, summary }, fetchImpl = fetch) {
         }
       }
     } catch (error) {
-      problem = `Testnet scan: ${error.message}`;
+      problem = controller.signal.aborted ? "No answer from Testnet. The scan tries again with the next block height." : `Testnet scan: ${error.message}`;
+    } finally {
+      clock.clear(timer);
     }
     if (mine === generation) say();
   }

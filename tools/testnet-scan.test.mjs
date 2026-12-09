@@ -9,10 +9,10 @@ const wait = (ms = 5) => new Promise((resolve) => setTimeout(resolve, ms));
 const trailer = () => Object.assign(frame(new TextEncoder().encode("grpc-status: 0\r\n")), { 0: 0x80 });
 
 // A fake server: GetBlockRange gives one block per height, and the block is the height as one byte.
-function setup({ pay = {}, fail = {}, onScan = () => {} } = {}) {
+function setup({ pay = {}, fail = {}, onScan = () => {}, stall = false } = {}) {
   const requests = [];
   const scans = [];
-  const fetchImpl = async (url, { body }) => {
+  const fetchImpl = async (url, { body, signal }) => {
     const msg = fields(body.subarray(5));
     const [start, end] = [fields(msg[1])[1], fields(msg[2])[1]].map(Number);
     requests.push([start, end]);
@@ -20,7 +20,11 @@ function setup({ pay = {}, fail = {}, onScan = () => {} } = {}) {
     for (let h = start; h <= end; h += 1) chunks.push(frame(Uint8Array.of(h)));
     chunks.push(trailer());
     let i = 0;
-    return { ok: true, status: 200, headers: new Headers(), body: { getReader: () => ({ read: async () => (i < chunks.length ? { value: chunks[i++], done: false } : { done: true }), cancel: async () => {} }) } };
+    const read = async () => {
+      if (stall && i >= 2) return new Promise((_, no) => signal.addEventListener("abort", () => no(new Error("aborted")))); // the server stops after 2 blocks
+      return i < chunks.length ? { value: chunks[i++], done: false } : { done: true };
+    };
+    return { ok: true, status: 200, headers: new Headers(), body: { getReader: () => ({ read, cancel: async () => {} }) } };
   };
   const demo = {
     scan_block(block, key) {
@@ -35,10 +39,11 @@ function setup({ pay = {}, fail = {}, onScan = () => {} } = {}) {
   const el = () => ({ kids: [], text: "", append(...k) { this.kids.push(...k); }, replaceChildren() { this.kids = []; }, set textContent(v) { this.text = v; }, get textContent() { return this.text; } });
   const page = { hidden: false, on: {}, createElement: el, addEventListener: (t, fn) => (page.on[t] = fn) };
   const [list, summary] = [el(), el()];
-  const scan = mountScan(page, demo, { list, summary }, fetchImpl);
+  const clock = { set: (fn) => ((clock.fn = fn), 1), clear: () => (clock.fn = null) };
+  const scan = mountScan(page, demo, { list, summary }, fetchImpl, clock);
   const tip = (height) => page.on[TIP_EVENT]({ detail: { height } });
   const rows = () => list.kids.map((tr) => tr.kids.map((td) => (td.kids.length ? td.kids[0].text : td.text)));
-  return { page, scan, tip, requests, scans, list, summary, rows };
+  return { page, scan, tip, requests, scans, list, summary, clock, rows };
 }
 
 test("no request and no scan before a height arrives", async () => {
@@ -131,4 +136,41 @@ test("a key that changes in the middle of a pass ends that pass at once", async 
   assert.ok(after.every(([, key]) => key === "uivktest1b")); // no block of the old pass is scanned
   assert.deepEqual(ctx.requests, [[61, 100], [61, 100]]);
   assert.equal(ctx.rows().length, 1);
+});
+
+test("a stream that stops is cut by the timer, the error shows, and the next height tries again", async () => {
+  const ctx = setup({ stall: true });
+  ctx.scan.setKey("uivktest1a");
+  ctx.tip(100);
+  await wait();
+  assert.equal(ctx.scans.length, 2);
+  ctx.clock.fn(); // the timer ends
+  await wait();
+  assert.match(ctx.summary.text, /No answer from Testnet/);
+  ctx.tip(101);
+  await wait();
+  assert.deepEqual(ctx.requests, [[61, 100], [63, 101]]);
+});
+
+test("a new key while the page is hidden opens no request, and a height when visible starts the scan", async () => {
+  const ctx = setup();
+  ctx.tip(100);
+  ctx.page.hidden = true;
+  ctx.scan.setKey("uivktest1a");
+  await wait();
+  assert.equal(ctx.requests.length, 0);
+  ctx.page.hidden = false;
+  ctx.tip(100);
+  await wait();
+  assert.deepEqual(ctx.requests, [[61, 100]]);
+});
+
+test("a null key in the middle of a pass stops the scan, leaves the list empty and no timer armed", async () => {
+  const ctx = setup({ pay: { 62: "1" }, onScan: (h) => h === 65 && ctx.scan.setKey(null) });
+  ctx.scan.setKey("uivktest1a");
+  ctx.tip(100);
+  await wait();
+  assert.equal(ctx.scans.length, 5);
+  assert.equal(ctx.rows().length, 0);
+  assert.equal(ctx.clock.fn, null); // the pass ended, so the stall timer is cleared
 });
