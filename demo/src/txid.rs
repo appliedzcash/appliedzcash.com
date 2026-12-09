@@ -1,5 +1,9 @@
 //! Transaction IDs: the digest trees of ZIP 244 for a version 5 transaction.
 //!
+//! The reader also reads version 6 transactions (ZIP 229), with their Ironwood bundle. The demo
+//! does not calculate the txid of a version 6 transaction: the digest of ZIP 229 has no test
+//! vector yet.
+//!
 //! The txid of a v5 transaction is the root of a tree of BLAKE2b-256 digests of its effecting
 //! data. A second tree, the authorizing data digest, covers the scripts, the proofs and the
 //! signatures. The demo reads a v5 transaction (ZIP 225) and calculates the main nodes of both
@@ -49,6 +53,8 @@ const OUTPOINT: usize = 36;
 const SAPLING_SPEND: usize = 96; // cv, nullifier, rk
 const SAPLING_OUTPUT: usize = 756; // cv, cmu, ephemeral key, 580 + 80 bytes of ciphertext
 const ORCHARD_ACTION: usize = 820; // cv, nullifier, rk, cmx, ephemeral key, 580 + 80 bytes of ciphertext
+const V6_HEADER: u32 = 0x8000_0006;
+const V6_VERSION_GROUP_ID: u32 = 0xD884_B698;
 const SAPLING_PROOF: usize = 192;
 const SIGNATURE: usize = 64;
 const MEMO_START: usize = 52; // the memo starts at byte 52 of the note ciphertext
@@ -129,10 +135,67 @@ impl<'a> Reader<'a> {
     }
 }
 
-/// The parts of a v5 transaction that the digests use. Each slice is in the field encoding of
-/// ZIP 225.
+/// One Orchard-protocol bundle: the Orchard bundle of a v5 or v6 transaction, or the Ironwood
+/// bundle of a v6 transaction. The encoding is the same for both pools. Each slice is in the field
+/// encoding of ZIP 225. The offsets are the positions of some fields in the transaction.
+#[derive(Default)]
+struct Bundle<'a> {
+    actions: Vec<&'a [u8]>,
+    flags: &'a [u8],
+    balance: &'a [u8],
+    anchor: &'a [u8],
+    proofs: &'a [u8],
+    sigs: &'a [u8],
+    binding_sig: &'a [u8],
+    actions_at: usize,
+    anchor_at: usize,
+    proof_at: usize,
+    sigs_at: usize,
+    binding_at: usize,
+}
+
+/// One action of an Orchard-protocol bundle, with each field in its own slice.
+/// A later step can use it to decrypt the note of the action.
+#[cfg_attr(not(test), allow(dead_code))]
+#[derive(Debug, PartialEq)]
+pub(crate) struct Action<'a> {
+    pub cv: &'a [u8; 32],
+    pub nullifier: &'a [u8; 32],
+    pub rk: &'a [u8; 32],
+    pub cmx: &'a [u8; 32],
+    pub ephemeral_key: &'a [u8; 32],
+    pub enc_ciphertext: &'a [u8; 580],
+    pub out_ciphertext: &'a [u8; 80],
+}
+
+impl<'a> Action<'a> {
+    fn new(bytes: &'a [u8]) -> Action<'a> {
+        let field = |from: usize| bytes[from..from + 32].try_into().expect("32 bytes");
+        Action {
+            cv: field(0),
+            nullifier: field(32),
+            rk: field(64),
+            cmx: field(96),
+            ephemeral_key: field(128),
+            enc_ciphertext: bytes[160..740].try_into().expect("580 bytes"),
+            out_ciphertext: bytes[740..].try_into().expect("80 bytes"),
+        }
+    }
+}
+
+/// The actions of a transaction, for each pool. `ironwood` is empty for a v5 transaction.
+#[cfg_attr(not(test), allow(dead_code))]
+#[derive(Debug, PartialEq)]
+pub(crate) struct PoolActions<'a> {
+    pub orchard: Vec<Action<'a>>,
+    pub ironwood: Vec<Action<'a>>,
+}
+
+/// The parts of a v5 or v6 transaction that the digests use. Each slice is in the field encoding
+/// of ZIP 225 or ZIP 229.
 #[derive(Default)]
 struct Parsed<'a> {
+    is_v6: bool,
     header: &'a [u8],
     branch_id: &'a [u8],
     outpoints: Vec<&'a [u8]>,
@@ -147,14 +210,34 @@ struct Parsed<'a> {
     sapling_spend_sigs: &'a [u8],
     sapling_output_proofs: &'a [u8],
     sapling_binding_sig: &'a [u8],
-    actions: Vec<&'a [u8]>,
-    orchard_flags: &'a [u8],
-    orchard_balance: &'a [u8],
-    orchard_anchor: &'a [u8],
-    orchard_proofs: &'a [u8],
-    orchard_sigs: &'a [u8],
-    orchard_binding_sig: &'a [u8],
+    orchard: Bundle<'a>,
+    ironwood: Bundle<'a>,
     fields: Vec<(String, usize)>,
+}
+
+/// Reads one bundle: the actions, then flags, value balance, anchor, proofs and signatures. A
+/// bundle with no action has no other field.
+fn read_bundle<'a>(r: &mut Reader<'a>) -> Result<Bundle<'a>, String> {
+    let mut b = Bundle::default();
+    let actions = r.count(ORCHARD_ACTION)?;
+    b.actions_at = r.at;
+    for _ in 0..actions {
+        b.actions.push(r.take(ORCHARD_ACTION)?);
+    }
+    if actions > 0 {
+        b.flags = r.take(1)?;
+        b.balance = r.take(8)?;
+        b.anchor_at = r.at;
+        b.anchor = r.take(32)?;
+        let len = r.count(1)?;
+        b.proof_at = r.at;
+        b.proofs = r.take(len)?;
+        b.sigs_at = r.at;
+        b.sigs = r.take(actions * SIGNATURE)?;
+        b.binding_at = r.at;
+        b.binding_sig = r.take(SIGNATURE)?;
+    }
+    Ok(b)
 }
 
 fn parse(bytes: &[u8]) -> Result<Parsed<'_>, String> {
@@ -164,9 +247,11 @@ fn parse(bytes: &[u8]) -> Result<Parsed<'_>, String> {
     // Header: version, version group ID, consensus branch ID, lock time, expiry height.
     let header = r.u32_le()?;
     let group = r.u32_le()?;
-    if header != V5_HEADER || group != V5_VERSION_GROUP_ID {
-        return Err("The demo reads version 5 transactions only.".into());
-    }
+    p.is_v6 = match (header, group) {
+        (V5_HEADER, V5_VERSION_GROUP_ID) => false,
+        (V6_HEADER, V6_VERSION_GROUP_ID) => true,
+        _ => return Err("The demo reads version 5 and version 6 transactions only.".into()),
+    };
     r.take(12)?;
     p.header = &bytes[..20];
     p.branch_id = &bytes[8..12];
@@ -239,40 +324,40 @@ fn parse(bytes: &[u8]) -> Result<Parsed<'_>, String> {
         p.sapling_binding_sig = r.take(SIGNATURE)?;
     }
 
-    // Orchard: actions, then flags, value balance, anchor, proofs and signatures.
-    let actions = r.count(ORCHARD_ACTION)?;
-    for i in 0..actions {
-        let start = r.at;
-        p.actions.push(r.take(ORCHARD_ACTION)?);
-        if i == 0 {
-            p.fields.push(("Nullifier of Orchard action 1".into(), start + 32));
-            p.fields.push(("Encrypted memo of Orchard action 1".into(), start + 160 + MEMO_START));
-        }
+    // Orchard, then Ironwood (version 6 only).
+    p.orchard = read_bundle(&mut r)?;
+    if p.is_v6 {
+        p.ironwood = read_bundle(&mut r)?;
     }
-    if actions > 0 {
-        p.orchard_flags = r.take(1)?;
-        p.orchard_balance = r.take(8)?;
-        let anchor_start = r.at;
-        p.orchard_anchor = r.take(32)?;
-        let len = r.count(1)?;
-        let proof_start = r.at;
-        p.orchard_proofs = r.take(len)?;
-        let sigs_start = r.at;
-        p.orchard_sigs = r.take(actions * SIGNATURE)?;
-        let binding_start = r.at;
-        p.orchard_binding_sig = r.take(SIGNATURE)?;
-        p.fields.push(("Orchard anchor".into(), anchor_start));
-        if len > 0 {
-            p.fields.push(("Orchard proof".into(), proof_start));
+    let o = &p.orchard;
+    if !o.actions.is_empty() {
+        let start = o.actions_at;
+        p.fields.push(("Nullifier of Orchard action 1".into(), start + 32));
+        p.fields.push(("Encrypted memo of Orchard action 1".into(), start + 160 + MEMO_START));
+        p.fields.push(("Orchard anchor".into(), o.anchor_at));
+        if !o.proofs.is_empty() {
+            p.fields.push(("Orchard proof".into(), o.proof_at));
         }
-        p.fields.push(("Spend signature of Orchard action 1".into(), sigs_start));
-        p.fields.push(("Orchard binding signature".into(), binding_start));
+        p.fields.push(("Spend signature of Orchard action 1".into(), o.sigs_at));
+        p.fields.push(("Orchard binding signature".into(), o.binding_at));
     }
 
     if r.left() > 0 {
         return Err("The transaction has bytes after its last field.".into());
     }
     Ok(p)
+}
+
+/// The actions of the Orchard bundle and of the Ironwood bundle of a v5 or v6 transaction.
+/// A read that succeeds does not make the transaction valid. The reader does not check the
+/// reserved flag bits or the size of the proof.
+#[cfg_attr(not(test), allow(dead_code))]
+pub(crate) fn read_actions(bytes: &[u8]) -> Result<PoolActions<'_>, String> {
+    let p = parse(bytes)?;
+    Ok(PoolActions {
+        orchard: p.orchard.actions.iter().map(|a| Action::new(a)).collect(),
+        ironwood: p.ironwood.actions.iter().map(|a| Action::new(a)).collect(),
+    })
 }
 
 /// The txid tree (ZIP 244, T.1 to T.4) and the authorizing data tree (A.1 to A.3).
@@ -342,13 +427,13 @@ fn trees(p: &Parsed) -> Trees {
         hash(b"ZTxIdSaplingHash", &[&spends, &outputs, p.sapling_balance])
     };
 
-    let orchard = if p.actions.is_empty() {
+    let orchard = if p.orchard.actions.is_empty() {
         hash(b"ZTxIdOrchardHash", &[])
     } else {
         let mut compact = hasher(b"ZTxIdOrcActCHash");
         let mut memos = hasher(b"ZTxIdOrcActMHash");
         let mut noncompact = hasher(b"ZTxIdOrcActNHash");
-        for action in &p.actions {
+        for action in &p.orchard.actions {
             let (cv, nullifier, rk) = (&action[..32], &action[32..64], &action[64..96]);
             let (cmx, epk) = (&action[96..128], &action[128..160]);
             let (enc, out) = (&action[160..740], &action[740..]);
@@ -368,9 +453,9 @@ fn trees(p: &Parsed) -> Trees {
                 compact.finalize().as_bytes(),
                 memos.finalize().as_bytes(),
                 noncompact.finalize().as_bytes(),
-                p.orchard_flags,
-                p.orchard_balance,
-                p.orchard_anchor,
+                p.orchard.flags,
+                p.orchard.balance,
+                p.orchard.anchor,
             ],
         )
     };
@@ -389,10 +474,10 @@ fn trees(p: &Parsed) -> Trees {
             &[p.sapling_spend_proofs, p.sapling_spend_sigs, p.sapling_output_proofs, p.sapling_binding_sig],
         )
     };
-    let orchard_auth = if p.actions.is_empty() {
+    let orchard_auth = if p.orchard.actions.is_empty() {
         hash(b"ZTxAuthOrchaHash", &[])
     } else {
-        hash(b"ZTxAuthOrchaHash", &[p.orchard_proofs, p.orchard_sigs, p.orchard_binding_sig])
+        hash(b"ZTxAuthOrchaHash", &[p.orchard.proofs, p.orchard.sigs, p.orchard.binding_sig])
     };
     let auth = hash(
         &branch_personal(b"ZTxAuthHash_", p.branch_id),
@@ -413,6 +498,9 @@ fn digests(tx_hex: &str) -> Result<TxDigests, String> {
     }
     let bytes = hex::decode(&tx_hex).map_err(|_| "The transaction is not valid hex.".to_string())?;
     let p = parse(&bytes)?;
+    if p.is_v6 {
+        return Err("The demo calculates the txid of version 5 transactions only.".into());
+    }
     let t = trees(&p);
 
     let rows: [(&str, &[u8; 32]); 9] = [
@@ -436,7 +524,7 @@ fn digests(tx_hex: &str) -> Result<TxDigests, String> {
             plural(p.outputs.len(), "transparent output", "transparent outputs"),
             plural(p.sapling_spends.len(), "Sapling spend", "Sapling spends"),
             plural(p.sapling_outputs.len(), "Sapling output", "Sapling outputs"),
-            plural(p.actions.len(), "Orchard action", "Orchard actions"),
+            plural(p.orchard.actions.len(), "Orchard action", "Orchard actions"),
         ),
         names: rows.iter().map(|(name, _)| name.to_string()).collect(),
         values: rows.iter().map(|(_, value)| hex::encode(value)).collect(),
@@ -538,6 +626,69 @@ mod tests {
         assert_eq!(value(&d, "auth_digest"), value(&after, "auth_digest"));
     }
 
+    /// Real Testnet transactions, from `testdata/txs.txt`. A lightwalletd server gave them
+    /// (`zcash-testnet.chainsafe.dev`, 2026-12-09, `GetBlockRange` and `GetTransaction`).
+    /// Each line has five fields, separated by one space. The fields are the txid in explorer
+    /// order, the version, the number of Orchard actions and the number of Ironwood actions,
+    /// and the transaction bytes in hex. The compact blocks of the server gave the counts.
+    fn real() -> Vec<(String, u32, usize, usize, Vec<u8>)> {
+        include_str!("../testdata/txs.txt")
+            .lines()
+            .map(|line| {
+                let f: Vec<&str> = line.split(' ').collect();
+                (f[0].into(), f[1].parse().unwrap(), f[2].parse().unwrap(), f[3].parse().unwrap(), hex::decode(f[4]).unwrap())
+            })
+            .collect()
+    }
+
+    #[test]
+    fn real_transactions_have_the_counted_actions() {
+        let txs = real();
+        assert_eq!(txs.iter().filter(|t| t.1 == 6).count(), 3);
+        for (id, _, orchard, ironwood, bytes) in &txs {
+            let a = read_actions(bytes).unwrap();
+            assert_eq!((a.orchard.len(), a.ironwood.len()), (*orchard, *ironwood), "{id}");
+        }
+    }
+
+    #[test]
+    fn an_action_has_its_fields_in_order() {
+        let (_, _, _, _, bytes) = real().into_iter().find(|t| t.3 == 1 && t.2 == 2).unwrap();
+        let a = read_actions(&bytes).unwrap();
+        let first = &a.ironwood[0];
+        let joined = [&first.cv[..], first.nullifier, first.rk, first.cmx, first.ephemeral_key, first.enc_ciphertext, first.out_ciphertext].concat();
+        assert_eq!(joined.len(), ORCHARD_ACTION);
+        let at = bytes.windows(ORCHARD_ACTION).position(|w| w == joined).expect("the action is in the transaction");
+        assert!(at > 0);
+        assert_eq!(first.cmx, &bytes[at + 96..at + 128]);
+    }
+
+    #[test]
+    fn a_v5_real_transaction_keeps_its_txid() {
+        let (id, _, _, _, bytes) = real().into_iter().find(|t| t.1 == 5).unwrap();
+        assert_eq!(digests(&hex::encode(bytes)).unwrap().explorer_txid, id);
+    }
+
+    #[test]
+    fn a_v6_transaction_is_cut_or_padded() {
+        let (_, _, _, _, tx) = real().into_iter().find(|t| t.1 == 6).unwrap();
+        for cut in [0, 5, 100, tx.len() - 1] {
+            assert!(read_actions(&tx[..cut]).is_err(), "{cut}");
+        }
+        let mut long = tx.clone();
+        long.push(0);
+        assert_eq!(read_actions(&long).err().unwrap(), "The transaction has bytes after its last field.");
+    }
+
+    #[test]
+    fn the_txid_of_a_v6_transaction_is_refused() {
+        let (_, _, _, _, tx) = real().into_iter().find(|t| t.1 == 6).unwrap();
+        assert_eq!(
+            digests(&hex::encode(tx)).err().unwrap(),
+            "The demo calculates the txid of version 5 transactions only."
+        );
+    }
+
     #[test]
     fn errors() {
         let error = |tx: &str| digests(tx).err().unwrap();
@@ -545,7 +696,7 @@ mod tests {
         assert_eq!(error("zz"), "The transaction is not valid hex.");
         assert_eq!(error("050000"), "The transaction is too short: a field is not complete.");
         // A version 4 header: 0x80000004 and the Sapling version group ID.
-        assert_eq!(error("0400008085202f89"), "The demo reads version 5 transactions only.");
+        assert_eq!(error("0400008085202f89"), "The demo reads version 5 and version 6 transactions only.");
         assert_eq!(error(&SAMPLE[..SAMPLE.len() - 2]), "The transaction is too short: a field is not complete.");
         assert_eq!(error(&format!("{SAMPLE}00")), "The transaction has bytes after its last field.");
         // The count of transparent inputs is 1, written with 3 bytes in place of 1.
