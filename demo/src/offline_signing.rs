@@ -23,12 +23,15 @@ pub(crate) const PCZT_VERSION: &str = "=0.10.0";
 
 const NO_ROLE: &str = "No role named in ZIP 374";
 
-/// The roles that ZIP 374 names for one field, in the field's own text or in the section
-/// "Roles". `sets` holds the roles that write the field, `clears` the roles that remove it, and
-/// `reads` the roles that need it or check it. An empty `clears` or `reads` means that the ZIP
-/// names no role. The Combiner merges every field; `reads` names it only where its merge rules
-/// name the field. The table leaves out the Verifier. ZIP 374 says that the Verifier is not a step
-/// in the transaction lifecycle, and that anyone can run it to check that the fields agree.
+/// The roles that ZIP 374 names for one field, in the field's own text or in the section "Roles".
+/// `sets` holds the roles that write the field, `clears` the roles that remove it, and `reads` the
+/// roles that need it or check it. For the four flag bits of tx_modifiable, `sets` means that the
+/// role sets the bit to true, and `clears` means that the role sets the bit to false. ZIP 374 does
+/// not give the direction of a Constructor update of bit 2, so that row puts the Constructor in
+/// both columns. An empty `clears` or `reads` means that the ZIP names no role. The Combiner merges
+/// every field; `reads` names it only where its merge rules name the field. The table leaves out
+/// the Verifier. ZIP 374 says that the Verifier is not a step in the transaction lifecycle, and
+/// that anyone can run it to check that the fields agree.
 struct Roles {
     field: &'static str,
     sets: &'static str,
@@ -55,17 +58,17 @@ const ROLES: &[Roles] = &[
     r("coin_type", "Creator", "", "Combiner", "Global", "Roles that encode network-specific information, for example derivation paths, should check against it."),
     r("transparent_inputs_modifiable", "Creator", FLAG_CLEARS, "Constructor", "Global", "Bit 0 of tx_modifiable. The IO Finalizer clears it if there are shielded spends or outputs. A Signer clears it unless its signature uses SIGHASH_ANYONECANPAY."),
     r("transparent_outputs_modifiable", "Creator", FLAG_CLEARS, "Constructor", "Global", "Bit 1 of tx_modifiable. The IO Finalizer clears it if there are shielded spends or outputs. A Signer clears it unless its signature uses SIGHASH_NONE."),
-    r("has_sighash_single", "Creator, Constructor, Signer, Combiner", "", "Constructor", "Global", "Bit 2 of tx_modifiable."),
+    r("has_sighash_single", "Constructor, Signer, Combiner", "Creator, Constructor", "Constructor", "Global", "Bit 2 of tx_modifiable. The Creator sets it to false. A Signer sets it to true if its signature uses SIGHASH_SINGLE. The Combiner merges it towards true."),
     r("shielded_modifiable", "Creator", FLAG_CLEARS, "Constructor", "Global", "Bit 7 of tx_modifiable. The IO Finalizer clears it if there are shielded spends or outputs. Every Signer clears it."),
     r("proprietary", NO_ROLE, "", "Combiner", "Proprietary Use fields", "For internal processes only."),
-    r("actions", "Constructor", "", "", "OrchardBundle", "An Updater, IO Finalizer, Signer, Combiner or Spend Finalizer modifies entries."),
+    r("actions", "Constructor", "", "Combiner, Transaction Extractor", "OrchardBundle", "An Updater, IO Finalizer, Signer, Combiner or Spend Finalizer modifies entries."),
     r("flags", "Creator", "", "Constructor, IO Finalizer, Combiner", "OrchardBundle", ""),
-    r("value_sum", "Creator, Constructor", "", "IO Finalizer, Combiner", "OrchardBundle", ""),
-    r("anchor", "Creator, Updater", "", "Combiner, Constructor, Prover, Signer, Transaction Extractor", "OrchardBundle", "Transaction version 5: the Creator sets it, it does not change, and a Signer needs it. Transaction version 6: an Updater can set or replace it before proving."),
+    r("value_sum", "Creator, Constructor", "", "IO Finalizer, Combiner, Transaction Extractor", "OrchardBundle", ""),
+    r("anchor", "Creator, Updater", "", "Updater, Combiner, Constructor, Prover, Signer, Transaction Extractor", "OrchardBundle", "Transaction version 5: the Creator sets it, it does not change, and a Signer needs it. Transaction version 6: an Updater can set or replace it before proving."),
     r("note_version", "Creator", "", "Combiner", "OrchardBundle", "V2 for Orchard, V3 for Ironwood."),
     r("zkproof", "Prover", "Updater", "Transaction Extractor", "OrchardBundle", "Transaction version 6: it MUST be cleared if the anchor is replaced."),
     r("bsk", "IO Finalizer", "", "Combiner, Transaction Extractor", "OrchardBundle", ""),
-    r("actions.cv_net", "Constructor", "", "Signer, Combiner", "OrchardAction", ""),
+    r("actions.cv_net", "Constructor", "", "IO Finalizer, Signer, Combiner, Transaction Extractor", "OrchardAction", ""),
     r("actions.spend", "Constructor", "", "", "OrchardAction", "The rows of its fields follow."),
     r("actions.output", "Constructor", "", "", "OrchardAction", "The rows of its fields follow."),
     r("actions.rcv", "Constructor", "Redactor", "IO Finalizer, Prover, Signer", "OrchardAction", ""),
@@ -73,15 +76,15 @@ const ROLES: &[Roles] = &[
     r("actions.spend.rk", "Constructor", "", "Combiner, Transaction Extractor", "OrchardSpend", ""),
     r("actions.spend.spend_auth_sig", "Signer, IO Finalizer", "", "Transaction Extractor", "OrchardSpend", "The IO Finalizer signs the dummy spends."),
     r("actions.spend.recipient", "Constructor", "", "Prover, IO Finalizer", "OrchardSpend", ""),
-    r("actions.spend.value", NO_ROLE, "Redactor", "Prover, Signer", "OrchardSpend", ""),
+    r("actions.spend.value", NO_ROLE, "Redactor", "Updater, Prover, Signer", "OrchardSpend", ""),
     r("actions.spend.rho", "Constructor", "", "Prover", "OrchardSpend", ""),
     r("actions.spend.rseed", "Constructor", "", "Prover", "OrchardSpend", ""),
     r("actions.spend.fvk", "Updater", "", "Prover", "OrchardSpend", ""),
-    r("actions.spend.witness", "Constructor, Updater", "", "Prover", "OrchardSpend", "Transaction version 6: an Updater can add it after signing."),
+    r("actions.spend.witness", "Constructor, Updater", "", "Updater, Prover", "OrchardSpend", "Transaction version 6: an Updater can add it after signing."),
     r("actions.spend.alpha", "Constructor", "Redactor", "Prover, Signer", "OrchardSpend", ""),
     r("actions.spend.zip32_derivation", "Updater", "", "", "OrchardSpend", "Key paths for signing spends."),
     r("actions.spend.dummy_sk", "Constructor", "IO Finalizer", "IO Finalizer, Signer", "OrchardSpend", "Signers MUST reject a PCZT that contains it."),
-    r("actions.spend.proprietary", NO_ROLE, "", "", "Proprietary Use fields", "For internal processes only."),
+    r("actions.spend.proprietary", NO_ROLE, "", "Combiner", "Proprietary Use fields", "For internal processes only."),
     r("actions.output.cmx", "Constructor", "", "Combiner", "OrchardOutput", ""),
     r("actions.output.ephemeral_key", "Constructor", "", "Combiner", "OrchardOutput", ""),
     r("actions.output.enc_ciphertext", "Constructor", "", "Signer, Combiner", "OrchardOutput", ""),
@@ -92,7 +95,7 @@ const ROLES: &[Roles] = &[
     r("actions.output.ock", NO_ROLE, "", "Signer", "OrchardOutput", "Absent if the Constructor used no OVK."),
     r("actions.output.zip32_derivation", NO_ROLE, "", "", "OrchardOutput", ""),
     r("actions.output.user_address", "Updater", "", "Signer", "OrchardOutput", "Signers MUST check that it contains the recipient."),
-    r("actions.output.proprietary", NO_ROLE, "", "", "Proprietary Use fields", "For internal processes only."),
+    r("actions.output.proprietary", NO_ROLE, "", "Combiner", "Proprietary Use fields", "For internal processes only."),
 ];
 
 /// The fields of one PCZT. The lists are parallel, one row for each field. The field
@@ -404,10 +407,17 @@ mod tests {
         let i = row("tx_version");
         assert_eq!((reading.sets[i].as_str(), reading.reads[i].as_str()), ("Creator", "Constructor, Combiner, Transaction Extractor"));
         let i = row("has_sighash_single");
-        assert_eq!((reading.clears[i].as_str(), reading.notes[i].as_str()), ("", "Bit 2 of tx_modifiable."));
+        assert_eq!((reading.sets[i].as_str(), reading.clears[i].as_str()), ("Constructor, Signer, Combiner", "Creator, Constructor"));
         assert_eq!(reading.sections[row("proprietary")], "Proprietary Use fields");
-        let anchor = ROLES.iter().find(|roles| roles.field == "anchor").unwrap();
-        assert_eq!(anchor.reads, "Combiner, Constructor, Prover, Signer, Transaction Extractor");
+        let cell = |field: &str| ROLES.iter().find(|roles| roles.field == field).unwrap().reads;
+        assert_eq!(cell("anchor"), "Updater, Combiner, Constructor, Prover, Signer, Transaction Extractor");
+        assert_eq!(cell("actions"), "Combiner, Transaction Extractor");
+        assert_eq!(cell("value_sum"), "IO Finalizer, Combiner, Transaction Extractor");
+        assert_eq!(cell("actions.cv_net"), "IO Finalizer, Signer, Combiner, Transaction Extractor");
+        assert_eq!(cell("actions.spend.witness"), "Updater, Prover");
+        assert_eq!(cell("actions.spend.value"), "Updater, Prover, Signer");
+        assert_eq!(cell("actions.spend.proprietary"), "Combiner");
+        assert_eq!(cell("actions.output.proprietary"), "Combiner");
     }
 
     /// The field names in the Debug text of `text`, each with the struct that holds it.
