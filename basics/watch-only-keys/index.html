@@ -193,6 +193,20 @@
         <dl class="values" id="key-values"></dl>
         <p class="result" id="address-result"></p>
 
+        <h3 id="payments">Testnet payments</h3>
+        <p>
+          The list shows the payments to the UIVK above. After you connect to Testnet, the demo finds them in the last 40
+          blocks and in each new block. The scan stops while the page is hidden.
+        </p>
+        <p id="scan-summary" role="status" aria-live="polite"></p>
+        <div class="table-wrap">
+          <table class="cost-table">
+            <thead>
+              <tr><th scope="col">Block</th><th scope="col">Pool</th><th scope="col">Amount</th><th scope="col">Address</th><th scope="col">Transaction</th></tr>
+            </thead>
+            <tbody id="scan-payments"></tbody>
+          </table>
+        </div>
       </div>
       <nav class="pager" aria-label="Pages">
         <a class="prev" href="../../basics/address-per-customer/"><span>Previous</span>Address per customer</a>

@@ -16,7 +16,7 @@ function setup(heights = [300], fail = false, delays = [], demo = true) { // fai
     Object.defineProperty(e, "textContent", { get: () => e.text, set: (v) => ((e.text = v), e.writes++) });
     return e;
   };
-  const page = { hidden: false, on: {}, activeElement: null, queries: [], placed: null, querySelector: (s) => (page.queries.push(s), s === ".demo:not(.tool) .demo-head" && demo ? { after: (e) => (page.placed = e) } : null), createElement: () => (els.push(el()), els.at(-1)), addEventListener: (t, fn) => (page.on[t] = fn) };
+  const page = { hidden: false, on: {}, activeElement: null, queries: [], placed: null, querySelector: (s) => (page.queries.push(s), s === ".demo:not(.tool) .demo-head" && demo ? { after: (e) => (page.placed = e) } : null), createElement: () => (els.push(el()), els.at(-1)), addEventListener: (t, fn) => (page.on[t] = fn), dispatchEvent: (e) => page.events.push(e) , events: [] };
   const calls = { fetch: 0, set: 0, clear: 0 };
   const fetchImpl = async () => {
     const n = calls.fetch++;
@@ -142,4 +142,13 @@ test("the pill is mounted right after the head of the demo, and not in the heade
   const { page, pill } = setup();
   assert.equal(page.placed, pill);
   assert.ok(page.queries.every((q) => !/header/.test(q)));
+});
+
+test("each height goes to the scan as an event, and none goes before a click", async () => {
+  const { page, button } = setup([300, 301]);
+  await wait();
+  assert.equal(page.events.length, 0);
+  button.on.click();
+  await wait();
+  assert.deepEqual(page.events.map((e) => [e.type, e.detail.height]), [["testnet-tip", 300]]);
 });

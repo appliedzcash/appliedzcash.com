@@ -6,6 +6,12 @@ export function setStatus(el, error) {
   el.textContent = error ? `Error: ${error}` : "Ready";
 }
 
+// Zatoshis (a BigInt) as a ZEC amount: up to 8 decimal places, with no zeros at the end.
+export const formatZec = (zatoshis) => {
+  const fraction = (zatoshis % 100000000n).toString().padStart(8, "0").replace(/0+$/, "");
+  return `${zatoshis / 100000000n}${fraction ? "." + fraction : ""}`;
+};
+
 // A memo holds 512 bytes. The meter counts UTF-8 bytes, and turns red above 90 percent.
 // The argument is the memo text, or a number of bytes.
 export function memoMeter(memo) {

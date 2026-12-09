@@ -1,6 +1,7 @@
 // Watch-only keys demo: one seed gives the spending key, the UFVK and the UIVK of account 0.
 
 import { loadDemo } from "./wasm.js";
+import { mountScan } from "./testnet-scan.js";
 import { setStatus, showValues } from "./values.js";
 
 const $ = (id) => document.getElementById(id);
@@ -17,6 +18,11 @@ const randomHex = (bytes) =>
 
 try {
   const demo = await loadDemo();
+  // The scan lists the payments to the UIVK of the page. A seed with no keys stops it.
+  const scan = mountScan(document, demo, {
+    list: $("scan-payments"),
+    summary: $("scan-summary"),
+  });
   const update = () => {
     result.className = "result";
     try {
@@ -34,7 +40,9 @@ try {
         : "The two addresses are different.";
       result.classList.add(same ? "match" : "mismatch");
       setStatus(status);
+      scan.setKey(keys.uivk);
     } catch (error) {
+      scan.setKey(null);
       values.replaceChildren();
       result.textContent = "";
       setStatus(status, error.message);

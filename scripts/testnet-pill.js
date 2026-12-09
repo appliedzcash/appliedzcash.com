@@ -1,8 +1,9 @@
 // The Testnet control of a demo: a button, a notice and a status (role="status"), right after the head of the demo.
 // A page with no demo gets none. A tool box (.demo.tool, for example the planner or the memo encoder) gets none. No request before a click. After a click, the status shows "Testnet, block N"
-// and refreshes every 30 seconds while visible. It has its own status, apart from the one of the demo. Nothing is stored.
+// and refreshes every 30 seconds while visible. Each height goes to the scan of the page (testnet-scan.js) as an event. It has its own status, apart from the one of the demo. Nothing is stored.
 
 import { latestBlock } from "./testnet.js";
+import { TIP_EVENT } from "./testnet-scan.js";
 
 const NOTE = "The server sees your IP address and the blocks the page gets.";
 const timers = { set: (fn, ms) => setInterval(fn, ms), clear: (id) => clearInterval(id) };
@@ -46,6 +47,7 @@ export function mountPill(doc, fetchImpl = fetch, clock = timers) {
       const first = status.dataset.state !== "ready";
       status.dataset.state = "ready";
       say(`Testnet, block ${height.toLocaleString("en-US")}`);
+      doc.dispatchEvent(new CustomEvent(TIP_EVENT, { detail: { height } })); // the scan of the page starts here
       if (first) {
         if (doc.activeElement === button) status.focus();
         button.hidden = true;

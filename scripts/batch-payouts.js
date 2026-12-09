@@ -1,7 +1,7 @@
 // Batch payouts demo: the demo crate's batch_payment_link writes a ZIP 321 URI for many payments.
 
 import { loadDemo } from "./wasm.js";
-import { setStatus, showValues } from "./values.js";
+import { formatZec, setStatus, showValues } from "./values.js";
 
 const $ = (id) => document.getElementById(id);
 const rowsContainer = $("rows");
@@ -14,10 +14,6 @@ const status = $("demo-status");
 const toZatoshis = (amount) => {
   const [whole, fraction = ""] = amount.trim().split(".");
   return BigInt(whole) * 100000000n + BigInt(fraction.padEnd(8, "0"));
-};
-const formatZec = (zatoshis) => {
-  const fraction = (zatoshis % 100000000n).toString().padStart(8, "0").replace(/0+$/, "");
-  return `${zatoshis / 100000000n}${fraction ? "." + fraction : ""}`;
 };
 
 let rowCount = 0;
