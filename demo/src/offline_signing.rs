@@ -56,10 +56,10 @@ const ROLES: &[Roles] = &[
     r("fallback_lock_time", "Creator", "", "Combiner", "Global", "If absent, the lock time is 0."),
     r("expiry_height", "Creator", "", "Combiner", "Global", ""),
     r("coin_type", "Creator", "", "Combiner", "Global", "Roles that encode network-specific information, for example derivation paths, should check against it."),
-    r("transparent_inputs_modifiable", "Creator", FLAG_CLEARS, "Constructor", "Global", "Bit 0 of tx_modifiable. The IO Finalizer clears it if there are shielded spends or outputs. A Signer clears it unless its signature uses SIGHASH_ANYONECANPAY."),
-    r("transparent_outputs_modifiable", "Creator", FLAG_CLEARS, "Constructor", "Global", "Bit 1 of tx_modifiable. The IO Finalizer clears it if there are shielded spends or outputs. A Signer clears it unless its signature uses SIGHASH_NONE."),
-    r("has_sighash_single", "Constructor, Signer, Combiner", "Creator, Constructor", "Constructor", "Global", "Bit 2 of tx_modifiable. The Creator sets it to false. A Signer sets it to true if its signature uses SIGHASH_SINGLE. The Combiner merges it towards true."),
-    r("shielded_modifiable", "Creator", FLAG_CLEARS, "Constructor", "Global", "Bit 7 of tx_modifiable. The IO Finalizer clears it if there are shielded spends or outputs. Every Signer clears it."),
+    r("transparent_inputs_modifiable", "Creator", FLAG_CLEARS, "Constructor, Combiner", "Global", "Bit 0 of tx_modifiable. The IO Finalizer clears it if there are shielded spends or outputs. A Signer clears it unless its signature uses SIGHASH_ANYONECANPAY."),
+    r("transparent_outputs_modifiable", "Creator", FLAG_CLEARS, "Constructor, Combiner", "Global", "Bit 1 of tx_modifiable. The IO Finalizer clears it if there are shielded spends or outputs. A Signer clears it unless its signature uses SIGHASH_NONE."),
+    r("has_sighash_single", "Constructor, Signer, Combiner", "Creator, Constructor", "Constructor, Combiner", "Global", "Bit 2 of tx_modifiable. The Creator sets it to false. A Signer sets it to true if its signature uses SIGHASH_SINGLE. The Combiner merges it towards true."),
+    r("shielded_modifiable", "Creator", FLAG_CLEARS, "Constructor, Combiner", "Global", "Bit 7 of tx_modifiable. The IO Finalizer clears it if there are shielded spends or outputs. Every Signer clears it."),
     r("proprietary", NO_ROLE, "", "Combiner", "Proprietary Use fields", "For internal processes only."),
     r("actions", "Constructor", "", "Combiner, Transaction Extractor", "OrchardBundle", "An Updater, IO Finalizer, Signer, Combiner or Spend Finalizer modifies entries."),
     r("flags", "Creator", "", "Constructor, IO Finalizer, Combiner", "OrchardBundle", ""),
@@ -409,6 +409,9 @@ mod tests {
         let i = row("has_sighash_single");
         assert_eq!((reading.sets[i].as_str(), reading.clears[i].as_str()), ("Constructor, Signer, Combiner", "Creator, Constructor"));
         assert_eq!(reading.sections[row("proprietary")], "Proprietary Use fields");
+        for flag in ["transparent_inputs_modifiable", "transparent_outputs_modifiable", "has_sighash_single", "shielded_modifiable"] {
+            assert_eq!(reading.reads[row(flag)], "Constructor, Combiner", "{flag}");
+        }
         let cell = |field: &str| ROLES.iter().find(|roles| roles.field == field).unwrap().reads;
         assert_eq!(cell("anchor"), "Updater, Combiner, Constructor, Prover, Signer, Transaction Extractor");
         assert_eq!(cell("actions"), "Combiner, Transaction Extractor");
@@ -446,7 +449,11 @@ mod tests {
 
     #[test]
     fn the_role_table_covers_each_field_of_the_pczt_crate() {
-        assert!(include_str!("../Cargo.toml").contains(&format!("pczt = {{ version = \"{PCZT_VERSION}\"")), "check the role table against the new pczt version, then change PCZT_VERSION");
+        let declarations: Vec<&str> = include_str!("../Cargo.toml").lines().filter(|line| line.starts_with("pczt =")).collect();
+        assert_eq!(declarations.len(), 2, "{declarations:?}");
+        for line in declarations {
+            assert!(line.starts_with(&format!("pczt = {{ version = \"{PCZT_VERSION}\"")), "check the role table against the new pczt version, then change PCZT_VERSION: {line}");
+        }
         let mut known = read(&creator_bytes()).unwrap().names;
         for ironwood in [false, true] {
             let pczt = pczt::parse(&shielded_bytes(ironwood)).unwrap();
