@@ -122,6 +122,8 @@ fn orchard_ivk(uivk: &str) -> Result<PreparedIncomingViewingKey, String> {
 }
 
 /// Decodes one compact block and tries each Orchard action and each Ironwood action with the UIVK.
+/// A UIVK has the incoming viewing key of the external scope only. Thus, the scan does not find a payment to an
+/// internal (change) address of the wallet.
 #[wasm_bindgen]
 pub fn scan_block(block: &[u8], uivk: &str) -> Result<BlockScan, JsError> {
     let ivk = orchard_ivk(uivk).map_err(|error| JsError::new(&error))?;
@@ -134,10 +136,16 @@ pub fn block_actions(block: &[u8]) -> Result<BlockScan, JsError> {
     scan(block, None).map_err(|error| JsError::new(&error))
 }
 
+/// The txid of one `CompactTx`, from the fields of the message. If there are two txid fields, the last one is the txid.
 /// The textual form of a txid is the hex of the bytes in reverse order. `CompactTx.txid` has protocol order.
-fn txid_text(mut bytes: [u8; 32]) -> String {
+fn txid_text(tx: &[(u64, Field<'_>)]) -> Result<String, String> {
+    let txid = tx.iter().rev().find_map(|(n, f)| match (n, f) {
+        (2, Field::Bytes(bytes)) => Some(*bytes),
+        _ => None,
+    });
+    let mut bytes = <[u8; 32]>::try_from(txid.ok_or(BAD)?).map_err(|_| BAD)?;
     bytes.reverse();
-    hex::encode(bytes)
+    Ok(hex::encode(bytes))
 }
 
 /// A block with no height field has height 0. Proto3 does not write a field that has its default value.
@@ -148,11 +156,7 @@ fn scan(block: &[u8], ivk: Option<&PreparedIncomingViewingKey>) -> Result<BlockS
             (2, Field::Varint(height)) => out.height = u32::try_from(height).map_err(|_| BAD)?,
             (7, Field::Bytes(tx)) => {
                 let tx = fields(tx)?;
-                let txid = tx.iter().rev().find_map(|(n, f)| match (n, f) {
-                    (2, Field::Bytes(bytes)) => Some(*bytes),
-                    _ => None,
-                });
-                let txid = txid_text(<[u8; 32]>::try_from(txid.ok_or(BAD)?).map_err(|_| BAD)?);
+                let txid = txid_text(&tx)?;
                 for (n, f) in &tx {
                     let n = *n;
                     let Field::Bytes(bytes) = f else {
@@ -207,7 +211,9 @@ mod tests {
     use zcash_protocol::consensus::NetworkType;
 
     /// A Testnet block with one Ironwood action and no Orchard action, from a public lightwalletd server.
+    /// Its one transaction has the txid `REAL_TXID`.
     const REAL_BLOCK: &str = "10aef99d021a20ce1aabeaf854735c8ecd2f92bf5197fb67bfe5574b04481db5a888ee401800002220ab751625918f5a1a5cf70e0d04e79bd990cdd2e2d6e4e058cd3f6014a918000028d1bcbbd8063ac1011220a12d3c88449c9c27e6e8420d269f1bbd2c175447dc3cc0a6dfabf68d072c3ee64a9c010a2028ff9d554bd0ecda68c2389b35887a3963373f292da935c75dfb90336292152812200bb3e7bc0d754784be7b81bdd76258f0cd927ca4b87d025becd97ca0b81706311a2000fc162b0dfee6090638c81602e78b06e5ced1469dacb5a84966b5b595bd4a2f2234b0782f460de5c3f470107edd95a32c15c1733562c8999d09fc2028f2b374b5c56d5969af9356a54f4d5aee1ddb591eb159fa7801420c08aeef18109aaa0f18c9cb5b";
+    const REAL_TXID: &str = "e63e2c078df6abdfa6c03cdc4754172cbd1b9f260d42e8e6279c9c44883c2da1";
     const SEED: &str = "0707070707070707070707070707070707070707070707070707070707070707";
 
     fn varint_bytes(mut value: u64) -> Vec<u8> {
@@ -315,6 +321,21 @@ mod tests {
     fn a_real_testnet_block_has_its_height_and_action_counts() {
         let found = scan(&hex::decode(REAL_BLOCK).unwrap(), None).unwrap();
         assert_eq!(counts(&found), (4_684_974, 0, 1));
+    }
+
+    #[test]
+    fn the_txid_of_a_real_testnet_block_has_the_order_that_explorers_show() {
+        let block = hex::decode(REAL_BLOCK).unwrap();
+        let txs: Vec<_> = fields(&block)
+            .unwrap()
+            .into_iter()
+            .filter_map(|(n, f)| match (n, f) {
+                (7, Field::Bytes(tx)) => Some(tx),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(txs.len(), 1);
+        assert_eq!(txid_text(&fields(txs[0]).unwrap()).unwrap(), REAL_TXID);
     }
 
     #[test]
