@@ -76,7 +76,9 @@
         Thus, check the chain before a payer retries.
       </p>
       <p>
-        The per-pool limit in ZIP 218 is 330 Orchard actions and 330 Ironwood actions in each block. The global shielded budget is 330 actions across pools. A large transaction can wait longer.
+        ZIP 218 also sets the shielded limits, in its constants: <code>OrchardProtocolBlockActionLimit</code> is 330 actions per block,
+        <code>SaplingBlockIOLimit</code> is 300 and <code>GlobalShieldedBudget</code> is 330 actions per block across the pools.
+        An Ironwood transaction draws on that shared budget, so a busy block can make a large transaction wait longer.
         A shop uses these values for its policy. The shop counts a payment as received when it finds the matching note.
       </p>
       <p>
