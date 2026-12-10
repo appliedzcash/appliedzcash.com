@@ -113,6 +113,17 @@ fn view(memo: &MemoBytes, length: usize, chars: usize, trailing_zeros: usize) ->
     }
 }
 
+/// The facts about the 512 bytes of a received memo. A text memo has its text and its length.
+pub(crate) fn received(bytes: &[u8; MEMO_SIZE]) -> MemoView {
+    let memo = MemoBytes::from_bytes(bytes).expect("512 bytes are a memo");
+    let zeros = bytes.iter().rev().take_while(|&&b| b == 0).count();
+    let shown = view(&memo, MEMO_SIZE, 0, zeros);
+    if shown.kind == "text" {
+        return MemoView { length: shown.text.len() as u32, chars: shown.text.chars().count() as u32, ..shown };
+    }
+    shown
+}
+
 fn rejected(length: usize, chars: usize, trailing_zeros: usize) -> MemoView {
     MemoView {
         bytes: String::new(),

@@ -156,7 +156,6 @@ struct Bundle<'a> {
 
 /// One action of an Orchard-protocol bundle, with each field in its own slice.
 /// A later step can use it to decrypt the note of the action.
-#[cfg_attr(not(test), allow(dead_code))]
 #[derive(Debug, PartialEq)]
 pub(crate) struct Action<'a> {
     pub cv: &'a [u8; 32],
@@ -184,7 +183,6 @@ impl<'a> Action<'a> {
 }
 
 /// The actions of a transaction, for each pool. `ironwood` is empty for a v5 transaction.
-#[cfg_attr(not(test), allow(dead_code))]
 #[derive(Debug, PartialEq)]
 pub(crate) struct PoolActions<'a> {
     pub orchard: Vec<Action<'a>>,
@@ -351,7 +349,6 @@ fn parse(bytes: &[u8]) -> Result<Parsed<'_>, String> {
 /// The actions of the Orchard bundle and of the Ironwood bundle of a v5 or v6 transaction.
 /// A read that succeeds does not make the transaction valid. The reader does not check the
 /// reserved flag bits or the size of the proof.
-#[cfg_attr(not(test), allow(dead_code))]
 pub(crate) fn read_actions(bytes: &[u8]) -> Result<PoolActions<'_>, String> {
     let p = parse(bytes)?;
     Ok(PoolActions {
@@ -535,7 +532,7 @@ fn digests(tx_hex: &str) -> Result<TxDigests, String> {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
 
     fn value(d: &TxDigests, name: &str) -> String {
@@ -631,7 +628,7 @@ mod tests {
     /// Each line has five fields, separated by one space. The fields are the txid in explorer
     /// order, the version, the number of Orchard actions and the number of Ironwood actions,
     /// and the transaction bytes in hex. The compact blocks of the server gave the counts.
-    fn real() -> Vec<(String, u32, usize, usize, Vec<u8>)> {
+    pub(crate) fn real() -> Vec<(String, u32, usize, usize, Vec<u8>)> {
         include_str!("../testdata/txs.txt")
             .lines()
             .map(|line| {

@@ -103,7 +103,7 @@ fn action(msg: &[u8]) -> Result<CompactAction, String> {
 }
 
 /// The Orchard incoming viewing key of a Testnet UIVK. The text can have spaces around it.
-fn orchard_ivk(uivk: &str) -> Result<PreparedIncomingViewingKey, String> {
+pub(crate) fn orchard_ivk(uivk: &str) -> Result<PreparedIncomingViewingKey, String> {
     const BAD_KEY: &str = "Paste a UIVK with an Orchard key.";
     let (network, _, uivk) = Uivk::decode(uivk.trim()).map_err(|_| BAD_KEY)?;
     if network != NetworkType::Test {
