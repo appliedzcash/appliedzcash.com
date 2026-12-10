@@ -5,7 +5,9 @@
 // goes on from the next block. Each block is one call of scan_block. The scan runs on the main thread. Nothing is stored.
 // After the blocks, the full transaction of each payment is asked from the server (GetTransaction), and the memo is
 // shown. Thus, the server learns which transactions are asked. A payment is joined to its note by the txid, the pool
-// and the index of the action, and the amount is checked.
+// and the index of the action, and the amount is checked. The txid of the transaction from the server is calculated
+// and compared with the txid of the payment. The demo does not calculate the txid of a v6 transaction. Thus, the demo puts
+// a note after the memo of a v6 transaction: the txid of this transaction is not checked.
 
 import { ENDPOINT, blocks, transaction } from "./testnet.js";
 import { formatZec } from "./values.js";
@@ -17,6 +19,8 @@ const timers = { set: (fn, ms) => setTimeout(fn, ms), clear: (id) => clearTimeou
 
 const WAITING = "Waiting for the transaction.";
 const NO_ANSWER = "No answer from Testnet for this transaction.";
+const OTHER_TX = "The server gave a transaction with another txid. Thus, the memo is not shown.";
+const UNCHECKED = " (The txid of a version 6 transaction is not checked.)";
 const MISMATCH = "The note of the transaction and the payment of the block are different. Thus, the memo is not shown.";
 const MEMPOOL = "The transaction is in the mempool. Thus, the memo is unread.";
 const FORK = "The transaction is on a fork. Thus, no memo is read.";
@@ -97,12 +101,17 @@ export function mountScan(doc, demo, { list, summary }, fetchImpl = fetch, clock
         if (full.chain === "mempool") texts = items.map(() => MEMPOOL);
         else if (full.chain === "fork") texts = items.map(() => FORK);
         else {
-          const notes = demo.decrypt_tx(full.data, uivk);
-          const { pools, indexes, amounts, memos: views } = notes;
-          texts = items.map((item) => {
-            const at = pools.findIndex((pool, n) => pool === item.pool && indexes[n] === item.index);
-            return at >= 0 && String(amounts[at]) === item.amount ? memoText(views[at]) : MISMATCH;
-          });
+          const id = demo.tx_id(full.data); // undefined for a v6 transaction
+          if (id !== undefined && id !== txid) texts = items.map(() => OTHER_TX);
+          else {
+            const notes = demo.decrypt_tx(full.data, uivk);
+            const { pools, indexes, amounts, memos: views } = notes;
+            const note = id === undefined ? UNCHECKED : "";
+            texts = items.map((item) => {
+              const at = pools.findIndex((pool, n) => pool === item.pool && indexes[n] === item.index);
+              return at >= 0 && String(amounts[at]) === item.amount ? memoText(views[at]) + note : MISMATCH;
+            });
+          }
         }
       } catch (error) {
         if (mine !== generation) return;
