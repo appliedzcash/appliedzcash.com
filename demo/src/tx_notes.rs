@@ -2,7 +2,7 @@
 //!
 //! `txid::read_actions` gives the actions of the Orchard bundle and of the Ironwood bundle of a v5 or v6
 //! transaction. The demo decrypts the full note of each action and its memo of 512 bytes.
-//! A transaction is data of a third party. Thus, an action that is not valid is an error. The demo never skips it.
+//! A transaction is data of a third party. Thus, an action that is invalid is an error. The demo never skips it.
 //!
 //! A UIVK has the incoming viewing key of the external scope only. Thus, the demo does not show the change
 //! notes of a wallet. Those notes are for the internal scope.
@@ -49,9 +49,9 @@ fn decrypt(tx: &[u8], uivk: &str) -> Result<TxScan, String> {
 }
 
 /// The `orchard::Action` for one action of the transaction. `number` counts from 1, as the page does.
-/// A field that is not valid is an error with the pool and the number of the action.
+/// A field that is invalid is an error with the pool and the number of the action.
 fn parts(pool: &str, number: usize, a: &txid::Action<'_>) -> Result<Action<()>, String> {
-    let bad = |what: &str| format!("The {what} of {pool} action {number} is not valid. The transaction is not valid.");
+    let bad = |what: &str| format!("The {what} of {pool} action {number} is invalid. Thus, the transaction is invalid.");
     let nf = Option::from(Nullifier::from_bytes(a.nullifier)).ok_or_else(|| bad("nullifier"))?;
     let rk = VerificationKey::<SpendAuth>::try_from(*a.rk).map_err(|_| bad("rk"))?;
     let cmx = Option::from(ExtractedNoteCommitment::from_bytes(a.cmx)).ok_or_else(|| bad("cmx"))?;
@@ -63,11 +63,11 @@ fn parts(pool: &str, number: usize, a: &txid::Action<'_>) -> Result<Action<()>, 
     };
     Action::from_parts(nf, rk, cmx, note, cv, ()).map_err(|error| match error {
         ActionFromPartsError::IdentityRk => {
-            format!("The rk of {pool} action {number} is the identity point. The transaction is not valid.")
+            format!("The rk of {pool} action {number} is the identity point. Thus, the transaction is invalid.")
         }
         ActionFromPartsError::InvalidEpk => bad("ephemeral key"),
         // The enum is non-exhaustive, so a new variant cannot be a compile error. It is still an explicit error.
-        _ => format!("The {pool} action {number} is not valid. The transaction is not valid."),
+        _ => format!("The {pool} action {number} is invalid. Thus, the transaction is invalid."),
     })
 }
 
@@ -143,7 +143,11 @@ mod tests {
     /// The transaction with a note for address `j` of the demo shop key in one action. The note has its
     /// rho from the nullifier of the action. `version` picks the domain that encrypts the note.
     fn plant(orchard: bool, index: usize, version: NoteVersion, j: u32, value: u64, memo: [u8; 512]) -> Vec<u8> {
-        let mut tx = base();
+        plant_in(base(), orchard, index, version, j, value, memo)
+    }
+
+    /// The same as `plant`, in the transaction `tx`.
+    fn plant_in(mut tx: Vec<u8>, orchard: bool, index: usize, version: NoteVersion, j: u32, value: u64, memo: [u8; 512]) -> Vec<u8> {
         let (at, nf) = locate(&tx, orchard, index);
         let rho = Rho::from_bytes(&nf).unwrap();
         let recipient = crate::demo_shop_key().address_at(j, Scope::External);
@@ -224,7 +228,21 @@ mod tests {
         binary[..4].copy_from_slice(&[0xFF, 1, 2, 3]);
         let mut no_memo = [0; 512];
         no_memo[0] = 0xF6;
-        for (memo, kind, text) in [(text_memo("héllo ✓"), "text", "héllo ✓"), (no_memo, "no-memo", ""), (binary, "arbitrary", "")] {
+        let lead = |byte: u8| {
+            let mut memo = [0; 512];
+            memo[..3].copy_from_slice(&[byte, 0x80, 0x41]);
+            memo
+        };
+        let rows = [
+            (text_memo("héllo ✓"), "text", "héllo ✓"),
+            (no_memo, "no-memo", ""),
+            (binary, "arbitrary", ""),
+            // 0x80 is not the start of a UTF-8 character.
+            (lead(0x80), "invalid-text", ""),
+            (lead(0xF5), "arbitrary-f5", ""),
+            (lead(0xF7), "reserved", ""),
+        ];
+        for (memo, kind, text) in rows {
             let found = scan_tx(&plant(IRONWOOD, 0, NoteVersion::V3, 0, 1, memo), &shop()).unwrap();
             let shown = &found.memos[0];
             assert_eq!((shown.kind.as_str(), shown.text.as_str(), shown.first_byte), (kind, text, memo[0]));
@@ -263,7 +281,17 @@ mod tests {
             for (what, tx) in cases {
                 let error = scan_tx(&tx, &shop()).err().expect("an error");
                 assert!(error.starts_with(&format!("The {what} of {name} action {number} ")), "{error}");
+                assert!(error.ends_with(" Thus, the transaction is invalid."), "{error}");
             }
+        }
+    }
+
+    #[test]
+    fn a_cut_transaction_gives_the_read_error() {
+        let tx = base();
+        for cut in [0, 5, 100, tx.len() - 1] {
+            let error = read_actions(&tx[..cut]).err().unwrap();
+            assert_eq!(scan_tx(&tx[..cut], &shop()).err(), Some(error), "{cut}");
         }
     }
 
@@ -273,5 +301,47 @@ mod tests {
         let keys = crate::viewing_keys(&"07".repeat(32)).ok().unwrap();
         assert_eq!(decrypt(&tx, &keys.uivk).unwrap(), TxScan::default());
         assert_eq!(decrypt(&tx, "utest1").err().as_deref(), Some("Paste a UIVK with an Orchard key."));
+        assert_eq!(decrypt(&tx, "").err().as_deref(), Some("Paste a UIVK with an Orchard key."));
+        use zcash_address::unified::{Encoding, Ivk, Revision, Uitem, Uivk};
+        let mainnet = Uivk::try_from_items(
+            Revision::R0,
+            vec![Uitem::Data(Ivk::Orchard(crate::demo_shop_key().to_ivk(Scope::External).to_bytes()))],
+        )
+        .unwrap();
+        let text = mainnet.encode(&zcash_protocol::consensus::NetworkType::Main);
+        assert_eq!(decrypt(&tx, &text).err().as_deref(), Some("Paste a Testnet UIVK."));
+    }
+
+    #[test]
+    fn a_note_in_each_pool_of_one_transaction_is_found_in_order() {
+        let orchard = plant(ORCHARD, 1, NoteVersion::V2, 1, 100, text_memo("first"));
+        let both = plant_in(orchard, IRONWOOD, 0, NoteVersion::V3, 2, 200, text_memo("second"));
+        let found = scan_tx(&both, &shop()).unwrap();
+        assert_eq!(found.pools, ["Orchard", "Ironwood"]);
+        assert_eq!(found.indexes, [1, 0]);
+        assert_eq!(found.amounts, ["100", "200"]);
+        assert_eq!(found.addresses, [address(1), address(2)]);
+        assert_eq!((found.memos[0].text.as_str(), found.memos[1].text.as_str()), ("first", "second"));
+    }
+
+    #[test]
+    fn a_note_in_a_v5_transaction_is_found() {
+        let v5 = real().into_iter().find(|t| t.1 == 5).unwrap().4;
+        let tx = plant_in(v5, ORCHARD, 1, NoteVersion::V2, 6, 31, text_memo("v5"));
+        let found = scan_tx(&tx, &shop()).unwrap();
+        assert_eq!((found.pools, found.indexes, found.amounts), (["Orchard"].map(String::from).to_vec(), vec![1], vec!["31".to_string()]));
+        assert_eq!(found.memos[0].text, "v5");
+    }
+
+    #[test]
+    fn a_valid_cmx_that_does_not_match_the_note_finds_nothing_and_is_no_error() {
+        let tx = plant(ORCHARD, 0, NoteVersion::V2, 0, 9, [0; 512]);
+        assert_eq!(scan_tx(&tx, &shop()).unwrap().amounts, ["9"]);
+        // The cmx of another action is a valid field element.
+        let other = *read_actions(&tx).unwrap().ironwood[0].cmx;
+        let (at, _) = locate(&tx, ORCHARD, 0);
+        let mut wrong = tx.clone();
+        wrong[at + CMX..at + CMX + 32].copy_from_slice(&other);
+        assert_eq!(scan_tx(&wrong, &shop()).unwrap(), TxScan::default());
     }
 }
