@@ -39,7 +39,7 @@ function setup({ pay = {}, fail = {}, onScan = () => {}, stall = false } = {}) {
   const el = () => ({ kids: [], text: "", append(...k) { this.kids.push(...k); }, replaceChildren() { this.kids = []; }, set textContent(v) { this.text = v; }, get textContent() { return this.text; } });
   const page = { hidden: false, on: {}, createElement: el, addEventListener: (t, fn) => (page.on[t] = fn) };
   const [list, summary] = [el(), el()];
-  const clock = { set: (fn) => ((clock.fn = fn), 1), clear: () => (clock.fn = null) };
+  const clock = { delays: [], set: (fn, ms) => (clock.delays.push(ms), (clock.fn = fn), 1), clear: () => (clock.fn = null) };
   const scan = mountScan(page, demo, { list, summary }, fetchImpl, clock);
   const tip = (height) => page.on[TIP_EVENT]({ detail: { height } });
   const rows = () => list.kids.map((tr) => tr.kids.map((td) => (td.kids.length ? td.kids[0].text : td.text)));
@@ -144,6 +144,7 @@ test("a stream that stops is cut by the timer, the error shows, and the next hei
   ctx.tip(100);
   await wait();
   assert.equal(ctx.scans.length, 2);
+  assert.deepEqual(ctx.clock.delays, [30000, 30000, 30000]); // armed at the start, then again after each of the 2 blocks
   ctx.clock.fn(); // the timer ends
   await wait();
   assert.match(ctx.summary.text, /No answer from Testnet/);
