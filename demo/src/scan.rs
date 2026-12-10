@@ -17,7 +17,7 @@ use zcash_address::unified::{Container, Encoding, Ivk, Uivk};
 use zcash_note_encryption::{try_compact_note_decryption, EphemeralKeyBytes};
 use zcash_protocol::consensus::NetworkType;
 
-/// The payments that one compact block has for one key. The four lists are parallel lists.
+/// The payments that one compact block has for one key. The five lists are parallel lists.
 #[wasm_bindgen(getter_with_clone)]
 #[derive(Debug, Default, PartialEq)]
 pub struct BlockScan {
@@ -28,6 +28,8 @@ pub struct BlockScan {
     pub txids: Vec<String>,
     /// The pool of each payment: "Orchard" or "Ironwood".
     pub pools: Vec<String>,
+    /// The index of the action of each payment in its pool, in its transaction. The first action has the index 0.
+    pub indexes: Vec<u32>,
     /// The amount of each payment in zatoshis, as a decimal string.
     pub amounts: Vec<String>,
     /// The receiving address of each payment.
@@ -157,6 +159,8 @@ fn scan(block: &[u8], ivk: Option<&PreparedIncomingViewingKey>) -> Result<BlockS
             (7, Field::Bytes(tx)) => {
                 let tx = fields(tx)?;
                 let txid = txid_text(&tx)?;
+                // The index of an action is its position in its pool, in this transaction.
+                let (mut orchard_index, mut ironwood_index) = (0u32, 0u32);
                 for (n, f) in &tx {
                     let n = *n;
                     let Field::Bytes(bytes) = f else {
@@ -170,6 +174,9 @@ fn scan(block: &[u8], ivk: Option<&PreparedIncomingViewingKey>) -> Result<BlockS
                     }
                     let compact = action(bytes)?;
                     let orchard = n == 6;
+                    let index = if orchard { &mut orchard_index } else { &mut ironwood_index };
+                    let position = *index;
+                    *index += 1;
                     if orchard {
                         out.orchard_actions += 1;
                     } else {
@@ -186,6 +193,7 @@ fn scan(block: &[u8], ivk: Option<&PreparedIncomingViewingKey>) -> Result<BlockS
                     if let Some((note, address)) = found {
                         out.txids.push(txid.clone());
                         out.pools.push(if orchard { "Orchard" } else { "Ironwood" }.into());
+                        out.indexes.push(position);
                         out.amounts.push(note.value().inner().to_string());
                         out.addresses.push(crate::testnet_address(&address));
                     }
@@ -468,10 +476,12 @@ mod tests {
         assert_eq!(counts(&found), (77, 1, 1));
         assert_eq!(found.pools, ["Orchard", "Ironwood"]);
         assert_eq!(found.amounts, ["1000", "2500"]);
+        assert_eq!(found.indexes, [0, 0]);
         assert_eq!(found.txids, [txid_hex(0), txid_hex(0)]);
         assert_eq!(found.addresses, [address(4), address(5)]);
         let none = scan(&bytes, None).unwrap(); // block_actions: the counts, and no payment
         assert_eq!((none.orchard_actions, none.ironwood_actions, none.amounts.len()), (1, 1, 0));
+        assert!(none.indexes.is_empty());
     }
 
     #[test]
@@ -506,7 +516,8 @@ mod tests {
         let sk = orchard::keys::SpendingKey::from_bytes([9; 32]).unwrap();
         let other = PreparedIncomingViewingKey::new(&orchard::keys::FullViewingKey::from(&sk).to_ivk(Scope::External));
         let bytes = one(1, &[(9, pay(NoteVersion::V3, 0, 1, 52))]);
-        assert!(scan(&bytes, Some(&other)).unwrap().amounts.is_empty());
+        let found = scan(&bytes, Some(&other)).unwrap();
+        assert!(found.amounts.is_empty() && found.indexes.is_empty());
     }
 
     #[test]
@@ -534,5 +545,68 @@ mod tests {
         assert_eq!(error(uivk(Ivk::Orchard(orchard), NetworkType::Regtest)), testnet);
         let unknown = Ivk::Unknown { typecode: 0x20, data: vec![1; 32] };
         assert_eq!(error(uivk(unknown, NetworkType::Test)), orchard_key);
+    }
+
+    /// Real Testnet compact blocks, from `testdata/blocks.txt`: the txid in explorer order, the height and the
+    /// block in hex. Each block has the transaction of the same line in `testdata/txs.txt`.
+    /// A lightwalletd server gave them (`zcash-testnet.chainsafe.dev`, 2026-12-10, `GetTransaction` and `GetBlockRange`).
+    fn real_blocks() -> Vec<(String, u32, Vec<u8>)> {
+        include_str!("../testdata/blocks.txt")
+            .lines()
+            .map(|line| {
+                let f: Vec<&str> = line.split(' ').collect();
+                (f[0].into(), f[1].parse().unwrap(), hex::decode(f[2]).unwrap())
+            })
+            .collect()
+    }
+
+    /// The nullifier and the cmx of each action of one pool in the compact transaction `id`, in the order of the block.
+    fn compact_pool(block: &[u8], id: &str, number: u64) -> Vec<([u8; 32], [u8; 32])> {
+        let mut out = Vec::new();
+        for (n, field) in fields(block).unwrap() {
+            let (7, Field::Bytes(tx)) = (n, field) else { continue };
+            let tx = fields(tx).unwrap();
+            if txid_text(&tx).unwrap() != id {
+                continue;
+            }
+            for (n, field) in tx {
+                if let (true, Field::Bytes(bytes)) = (n == number, field) {
+                    let compact = action(bytes).unwrap();
+                    out.push((compact.nullifier().to_bytes(), compact.cmx().to_bytes()));
+                }
+            }
+        }
+        out
+    }
+
+    #[test]
+    fn a_real_compact_block_keeps_the_action_order_of_the_full_transaction() {
+        let mut longest = 0;
+        for ((id, tx), (block_id, height, block)) in crate::txid::tests::real().into_iter().map(|t| (t.0, t.4)).zip(real_blocks()) {
+            assert_eq!(id, block_id);
+            assert_eq!(scan(&block, None).unwrap().height, height);
+            let full = crate::txid::read_actions(&tx).unwrap();
+            for (number, list) in [(6, &full.orchard), (9, &full.ironwood)] {
+                let full: Vec<_> = list.iter().map(|a| (*a.nullifier, *a.cmx)).collect();
+                assert_eq!(compact_pool(&block, &id, number), full, "{id} field {number}");
+                longest = longest.max(full.len());
+            }
+        }
+        // A list of one action has no order. The fixtures have a pool with more actions.
+        assert!(longest >= 2);
+    }
+
+    #[test]
+    fn a_payment_has_the_index_of_its_action_in_its_pool() {
+        let first = tx(
+            &txid(0),
+            &[(6, dummy()), (6, pay(NoteVersion::V2, 1, 10, 52)), (9, dummy()), (9, dummy()), (9, pay(NoteVersion::V3, 2, 20, 52))],
+        );
+        let second = tx(&txid(32), &[(9, pay(NoteVersion::V3, 3, 30, 52)), (6, pay(NoteVersion::V2, 4, 40, 52))]);
+        let found = scan(&block(9, &[first, second]), Some(&shop())).unwrap();
+        assert_eq!(found.pools, ["Orchard", "Ironwood", "Ironwood", "Orchard"]);
+        assert_eq!(found.amounts, ["10", "20", "30", "40"]);
+        // The index counts the actions of one pool in one transaction. It starts again in the next transaction.
+        assert_eq!(found.indexes, [1, 2, 0, 0]);
     }
 }
