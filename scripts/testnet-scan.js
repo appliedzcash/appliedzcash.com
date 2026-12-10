@@ -37,14 +37,16 @@ export function mountScan(doc, demo, { list, summary }, fetchImpl = fetch) {
   };
 
   function add(result) {
-    for (let i = 0; i < result.txids.length; i += 1) {
+    // Each getter of a BlockScan copies its list, so read each list one time.
+    const { txids, pools, amounts, addresses } = result;
+    for (let i = 0; i < txids.length; i += 1) {
       const row = doc.createElement("tr");
       row.append(
         cell(String(result.height), false),
-        cell(result.pools[i], false),
-        cell(`${formatZec(BigInt(result.amounts[i]))} ZEC`, false),
-        cell(result.addresses[i], true),
-        cell(result.txids[i], true),
+        cell(pools[i], false),
+        cell(`${formatZec(BigInt(amounts[i]))} ZEC`, false),
+        cell(addresses[i], true),
+        cell(txids[i], true),
       );
       list.append(row);
       found += 1;
