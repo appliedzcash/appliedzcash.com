@@ -1,9 +1,12 @@
 //! Offline signing: read a PCZT (ZIP 374). A PCZT is the file for a transaction that moves between
 //! roles.
 //!
-//! The demo parses the PCZT bytes and lists each field of Global with its state, its value, and
-//! the roles that ZIP 374 names for it. The role table also covers the fields of the Orchard and
-//! Ironwood bundles, for the rows that a later change adds.
+//! The demo parses the PCZT bytes and lists each field with its state, its value, and the roles
+//! that ZIP 374 names for it. The rows cover Global and the fields of the Orchard and Ironwood
+//! bundles that the parsed bytes hold. A pool with no data has one row, its actions, with the state
+//! absent.
+//! The demo does not show the value of a secret field, such as a seed or a signing key. It shows
+//! only that the field is present.
 //! The function runs in the browser and keeps no copy of the PCZT bytes: it has no storage and no
 //! network call.
 
@@ -22,6 +25,9 @@ pub(crate) const ZIP_374_COMMIT: &str = "f61eb3e35802dfe8d71f73f20f6b200eb55d559
 pub(crate) const PCZT_VERSION: &str = "=0.10.0";
 
 const NO_ROLE: &str = "No role named in ZIP 374";
+
+/// The value of a row whose field holds a secret.
+const NOT_SHOWN: &str = "not shown";
 
 /// The roles that ZIP 374 names for one field, in the field's own text or in the section "Roles".
 /// `sets` holds the roles that write the field, `clears` the roles that remove it, and `reads` the
@@ -157,6 +163,8 @@ fn read(bytes: &[u8]) -> Result<PcztReading, String> {
     rows.present("has_sighash_single", global.has_sighash_single().to_string());
     rows.present("shielded_modifiable", global.shielded_modifiable().to_string());
     rows.keys("proprietary", global.proprietary());
+    rows.bundle("orchard", pczt.orchard());
+    rows.bundle("ironwood", pczt.ironwood());
     let Rows { names, states, values, sets, clears, reads, sections, notes } = rows;
     let zip_374_commit = ZIP_374_COMMIT.to_string();
     Ok(PcztReading { encoding_version, zip_374_commit, names, states, values, sets, clears, reads, sections, notes })
@@ -176,7 +184,8 @@ struct Rows {
 
 impl Rows {
     fn push(&mut self, name: &str, state: &str, value: String) {
-        let roles = ROLES.iter().find(|roles| roles.field == name);
+        let field = role_field(name);
+        let roles = ROLES.iter().find(|roles| roles.field == field);
         let column = |get: fn(&Roles) -> &'static str| roles.map_or("", get).to_string();
         self.sets.push(column(|roles| roles.sets));
         self.clears.push(column(|roles| roles.clears));
@@ -208,6 +217,89 @@ impl Rows {
         let keys: Vec<&str> = map.keys().map(String::as_str).collect();
         self.add(name, (!keys.is_empty()).then(|| keys.join(", ")));
     }
+
+    /// The rows of one Orchard or Ironwood bundle. `pool` is the prefix of each row name.
+    fn bundle(&mut self, pool: &str, bundle: &pczt::orchard::Bundle) {
+        let actions = bundle.actions();
+        if is_empty_bundle(pool, bundle) {
+            self.add(&format!("{pool}.actions"), None);
+            return;
+        }
+        self.present(&format!("{pool}.actions"), actions.len().to_string());
+        self.present(&format!("{pool}.flags"), format!("{:#04x}", bundle.flags()));
+        self.present(&format!("{pool}.value_sum"), signed_value(*bundle.value_sum()));
+        self.add(&format!("{pool}.anchor"), bundle.anchor().map(hex::encode));
+        self.add(&format!("{pool}.zkproof"), bundle.zkproof().as_ref().map(|proof| byte_count(proof.len())));
+        for (i, action) in actions.iter().enumerate() {
+            let name = |field: &str| format!("{pool}.actions.{i}.{field}");
+            self.add(&name("cv_net"), action.cv_net().map(hex::encode));
+            let spend = action.spend();
+            self.present(&name("spend.nullifier"), hex::encode(spend.nullifier()));
+            self.present(&name("spend.rk"), hex::encode(spend.rk()));
+            self.add(&name("spend.spend_auth_sig"), spend.spend_auth_sig().map(|sig| byte_count(sig.len())));
+            self.add(&name("spend.witness"), spend.witness().as_ref().map(|(position, _)| format!("position {position}")));
+            self.add(&name("spend.dummy_sk"), spend.dummy_sk().as_ref().map(|_| NOT_SHOWN.to_string()));
+            self.keys(&name("spend.proprietary"), spend.proprietary());
+            let output = action.output();
+            self.add(&name("output.cmx"), output.cmx().map(hex::encode));
+            self.present(&name("output.ephemeral_key"), hex::encode(output.ephemeral_key()));
+            let ciphertext = match output.enc_ciphertext() {
+                pczt::orchard::EncCiphertext::Encrypted(bytes) => format!("{}, encrypted", byte_count(bytes.len())),
+                pczt::orchard::EncCiphertext::MemoPlaintext(memo) => {
+                    format!("memo plaintext, {}", byte_count(memo.as_stripped_bytes().len()))
+                }
+            };
+            self.present(&name("output.enc_ciphertext"), ciphertext);
+            self.present(&name("output.out_ciphertext"), byte_count(output.out_ciphertext().len()));
+            self.add(&name("output.recipient"), output.recipient().map(hex::encode));
+            self.add(&name("output.value"), output.value().map(|value| value.to_string()));
+            self.add(&name("output.rseed"), output.rseed().map(|_| NOT_SHOWN.to_string()));
+            self.add(&name("output.user_address"), output.user_address().clone());
+            self.keys(&name("output.proprietary"), output.proprietary());
+        }
+    }
+}
+
+/// The value_sum of a bundle is a magnitude and a sign. A negative zero shows as 0.
+fn signed_value((magnitude, negative): (u64, bool)) -> String {
+    let sign = if negative && magnitude > 0 { "-" } else { "" };
+    format!("{sign}{magnitude}")
+}
+
+/// The flags of a new bundle of the pool: spends and outputs enabled, and for Ironwood also
+/// cross-address outputs (pczt 0.10.0, `orchard.rs`).
+fn default_flags(pool: &str) -> u8 {
+    if pool == "ironwood" { 0x07 } else { 0x03 }
+}
+
+/// Whether the bundle is the empty bundle that the pczt crate gives for a pool with no data. The v1
+/// encoding cannot hold an Ironwood bundle, and the v2 encoding leaves out an empty bundle. In both
+/// cases the parse gives this bundle, so the demo cannot tell the cases apart. The check uses the
+/// fields that the crate gives a getter for: no actions, the default flags, a value_sum of 0, and no
+/// anchor and no proof.
+fn is_empty_bundle(pool: &str, bundle: &pczt::orchard::Bundle) -> bool {
+    bundle.actions().is_empty()
+        && *bundle.flags() == default_flags(pool)
+        && *bundle.value_sum() == (0, false)
+        && bundle.anchor().is_none()
+        && bundle.zkproof().is_none()
+}
+
+fn byte_count(count: usize) -> String {
+    format!("{count} bytes")
+}
+
+/// The field of the role table for the row `name`. A bundle row drops its pool, and an action row
+/// drops its index: `orchard.actions.0.spend.rk` has the roles of `actions.spend.rk`.
+fn role_field(name: &str) -> String {
+    let Some((_, field)) = name.split_once('.').filter(|(pool, _)| *pool == "orchard" || *pool == "ironwood") else {
+        return name.to_string();
+    };
+    let mut parts: Vec<&str> = field.split('.').collect();
+    if parts.len() > 1 && parts[0] == "actions" {
+        parts.remove(1);
+    }
+    parts.join(".")
 }
 
 #[cfg(test)]
@@ -396,7 +488,7 @@ mod tests {
 
     #[test]
     fn each_row_has_an_entry_in_the_role_table() {
-        for bytes in [creator_bytes(), with_flags(&creator_bytes(), 0x87)] {
+        for bytes in [creator_bytes(), with_flags(&creator_bytes(), 0x87), shielded_bytes(false), updated_shielded_bytes(true)] {
             let reading = read(&bytes).unwrap();
             for (name, sets) in reading.names.iter().zip(&reading.sets) {
                 assert!(!sets.is_empty(), "{name} has no entry in the role table");
@@ -470,6 +562,177 @@ mod tests {
             assert!(ROLES[..i].iter().all(|other| other.field != roles.field), "{} has two rows", roles.field);
         }
         assert_eq!(read(&creator_bytes()).unwrap().zip_374_commit, ZIP_374_COMMIT);
+    }
+
+    /// The PCZT of `shielded_bytes` after an Updater step on action 0: a witness at position 7, a
+    /// user address, and a proprietary entry on the spend and on the output.
+    fn updated_shielded_bytes(ironwood: bool) -> Vec<u8> {
+        use orchard::tree::{MerkleHashOrchard, MerklePath};
+        let pczt = pczt::parse(&shielded_bytes(ironwood)).unwrap();
+        let update = |mut updater: orchard::pczt::Updater<'_>| {
+            updater.update_action_with(0, |mut action| {
+                let leaf = MerkleHashOrchard::from_bytes(&[0; 32]).unwrap();
+                action.set_spend_witness(MerklePath::from_parts(7, [leaf; 32]));
+                action.set_spend_proprietary("s.key".into(), b"spend-secret".to_vec());
+                action.set_output_proprietary("o.key".into(), b"output-secret".to_vec());
+                action.set_output_user_address("test-address".into());
+                Ok(())
+            })
+        };
+        let updater = Updater::new(pczt);
+        let updater = if ironwood { updater.update_ironwood_with(update) } else { updater.update_orchard_with(update) };
+        updater.unwrap().finish().serialize().unwrap()
+    }
+
+    #[test]
+    fn a_pool_with_no_data_has_one_absent_row() {
+        // A v1 PCZT cannot hold an Ironwood bundle, and a v2 PCZT leaves out an empty bundle.
+        let v2 = Creator::new(branch(BranchId::Nu6_3), 2_000_000, 1, None, None).unwrap().build().unwrap().serialize().unwrap();
+        for (bytes, version) in [(creator_bytes(), 1), (v2, 2)] {
+            let reading = read(&bytes).unwrap();
+            assert_eq!(reading.encoding_version, version);
+            assert_eq!(row(&reading, "orchard.actions"), ("absent", ""), "v{version}");
+            assert_eq!(row(&reading, "ironwood.actions"), ("absent", ""), "v{version}");
+            let pool_rows = reading.names.iter().filter(|name| name.starts_with("orchard.") || name.starts_with("ironwood.")).count();
+            assert_eq!(pool_rows, 2, "v{version}");
+        }
+    }
+
+    #[test]
+    fn a_pool_with_an_anchor_and_no_actions_shows_its_bundle_rows() {
+        let anchor = [5; 32];
+        let v1 = Creator::new(branch(BranchId::Nu5), 2_000_000, 1, None, Some(anchor)).unwrap();
+        let v2 = Creator::new(branch(BranchId::Nu6_3), 2_000_000, 1, None, Some(anchor)).unwrap();
+        let ironwood = Creator::new(branch(BranchId::Nu6_3), 2_000_000, 1, None, None).unwrap().with_ironwood_anchor(anchor).unwrap();
+        for (creator, pool, flags) in [(v1, "orchard", "0x03"), (v2, "orchard", "0x03"), (ironwood, "ironwood", "0x07")] {
+            let reading = read(&creator.build().unwrap().serialize().unwrap()).unwrap();
+            let name = |field: &str| format!("{pool}.{field}");
+            assert_eq!(row(&reading, &name("actions")), ("present", "0"), "{pool}");
+            assert_eq!(row(&reading, &name("flags")), ("present", flags), "{pool}");
+            assert_eq!(row(&reading, &name("value_sum")), ("present", "0"), "{pool}");
+            assert_eq!(row(&reading, &name("anchor")), ("present", hex::encode(anchor).as_str()), "{pool}");
+            assert_eq!(row(&reading, &name("zkproof")), ("absent", ""), "{pool}");
+            assert!(!reading.names.iter().any(|n| n.starts_with(&name("actions."))), "{pool}");
+        }
+    }
+
+    #[test]
+    fn a_value_sum_shows_its_sign() {
+        assert_eq!(signed_value((5000, true)), "-5000");
+        assert_eq!(signed_value((5000, false)), "5000");
+        assert_eq!(signed_value((0, true)), "0");
+        assert_eq!(signed_value((0, false)), "0");
+    }
+
+    #[test]
+    fn a_memo_in_plaintext_shows_its_length() {
+        for ironwood in [false, true] {
+            let pool = if ironwood { "ironwood" } else { "orchard" };
+            let mut memo = [0; 512];
+            memo[..5].copy_from_slice(b"hello");
+            let redact = |mut redactor: pczt::roles::redactor::orchard::OrchardRedactor<'_>| {
+                redactor.redact_actions(|mut action| action.replace_enc_ciphertext_with_memo_plaintext(memo));
+            };
+            let redactor = pczt::roles::redactor::Redactor::new(pczt::parse(&shielded_bytes(ironwood)).unwrap());
+            let redactor = if ironwood { redactor.redact_ironwood_with(redact) } else { redactor.redact_orchard_with(redact) };
+            let reading = read(&redactor.finish().serialize().unwrap()).unwrap();
+            for i in 0..2 {
+                let row = row(&reading, &format!("{pool}.actions.{i}.output.enc_ciphertext"));
+                assert_eq!(row, ("present", "memo plaintext, 5 bytes"), "{pool} {i}");
+            }
+            assert!(!reading.values.iter().any(|v| v.contains("hello") || v.contains(&hex::encode(b"hello"))), "{pool}");
+        }
+    }
+
+    #[test]
+    fn bundle_rows_of_each_pool() {
+        for ironwood in [false, true] {
+            let (pool, other) = if ironwood { ("ironwood", "orchard") } else { ("orchard", "ironwood") };
+            let bytes = shielded_bytes(ironwood);
+            let reading = read(&bytes).unwrap();
+            let name = |field: &str| format!("{pool}.{field}");
+            assert_eq!(row(&reading, &name("actions")), ("present", "2"), "{pool}");
+            // Ironwood sets bit 2 too: cross-address outputs enabled.
+            let flags = if ironwood { "0x07" } else { "0x03" };
+            assert_eq!(row(&reading, &name("flags")), ("present", flags), "{pool}");
+            assert_eq!(row(&reading, &name("value_sum")), ("present", "-5000"), "{pool}");
+            let anchor = hex::encode(orchard::tree::Anchor::empty_tree().to_bytes());
+            assert_eq!(row(&reading, &name("anchor")), ("present", anchor.as_str()), "{pool}");
+            assert_eq!(row(&reading, &name("zkproof")), ("absent", ""), "{pool}");
+            assert_eq!(row(&reading, &format!("{other}.actions")), ("absent", ""), "{pool}");
+            assert!(!reading.names.iter().any(|n| n.starts_with(&format!("{other}.actions.")) || *n == format!("{other}.flags")), "{pool}");
+            for i in 0..2 {
+                let action = |field: &str| format!("{pool}.actions.{i}.{field}");
+                let pczt = pczt::parse(&bytes).unwrap();
+                let raw = &if ironwood { pczt.ironwood() } else { pczt.orchard() }.actions()[i];
+                let expected = [
+                    ("cv_net", hex::encode(raw.cv_net().unwrap())),
+                    ("spend.nullifier", hex::encode(raw.spend().nullifier())),
+                    ("spend.rk", hex::encode(raw.spend().rk())),
+                    ("output.cmx", hex::encode(raw.output().cmx().unwrap())),
+                    ("output.ephemeral_key", hex::encode(raw.output().ephemeral_key())),
+                ];
+                for (field, value) in &expected {
+                    assert_eq!(row(&reading, &action(field)), ("present", value.as_str()), "{pool} {i} {field}");
+                }
+                assert_eq!(expected.iter().map(|(_, v)| v).collect::<std::collections::BTreeSet<_>>().len(), 5, "{pool} {i}");
+                assert_eq!(row(&reading, &action("spend.spend_auth_sig")), ("absent", ""));
+                // The builder gives each dummy spend a witness at a random position.
+                assert_eq!(row(&reading, &action("spend.witness")).0, "present");
+                assert!(row(&reading, &action("spend.witness")).1.starts_with("position "));
+                assert_eq!(row(&reading, &action("spend.dummy_sk")), ("present", NOT_SHOWN));
+                assert_eq!(row(&reading, &action("spend.proprietary")), ("absent", ""));
+                assert_eq!(row(&reading, &action("output.out_ciphertext")), ("present", "80 bytes"));
+                assert_eq!(row(&reading, &action("output.rseed")), ("present", NOT_SHOWN));
+                assert_eq!(row(&reading, &action("output.user_address")), ("absent", ""));
+                assert_eq!(row(&reading, &action("output.proprietary")), ("absent", ""));
+                assert_eq!(row(&reading, &action("output.enc_ciphertext")), ("present", "580 bytes, encrypted"), "{pool} {i}");
+            }
+            // One action pays 5000 to the address of the fixed key. The other is padding.
+            let fvk = orchard::keys::FullViewingKey::from(&orchard::keys::SpendingKey::from_bytes([7; 32]).unwrap());
+            let address = hex::encode(fvk.address_at(0u32, orchard::keys::Scope::External).to_raw_address_bytes());
+            let paying: Vec<usize> = (0..2).filter(|i| row(&reading, &format!("{pool}.actions.{i}.output.value")).1 == "5000").collect();
+            assert_eq!(paying.len(), 1, "{pool}");
+            assert_eq!(row(&reading, &format!("{pool}.actions.{}.output.recipient", paying[0])), ("present", address.as_str()));
+            // The values of the seeds stay private.
+            let pczt = pczt::parse(&bytes).unwrap();
+            let bundle = if ironwood { pczt.ironwood() } else { pczt.orchard() };
+            for action in bundle.actions() {
+                let seed = hex::encode(action.output().rseed().unwrap());
+                assert!(!reading.values.iter().any(|value| value.contains(&seed)), "{pool}");
+            }
+        }
+    }
+
+    #[test]
+    fn updater_fields_show_and_proprietary_values_do_not() {
+        for ironwood in [false, true] {
+            let pool = if ironwood { "ironwood" } else { "orchard" };
+            let reading = read(&updated_shielded_bytes(ironwood)).unwrap();
+            let action = |field: &str| format!("{pool}.actions.0.{field}");
+            assert_eq!(row(&reading, &action("spend.witness")), ("present", "position 7"), "{pool}");
+            assert_eq!(row(&reading, &action("spend.proprietary")), ("present", "s.key"), "{pool}");
+            assert_eq!(row(&reading, &action("output.proprietary")), ("present", "o.key"), "{pool}");
+            assert_eq!(row(&reading, &action("output.user_address")), ("present", "test-address"), "{pool}");
+            assert_ne!(row(&reading, &format!("{pool}.actions.1.spend.witness")).1, "position 7", "{pool}");
+            for secret in [&b"spend-secret"[..], b"output-secret"] {
+                let text = std::str::from_utf8(secret).unwrap();
+                assert!(!reading.values.iter().any(|v| v.contains(text) || v.contains(&hex::encode(secret))), "{pool}");
+            }
+        }
+    }
+
+    #[test]
+    fn bundle_rows_take_the_roles_of_their_field() {
+        let reading = read(&shielded_bytes(true)).unwrap();
+        let roles = |name: &str| {
+            let i = reading.names.iter().position(|n| n == name).unwrap();
+            (reading.sets[i].as_str(), reading.reads[i].as_str(), reading.sections[i].as_str())
+        };
+        assert_eq!(roles("ironwood.value_sum"), ("Creator, Constructor", "IO Finalizer, Combiner, Transaction Extractor", "OrchardBundle"));
+        assert_eq!(roles("ironwood.actions.1.spend.dummy_sk"), ("Constructor", "IO Finalizer, Signer", "OrchardSpend"));
+        assert_eq!(roles("ironwood.actions.0.output.user_address"), ("Updater", "Signer", "OrchardOutput"));
+        assert_eq!(roles("ironwood.actions.1.cv_net"), ("Constructor", "IO Finalizer, Signer, Combiner, Transaction Extractor", "OrchardAction"));
     }
 
     #[test]
