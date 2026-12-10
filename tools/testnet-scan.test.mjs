@@ -5,15 +5,39 @@ import test from "node:test";
 import { fields, frame } from "../scripts/testnet.js";
 import { mountScan, TIP_EVENT } from "../scripts/testnet-scan.js";
 
+const hex = (bytes) => Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+// The txid of the payment in block h, in explorer order: h first. The server order is the reverse, so h is last.
+const txid = (h) => hex([h, ...Array.from({ length: 31 }, (_, i) => i + 1)]);
+const memo = (kind, text = "", first_byte = 0) => ({ kind, text, first_byte });
 const wait = (ms = 5) => new Promise((resolve) => setTimeout(resolve, ms));
 const trailer = () => Object.assign(frame(new TextEncoder().encode("grpc-status: 0\r\n")), { 0: 0x80 });
 
 // A fake server: GetBlockRange gives one block per height, and the block is the height as one byte.
-function setup({ pay = {}, fail = {}, onScan = () => {}, stall = false } = {}) {
+// pay: a string is one Orchard payment at index 0. A list of [pool, index, amount] is several payments in one transaction.
+// tx: the answer of GetTransaction for the transaction of block h: { chain, height, fail, stall, decrypt }.
+function setup({ pay = {}, fail = {}, onScan = () => {}, stall = false, tx = {}, onTx = () => {} } = {}) {
   const requests = [];
   const scans = [];
+  const decrypts = [];
+  const asked = [];
+  const aborted = { n: 0 };
   const fetchImpl = async (url, { body, signal }) => {
     const msg = fields(body.subarray(5));
+    if (url.endsWith("/GetTransaction")) {
+      const hash = msg[3];
+      asked.push(hex(hash));
+      const h = hash[hash.length - 1];
+      onTx(h);
+      const way = tx[h] ?? {};
+      if (way.fail) throw new Error(way.fail);
+      if (way.stall) await new Promise((_, no) => signal.addEventListener("abort", () => (aborted.n += 1, no(new Error("aborted")))));
+      const height = way.chain === "mempool" ? [0x10, 0] : way.chain === "fork" ? [0x10, ...Array(9).fill(0xff), 0x01] : [0x10, h];
+      const answer = [0x0a, 1, h, ...height];
+      const chunks = [frame(Uint8Array.from(answer)), trailer()];
+      let k = 0;
+      const read = async () => (k < chunks.length ? { value: chunks[k++], done: false } : { done: true });
+      return { ok: true, status: 200, headers: new Headers(), body: { getReader: () => ({ read, cancel: async () => {} }) } };
+    }
     const [start, end] = [fields(msg[1])[1], fields(msg[2])[1]].map(Number);
     requests.push([start, end]);
     const chunks = [];
@@ -32,8 +56,24 @@ function setup({ pay = {}, fail = {}, onScan = () => {}, stall = false } = {}) {
       scans.push([height, key]);
       onScan(height);
       if (fail[height]) throw new Error(fail[height]);
-      const one = pay[height] ? [1] : [];
-      return { height, txids: one.map(() => `tx${height}`), pools: one.map(() => "Orchard"), amounts: one.map(() => pay[height]), addresses: one.map(() => `utest1${height}`) };
+      const found = !pay[height] ? [] : typeof pay[height] === "string" ? [["Orchard", 0, pay[height]]] : pay[height];
+      return {
+        height,
+        txids: found.map(() => txid(height)),
+        pools: found.map(([pool]) => pool),
+        indexes: found.map(([, index]) => index),
+        amounts: found.map(([, , amount]) => amount),
+        addresses: found.map(([, index]) => `utest1${height}x${index}`),
+      };
+    },
+    decrypt_tx(data, key) {
+      const h = data[0];
+      decrypts.push([h, key]);
+      const way = tx[h]?.decrypt;
+      if (way instanceof Error) throw way;
+      if (way) return way;
+      const found = typeof pay[h] === "string" ? [["Orchard", 0, pay[h]]] : (pay[h] ?? []);
+      return { pools: found.map(([p]) => p), indexes: found.map(([, i]) => i), amounts: found.map(([, , a]) => a), addresses: found.map(() => "x"), memos: found.map(([, i]) => memo("text", `memo ${h} ${i}`)) };
     },
   };
   const el = () => ({ kids: [], text: "", append(...k) { this.kids.push(...k); }, replaceChildren() { this.kids = []; }, set textContent(v) { this.text = v; }, get textContent() { return this.text; } });
@@ -43,7 +83,7 @@ function setup({ pay = {}, fail = {}, onScan = () => {}, stall = false } = {}) {
   const scan = mountScan(page, demo, { list, summary }, fetchImpl, clock);
   const tip = (height) => page.on[TIP_EVENT]({ detail: { height } });
   const rows = () => list.kids.map((tr) => tr.kids.map((td) => (td.kids.length ? td.kids[0].text : td.text)));
-  return { page, scan, tip, requests, scans, list, summary, clock, rows };
+  return { page, scan, tip, requests, scans, list, summary, clock, rows, asked, decrypts, get aborted() { return aborted.n; } };
 }
 
 test("no request and no scan before a height arrives", async () => {
@@ -68,7 +108,7 @@ test("the list shows height, pool, amount in ZEC, address and txid", async () =>
   scan.setKey("uivktest1a");
   tip(100);
   await wait();
-  assert.deepEqual(rows(), [["70", "Orchard", "1.5 ZEC", "utest170", "tx70"]]);
+  assert.deepEqual(rows(), [["70", "Orchard", "1.5 ZEC", "utest170x0", txid(70), "memo 70 0"]]);
   assert.equal(summary.text, "Scanned to block 100. Payments found: 1.");
 });
 
@@ -174,4 +214,167 @@ test("a null key in the middle of a pass stops the scan, leaves the list empty a
   assert.equal(ctx.scans.length, 5);
   assert.equal(ctx.rows().length, 0);
   assert.equal(ctx.clock.fn, null); // the pass ended, so the stall timer is cleared
+});
+
+const lastCell = (ctx) => ctx.rows().map((r) => r[5]);
+
+test("a payment shows its text memo after one GetTransaction with the txid in server order", async () => {
+  const ctx = setup({ pay: { 70: "150000000" } });
+  ctx.scan.setKey("uivktest1a");
+  ctx.tip(100);
+  await wait();
+  assert.deepEqual(ctx.asked, [hex(Array.from(Buffer.from(txid(70), "hex")).reverse())]);
+  assert.deepEqual(ctx.decrypts, [[70, "uivktest1a"]]);
+  assert.deepEqual(lastCell(ctx), ["memo 70 0"]);
+});
+
+test("two payments in one transaction make one GetTransaction and show their memos in order", async () => {
+  const ctx = setup({ pay: { 70: [["Orchard", 1, "5"], ["Ironwood", 0, "7"]] } });
+  ctx.scan.setKey("uivktest1a");
+  ctx.tip(100);
+  await wait();
+  assert.equal(ctx.asked.length, 1);
+  assert.deepEqual(lastCell(ctx), ["memo 70 1", "memo 70 0"]);
+});
+
+test("a memo with HTML stays text", async () => {
+  const bad = '<img src=x onerror="alert(1)">';
+  const ctx = setup({ pay: { 70: "1" }, tx: { 70: { decrypt: { pools: ["Orchard"], indexes: [0], amounts: ["1"], addresses: ["x"], memos: [memo("text", bad)] } } } });
+  ctx.scan.setKey("uivktest1a");
+  ctx.tip(100);
+  await wait();
+  assert.deepEqual(lastCell(ctx), [bad]);
+  const td = ctx.list.kids[0].kids[5];
+  assert.equal(td.kids.length, 0); // the cell has no appended child, and its text is the memo as given
+});
+
+test("the memo kinds that are not text show a label", async () => {
+  const kinds = [[memo("no-memo", "", 0xf6), "No memo"], [memo("text", ""), "Empty text"], [memo("arbitrary", "", 0xf7), "arbitrary, first byte f7"], [memo("reserved", "", 0xff), "reserved, first byte ff"]];
+  for (const [view, label] of kinds) {
+    const ctx = setup({ pay: { 70: "1" }, tx: { 70: { decrypt: { pools: ["Orchard"], indexes: [0], amounts: ["1"], addresses: ["x"], memos: [view] } } } });
+    ctx.scan.setKey("uivktest1a");
+    ctx.tip(100);
+    await wait();
+    assert.deepEqual(lastCell(ctx), [label]);
+  }
+});
+
+test("a pool, index or amount that differs from the block shows the mismatch text", async () => {
+  const wrong = [["Ironwood", 0, "1"], ["Orchard", 1, "1"], ["Orchard", 0, "2"]];
+  for (const [pool, index, amount] of wrong) {
+    const decrypt = { pools: [pool], indexes: [index], amounts: [amount], addresses: ["x"], memos: [memo("text", "other")] };
+    const ctx = setup({ pay: { 70: "1" }, tx: { 70: { decrypt } } });
+    ctx.scan.setKey("uivktest1a");
+    ctx.tip(100);
+    await wait();
+    assert.deepEqual(lastCell(ctx), ["The note of the transaction and the payment of the block are different. Thus, the memo is not shown."]);
+  }
+});
+
+test("the join uses the index, not the order of the notes", async () => {
+  const decrypt = { pools: ["Ironwood", "Orchard"], indexes: [0, 1], amounts: ["7", "5"], addresses: ["x", "x"], memos: [memo("text", "b"), memo("text", "a")] };
+  const ctx = setup({ pay: { 70: [["Orchard", 1, "5"], ["Ironwood", 0, "7"]] }, tx: { 70: { decrypt } } });
+  ctx.scan.setKey("uivktest1a");
+  ctx.tip(100);
+  await wait();
+  assert.deepEqual(lastCell(ctx), ["a", "b"]);
+});
+
+test("no transaction from the server leaves the row, shows the reason, and the scan goes on", async () => {
+  const ctx = setup({ pay: { 70: "1", 71: "1" }, tx: { 70: { fail: "offline" } } });
+  ctx.scan.setKey("uivktest1a");
+  ctx.tip(100);
+  await wait();
+  assert.deepEqual(lastCell(ctx), ["No transaction from Testnet: offline", "memo 71 0"]);
+  assert.equal(ctx.summary.text, "Scanned to block 100. Payments found: 2.");
+});
+
+test("a transaction that stalls is cut by the timer and shows no answer", async () => {
+  const ctx = setup({ pay: { 70: "1" }, tx: { 70: { stall: true } } });
+  ctx.scan.setKey("uivktest1a");
+  ctx.tip(100);
+  await wait();
+  ctx.clock.fn();
+  await wait();
+  assert.deepEqual(lastCell(ctx), ["No answer from Testnet for this transaction."]);
+});
+
+test("a transaction in the mempool or on a fork shows its text", async () => {
+  const mem = setup({ pay: { 70: "1" }, tx: { 70: { chain: "mempool" } } });
+  mem.scan.setKey("uivktest1a");
+  mem.tip(100);
+  await wait();
+  assert.deepEqual(lastCell(mem), ["The transaction is in the mempool. Thus, the memo is unread."]);
+  const fork = setup({ pay: { 70: "1" }, tx: { 70: { chain: "fork" } } });
+  fork.scan.setKey("uivktest1a");
+  fork.tip(100);
+  await wait();
+  assert.deepEqual(lastCell(fork), ["The transaction is on a fork. Thus, no memo is read."]);
+});
+
+test("a decrypt error shows in the cell", async () => {
+  const ctx = setup({ pay: { 70: "1" }, tx: { 70: { decrypt: new Error("The transaction is invalid.") } } });
+  ctx.scan.setKey("uivktest1a");
+  ctx.tip(100);
+  await wait();
+  assert.deepEqual(lastCell(ctx), ["No memo is read: The transaction is invalid."]);
+});
+
+test("a new key while a transaction is asked puts no memo in the new list", async () => {
+  const ctx = setup({ pay: { 70: "1", 90: "1" }, onTx: (h) => h === 70 && ctx.scan.setKey("uivktest1b") });
+  ctx.scan.setKey("uivktest1a");
+  ctx.tip(100);
+  await wait();
+  assert.deepEqual(ctx.decrypts.filter(([, key]) => key === "uivktest1a"), []);
+  assert.deepEqual(ctx.rows().map((r) => r[0]), ["70", "90"]); // the rows of the new key
+  assert.ok(ctx.decrypts.every(([, key]) => key === "uivktest1b"));
+  assert.equal(ctx.decrypts.length, 2); // the new pass reads each transaction one time, the old pass reads none
+});
+
+test("a hidden page asks for no transaction, and a visible page asks for it then", async () => {
+  const ctx = setup({ pay: { 70: "1" }, onScan: (h) => h === 70 && (ctx.page.hidden = true) });
+  ctx.scan.setKey("uivktest1a");
+  ctx.tip(100);
+  await wait();
+  assert.equal(ctx.asked.length, 0);
+  assert.deepEqual(lastCell(ctx), ["Waiting for the transaction."]);
+  ctx.page.hidden = false;
+  ctx.tip(101);
+  await wait();
+  assert.equal(ctx.asked.length, 1);
+  assert.deepEqual(lastCell(ctx), ["memo 70 0"]);
+});
+
+test("a hidden page at the last block, then visible with the same tip, asks for the transaction", async () => {
+  const ctx = setup({ pay: { 100: "1" }, onScan: (h) => h === 100 && (ctx.page.hidden = true) });
+  ctx.scan.setKey("uivktest1a");
+  ctx.tip(100);
+  await wait();
+  assert.equal(ctx.asked.length, 0);
+  ctx.page.hidden = false;
+  ctx.tip(100); // the same height
+  await wait();
+  assert.equal(ctx.asked.length, 1);
+  assert.deepEqual(lastCell(ctx), ["memo 100 0"]);
+});
+
+test("two payments of one pool in one transaction are joined by their indexes", async () => {
+  const decrypt = { pools: ["Orchard", "Orchard"], indexes: [1, 0], amounts: ["5", "5"], addresses: ["x", "x"], memos: [memo("text", "i1"), memo("text", "i0")] };
+  const ctx = setup({ pay: { 70: [["Orchard", 0, "5"], ["Orchard", 1, "5"]] }, tx: { 70: { decrypt } } });
+  ctx.scan.setKey("uivktest1a");
+  ctx.tip(100);
+  await wait();
+  assert.equal(ctx.asked.length, 1);
+  assert.deepEqual(lastCell(ctx), ["i0", "i1"]);
+});
+
+test("a new key cuts the fetch that is in flight", async () => {
+  const ctx = setup({ pay: { 70: "1" }, tx: { 70: { stall: true } } });
+  ctx.scan.setKey("uivktest1a");
+  ctx.tip(100);
+  await wait();
+  assert.equal(ctx.asked.length, 1);
+  ctx.scan.setKey("uivktest1b");
+  await wait();
+  assert.ok(ctx.aborted >= 1);
 });

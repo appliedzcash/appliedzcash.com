@@ -202,11 +202,15 @@
           The list shows the payments to the UIVK above. After you connect to Testnet, the demo finds them in the last 40
           blocks and in each new block. The scan stops while the page is hidden.
         </p>
+        <p>
+          The full transaction of each payment is then asked from the Testnet server, and the memo is read in the demo.
+          Thus, the Testnet server learns which transactions are asked, and can guess that they pay this key.
+        </p>
         <p id="scan-summary" role="status" aria-live="polite"></p>
         <div class="table-wrap">
           <table class="cost-table">
             <thead>
-              <tr><th scope="col">Block</th><th scope="col">Pool</th><th scope="col">Amount</th><th scope="col">Address</th><th scope="col">Transaction</th></tr>
+              <tr><th scope="col">Block</th><th scope="col">Pool</th><th scope="col">Amount</th><th scope="col">Address</th><th scope="col">Transaction</th><th scope="col">Memo</th></tr>
             </thead>
             <tbody id="scan-payments"></tbody>
           </table>
