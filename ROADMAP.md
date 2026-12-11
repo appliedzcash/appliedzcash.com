@@ -1,6 +1,6 @@
 # Roadmap
 
-This file gives the plan of appliedzcash.com for contributors. For how to send a change, read `CONTRIBUTING.md`.
+This file gives the plan of appliedzcash.com for contributors. For how to send a change, read `CONTRIBUTING.md`. For the qualities of a good knowledge base and the steps to get them, read `KNOWLEDGE-BASE.md`.
 
 ## Theme
 
@@ -89,10 +89,10 @@ All site text is in ASD-STE100 Simplified Technical English. The rules are in `.
 
 ## Ideas
 
-- Breadcrumbs in the JSON-LD of each page, from the section hubs.
 - More wishlist pages: ZIP 68, ZIP 231 memo bundles, ZSAs, and what each one makes possible.
-- A Vale check in CI for STE: sentence length, passive voice and the ASD-STE100 word list.
 - Testnet demos that read and verify only: the wallet of the visitor pays, and the page scans with a published viewing key.
 - A link from each spec page to its `zcash/zips` PR, when the PR exists.
+
+Breadcrumbs, a Vale check and other steps for the quality of the site are in `KNOWLEDGE-BASE.md`.
 
 To propose a pattern or an idea, open an issue.
