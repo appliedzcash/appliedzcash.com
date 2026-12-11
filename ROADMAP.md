@@ -1,6 +1,6 @@
 # Roadmap
 
-This file gives the plan of appliedzcash.com for contributors. For how to send a change, read `CONTRIBUTING.md`. For the qualities of a good knowledge base and the steps to get them, read `KNOWLEDGE-BASE.md`.
+The plan of appliedzcash.com for contributors is in this file. For how to send a change, read `CONTRIBUTING.md`. For the qualities of a good knowledge base and the steps to get them, read `KNOWLEDGE-BASE.md`.
 
 ## Theme
 
