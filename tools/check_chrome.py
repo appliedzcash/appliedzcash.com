@@ -12,7 +12,10 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-pages = sorted({*ROOT.glob("index.html"), *ROOT.glob("*/index.html"), *ROOT.glob("*/*/index.html"), *ROOT.glob("404.html")})
+pages = sorted({
+    *ROOT.glob("index.html"), *ROOT.glob("*/index.html"), *ROOT.glob("*/*/index.html"),
+    *ROOT.glob("*/*/*/index.html"), *ROOT.glob("404.html"),
+})
 
 
 def normalize(block):
@@ -67,7 +70,7 @@ for folder in sorted(linked):
 # The social card of each page must be a file in the repo. Make the cards with tools/og_cards.py.
 for page in pages:
     cards = re.findall(r'og:image" content="https://appliedzcash\.com/([^"]*)', page.read_text())
-    section = page.parent.name if page.parent.parent == ROOT else page.parent.parent.name
+    section = page.relative_to(ROOT).parts[0]
     if section in ("basics", "patterns", "wishlist") and len(cards) != 1:
         errors.append(f"{page.relative_to(ROOT)}: expected one og:image")
     for card in cards:

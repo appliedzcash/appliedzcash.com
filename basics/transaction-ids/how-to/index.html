@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="doc-kind" content="how-to" />
+    <title>How to check your transaction parser before NU8 | Applied Zcash</title>
+    <meta name="description" content="Check v5, v6 and v7 transactions. Replay one Bonsai block and one public Testnet block." />
+    <link rel="canonical" href="https://appliedzcash.com/basics/transaction-ids/how-to/" />
+    <meta property="og:type" content="article" />
+    <meta property="og:site_name" content="Applied Zcash" />
+    <meta property="og:title" content="How to check your transaction parser before NU8" />
+    <meta property="og:description" content="Check v5, v6 and v7 transactions. Replay one Bonsai block and one public Testnet block." />
+    <meta property="og:url" content="https://appliedzcash.com/basics/transaction-ids/how-to/" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta property="og:image" content="https://appliedzcash.com/images/og/transaction-ids-how-to.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="How to check your transaction parser before NU8. Applied Zcash." />
+    <meta name="twitter:image:alt" content="How to check your transaction parser before NU8. Applied Zcash." />
+    <meta name="theme-color" content="#f6f4ee" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1011" media="(prefers-color-scheme: dark)" />
+    <link rel="icon" href="../../../images/mark.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="../../../images/apple-touch-icon.png" />
+    <script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "How to check your transaction parser before NU8", "description": "Check v5, v6 and v7 transactions. Replay one Bonsai block and one public Testnet block.", "url": "https://appliedzcash.com/basics/transaction-ids/how-to/", "inLanguage": "en", "about": {"@type": "Thing", "name": "Zcash", "sameAs": "https://en.wikipedia.org/wiki/Zcash"}, "isPartOf": {"@type": "WebSite", "name": "Applied Zcash", "url": "https://appliedzcash.com/"}, "image": "https://appliedzcash.com/images/og/transaction-ids-how-to.png", "author": {"@type": "Person", "name": "Zk-nd3r", "url": "https://github.com/Zk-nd3r"}, "publisher": {"@type": "Organization", "name": "Applied Zcash", "url": "https://appliedzcash.com/", "logo": "https://appliedzcash.com/images/apple-touch-icon.png", "sameAs": ["https://github.com/appliedzcash"]}, "license": "https://creativecommons.org/publicdomain/zero/1.0/"}</script>
+    <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Basics", "item": "https://appliedzcash.com/basics/"}, {"@type": "ListItem", "position": 2, "name": "Transaction IDs", "item": "https://appliedzcash.com/basics/transaction-ids/"}, {"@type": "ListItem", "position": 3, "name": "How-to", "item": "https://appliedzcash.com/basics/transaction-ids/how-to/"}]}</script>
+    <link rel="preload" href="../../../fonts/source-serif-4.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="../../../styles/main.css" />
+    <script type="module" src="../../../scripts/site.js"></script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Go to the content</a>
+    <header>
+      <a class="site-name" href="../../../"><svg class="mark" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="1.75" /><circle cx="15.25" cy="15.25" r="2.75" /></svg>Applied Zcash</a>
+      <nav><a href="../../../basics/">Basics</a> <a href="../../../patterns/">Patterns</a> <a href="../../../wishlist/">Wishlist</a> <a href="https://github.com/appliedzcash/appliedzcash.com">GitHub</a></nav>
+    </header>
+    <main id="main">
+      <nav aria-label="Breadcrumb">
+        <a href="../../">Basics</a> / <a href="../">Transaction IDs</a> / <span aria-current="page">How-to</span>
+      </nav>
+      <nav class="topic-tabs" aria-label="Transaction IDs pages">
+        <a href="../">Explanation</a>
+        <a href="./" aria-current="page">How-to</a>
+      </nav>
+      <p class="kicker">How-to</p>
+      <h1>How to check your transaction parser before NU8</h1>
+      <p class="lede">Check that your wallet or indexer can read v5 and v6 transactions as well as v7 transactions.</p>
+
+      <h2 id="requirements">What you need</h2>
+      <p>Use Git, Rust 1.91 or later, and Python 3. Connect to the internet for the first build. The checker runs offline.</p>
+
+      <h2 id="run">1. Run the check</h2>
+      <p>Get the replay kit at the revision used in this guide. Then build the reference checker.</p>
+      <pre><code>git clone https://github.com/Zk-nd3r/nu8-transaction-replay.git
+cd nu8-transaction-replay
+git checkout --detach abcafca30f54b4010b7abb65aa02915a1370fa9c
+cargo build --locked --manifest-path nu8-txid/Cargo.toml</code></pre>
+      <p>On Windows, run:</p>
+      <pre><code>python -B compatibility_check.py ./nu8-txid/target/debug/bonsai-nu8-txid.exe</code></pre>
+      <p>On Linux or macOS, run:</p>
+      <pre><code>python3 -B compatibility_check.py ./nu8-txid/target/debug/bonsai-nu8-txid</code></pre>
+
+      <h2 id="result">2. Check the result</h2>
+      <ul>
+        <li><code>passed_by_version</code> has 11 v5, 3 v6 and 20 v7 cases.</li>
+        <li><code>refreshed_v7_auth_digests_passed</code> is 11.</li>
+        <li><code>failures</code> is an empty list.</li>
+        <li>Both <code>bonsai_block</code> and <code>public_testnet_block</code> show <code>merkle_verified_from_all_raw_transactions: true</code>.</li>
+        <li><code>public_testnet_block.v7_auth_digests_matched</code> is 2.</li>
+      </ul>
+      <p>
+        The checker calculates four txids from Bonsai Gen 3 block 4,721,855 and two from public Testnet block 4,727,361.
+        It compares each Merkle root with the root in its pinned block header.
+        It also compares the two public Testnet authorizing-data digests with the values from ZecBlock.
+      </p>
+
+      <h2 id="adapter">3. Check your own parser</h2>
+      <p>
+        Make an executable adapter for your parser with the
+        <a href="https://github.com/Zk-nd3r/nu8-transaction-replay/blob/abcafca30f54b4010b7abb65aa02915a1370fa9c/README.md#run-the-replay">interface in the replay kit</a>.
+        Run the same command with the path to your adapter in place of the reference checker.
+        Compare its report with the results in step 2.
+      </p>
+      <p>Use a validating node to check a transaction against the consensus rules.</p>
+      <p class="edit"><a href="https://github.com/appliedzcash/appliedzcash.com/blob/main/basics/transaction-ids/how-to/index.html">Change this page on GitHub</a></p>
+    </main>
+    <footer>
+      <p>
+        Applied Zcash is a community site. Anyone can propose a pattern. The
+        <a href="https://github.com/appliedzcash/appliedzcash.com">source</a> is on GitHub.
+      </p>
+      <p class="licenses">
+        Text: <a href="https://github.com/appliedzcash/appliedzcash.com/blob/main/LICENSE-CC0">CC0 1.0</a>. Code: <a href="https://github.com/appliedzcash/appliedzcash.com/blob/main/LICENSE">0BSD</a>. The demos include
+        crates under their own licenses: <a href="../../../wasm/notices.html">notices</a>.
+      </p>
+    </footer>
+  </body>
+</html>

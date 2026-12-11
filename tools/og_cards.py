@@ -1,7 +1,7 @@
 """Render one social card for each section hub, basics page, pattern page and wishlist page.
 
 The card of a page is images/og/<page folder>.png (1200 x 630). The card of a
-hub is images/og/<section>.png. The card text is the kicker and the og:title
+hub is images/og/<section>.png. Nested pages use <topic>-<kind>.png. The card text is the kicker and the og:title
 of the page. The home page keeps images/og.png (source: tools/og.svg). Needs
 fontTools, brotli and rsvg-convert.
 Run: python3 tools/og_cards.py
@@ -106,13 +106,21 @@ def main():
         tmp = Path(tmp)
         fonts = static_fonts(tmp)
         env = {**os.environ, "PANGOCAIRO_BACKEND": "fc", "FONTCONFIG_FILE": str(tmp / "fonts.conf")}
-        for page in sorted(p for s in ("basics", "patterns", "wishlist") for p in [*ROOT.glob(f"{s}/index.html"), *ROOT.glob(f"{s}/*/index.html")]):
-            text = page.read_text()
+        pages = [
+            page
+            for section in ("basics", "patterns", "wishlist")
+            for depth in ("", "*/", "*/*/")
+            for page in ROOT.glob(f"{section}/{depth}index.html")
+        ]
+        for page in sorted(pages):
+            text = page.read_text(encoding="utf-8")
             kicker = html.unescape(re.search(r'class="kicker">([^<]*)', text).group(1))
             title = html.unescape(re.search(r'og:title" content="([^"]*)', text).group(1))
             svg = tmp / "card.svg"
-            svg.write_text(card(fonts, kicker, title))
-            png = OUT / f"{page.parent.name}.png"
+            svg.write_text(card(fonts, kicker, title), encoding="utf-8")
+            section, *topic = page.parent.relative_to(ROOT).parts
+            name = "-".join(topic) or section
+            png = OUT / f"{name}.png"
             subprocess.run(["rsvg-convert", svg, "-o", png], env=env, check=True)
             print(png.relative_to(ROOT))
 

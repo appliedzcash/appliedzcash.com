@@ -174,7 +174,8 @@ def position(path):
 # A section is an <h2> of the home page with the id of a page folder.
 sections = []
 for folder, heading in re.findall(r'<h2 id="([a-z0-9-]+)">([^<]*)</h2>', home):
-    paths = [f"{folder}/{page.parent.name}/" for page in ROOT.glob(f"{folder}/*/index.html")]
+    pages = (*ROOT.glob(f"{folder}/*/index.html"), *ROOT.glob(f"{folder}/*/*/index.html"))
+    paths = [page.parent.relative_to(ROOT).as_posix() + "/" for page in pages]
     if paths:
         # The hub of a section comes first.
         hub = [f"{folder}/"] if (ROOT / folder / "index.html").is_file() else []
