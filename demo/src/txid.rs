@@ -1,16 +1,18 @@
-//! Transaction IDs: the digest trees of ZIP 244 for a version 5 transaction.
+//! Transaction IDs: the digest trees of ZIP 244 for a version 5 transaction, and of ZIP 229 for a
+//! version 6 transaction.
 //!
-//! The reader also reads version 6 transactions (ZIP 229), with their Ironwood bundle. The demo
-//! does not calculate the txid of a version 6 transaction: the digest of ZIP 229 has no test
-//! vector yet.
-//!
-//! The txid of a v5 transaction is the root of a tree of BLAKE2b-256 digests of its effecting
+//! The txid of a v5 or v6 transaction is the root of a tree of BLAKE2b-256 digests of its effecting
 //! data. A second tree, the authorizing data digest, covers the scripts, the proofs and the
-//! signatures. The demo reads a v5 transaction (ZIP 225) and calculates the main nodes of both
-//! trees. It also gives the position of one byte in some fields. Thus, the page can change that
-//! byte and show which digests change.
+//! signatures. The demo reads a v5 transaction (ZIP 225) or a v6 transaction (ZIP 229) and
+//! calculates the main nodes of both trees. It also gives the position of one byte in some fields.
+//! Thus, the page can change that byte and show which digests change.
 //!
-//! The tests check the result against the ZIP 244 test vectors in `txid_vectors.rs`.
+//! In v6, each tree has an Ironwood branch, and the Sapling, Orchard and Ironwood anchors are in the
+//! authorizing data digest.
+//!
+//! The tests check the v5 result against the ZIP 244 test vectors in `txid_vectors.rs`. ZIP 229
+//! has no test vectors. Thus, the tests check the v6 result against three real Testnet
+//! transactions in `testdata/txs.txt`. None of these transactions has a Sapling part.
 
 use blake2b_simd::{Params, State};
 use wasm_bindgen::prelude::*;
@@ -31,17 +33,15 @@ pub struct TxDigests {
     pub offsets: Vec<u32>,
 }
 
-/// The txid of the transaction in `tx`, in explorer order (the bytes in reverse order, as hex). The
-/// result is None for a v6 transaction, because the demo does not calculate the txid of a v6
-/// transaction.
+/// The txid of the v5 or v6 transaction in `tx`, in explorer order (the bytes in reverse order, as
+/// hex).
 #[wasm_bindgen]
-pub fn tx_id(tx: &[u8]) -> Result<Option<String>, JsError> {
+pub fn tx_id(tx: &[u8]) -> Result<String, JsError> {
     text_txid(tx).map_err(|error| JsError::new(&error))
 }
 
-fn text_txid(tx: &[u8]) -> Result<Option<String>, String> {
-    let p = parse(tx)?;
-    Ok((!p.is_v6).then(|| explorer_order(&trees(&p).txid)))
+fn text_txid(tx: &[u8]) -> Result<String, String> {
+    Ok(explorer_order(&trees(&parse(tx)?).txid))
 }
 
 /// The textual form of a txid: the hex of its bytes in reverse order.
@@ -57,7 +57,7 @@ pub fn txid_sample() -> String {
     SAMPLE.to_string()
 }
 
-/// Calculates the ZIP 244 digests of the v5 transaction in `tx_hex`.
+/// Calculates the digests of the v5 or v6 transaction in `tx_hex`.
 #[wasm_bindgen]
 pub fn tx_digests(tx_hex: &str) -> Result<TxDigests, JsError> {
     digests(tx_hex).map_err(|error| JsError::new(&error))
@@ -377,16 +377,19 @@ pub(crate) fn read_actions(bytes: &[u8]) -> Result<PoolActions<'_>, String> {
     })
 }
 
-/// The txid tree (ZIP 244, T.1 to T.4) and the authorizing data tree (A.1 to A.3).
+/// The txid tree (ZIP 244, T.1 to T.4) and the authorizing data tree (A.1 to A.3). The Ironwood
+/// digests are for v6 only (ZIP 229).
 struct Trees {
     header: [u8; 32],
     transparent: [u8; 32],
     sapling: [u8; 32],
     orchard: [u8; 32],
+    ironwood: [u8; 32],
     txid: [u8; 32],
     transparent_scripts: [u8; 32],
     sapling_auth: [u8; 32],
     orchard_auth: [u8; 32],
+    ironwood_auth: [u8; 32],
     auth: [u8; 32],
 }
 
@@ -409,12 +412,15 @@ fn trees(p: &Parsed) -> Trees {
             hash(b"ZTxIdSSpendsHash", &[])
         } else {
             let mut compact = hasher(b"ZTxIdSSpendCHash");
-            let mut noncompact = hasher(b"ZTxIdSSpendNHash");
+            // In v6 the anchor moves to the authorizing data (ZIP 229).
+            let mut noncompact = hasher(if p.is_v6 { b"ZTxIdSSpendNH_v6" } else { b"ZTxIdSSpendNHash" });
             for spend in &p.sapling_spends {
                 let (cv, nullifier, rk) = (&spend[..32], &spend[32..64], &spend[64..96]);
                 compact.update(nullifier);
                 noncompact.update(cv);
-                noncompact.update(p.sapling_anchor);
+                if !p.is_v6 {
+                    noncompact.update(p.sapling_anchor);
+                }
                 noncompact.update(rk);
             }
             hash(b"ZTxIdSSpendsHash", &[compact.finalize().as_bytes(), noncompact.finalize().as_bytes()])
@@ -444,64 +450,85 @@ fn trees(p: &Parsed) -> Trees {
         hash(b"ZTxIdSaplingHash", &[&spends, &outputs, p.sapling_balance])
     };
 
-    let orchard = if p.orchard.actions.is_empty() {
-        hash(b"ZTxIdOrchardHash", &[])
+    let orchard = if p.is_v6 {
+        bundle_digest(&p.orchard, &ORCHARD_V6, true)
     } else {
-        let mut compact = hasher(b"ZTxIdOrcActCHash");
-        let mut memos = hasher(b"ZTxIdOrcActMHash");
-        let mut noncompact = hasher(b"ZTxIdOrcActNHash");
-        for action in &p.orchard.actions {
-            let (cv, nullifier, rk) = (&action[..32], &action[32..64], &action[64..96]);
-            let (cmx, epk) = (&action[96..128], &action[128..160]);
-            let (enc, out) = (&action[160..740], &action[740..]);
-            compact.update(nullifier);
-            compact.update(cmx);
-            compact.update(epk);
-            compact.update(&enc[..MEMO_START]);
-            memos.update(&enc[MEMO_START..MEMO_END]);
-            noncompact.update(cv);
-            noncompact.update(rk);
-            noncompact.update(&enc[MEMO_END..]);
-            noncompact.update(out);
-        }
-        hash(
-            b"ZTxIdOrchardHash",
-            &[
-                compact.finalize().as_bytes(),
-                memos.finalize().as_bytes(),
-                noncompact.finalize().as_bytes(),
-                p.orchard.flags,
-                p.orchard.balance,
-                p.orchard.anchor,
-            ],
-        )
+        bundle_digest(&p.orchard, &ORCHARD_V5, false)
     };
+    let ironwood = bundle_digest(&p.ironwood, &IRONWOOD, true);
 
     let txid = hash(
         &branch_personal(b"ZcashTxHash_", p.branch_id),
-        &[&header, &transparent, &sapling, &orchard],
+        &[&header[..], &transparent, &sapling, &orchard, &ironwood][..if p.is_v6 { 5 } else { 4 }],
     );
 
     let transparent_scripts = hash(b"ZTxAuthTransHash", &p.scripts);
+    let sapling_personal = if p.is_v6 { b"ZTxAuthSapliH_v6" } else { b"ZTxAuthSapliHash" };
     let sapling_auth = if p.sapling_spends.is_empty() && p.sapling_outputs.is_empty() {
-        hash(b"ZTxAuthSapliHash", &[])
+        hash(sapling_personal, &[])
     } else {
+        // In v6 the anchor follows the other fields. It is empty when there is no spend.
+        let anchor: &[u8] = if p.is_v6 { p.sapling_anchor } else { &[] };
         hash(
-            b"ZTxAuthSapliHash",
-            &[p.sapling_spend_proofs, p.sapling_spend_sigs, p.sapling_output_proofs, p.sapling_binding_sig],
+            sapling_personal,
+            &[p.sapling_spend_proofs, p.sapling_spend_sigs, p.sapling_output_proofs, p.sapling_binding_sig, anchor],
         )
     };
-    let orchard_auth = if p.orchard.actions.is_empty() {
-        hash(b"ZTxAuthOrchaHash", &[])
+    let (orchard_auth, ironwood_auth) = if p.is_v6 {
+        (bundle_auth(&p.orchard, b"ZTxAuthOrchaH_v6", true), bundle_auth(&p.ironwood, b"ZTxAuthIrnwdH_v6", true))
     } else {
-        hash(b"ZTxAuthOrchaHash", &[p.orchard.proofs, p.orchard.sigs, p.orchard.binding_sig])
+        (bundle_auth(&p.orchard, b"ZTxAuthOrchaHash", false), [0; 32])
     };
     let auth = hash(
         &branch_personal(b"ZTxAuthHash_", p.branch_id),
-        &[&transparent_scripts, &sapling_auth, &orchard_auth],
+        &[&transparent_scripts[..], &sapling_auth, &orchard_auth, &ironwood_auth][..if p.is_v6 { 4 } else { 3 }],
     );
 
-    Trees { header, transparent, sapling, orchard, txid, transparent_scripts, sapling_auth, orchard_auth, auth }
+    Trees { header, transparent, sapling, orchard, ironwood, txid, transparent_scripts, sapling_auth, orchard_auth, ironwood_auth, auth }
+}
+
+/// The personalizations of one Orchard-protocol bundle: the bundle digest, then its compact,
+/// memos and noncompact digests (ZIP 244 T.4, ZIP 229).
+const ORCHARD_V5: [&[u8; 16]; 4] = [b"ZTxIdOrchardHash", b"ZTxIdOrcActCHash", b"ZTxIdOrcActMHash", b"ZTxIdOrcActNHash"];
+const ORCHARD_V6: [&[u8; 16]; 4] = [b"ZTxIdOrchardH_v6", b"ZTxIdOrcActCHash", b"ZTxIdOrcActMHash", b"ZTxIdOrcActNHash"];
+const IRONWOOD: [&[u8; 16]; 4] = [b"ZTxIdIronwd_H_v6", b"ZTxIdIrnActCH_v6", b"ZTxIdIrnActMH_v6", b"ZTxIdIrnActNH_v6"];
+
+/// The digest of one Orchard-protocol bundle. In v6 it omits the anchor (ZIP 229).
+fn bundle_digest(b: &Bundle, personal: &[&[u8; 16]; 4], v6: bool) -> [u8; 32] {
+    if b.actions.is_empty() {
+        return hash(personal[0], &[]);
+    }
+    let mut compact = hasher(personal[1]);
+    let mut memos = hasher(personal[2]);
+    let mut noncompact = hasher(personal[3]);
+    for action in &b.actions {
+        let (cv, nullifier, rk) = (&action[..32], &action[32..64], &action[64..96]);
+        let (cmx, epk) = (&action[96..128], &action[128..160]);
+        let (enc, out) = (&action[160..740], &action[740..]);
+        compact.update(nullifier);
+        compact.update(cmx);
+        compact.update(epk);
+        compact.update(&enc[..MEMO_START]);
+        memos.update(&enc[MEMO_START..MEMO_END]);
+        noncompact.update(cv);
+        noncompact.update(rk);
+        noncompact.update(&enc[MEMO_END..]);
+        noncompact.update(out);
+    }
+    let anchor: &[u8] = if v6 { &[] } else { b.anchor };
+    hash(
+        personal[0],
+        &[compact.finalize().as_bytes(), memos.finalize().as_bytes(), noncompact.finalize().as_bytes(), b.flags, b.balance, anchor],
+    )
+}
+
+/// The authorizing data digest of one Orchard-protocol bundle. In v6 it adds the anchor (ZIP 229).
+fn bundle_auth(b: &Bundle, personal: &[u8; 16], v6: bool) -> [u8; 32] {
+    if b.actions.is_empty() {
+        return hash(personal, &[]);
+    }
+    let anchor: &[u8] = if v6 { b.anchor } else { &[] };
+    hash(personal, &[b.proofs, b.sigs, b.binding_sig, anchor])
 }
 
 fn plural(n: usize, one: &str, many: &str) -> String {
@@ -515,31 +542,40 @@ fn digests(tx_hex: &str) -> Result<TxDigests, String> {
     }
     let bytes = hex::decode(&tx_hex).map_err(|_| "The transaction is not valid hex.".to_string())?;
     let p = parse(&bytes)?;
-    if p.is_v6 {
-        return Err("The demo calculates the txid of version 5 transactions only.".into());
-    }
     let t = trees(&p);
 
-    let rows: [(&str, &[u8; 32]); 9] = [
+    let mut rows: Vec<(&str, &[u8; 32])> = vec![
         ("header_digest", &t.header),
         ("transparent_digest", &t.transparent),
         ("sapling_digest", &t.sapling),
         ("orchard_digest", &t.orchard),
+    ];
+    if p.is_v6 {
+        rows.push(("ironwood_digest", &t.ironwood));
+    }
+    rows.extend([
         ("txid", &t.txid),
         ("transparent_scripts_digest", &t.transparent_scripts),
         ("sapling_auth_digest", &t.sapling_auth),
         ("orchard_auth_digest", &t.orchard_auth),
-        ("auth_digest", &t.auth),
+    ]);
+    if p.is_v6 {
+        rows.push(("ironwood_auth_digest", &t.ironwood_auth));
+    }
+    rows.push(("auth_digest", &t.auth));
+    let mut parts = vec![
+        plural(p.outpoints.len(), "transparent input", "transparent inputs"),
+        plural(p.outputs.len(), "transparent output", "transparent outputs"),
+        plural(p.sapling_spends.len(), "Sapling spend", "Sapling spends"),
+        plural(p.sapling_outputs.len(), "Sapling output", "Sapling outputs"),
+        plural(p.orchard.actions.len(), "Orchard action", "Orchard actions"),
     ];
+    if p.is_v6 {
+        parts.push(plural(p.ironwood.actions.len(), "Ironwood action", "Ironwood actions"));
+    }
+    let last = parts.pop().expect("a part");
     Ok(TxDigests {
-        parts: format!(
-            "{}, {}, {}, {} and {}.",
-            plural(p.outpoints.len(), "transparent input", "transparent inputs"),
-            plural(p.outputs.len(), "transparent output", "transparent outputs"),
-            plural(p.sapling_spends.len(), "Sapling spend", "Sapling spends"),
-            plural(p.sapling_outputs.len(), "Sapling output", "Sapling outputs"),
-            plural(p.orchard.actions.len(), "Orchard action", "Orchard actions"),
-        ),
+        parts: format!("{} and {last}.", parts.join(", ")),
         names: rows.iter().map(|(name, _)| name.to_string()).collect(),
         values: rows.iter().map(|(_, value)| hex::encode(value)).collect(),
         explorer_txid: explorer_order(&t.txid),
@@ -698,16 +734,58 @@ pub(crate) mod tests {
     fn tx_id_gives_the_txid_of_a_v5_transaction() {
         for (tx, _, _) in VECTORS {
             let id = digests(tx).unwrap().explorer_txid;
-            assert_eq!(text_txid(&hex::decode(tx).unwrap()).unwrap(), Some(id));
+            assert_eq!(text_txid(&hex::decode(tx).unwrap()).unwrap(), id);
         }
         let (id, _, _, _, bytes) = real().into_iter().find(|t| t.1 == 5).unwrap();
-        assert_eq!(text_txid(&bytes).unwrap(), Some(id.to_string()));
+        assert_eq!(text_txid(&bytes).unwrap(), id);
+    }
+
+    /// The authorizing data digest of each real v6 transaction, as the `zcash_primitives` crate
+    /// 0.31.0 calculates it (`Transaction::auth_commitment`). The txid of each transaction is in
+    /// `testdata/txs.txt`.
+    const V6_AUTH: [(&str, &str); 3] = [
+        ("400ac6e4c8bef4860a0173ef5b076dd6b7b88d1e35a2a433caad692a53c8b94f", "06f6845bec6d74f0c114d5e149a4845e15833bb6de0791334f932b1f491dc291"),
+        ("52e41edd7ce550d11c53eb525fe6b5f7715af84335d0662d1efad8c26a6ad85b", "4f3ae548cee57af84aeae23a54e3f85efab3bf1bd696ad0e108d17c457eb539a"),
+        ("632ffd5ade58d4c47008654bb674d5368b6d939bab8d942d499c9db3b274b839", "c1fc3e2001e4dbedd45ceaadf9899e12da3b12d3a4d74e305b3f01ec6e82b76f"),
+    ];
+
+    #[test]
+    fn real_v6_transactions_have_their_txid_and_auth_digest() {
+        let v6: Vec<_> = real().into_iter().filter(|t| t.1 == 6).collect();
+        assert_eq!(v6.len(), V6_AUTH.len());
+        for ((id, _, _, _, bytes), (auth_id, auth)) in v6.iter().zip(V6_AUTH) {
+            assert_eq!(id, auth_id);
+            assert_eq!(text_txid(bytes).unwrap(), *id);
+            let d = digests(&hex::encode(bytes)).unwrap();
+            assert_eq!(d.explorer_txid, *id);
+            assert_eq!(value(&d, "auth_digest"), auth, "{id}");
+        }
     }
 
     #[test]
-    fn tx_id_of_a_v6_transaction_is_none() {
-        let (_, _, _, _, tx) = real().into_iter().find(|t| t.1 == 6).unwrap();
-        assert_eq!(text_txid(&tx).unwrap(), None);
+    fn a_v6_transaction_has_ironwood_rows() {
+        let (_, _, _, _, bytes) = real().into_iter().find(|t| t.1 == 6 && t.2 == 2).unwrap();
+        let d = digests(&hex::encode(bytes)).unwrap();
+        assert_eq!(
+            d.names,
+            [
+                "header_digest", "transparent_digest", "sapling_digest", "orchard_digest", "ironwood_digest", "txid",
+                "transparent_scripts_digest", "sapling_auth_digest", "orchard_auth_digest", "ironwood_auth_digest", "auth_digest",
+            ]
+        );
+        assert!(d.parts.ends_with("2 Orchard actions and 1 Ironwood action."), "{}", d.parts);
+        assert!(!digests(SAMPLE).unwrap().names.iter().any(|n| n.starts_with("ironwood")));
+    }
+
+    #[test]
+    fn the_orchard_anchor_of_a_v6_transaction_is_authorizing_data() {
+        let (_, _, _, _, bytes) = real().into_iter().find(|t| t.1 == 6 && t.2 == 2).unwrap();
+        let tx = hex::encode(bytes);
+        let before = digests(&tx).unwrap();
+        let i = before.fields.iter().position(|f| f == "Orchard anchor").unwrap();
+        let after = digests(&flip(&tx, before.offsets[i])).unwrap();
+        let changed: Vec<_> = before.names.iter().filter(|n| value(&before, n) != value(&after, n)).collect();
+        assert_eq!(changed, ["orchard_auth_digest", "auth_digest"]);
     }
 
     #[test]
@@ -715,15 +793,6 @@ pub(crate) mod tests {
         let (_, _, _, _, tx) = real().into_iter().find(|t| t.1 == 5).unwrap();
         assert!(text_txid(&[]).is_err());
         assert!(text_txid(&tx[..tx.len() - 1]).is_err());
-    }
-
-    #[test]
-    fn the_txid_of_a_v6_transaction_is_refused() {
-        let (_, _, _, _, tx) = real().into_iter().find(|t| t.1 == 6).unwrap();
-        assert_eq!(
-            digests(&hex::encode(tx)).err().unwrap(),
-            "The demo calculates the txid of version 5 transactions only."
-        );
     }
 
     #[test]

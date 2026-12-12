@@ -1,5 +1,5 @@
-// Transaction IDs demo: the ZIP 244 digests of a v5 transaction. The builder changes one byte of a
-// field, and the demo shows which digests get a new value.
+// Transaction IDs demo: the digests of a v5 transaction (ZIP 244) or a v6 transaction (ZIP 229). The
+// builder changes one byte of a field, and the demo shows which digests get a new value.
 import { loadDemo } from "./wasm.js";
 import { setStatus, showValues } from "./values.js";
 
@@ -14,9 +14,6 @@ const authValues = $("auth-values");
 const result = $("change-result");
 const status = $("demo-status");
 
-// The first five digests are the txid tree. The other four are the authorizing data tree.
-const TXID_ROWS = 5;
-
 const list = (names) => (names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names.at(-1)}` : names[0]);
 
 try {
@@ -29,8 +26,10 @@ try {
     const d = demo.tx_digests(txInput.value);
     const rows = d.names.map((name, i) => [name, d.values[i]]);
     parts.textContent = `The transaction has ${d.parts}`;
-    showValues(txidValues, [...rows.slice(0, TXID_ROWS), ["txid as explorers show it", d.explorer_txid]]);
-    showValues(authValues, rows.slice(TXID_ROWS));
+    // The digests up to the txid are the txid tree. The other digests are the authorizing data tree.
+    const txidRows = d.names.indexOf("txid") + 1;
+    showValues(txidValues, [...rows.slice(0, txidRows), ["txid as explorers show it", d.explorer_txid]]);
+    showValues(authValues, rows.slice(txidRows));
 
     const selected = fieldSelect.value;
     offsets = new Map(d.fields.map((name, i) => [name, d.offsets[i]]));

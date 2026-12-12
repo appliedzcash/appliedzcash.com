@@ -5,12 +5,12 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="doc-kind" content="explanation" />
     <title>Transaction IDs: txids and proofs of inclusion | Applied Zcash</title>
-    <meta name="description" content="The txid of a v5 or v6 Zcash transaction is a digest of its effecting data. The signatures and the proofs are in the authorizing data digest. The demo calculates the ZIP 244 digests of a v5 transaction." />
+    <meta name="description" content="The txid of a v5 or v6 Zcash transaction is a digest of its effecting data. The signatures and the proofs are in the authorizing data digest. The demo calculates the digests of a v5 or v6 transaction." />
     <link rel="canonical" href="https://appliedzcash.com/basics/transaction-ids/" />
     <meta property="og:type" content="article" />
     <meta property="og:site_name" content="Applied Zcash" />
     <meta property="og:title" content="Transaction IDs: txids and proofs of inclusion" />
-    <meta property="og:description" content="The txid of a v5 or v6 Zcash transaction is a digest of its effecting data. The signatures and the proofs are in the authorizing data digest. The demo calculates the ZIP 244 digests of a v5 transaction." />
+    <meta property="og:description" content="The txid of a v5 or v6 Zcash transaction is a digest of its effecting data. The signatures and the proofs are in the authorizing data digest. The demo calculates the digests of a v5 or v6 transaction." />
     <meta property="og:url" content="https://appliedzcash.com/basics/transaction-ids/" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta property="og:image" content="https://appliedzcash.com/images/og/transaction-ids.png" />
@@ -22,7 +22,7 @@
     <meta name="theme-color" content="#0f1011" media="(prefers-color-scheme: dark)" />
     <link rel="icon" href="../../images/mark.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="../../images/apple-touch-icon.png" />
-    <script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Transaction IDs", "description": "The txid of a v5 or v6 Zcash transaction is a digest of its effecting data. The signatures and the proofs are in the authorizing data digest. The demo calculates the ZIP 244 digests of a v5 transaction.", "url": "https://appliedzcash.com/basics/transaction-ids/", "inLanguage": "en", "about": {"@type": "Thing", "name": "Zcash", "sameAs": "https://en.wikipedia.org/wiki/Zcash"}, "isPartOf": {"@type": "WebSite", "name": "Applied Zcash", "url": "https://appliedzcash.com/"}, "image": "https://appliedzcash.com/images/og/transaction-ids.png", "author": {"@type": "Organization", "name": "Applied Zcash", "url": "https://appliedzcash.com/"}, "publisher": {"@type": "Organization", "name": "Applied Zcash", "url": "https://appliedzcash.com/", "logo": "https://appliedzcash.com/images/apple-touch-icon.png", "sameAs": ["https://github.com/appliedzcash"]}, "license": "https://creativecommons.org/publicdomain/zero/1.0/"}</script>
+    <script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Transaction IDs", "description": "The txid of a v5 or v6 Zcash transaction is a digest of its effecting data. The signatures and the proofs are in the authorizing data digest. The demo calculates the digests of a v5 or v6 transaction.", "url": "https://appliedzcash.com/basics/transaction-ids/", "inLanguage": "en", "about": {"@type": "Thing", "name": "Zcash", "sameAs": "https://en.wikipedia.org/wiki/Zcash"}, "isPartOf": {"@type": "WebSite", "name": "Applied Zcash", "url": "https://appliedzcash.com/"}, "image": "https://appliedzcash.com/images/og/transaction-ids.png", "author": {"@type": "Organization", "name": "Applied Zcash", "url": "https://appliedzcash.com/"}, "publisher": {"@type": "Organization", "name": "Applied Zcash", "url": "https://appliedzcash.com/", "logo": "https://appliedzcash.com/images/apple-touch-icon.png", "sameAs": ["https://github.com/appliedzcash"]}, "license": "https://creativecommons.org/publicdomain/zero/1.0/"}</script>
     <link rel="preload" href="../../fonts/source-serif-4.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="../../styles/main.css" />
     <script type="module" src="../../scripts/site.js"></script>
@@ -139,15 +139,18 @@
         </li>
       </ul>
 
-      <h2 id="demo">Demo: the digests of a v5 transaction</h2>
+      <h2 id="demo">Demo: the digests of a v5 or v6 transaction</h2>
       <p>
-        The demo uses the <code>blake2b_simd</code> crate, compiled to WebAssembly. It reads a v5 transaction and
-        calculates the main nodes of the two trees. The sample transaction is the fourth
+        The demo uses the <code>blake2b_simd</code> crate, compiled to WebAssembly. It reads a v5 or v6 transaction
+        and calculates the main nodes of the two trees. The sample transaction is the fourth
         <a href="https://github.com/zcash/zcash-test-vectors/blob/master/test-vectors/json/zip_0244.json">ZIP 244 test vector</a>.
         Its txid and its authorizing data digest are the same as in the test vector.
       </p>
       <p>
-        Select a field and change one byte. The demo marks the digests with a new value. The demo reads v5 transactions only.
+        Select a field and change one byte. The demo marks the digests with a new value. ZIP 229 has no test vectors. The
+        tests of the demo use three real v6 transactions on Testnet. The demo gives the txid of each one that is on the
+        chain. The tests compare the authorizing data digest of each one with the digest from the
+        <code>zcash_primitives</code> crate. No test has a v6 transaction with a Sapling part.
       </p>
 
       <div class="demo" id="txid-demo">
