@@ -10,9 +10,9 @@
 //! In v6, each tree has an Ironwood branch, and the Sapling, Orchard and Ironwood anchors are in the
 //! authorizing data digest.
 //!
-//! The tests check the v5 result against the ZIP 244 test vectors in `txid_vectors.rs`. ZIP 229
-//! has no test vectors. Thus, the tests check the v6 result against three real Testnet
-//! transactions in `testdata/txs.txt`. None of these transactions has a Sapling part.
+//! The tests check the v5 result against the ZIP 244 test vectors in `txid_vectors.rs`, and the v6
+//! result against three real Testnet transactions in `testdata/txs.txt`. None of these
+//! transactions has a Sapling part.
 
 use blake2b_simd::{Params, State};
 use wasm_bindgen::prelude::*;
