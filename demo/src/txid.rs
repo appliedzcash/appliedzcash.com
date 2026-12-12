@@ -10,9 +10,9 @@
 //! In v6, each tree has an Ironwood branch, and the Sapling, Orchard and Ironwood anchors are in the
 //! authorizing data digest.
 //!
-//! The tests check the v5 result against the ZIP 244 test vectors in `txid_vectors.rs`, and the v6
-//! result against three real Testnet transactions in `testdata/txs.txt`. None of these
-//! transactions has a Sapling part.
+//! The tests check the v5 result against the ZIP 244 test vectors in `txid_vectors.rs`. They check
+//! the v6 result against the v6 test vectors in `testdata/ironwood_v6_tx_hash.txt`, and against
+//! three real Testnet transactions in `testdata/txs.txt`.
 
 use blake2b_simd::{Params, State};
 use wasm_bindgen::prelude::*;
@@ -786,6 +786,55 @@ pub(crate) mod tests {
         let after = digests(&flip(&tx, before.offsets[i])).unwrap();
         let changed: Vec<_> = before.names.iter().filter(|n| value(&before, n) != value(&after, n)).collect();
         assert_eq!(changed, ["orchard_auth_digest", "auth_digest"]);
+    }
+
+    /// The v6 transaction hash test vectors of zcash-test-vectors, from
+    /// `test-vectors/rust/ironwood_v6_tx_hash.rs` at commit b30190e
+    /// (https://github.com/zcash/zcash-test-vectors). License: MIT OR Apache-2.0. Each line has ten
+    /// fields, separated by one space: the scenario name, the transaction, and the eight digests in
+    /// the order of `V6_DIGESTS`, as hex in the byte order of the digest.
+    fn upstream_v6() -> Vec<Vec<&'static str>> {
+        include_str!("../testdata/ironwood_v6_tx_hash.txt").lines().map(|line| line.split(' ').collect()).collect()
+    }
+
+    const V6_DIGESTS: [&str; 8] = [
+        "txid", "auth_digest", "sapling_digest", "sapling_auth_digest", "orchard_digest", "orchard_auth_digest",
+        "ironwood_digest", "ironwood_auth_digest",
+    ];
+
+    #[test]
+    fn v6_test_vectors() {
+        let vectors = upstream_v6();
+        assert_eq!(vectors.len(), 18);
+        for v in &vectors {
+            let d = digests(v[1]).unwrap();
+            for (name, expected) in V6_DIGESTS.iter().zip(&v[2..]) {
+                assert_eq!(value(&d, name), *expected, "{} {name}", v[0]);
+            }
+        }
+    }
+
+    #[test]
+    fn v6_test_vectors_have_sapling_parts_and_no_orchard_or_ironwood_actions() {
+        let parts = |scenario: &str| {
+            let v = upstream_v6().into_iter().find(|v| v[0] == scenario).unwrap();
+            digests(v[1]).unwrap().parts
+        };
+        let no_actions = "0 Orchard actions and 0 Ironwood actions.";
+        assert!(parts("empty_orchard_and_ironwood").ends_with(no_actions));
+        let output_only = format!("0 Sapling spends, 1 Sapling output, {no_actions}");
+        assert!(parts("sapling_negative_value_balance").ends_with(&output_only));
+        assert!(parts("sapling_anchor_a").ends_with(&format!("1 Sapling spend, 0 Sapling outputs, {no_actions}")));
+    }
+
+    #[test]
+    fn the_sapling_anchor_of_a_v6_transaction_is_authorizing_data() {
+        let vectors = upstream_v6();
+        let a = vectors.iter().find(|v| v[0] == "sapling_anchor_a").unwrap();
+        let b = vectors.iter().find(|v| v[0] == "sapling_anchor_b").unwrap();
+        let (a, b) = (digests(a[1]).unwrap(), digests(b[1]).unwrap());
+        let changed: Vec<_> = a.names.iter().filter(|n| value(&a, n) != value(&b, n)).collect();
+        assert_eq!(changed, ["sapling_auth_digest", "auth_digest"]);
     }
 
     #[test]

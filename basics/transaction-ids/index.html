@@ -147,10 +147,12 @@
         Its txid and its authorizing data digest are the same as in the test vector.
       </p>
       <p>
-        Select a field and change one byte. The demo marks the digests with a new value. The tests of the demo use three
-        real v6 transactions on Testnet. The demo gives the txid of each one that is on the
-        chain. The tests compare the authorizing data digest of each one with the digest from the
-        <code>zcash_primitives</code> crate. No test has a v6 transaction with a Sapling part.
+        Select a field and change one byte. The demo marks the digests with a new value. The tests of the demo use the
+        18 <a href="https://github.com/zcash/zcash-test-vectors/blob/master/test-vectors/json/ironwood_v6_tx_hash.json">v6
+        test vectors</a>. For each one, the txid, the authorizing data digest and the six digests of the Sapling, Orchard
+        and Ironwood bundles are the same as in the test vector. The tests also use three real v6 transactions on Testnet.
+        The demo gives the txid of each one that is on the chain. The tests compare the authorizing data digest of each one
+        with the digest from the <code>zcash_primitives</code> crate.
       </p>
 
       <div class="demo" id="txid-demo">
