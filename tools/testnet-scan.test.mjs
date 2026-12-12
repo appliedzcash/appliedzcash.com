@@ -323,16 +323,16 @@ test("a transaction with another txid and the same pool, index and amount shows 
   ctx.scan.setKey("uivktest1a");
   ctx.tip(100);
   await wait();
-  assert.deepEqual(lastCell(ctx), ["The server gave a transaction with another txid. Thus, the memo is not shown."]);
+  assert.deepEqual(lastCell(ctx), ["The server gave a transaction with another txid. Thus, the demo shows no memo."]);
   assert.equal(ctx.decrypts.length, 0);
 });
 
-test("the memo of a v6 transaction says that its txid is not checked", async () => {
+test("the memo of a v6 transaction has a note that the demo does not check the txid", async () => {
   const ctx = setup({ pay: { 70: "1" }, tx: { 70: { id: null } } });
   ctx.scan.setKey("uivktest1a");
   ctx.tip(100);
   await wait();
-  assert.deepEqual(lastCell(ctx), ["memo 70 0 (The txid of a version 6 transaction is not checked.)"]);
+  assert.deepEqual(lastCell(ctx), ["memo 70 0 (The demo does not check the txid of a version 6 transaction.)"]);
 });
 
 test("a txid error shows in the cell", async () => {

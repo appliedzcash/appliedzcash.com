@@ -7,7 +7,7 @@
 // shown. Thus, the server learns which transactions are asked. A payment is joined to its note by the txid, the pool
 // and the index of the action, and the amount is checked. The txid of the transaction from the server is calculated
 // and compared with the txid of the payment. The demo does not calculate the txid of a v6 transaction. Thus, the demo puts
-// a note after the memo of a v6 transaction: the txid of this transaction is not checked.
+// a note after the memo of a v6 transaction. The note tells you that the demo does not check the txid of this transaction.
 
 import { ENDPOINT, blocks, transaction } from "./testnet.js";
 import { formatZec } from "./values.js";
@@ -19,8 +19,8 @@ const timers = { set: (fn, ms) => setTimeout(fn, ms), clear: (id) => clearTimeou
 
 const WAITING = "Waiting for the transaction.";
 const NO_ANSWER = "No answer from Testnet for this transaction.";
-const OTHER_TX = "The server gave a transaction with another txid. Thus, the memo is not shown.";
-const UNCHECKED = " (The txid of a version 6 transaction is not checked.)";
+const OTHER_TX = "The server gave a transaction with another txid. Thus, the demo shows no memo.";
+const UNCHECKED = " (The demo does not check the txid of a version 6 transaction.)";
 const MISMATCH = "The note of the transaction and the payment of the block are different. Thus, the memo is not shown.";
 const MEMPOOL = "The transaction is in the mempool. Thus, the memo is unread.";
 const FORK = "The transaction is on a fork. Thus, no memo is read.";
