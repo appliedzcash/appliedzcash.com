@@ -14,6 +14,16 @@ use std::collections::BTreeMap;
 
 use wasm_bindgen::prelude::*;
 
+/// The example PCZTs: a name and the file bytes. The tests rebuild each file from a fixed seed.
+const EXAMPLES: [(&str, &[u8]); 6] = [
+    ("orchard-1-creator-constructor", include_bytes!("../testdata/pczt/orchard-1-creator-constructor.pczt")),
+    ("orchard-2-io-finalizer", include_bytes!("../testdata/pczt/orchard-2-io-finalizer.pczt")),
+    ("orchard-3-updater", include_bytes!("../testdata/pczt/orchard-3-updater.pczt")),
+    ("ironwood-1-creator-constructor", include_bytes!("../testdata/pczt/ironwood-1-creator-constructor.pczt")),
+    ("ironwood-2-io-finalizer", include_bytes!("../testdata/pczt/ironwood-2-io-finalizer.pczt")),
+    ("ironwood-3-updater", include_bytes!("../testdata/pczt/ironwood-3-updater.pczt")),
+];
+
 /// The largest number of PCZT bytes that the demo reads.
 pub(crate) const MAX_PCZT_BYTES: usize = 1 << 20;
 
@@ -120,6 +130,23 @@ pub struct PcztReading {
     pub reads: Vec<String>,
     pub sections: Vec<String>,
     pub notes: Vec<String>,
+}
+
+/// The example PCZTs. The file of example `i` is the next `lengths[i]` bytes of `bytes`.
+#[wasm_bindgen(getter_with_clone)]
+pub struct PcztExamples {
+    pub names: Vec<String>,
+    pub lengths: Vec<u32>,
+    pub bytes: Vec<u8>,
+}
+
+/// Gives the example PCZTs. They are Testnet files, one for each stage of the lifecycle.
+#[wasm_bindgen]
+pub fn pczt_examples() -> PcztExamples {
+    let names = EXAMPLES.iter().map(|(name, _)| name.to_string()).collect();
+    let lengths = EXAMPLES.iter().map(|(_, bytes)| bytes.len() as u32).collect();
+    let bytes = EXAMPLES.iter().flat_map(|(_, bytes)| bytes.iter().copied()).collect();
+    PcztExamples { names, lengths, bytes }
 }
 
 /// Reads the fields of the PCZT bytes in `bytes`.
@@ -439,6 +466,8 @@ mod tests {
     /// The orchard builder takes an RNG of rand_core 0.10. This wraps a seeded ChaCha20 RNG.
     struct TestRng(rand_chacha::ChaCha20Rng);
 
+    impl rand_core_010::TryCryptoRng for TestRng {}
+
     impl rand_core_010::TryRng for TestRng {
         type Error = core::convert::Infallible;
         fn try_next_u32(&mut self) -> Result<u32, Self::Error> {
@@ -456,6 +485,10 @@ mod tests {
     /// A PCZT with one Orchard or Ironwood output to an address of a fixed key. The builder pads
     /// the bundle with a dummy spend, so the bundle has spend and output fields.
     fn shielded_bytes(ironwood: bool) -> Vec<u8> {
+        shielded_bytes_on(ironwood, zcash_protocol::consensus::MainNetwork)
+    }
+
+    fn shielded_bytes_on(ironwood: bool, params: impl zcash_protocol::consensus::Parameters) -> Vec<u8> {
         use orchard::builder::{Builder, BundleType};
         use orchard::bundle::{BundleVersion, Flags};
         use orchard::keys::{FullViewingKey, Scope, SpendingKey};
@@ -473,7 +506,7 @@ mod tests {
         let (bundle, _) = builder.build_for_pczt(TestRng(rand_chacha::ChaCha20Rng::seed_from_u64(1))).unwrap();
         let (orchard, ironwood) = if ironwood { (None, Some(bundle)) } else { (Some(bundle), None) };
         let parts = PcztParts {
-            params: zcash_protocol::consensus::MainNetwork,
+            params,
             version: tx,
             consensus_branch_id: id,
             lock_time: 0,
@@ -719,6 +752,118 @@ mod tests {
                 let text = std::str::from_utf8(secret).unwrap();
                 assert!(!reading.values.iter().any(|v| v.contains(text) || v.contains(&hex::encode(secret))), "{pool}");
             }
+        }
+    }
+
+    const EXAMPLE_DIR: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/testdata/pczt");
+
+    /// The three stages of one pool. The seed is fixed and public, so the files do not change.
+    /// Stage 1 is the Creator and the Constructor. Stage 2 is the IO Finalizer, which signs the
+    /// dummy spend. Stage 3 is an Updater that adds a user address, a ZIP 32 derivation and a
+    /// proprietary entry.
+    fn example_stages(ironwood: bool) -> [Vec<u8>; 3] {
+        use pczt::roles::io_finalizer::IoFinalizer;
+        use zcash_address::unified::{self, Encoding, Receiver, Revision, Uitem};
+        let created = shielded_bytes_on(ironwood, zcash_protocol::consensus::TestNetwork);
+        let rng = TestRng(rand_core::SeedableRng::seed_from_u64(2));
+        let finalized = IoFinalizer::new(pczt::parse(&created).unwrap()).finalize_io(rng).unwrap();
+        let finalized = finalized.serialize().unwrap();
+        let fvk = orchard::keys::FullViewingKey::from(&orchard::keys::SpendingKey::from_bytes([7; 32]).unwrap());
+        let address = fvk.address_at(0u32, orchard::keys::Scope::External).to_raw_address_bytes();
+        let user_address = unified::Address::try_from_items(Revision::R0, vec![Uitem::Data(Receiver::Orchard(address))])
+            .unwrap()
+            .encode(&zcash_protocol::consensus::NetworkType::Test);
+        // An example value only: the spend is a dummy spend, and the key does not come from this path.
+        let fingerprint = zip32::fingerprint::SeedFingerprint::from_seed(&[7; 32]).unwrap().to_bytes();
+        let hardened = |index: u32| 0x8000_0000 | index;
+        let derivation = orchard::pczt::Zip32Derivation::parse(fingerprint, vec![hardened(32), hardened(1), hardened(0)]).unwrap();
+        let update = |mut updater: orchard::pczt::Updater<'_>| {
+            updater.update_action_with(0, |mut action| {
+                action.set_spend_zip32_derivation(derivation);
+                action.set_output_user_address(user_address);
+                action.set_output_proprietary("example.label".into(), b"payroll".to_vec());
+                Ok(())
+            })
+        };
+        let updater = Updater::new(pczt::parse(&finalized).unwrap());
+        let updater = if ironwood { updater.update_ironwood_with(update) } else { updater.update_orchard_with(update) };
+        [created, finalized, updater.unwrap().finish().serialize().unwrap()]
+    }
+
+    fn example_files() -> Vec<(String, Vec<u8>)> {
+        let mut files = Vec::new();
+        for (pool, ironwood) in [("orchard", false), ("ironwood", true)] {
+            for (bytes, stage) in example_stages(ironwood).into_iter().zip(["1-creator-constructor", "2-io-finalizer", "3-updater"]) {
+                files.push((format!("{pool}-{stage}"), bytes));
+            }
+        }
+        files
+    }
+
+    /// Run with UPDATE_PCZT_EXAMPLES=1 to write the files again.
+    #[test]
+    fn the_example_files_are_the_rebuilt_stages() {
+        let files = example_files();
+        if std::env::var_os("UPDATE_PCZT_EXAMPLES").is_some() {
+            for (name, bytes) in &files {
+                std::fs::write(format!("{EXAMPLE_DIR}/{name}.pczt"), bytes).unwrap();
+            }
+            return;
+        }
+        assert_eq!(files.len(), EXAMPLES.len());
+        for ((name, bytes), (example, committed)) in files.iter().zip(EXAMPLES) {
+            assert_eq!(name, example);
+            assert!(bytes == committed, "{name} differs from the file: run with UPDATE_PCZT_EXAMPLES=1");
+        }
+    }
+
+    #[test]
+    fn the_export_gives_each_example_in_order() {
+        let examples = pczt_examples();
+        assert_eq!(examples.names, EXAMPLES.iter().map(|(name, _)| name.to_string()).collect::<Vec<_>>());
+        let mut rest = &examples.bytes[..];
+        for ((name, bytes), length) in EXAMPLES.iter().zip(&examples.lengths) {
+            let (file, tail) = rest.split_at(*length as usize);
+            assert!(file == *bytes, "{name}");
+            rest = tail;
+        }
+        assert!(rest.is_empty());
+    }
+
+    #[test]
+    fn each_stage_adds_the_rows_of_its_role() {
+        for ironwood in [false, true] {
+            let pool = if ironwood { "ironwood" } else { "orchard" };
+            let [created, finalized, updated] = example_stages(ironwood).map(|bytes| read(&bytes).unwrap());
+            let field = |name: &str| format!("{pool}.{name}");
+            let action = |name: &str| format!("{pool}.actions.0.{name}");
+            let dummy = (0..2).find(|i| row(&created, &format!("{pool}.actions.{i}.spend.dummy_sk")).0 == "present").unwrap();
+            let sig = format!("{pool}.actions.{dummy}.spend.spend_auth_sig");
+            let dummy_sk = format!("{pool}.actions.{dummy}.spend.dummy_sk");
+            assert_eq!(row(&created, "coin_type"), ("present", "1"), "{pool}");
+            assert_eq!(row(&created, &sig).0, "absent", "{pool}");
+            assert_eq!(row(&finalized, &sig), ("present", "64 bytes"), "{pool}");
+            assert_eq!(row(&finalized, &dummy_sk).0, "absent", "{pool}");
+            assert_eq!(row(&created, &action("output.user_address")).0, "absent", "{pool}");
+            assert_eq!(row(&finalized, &action("output.user_address")).0, "absent", "{pool}");
+            assert_eq!(row(&updated, &action("output.user_address")).0, "present", "{pool}");
+            assert!(row(&updated, &action("output.user_address")).1.starts_with("utest1"), "{pool}");
+            assert_eq!(row(&finalized, &action("output.proprietary")).0, "absent", "{pool}");
+            assert_eq!(row(&updated, &action("output.proprietary")), ("present", "example.label"), "{pool}");
+            // The Updater changes no field that an earlier role set.
+            for name in [sig.as_str(), &dummy_sk, "shielded_modifiable", &field("value_sum"), &action("cv_net")] {
+                assert_eq!(row(&finalized, name), row(&updated, name), "{pool} {name}");
+            }
+        }
+    }
+
+    #[test]
+    fn each_pool_has_data_in_its_own_bundle_only() {
+        for (name, bytes) in example_files() {
+            let reading = read(&bytes).unwrap();
+            let (here, other) = if name.starts_with("ironwood") { ("ironwood", "orchard") } else { ("orchard", "ironwood") };
+            assert_eq!(row(&reading, &format!("{here}.actions")), ("present", "2"), "{name}");
+            assert_eq!(row(&reading, &format!("{other}.actions")).0, "absent", "{name}");
         }
     }
 

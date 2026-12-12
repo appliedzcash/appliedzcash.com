@@ -1054,6 +1054,7 @@ version = "0.10.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "c6b48fdfdc5c6b58a00514f9b2504fae98f7cde9f741f3477264b411cd69134d"
 dependencies = [
+ "blake2b_simd",
  "bls12_381 0.9.2",
  "ff 0.14.0",
  "getset",
@@ -1062,6 +1063,7 @@ dependencies = [
  "orchard",
  "pasta_curves 0.6.2",
  "postcard",
+ "rand_core 0.10.1",
  "redjubjub",
  "sapling-crypto",
  "secp256k1",
