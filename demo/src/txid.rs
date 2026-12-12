@@ -31,6 +31,26 @@ pub struct TxDigests {
     pub offsets: Vec<u32>,
 }
 
+/// The txid of the transaction in `tx`, in explorer order (the bytes in reverse order, as hex). The
+/// result is None for a v6 transaction, because the demo does not calculate the txid of a v6
+/// transaction.
+#[wasm_bindgen]
+pub fn tx_id(tx: &[u8]) -> Result<Option<String>, JsError> {
+    text_txid(tx).map_err(|error| JsError::new(&error))
+}
+
+fn text_txid(tx: &[u8]) -> Result<Option<String>, String> {
+    let p = parse(tx)?;
+    Ok((!p.is_v6).then(|| explorer_order(&trees(&p).txid)))
+}
+
+/// The textual form of a txid: the hex of its bytes in reverse order.
+fn explorer_order(txid: &[u8; 32]) -> String {
+    let mut reversed = *txid;
+    reversed.reverse();
+    hex::encode(reversed)
+}
+
 /// A v5 transaction from the ZIP 244 test vectors, as hex.
 #[wasm_bindgen]
 pub fn txid_sample() -> String {
@@ -511,9 +531,6 @@ fn digests(tx_hex: &str) -> Result<TxDigests, String> {
         ("orchard_auth_digest", &t.orchard_auth),
         ("auth_digest", &t.auth),
     ];
-    let mut reversed = t.txid;
-    reversed.reverse();
-
     Ok(TxDigests {
         parts: format!(
             "{}, {}, {}, {} and {}.",
@@ -525,7 +542,7 @@ fn digests(tx_hex: &str) -> Result<TxDigests, String> {
         ),
         names: rows.iter().map(|(name, _)| name.to_string()).collect(),
         values: rows.iter().map(|(_, value)| hex::encode(value)).collect(),
-        explorer_txid: hex::encode(reversed),
+        explorer_txid: explorer_order(&t.txid),
         fields: p.fields.iter().map(|(name, _)| name.clone()).collect(),
         offsets: p.fields.iter().map(|&(_, at)| at as u32).collect(),
     })
@@ -675,6 +692,29 @@ pub(crate) mod tests {
         let mut long = tx.clone();
         long.push(0);
         assert_eq!(read_actions(&long).err().unwrap(), "The transaction has bytes after its last field.");
+    }
+
+    #[test]
+    fn tx_id_gives_the_txid_of_a_v5_transaction() {
+        for (tx, _, _) in VECTORS {
+            let id = digests(tx).unwrap().explorer_txid;
+            assert_eq!(text_txid(&hex::decode(tx).unwrap()).unwrap(), Some(id));
+        }
+        let (id, _, _, _, bytes) = real().into_iter().find(|t| t.1 == 5).unwrap();
+        assert_eq!(text_txid(&bytes).unwrap(), Some(id.to_string()));
+    }
+
+    #[test]
+    fn tx_id_of_a_v6_transaction_is_none() {
+        let (_, _, _, _, tx) = real().into_iter().find(|t| t.1 == 6).unwrap();
+        assert_eq!(text_txid(&tx).unwrap(), None);
+    }
+
+    #[test]
+    fn tx_id_of_bad_bytes_is_an_error() {
+        let (_, _, _, _, tx) = real().into_iter().find(|t| t.1 == 5).unwrap();
+        assert!(text_txid(&[]).is_err());
+        assert!(text_txid(&tx[..tx.len() - 1]).is_err());
     }
 
     #[test]

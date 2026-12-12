@@ -206,6 +206,12 @@
           The full transaction of each payment is then asked from the Testnet server, and the memo is read in the demo.
           Thus, the Testnet server learns which transactions are asked, and can guess that they pay this key.
         </p>
+        <p>
+          The demo calculates the txid of each transaction from the server. If the txid is not the txid of the payment, the
+          demo does not show the memo. The demo does not calculate the txid of a version 6 transaction. Thus, the demo puts
+          a note after the memo of a version 6 transaction. The note tells you that the demo does not check the txid of
+          this transaction.
+        </p>
         <p id="scan-summary" role="status" aria-live="polite"></p>
         <div class="table-wrap">
           <table class="cost-table">

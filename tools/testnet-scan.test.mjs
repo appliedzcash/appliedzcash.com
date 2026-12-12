@@ -14,7 +14,8 @@ const trailer = () => Object.assign(frame(new TextEncoder().encode("grpc-status:
 
 // A fake server: GetBlockRange gives one block per height, and the block is the height as one byte.
 // pay: a string is one Orchard payment at index 0. A list of [pool, index, amount] is several payments in one transaction.
-// tx: the answer of GetTransaction for the transaction of block h: { chain, height, fail, stall, decrypt }.
+// tx: the answer of GetTransaction for the transaction of block h: { chain, height, fail, stall, decrypt, id }.
+// id: the txid that tx_id gives for the transaction. null is a v6 transaction, and an Error is thrown. Default: txid(h).
 function setup({ pay = {}, fail = {}, onScan = () => {}, stall = false, tx = {}, onTx = () => {} } = {}) {
   const requests = [];
   const scans = [];
@@ -65,6 +66,11 @@ function setup({ pay = {}, fail = {}, onScan = () => {}, stall = false, tx = {},
         amounts: found.map(([, , amount]) => amount),
         addresses: found.map(([, index]) => `utest1${height}x${index}`),
       };
+    },
+    tx_id(data) {
+      const way = tx[data[0]] ?? {};
+      if (way.id instanceof Error) throw way.id;
+      return way.id === null ? undefined : (way.id ?? txid(data[0]));
     },
     decrypt_tx(data, key) {
       const h = data[0];
@@ -310,6 +316,32 @@ test("a transaction in the mempool or on a fork shows its text", async () => {
   fork.tip(100);
   await wait();
   assert.deepEqual(lastCell(fork), ["The transaction is on a fork. Thus, no memo is read."]);
+});
+
+test("a transaction with another txid and the same pool, index and amount shows no memo", async () => {
+  const ctx = setup({ pay: { 70: "1" }, tx: { 70: { id: txid(71) } } });
+  ctx.scan.setKey("uivktest1a");
+  ctx.tip(100);
+  await wait();
+  assert.deepEqual(lastCell(ctx), ["The server gave a transaction with another txid. Thus, the demo shows no memo."]);
+  assert.equal(ctx.decrypts.length, 0);
+});
+
+test("the memo of a v6 transaction has a note that the demo does not check the txid", async () => {
+  const ctx = setup({ pay: { 70: "1" }, tx: { 70: { id: null } } });
+  ctx.scan.setKey("uivktest1a");
+  ctx.tip(100);
+  await wait();
+  assert.deepEqual(lastCell(ctx), ["memo 70 0 (The demo does not check the txid of a version 6 transaction.)"]);
+});
+
+test("a txid error shows in the cell", async () => {
+  const ctx = setup({ pay: { 70: "1" }, tx: { 70: { id: new Error("The transaction is cut.") } } });
+  ctx.scan.setKey("uivktest1a");
+  ctx.tip(100);
+  await wait();
+  assert.deepEqual(lastCell(ctx), ["No memo is read: The transaction is cut."]);
+  assert.equal(ctx.decrypts.length, 0);
 });
 
 test("a decrypt error shows in the cell", async () => {

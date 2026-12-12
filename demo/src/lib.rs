@@ -29,7 +29,7 @@ pub use payment_link::{batch_payment_link, payment_link, PaymentLink};
 pub use scan::{block_actions, scan_block, BlockScan};
 pub use threshold::{threshold, Threshold};
 pub use tx_notes::{decrypt_tx, TxScan};
-pub use txid::{tx_digests, txid_sample, TxDigests};
+pub use txid::{tx_digests, tx_id, txid_sample, TxDigests};
 pub use verified_address::{verified_record, VerifiedRecord};
 pub use viewing_keys::{viewing_keys, ViewingKeys};
 pub use memo_stones::{
