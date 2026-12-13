@@ -59,7 +59,7 @@
           <strong>Rebuild after a reorg.</strong> In a chain of <a href="../bound-notes/">bound notes</a>, the <code>cmx</code> of each predecessor is bound in its successor. After a reorg, a transaction can be gone from the chain. After a rebuild with new commitments, each later note with an old <code>cmx</code> is invalid.
         </li>
         <li>
-          <strong>Several signers.</strong> With FROST over a PCZT, each signer must examine the bundle before it signs. To
+          <strong>Several signers.</strong> With FROST over a <a href="../offline-signing/">PCZT</a>, each signer must examine the bundle before it signs. To
           calculate the expected bundle, a signer needs the dummy notes and the pairs of the coordinator.
         </li>
         <li>
