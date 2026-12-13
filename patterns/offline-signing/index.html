@@ -37,8 +37,7 @@
       <p class="kicker">Pattern</p>
       <h1>Offline signing</h1>
       <p class="lede">
-        A builder makes a partially created transaction (PCZT). A signer on another device adds the signatures. The
-        fields of each role are in ZIP 374.
+        A builder makes a partially created transaction (PCZT). A signer on another device adds the signatures.
       </p>
       <div class="notice caution">
         <p class="notice-title">Caution</p>
@@ -61,9 +60,9 @@
       <h2 id="use-cases">Use cases</h2>
       <ul>
         <li>
-          <strong>Server builds, offline device signs.</strong> A treasury server has a viewing key. It builds the
-          transaction and adds the proof. The offline device has the spending key. It reads the PCZT and adds the
-          signature. The device must check the outputs itself. See <a href="#limits">Limits</a>.
+          <strong>Server builds, offline device signs.</strong> A treasury server has a viewing key. The server builds
+          the transaction and adds the proof. A wallet on the offline device has the spending key. The wallet reads the
+          PCZT and adds the signature. The wallet must check the outputs itself. See <a href="#limits">Limits</a>.
         </li>
         <li>
           <strong>App builds, hardware wallet signs.</strong> An app builds the PCZT. The hardware wallet receives it from
@@ -81,23 +80,26 @@
       <p>The roles of the parties are in ZIP 374. One party can have many roles. Each item is the work of the party in that role.</p>
       <dl class="terms">
         <dt>Creator</dt>
-        <dd>Makes the empty PCZT. It sets the transaction version and the consensus branch ID.</dd>
+        <dd>Makes the empty PCZT. The Creator sets the transaction version and the consensus branch ID.</dd>
         <dt>Constructor</dt>
         <dd>Adds the spends and the outputs.</dd>
         <dt>IO Finalizer</dt>
-        <dd>Declares that no spend or output can be added. It signs the dummy spends and clears <code>dummy_sk</code>.</dd>
+        <dd>
+          Declares that no spend or output can be added. The IO Finalizer signs the dummy spends and then clears
+          <code>dummy_ask</code> (Sapling) and <code>dummy_sk</code> (Orchard and Ironwood).
+        </dd>
         <dt>Updater</dt>
         <dd>Adds data for later roles: key paths, viewing keys, witnesses and, for a v6 transaction, anchors.</dd>
         <dt>Redactor</dt>
         <dd>Removes data that a later role does not need.</dd>
         <dt>Prover</dt>
-        <dd>Adds the proof. It needs no spending key.</dd>
+        <dd>Adds the proof. The Prover needs no spending key.</dd>
         <dt>Signer</dt>
         <dd>Checks the PCZT and adds a signature for each spend that it controls.</dd>
         <dt>Combiner</dt>
         <dd>Merges many copies of a PCZT into one PCZT, or fails.</dd>
         <dt>Transaction Extractor</dt>
-        <dd>Checks that the PCZT is complete. Then it makes the transaction.</dd>
+        <dd>Checks that the PCZT is complete. Then the Transaction Extractor makes the transaction.</dd>
       </dl>
       <p>
         ZIP 374 also has a Spend Finalizer for transparent inputs and a Verifier. Anyone can run the Verifier to check that
@@ -130,8 +132,8 @@
           <code>user_address</code> contains the recipient of its output (ZIP 374). The builder gives that address.
         </li>
         <li>
-          <strong>Secrets.</strong> A signer must reject a PCZT that contains <code>dummy_sk</code>. The demo shows only
-          that such a field is present.
+          <strong>Secrets.</strong> A signer must reject a PCZT that contains <code>dummy_ask</code> or
+          <code>dummy_sk</code>. The demo shows only that <code>dummy_sk</code> is present.
         </li>
         <li>
           <strong>Privacy.</strong> A PCZT contains more data than the final transaction. It can contain addresses,
