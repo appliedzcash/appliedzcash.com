@@ -166,8 +166,8 @@
         <li>Give each real output an <code>rseed</code> from the PRF. A caller can give its own <code>rseed</code>, for example for a bound note.</li>
         <li>Make the dummy outputs of value zero. The recipient and the <code>rseed</code> of each dummy output are calculated from PRF values.</li>
         <li>
-          Calculate a keyed sort key for each spend from <code>d</code> and its nullifier, and for each output from
-          <code>d</code> and its <code>rseed</code>.
+          Calculate a keyed sort key for each spend from <code>d</code> and its nullifier. Calculate the key of
+          each output from <code>d</code> and its <code>rseed</code>.
         </li>
         <li>Sort the spends and the outputs by their keys. Action <code>a</code> contains spend <code>a</code> and output <code>a</code>.</li>
         <li>The ρ of each output is the nullifier of its action. Calculate esk, ψ, rcm and the note commitment (<a href="https://zips.z.cash/zip-0212">ZIP 212</a>, <a href="https://zips.z.cash/zip-2005">ZIP 2005</a>).</li>

@@ -50,11 +50,11 @@
       <h2 id="formulas">Formulas</h2>
       <h3 id="pairing-seed">Pairing seed</h3>
       <pre class="formula"><code>d = BLAKE2b-256("Zcash_PairingSd_",
-      k ‖ len(ctx) ‖ ctx ‖ m ‖ nf_1 ‖ … ‖ nf_m)</code></pre>
-      <p><code>nf_1</code> to <code>nf_m</code> are the nullifiers of the <code>m</code> real spends, in sorted order.</p>
+      k ‖ I2LEOSP_64(len(ctx)) ‖ ctx ‖ I2LEOSP_32(m) ‖ nf_1 ‖ … ‖ nf_m)</code></pre>
+      <p><code>nf_1</code> to <code>nf_m</code> are the nullifiers of the <code>m</code> real spends, in sorted order. <code>I2LEOSP_n</code> is an integer as <code>n</code> bits, little-endian. The length of <code>ctx</code> is in bytes.</p>
 
       <h3 id="prf">PRF</h3>
-      <pre class="formula"><code>PRF_d(t, i, c) = BLAKE2b-512("Zcash_PairingPRF", d ‖ t ‖ i ‖ c)</code></pre>
+      <pre class="formula"><code>PRF_d(t, i, c) = BLAKE2b-512("Zcash_PairingPRF", d ‖ [t] ‖ I2LEOSP_32(i) ‖ I2LEOSP_32(c))</code></pre>
       <dl class="terms">
         <dt><code>t</code></dt>
         <dd>A tag byte.</dd>
@@ -77,8 +77,8 @@ key_out   = BLAKE2b-256("Zcash_PairingOrd", d ‖ 0x01 ‖ rseed)</code></pre>
           pairs at random. This pattern is implemented in a fork of the crate, and an upstream PR is pending.
         </li>
         <li>
-          <strong>PCZT</strong> The Constructor role makes the canonical build. A signer with <code>k</code> can build the
-          bundle again and compare <code>nf</code>, <code>cmx</code> and <code>epk</code> of each action before it signs.
+          <strong>PCZT</strong> The canonical build is the work of the Constructor role. A signer with <code>k</code> can build the
+          bundle again. Before it signs, it can compare <code>nf</code>, <code>cmx</code> and <code>epk</code> of each action.
         </li>
       </ul>
 
@@ -90,7 +90,7 @@ key_out   = BLAKE2b-256("Zcash_PairingOrd", d ‖ 0x01 ‖ rseed)</code></pre>
           <code>k</code> as secret as a viewing key.
         </li>
         <li>
-          <strong>Reused seeds.</strong> A dummy nullifier is the same when <code>d</code> is the same. The real nullifiers are bound in the seed, so the same notes are spent in two bundles with the same <code>d</code>. Only one of them can be mined. A unique <code>ctx</code> is necessary for a bundle with zero real spends.
+          <strong>Reused seeds.</strong> A dummy nullifier is the same when <code>d</code> is the same. The real nullifiers are bound in the seed. Thus, two bundles with the same <code>d</code> spend the same notes. Only one of them can be mined. A unique <code>ctx</code> is necessary for a bundle with zero real spends.
         </li>
         <li>
           <strong>Rebuild scope.</strong> A rebuild has the same commitments only with the same inputs. With a different fee input, <code>d</code> changes, and then all pairs change.
@@ -99,8 +99,8 @@ key_out   = BLAKE2b-256("Zcash_PairingOrd", d ‖ 0x01 ‖ rseed)</code></pre>
 
       <h2 id="spec">Spec</h2>
       <p>
-        The full spec is a draft ZIP. It includes the spending key rule for dummy notes, the dummy output memo, the PCZT
-        fields and the rationale. The draft will be published after review.
+        The full spec is a draft ZIP. It includes the spending key rule for dummy notes and the dummy output memo. It also
+        includes the PCZT fields and the rationale. The draft will be published after review.
       </p>
 
       <a class="next-step" href="../">
