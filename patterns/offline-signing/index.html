@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Offline signing: many roles work on one PCZT | Applied Zcash</title>
+    <meta name="description" content="A builder makes a partially created transaction (PCZT). A signer on another device adds the signatures. The page has the roles and what each role adds." />
+    <link rel="canonical" href="https://appliedzcash.com/patterns/offline-signing/" />
+    <meta property="og:type" content="article" />
+    <meta property="og:site_name" content="Applied Zcash" />
+    <meta property="og:title" content="Offline signing: many roles work on one PCZT" />
+    <meta property="og:description" content="A builder makes a partially created transaction (PCZT). A signer on another device adds the signatures. The page has the roles and what each role adds." />
+    <meta property="og:url" content="https://appliedzcash.com/patterns/offline-signing/" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta property="og:image" content="https://appliedzcash.com/images/og/offline-signing.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Offline signing: many roles work on one PCZT. Applied Zcash." />
+    <meta name="twitter:image:alt" content="Offline signing: many roles work on one PCZT. Applied Zcash." />
+    <meta name="theme-color" content="#f6f4ee" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1011" media="(prefers-color-scheme: dark)" />
+    <link rel="icon" href="../../images/mark.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="../../images/apple-touch-icon.png" />
+    <script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Offline signing", "description": "A builder makes a partially created transaction (PCZT). A signer on another device adds the signatures. The page has the roles and what each role adds.", "url": "https://appliedzcash.com/patterns/offline-signing/", "inLanguage": "en", "about": {"@type": "Thing", "name": "Zcash", "sameAs": "https://en.wikipedia.org/wiki/Zcash"}, "isPartOf": {"@type": "WebSite", "name": "Applied Zcash", "url": "https://appliedzcash.com/"}, "image": "https://appliedzcash.com/images/og/offline-signing.png", "author": {"@type": "Organization", "name": "Applied Zcash", "url": "https://appliedzcash.com/"}, "publisher": {"@type": "Organization", "name": "Applied Zcash", "url": "https://appliedzcash.com/", "logo": "https://appliedzcash.com/images/apple-touch-icon.png", "sameAs": ["https://github.com/appliedzcash"]}, "license": "https://creativecommons.org/publicdomain/zero/1.0/"}</script>
+    <link rel="preload" href="../../fonts/source-serif-4.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="../../styles/main.css" />
+    <script type="module" src="../../scripts/site.js"></script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Go to the content</a>
+    <header>
+      <a class="site-name" href="../../"><svg class="mark" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="1.75" /><circle cx="15.25" cy="15.25" r="2.75" /></svg>Applied Zcash</a>
+      <nav><a href="../../basics/">Basics</a> <a href="../../patterns/">Patterns</a> <a href="../../wishlist/">Wishlist</a> <a href="https://github.com/appliedzcash/appliedzcash.com">GitHub</a></nav>
+    </header>
+    <main id="main">
+      <p class="kicker">Pattern</p>
+      <h1>Offline signing</h1>
+      <p class="lede">
+        A builder makes a partially created transaction (PCZT). A signer on another device adds the signatures. Each
+        role writes or reads named fields.
+      </p>
+      <div class="notice caution">
+        <p class="notice-title">Caution</p>
+        <p>
+          <a href="https://zips.z.cash/zip-0374">ZIP 374</a> is a Draft. Its fields and roles can change. The text
+          is from one commit of the ZIP.
+        </p>
+      </div>
+
+      <h2 id="problem">Problem</h2>
+      <p>
+        The spending key of a shielded note must stay on a device that few people can reach. That device is often
+        offline. The device cannot sync the chain. The device needs the spends and the outputs from another party.
+      </p>
+      <p>
+        Thus, two or more parties make one transaction. Each party needs a format that contains what the next party must
+        read. The format must also contain the work that is done so far.
+      </p>
+
+      <h2 id="use-cases">Use cases</h2>
+      <ul>
+        <li>
+          <strong>Server builds, offline device signs.</strong> A treasury server has a viewing key. It builds the
+          transaction and adds the proof. The offline device has the spending key. It reads the PCZT and adds the
+          signature. The device must check the outputs itself. See <a href="#limits">Limits</a>.
+        </li>
+        <li>
+          <strong>App builds, hardware wallet signs.</strong> An app builds the PCZT. The hardware wallet receives it from
+          the app. The wallet shows the outputs and signs. A signer can choose to sign one pool
+          only. Thus, the wallet must support the pool of each spend.
+        </li>
+        <li>
+          <strong>FROST signers.</strong> A coordinator builds the PCZT and gives it to each member of a group. Each
+          member calculates the sighash from the PCZT. Then the members sign together. See
+          <a href="../threshold-keys/">Threshold keys</a>. FROST on the Ironwood pool is unaudited.
+        </li>
+      </ul>
+
+      <h2 id="mechanism">Mechanism</h2>
+      <p>The roles of the parties are in ZIP 374. One party can have many roles.</p>
+      <dl class="terms">
+        <dt>Creator</dt>
+        <dd>Makes the empty PCZT. It sets the transaction version and the consensus branch ID.</dd>
+        <dt>Constructor</dt>
+        <dd>Adds the spends and the outputs.</dd>
+        <dt>IO Finalizer</dt>
+        <dd>Declares that no spend or output can be added. It signs the dummy spends and clears <code>dummy_sk</code>.</dd>
+        <dt>Updater</dt>
+        <dd>Adds data for later roles: key paths, viewing keys, witnesses and, for a v6 transaction, anchors.</dd>
+        <dt>Redactor</dt>
+        <dd>Removes data that a later role does not need.</dd>
+        <dt>Prover</dt>
+        <dd>Adds the proof. It needs no spending key.</dd>
+        <dt>Signer</dt>
+        <dd>Checks the PCZT and adds a signature for each spend that it controls.</dd>
+        <dt>Combiner</dt>
+        <dd>Merges many copies of a PCZT into one PCZT, or fails.</dd>
+        <dt>Transaction Extractor</dt>
+        <dd>Checks that the PCZT is complete. Then it makes the transaction.</dd>
+      </dl>
+      <p>
+        ZIP 374 also has a Spend Finalizer for transparent inputs and a Verifier. Anyone can run the Verifier to check that
+        the fields agree.
+      </p>
+      <p>
+        A PCZT has a Global part and one part for each pool. The Orchard pool and the Ironwood pool use the same
+        fields. Encoding version 2 has the Ironwood part.
+      </p>
+
+      <h2 id="cost">Cost</h2>
+      <ul>
+        <li>
+          <strong>Fee.</strong> The fee is the fee of the final transaction. From block 3,590,000, the fee rule for wallets is in
+          <a href="https://zips.z.cash/zip-2009">ZIP 2009</a>.
+        </li>
+        <li>
+          <strong>Size.</strong> A PCZT with a proof is larger than a PCZT without one.
+        </li>
+        <li>
+          <strong>Time.</strong> Each move of the PCZT between devices is a step for a person.
+        </li>
+      </ul>
+
+      <h2 id="limits">Limits</h2>
+      <ul>
+        <li>
+          <strong>Trust.</strong> A signer must check the outputs before it signs. A signer must confirm that each
+          <code>user_address</code> contains the recipient of its output (ZIP 374). The builder gives that address.
+        </li>
+        <li>
+          <strong>Secrets.</strong> A signer must reject a PCZT that contains <code>dummy_sk</code>.
+        </li>
+        <li>
+          <strong>Privacy.</strong> A PCZT contains more data than the final transaction. It can contain addresses,
+          values and note randomness. A party that receives a PCZT learns this data. Thus, send a PCZT only to a party
+          that has a role. Remove the data that the party does not need.
+        </li>
+        <li>
+          <strong>Draft.</strong> ZIP 374 is a Draft. A later text can rename fields or change roles.
+        </li>
+      </ul>
+
+      <h2 id="spec">Spec</h2>
+      <p>
+        The format and the roles are in <a href="https://zips.z.cash/zip-0374">ZIP 374</a>, Partially Created Zcash
+        Transaction Format. The Rust code is the <a href="https://crates.io/crates/pczt"><code>pczt</code> crate</a>.
+        This pattern adds no rule.
+      </p>
+
+      <nav class="pager" aria-label="Pages">
+        <a class="prev" href="../../patterns/batch-payouts/"><span>Previous</span>Batch payouts</a>
+        <a class="next" href="../../wishlist/signature-login/"><span>Next</span>Signature login</a>
+      </nav>
+      <p class="edit"><a href="https://github.com/appliedzcash/appliedzcash.com/blob/main/patterns/offline-signing/index.html">Change this page on GitHub</a></p>
+    </main>
+    <footer>
+      <p>
+        Applied Zcash is a community site. Anyone can propose a pattern. The
+        <a href="https://github.com/appliedzcash/appliedzcash.com">source</a> is on GitHub.
+      </p>
+      <p class="licenses">
+        Text: <a href="https://github.com/appliedzcash/appliedzcash.com/blob/main/LICENSE-CC0">CC0 1.0</a>. Code: <a href="https://github.com/appliedzcash/appliedzcash.com/blob/main/LICENSE">0BSD</a>. The demos include
+        crates under their own licenses: <a href="../../wasm/notices.html">notices</a>.
+      </p>
+    </footer>
+  </body>
+</html>
