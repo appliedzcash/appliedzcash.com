@@ -5,12 +5,12 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="doc-kind" content="reference" />
     <title>Polite actions reference: action size, cost and spec | Applied Zcash</title>
-    <meta name="description" content="The size of an Orchard-protocol action in a compact block, the formulas of the scan-cost calculator, the cost of the pattern and the spec." />
+    <meta name="description" content="Polite actions: the compact action size, the calculator formulas, the cost and the spec." />
     <link rel="canonical" href="https://appliedzcash.com/patterns/polite-actions/reference/" />
     <meta property="og:type" content="article" />
     <meta property="og:site_name" content="Applied Zcash" />
     <meta property="og:title" content="Polite actions reference" />
-    <meta property="og:description" content="The size of an Orchard-protocol action in a compact block, the formulas of the scan-cost calculator, the cost of the pattern and the spec." />
+    <meta property="og:description" content="Polite actions: the compact action size, the calculator formulas, the cost and the spec." />
     <meta property="og:url" content="https://appliedzcash.com/patterns/polite-actions/reference/" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta property="og:image" content="https://appliedzcash.com/images/og/polite-actions-reference.png" />
@@ -22,7 +22,7 @@
     <meta name="theme-color" content="#0f1011" media="(prefers-color-scheme: dark)" />
     <link rel="icon" href="../../../images/mark.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="../../../images/apple-touch-icon.png" />
-    <script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Polite actions reference", "description": "The size of an Orchard-protocol action in a compact block, the formulas of the scan-cost calculator, the cost of the pattern and the spec.", "url": "https://appliedzcash.com/patterns/polite-actions/reference/", "inLanguage": "en", "about": {"@type": "Thing", "name": "Zcash", "sameAs": "https://en.wikipedia.org/wiki/Zcash"}, "isPartOf": {"@type": "WebSite", "name": "Applied Zcash", "url": "https://appliedzcash.com/"}, "image": "https://appliedzcash.com/images/og/polite-actions-reference.png", "author": {"@type": "Organization", "name": "Applied Zcash", "url": "https://appliedzcash.com/"}, "publisher": {"@type": "Organization", "name": "Applied Zcash", "url": "https://appliedzcash.com/", "logo": "https://appliedzcash.com/images/apple-touch-icon.png", "sameAs": ["https://github.com/appliedzcash"]}, "license": "https://creativecommons.org/publicdomain/zero/1.0/"}</script>
+    <script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Polite actions reference", "description": "Polite actions: the compact action size, the calculator formulas, the cost and the spec.", "url": "https://appliedzcash.com/patterns/polite-actions/reference/", "inLanguage": "en", "about": {"@type": "Thing", "name": "Zcash", "sameAs": "https://en.wikipedia.org/wiki/Zcash"}, "isPartOf": {"@type": "WebSite", "name": "Applied Zcash", "url": "https://appliedzcash.com/"}, "image": "https://appliedzcash.com/images/og/polite-actions-reference.png", "author": {"@type": "Organization", "name": "Applied Zcash", "url": "https://appliedzcash.com/"}, "publisher": {"@type": "Organization", "name": "Applied Zcash", "url": "https://appliedzcash.com/", "logo": "https://appliedzcash.com/images/apple-touch-icon.png", "sameAs": ["https://github.com/appliedzcash"]}, "license": "https://creativecommons.org/publicdomain/zero/1.0/"}</script>
     <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Patterns", "item": "https://appliedzcash.com/patterns/"}, {"@type": "ListItem", "position": 2, "name": "Polite actions", "item": "https://appliedzcash.com/patterns/polite-actions/"}, {"@type": "ListItem", "position": 3, "name": "Reference", "item": "https://appliedzcash.com/patterns/polite-actions/reference/"}]}</script>
     <link rel="preload" href="../../../fonts/source-serif-4.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="../../../styles/main.css" />
@@ -56,7 +56,7 @@
         <li style="--n: 52"><code>ciphertext prefix</code> <span>52 bytes</span></li>
       </ol>
       <p class="bytes-total">Total: 148 bytes</p>
-      <p>The memo is not in the compact block.</p>
+      <p>The memo is in the full transaction.</p>
 
       <h2 id="calculator">Calculator</h2>
       <div class="table-wrap">
