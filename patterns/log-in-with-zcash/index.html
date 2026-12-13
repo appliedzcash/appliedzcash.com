@@ -3,13 +3,14 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="doc-kind" content="explanation" />
     <title>Log in with Zcash: a one-time code in a memo | Applied Zcash</title>
-    <meta name="description" content="Log in to an app with a Zcash address: the user pays a server wallet, and the server wallet sends a one-time code in a memo. The demo makes the login link and the code." />
+    <meta name="description" content="Log in to an app with a Zcash address: the user pays a server wallet, and the server wallet sends a one-time code in a memo." />
     <link rel="canonical" href="https://appliedzcash.com/patterns/log-in-with-zcash/" />
     <meta property="og:type" content="article" />
     <meta property="og:site_name" content="Applied Zcash" />
     <meta property="og:title" content="Log in with Zcash: a one-time code in a memo" />
-    <meta property="og:description" content="Log in to an app with a Zcash address: the user pays a server wallet, and the server wallet sends a one-time code in a memo. The demo makes the login link and the code." />
+    <meta property="og:description" content="Log in to an app with a Zcash address: the user pays a server wallet, and the server wallet sends a one-time code in a memo." />
     <meta property="og:url" content="https://appliedzcash.com/patterns/log-in-with-zcash/" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta property="og:image" content="https://appliedzcash.com/images/og/log-in-with-zcash.png" />
@@ -21,11 +22,11 @@
     <meta name="theme-color" content="#0f1011" media="(prefers-color-scheme: dark)" />
     <link rel="icon" href="../../images/mark.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="../../images/apple-touch-icon.png" />
-    <script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Log in with Zcash", "description": "Log in to an app with a Zcash address: the user pays a server wallet, and the server wallet sends a one-time code in a memo. The demo makes the login link and the code.", "url": "https://appliedzcash.com/patterns/log-in-with-zcash/", "inLanguage": "en", "about": {"@type": "Thing", "name": "Zcash", "sameAs": "https://en.wikipedia.org/wiki/Zcash"}, "isPartOf": {"@type": "WebSite", "name": "Applied Zcash", "url": "https://appliedzcash.com/"}, "image": "https://appliedzcash.com/images/og/log-in-with-zcash.png", "author": {"@type": "Organization", "name": "Applied Zcash", "url": "https://appliedzcash.com/"}, "publisher": {"@type": "Organization", "name": "Applied Zcash", "url": "https://appliedzcash.com/", "logo": "https://appliedzcash.com/images/apple-touch-icon.png", "sameAs": ["https://github.com/appliedzcash"]}, "license": "https://creativecommons.org/publicdomain/zero/1.0/"}</script>
+    <script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Log in with Zcash", "description": "Log in to an app with a Zcash address: the user pays a server wallet, and the server wallet sends a one-time code in a memo.", "url": "https://appliedzcash.com/patterns/log-in-with-zcash/", "inLanguage": "en", "about": {"@type": "Thing", "name": "Zcash", "sameAs": "https://en.wikipedia.org/wiki/Zcash"}, "isPartOf": {"@type": "WebSite", "name": "Applied Zcash", "url": "https://appliedzcash.com/"}, "image": "https://appliedzcash.com/images/og/log-in-with-zcash.png", "author": {"@type": "Organization", "name": "Applied Zcash", "url": "https://appliedzcash.com/"}, "publisher": {"@type": "Organization", "name": "Applied Zcash", "url": "https://appliedzcash.com/", "logo": "https://appliedzcash.com/images/apple-touch-icon.png", "sameAs": ["https://github.com/appliedzcash"]}, "license": "https://creativecommons.org/publicdomain/zero/1.0/"}</script>
+    <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Patterns", "item": "https://appliedzcash.com/patterns/"}, {"@type": "ListItem", "position": 2, "name": "Log in with Zcash", "item": "https://appliedzcash.com/patterns/log-in-with-zcash/"}]}</script>
     <link rel="preload" href="../../fonts/source-serif-4.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="../../styles/main.css" />
     <script type="module" src="../../scripts/site.js"></script>
-    <script type="module" src="../../scripts/log-in-with-zcash.js"></script>
   </head>
   <body>
     <a class="skip" href="#main">Go to the content</a>
@@ -34,6 +35,15 @@
       <nav><a href="../../basics/">Basics</a> <a href="../../patterns/">Patterns</a> <a href="../../wishlist/">Wishlist</a> <a href="https://github.com/appliedzcash/appliedzcash.com">GitHub</a></nav>
     </header>
     <main id="main">
+      <nav aria-label="Breadcrumb">
+        <a href="../">Patterns</a> / <span aria-current="page">Log in with Zcash</span>
+      </nav>
+      <nav class="topic-tabs" aria-label="Log in with Zcash pages">
+        <a href="./" aria-current="page">Explanation</a>
+        <a href="tutorial/">Tutorial</a>
+        <a href="how-to/">How-to</a>
+        <a href="reference/">Reference</a>
+      </nav>
       <p class="kicker">Pattern</p>
       <h1>Log in with Zcash</h1>
       <p class="lede">
@@ -66,19 +76,19 @@
         <li>
           <strong>Website accounts.</strong> Each user logs in to an app with a unified address. The address is the
           account of the user. One wallet can make many addresses. Thus, one user can have many accounts. See
-          <a href="#limits">Limits</a>.
+          <a href="reference/#limits">Limits</a>.
         </li>
         <li>
           <strong>Login through OpenID Connect.</strong> A server can run the flow as an OpenID Connect provider, as
           ZcashMe does. An app sends the user there with a usual OIDC library. After the login, the app receives the
           unified address of the user as the <code>sub</code> claim. Apps that get the same address can link the
-          accounts of the user. See <a href="#openid-connect">OpenID Connect</a> and <a href="#limits">Limits</a>.
+          accounts of the user. See <a href="#openid-connect">OpenID Connect</a> and <a href="reference/#limits">Limits</a>.
         </li>
         <li>
           <strong>Payout address check.</strong> An app asks a user to log in with an address before the app sends
           funds to it. With a correct code, the app knows that the user can read the memos of that address. A holder of
           the incoming viewing key of the address can also read the code. A correct code is a claim about one receiver
-          of the address only. See <a href="#limits">Limits</a>.
+          of the address only. See <a href="reference/#limits">Limits</a>.
         </li>
       </ul>
 
@@ -158,25 +168,19 @@
       </p>
 
       <h3 id="login-memo">Login memo</h3>
-      <p>The app writes the login memo as one line of text:</p>
-      <pre><code>memo = "DO NOT MODIFY:{zvs/" session "," address "}"
-
-session  the session ID, 16 decimal digits
-address  the return address, as the user typed it</code></pre>
       <p>
-        The wallet shows the memo before it sends the payment. The first words are an instruction for the user. The
-        worker accepts this format only. It refuses a memo with a different prefix, a second comma, or text after the
-        last brace.
+        The app writes the login memo as one line of text: an instruction for the user, the session ID and the return
+        address. The wallet shows the memo before it sends the payment. The worker accepts this format only. The format
+        is in the <a href="reference/#login-memo">reference</a>.
       </p>
 
       <h3 id="code">Code</h3>
-      <pre class="formula"><code>code = HMAC-SHA256(key, session ‖ address)[0..4] mod 10⁶</code></pre>
       <p>
-        The first 4 bytes of the HMAC are a big-endian number. The code is this number modulo 1,000,000, written as 6
-        decimal digits. The address in the calculation is the exact text of the address in the memo.
+        The worker and the app calculate the code from the code key, the session ID and the return address, with
+        HMAC-SHA256. The code has 6 decimal digits. The worker puts the code in the memo of the reply. The formula and a
+        test vector are in the <a href="reference/#code">reference</a>. The steps to check a code are in the
+        <a href="how-to/">how-to</a>.
       </p>
-      <p>The worker puts the code in the memo of the reply. The memo contains the 6 digits only:</p>
-      <pre><code>847291</code></pre>
 
       <h3 id="what-the-code-shows">What the code shows</h3>
       <p>
@@ -213,32 +217,7 @@ address  the return address, as the user typed it</code></pre>
         <code>sub</code> claim.
       </p>
 
-      <h2 id="cost">Cost</h2>
-      <ul>
-        <li>
-          <strong>Each login</strong> The login amount and the network fee. The minimum login amount at ZcashMe is
-          0.002 ZEC. A usual shielded payment with change has two actions. From block 3,590,000, the fee rule for wallets is in <a href="https://zips.z.cash/zip-2009">ZIP 2009</a>. With that rule, the fee for two actions is 2,000 zatoshis. A wallet with the older rule of <a href="https://zips.z.cash/zip-0317">ZIP 317</a> pays 10,000 zatoshis.
-          The user receives the reply amount.
-        </li>
-        <li>
-          <strong>The service</strong> The reply amount and the network fee of each reply. At ZcashMe, the reply amount
-          is 0.0005 ZEC and the fee is 2,000 zatoshis. The worker pays both from the login amounts.
-        </li>
-        <li>
-          <strong>Wallets</strong> Each login is two transactions on the chain. See
-          <a href="../polite-actions/">Polite actions</a>.
-        </li>
-        <li>
-          <strong>Time</strong> The worker sends the reply when the login payment is in the mempool. The wallet of the
-          user shows the reply after its next sync.
-        </li>
-        <li>
-          <strong>Wallet support</strong> ZIP 321 with memos. The wallet must send the memo bytes unchanged, and it
-          must show the memos of received payments.
-        </li>
-      </ul>
-
-      <h2 id="limits">Limits</h2>
+      <h2 id="trust">Trust</h2>
       <div class="notice warning">
         <p class="notice-title">Warning</p>
         <p>
@@ -247,40 +226,7 @@ address  the return address, as the user typed it</code></pre>
           servers of the app and the worker only.
         </p>
       </div>
-      <ul>
-        <li>
-          <strong>Viewing keys.</strong> A holder of the incoming viewing key of the return address can read the code.
-          Thus, this holder can log in as the address.
-        </li>
-        <li>
-          <strong>Receivers.</strong> A unified address can contain receivers from different wallets. The worker sends
-          the reply to one receiver of the address. Thus, a correct code is a claim about that receiver only.
-        </li>
-        <li>
-          <strong>Many addresses.</strong> One wallet can make many addresses, and an app cannot link them. Thus, one
-          user can have many accounts. See <a href="../../basics/address-per-customer/">Address per customer</a>.
-        </li>
-        <li>
-          <strong>Guesses.</strong> A code has 6 digits. The app must stop a session after a small number of incorrect
-          codes.
-        </li>
-        <li>
-          <strong>Lifetime.</strong> The calculation has no time input. Thus, the code of a session stays the same. The
-          app must give each session an expiry, and it must accept the code one time only.
-        </li>
-        <li>
-          <strong>Phishing.</strong> A clone page can show the login link of a real session and then ask for the code.
-          The user must examine the host of the page before they type a code.
-        </li>
-        <li>
-          <strong>Mempool.</strong> A payment in the mempool can expire before it is in a block. Thus, the service can
-          lose the reply amount and the reply fee, and receive no login amount.
-        </li>
-        <li>
-          <strong>Privacy.</strong> Outsiders see two usual shielded transactions. The service knows the return address
-          and the time of each login. Apps that get the same address can link the accounts of the user.
-        </li>
-      </ul>
+      <p>The limits of the pattern are in the <a href="reference/#limits">reference</a>.</p>
 
       <h2 id="signature-login">Alternative: a signature login</h2>
       <p>
@@ -289,71 +235,19 @@ address  the return address, as the user typed it</code></pre>
         designs are on the wishlist page <a href="../../wishlist/signature-login/">Signature login</a>.
       </p>
 
-      <h2 id="spec">Spec</h2>
-      <p>
-        The reference for this pattern is the source of the
-        <a href="https://github.com/zcashme/zcash-verification-service">Zcash Verification Service</a>, under the MIT
-        license. The memo format is in <code>src/memo.rs</code>. The code calculation and its test vector are in
-        <code>src/otp.rs</code>.
-      </p>
-
-      <h2 id="demo">Demo: a toy login</h2>
-      <p>These are the values of the toy login:</p>
-      <figure class="code">
-        <figcaption>Demo parameters</figcaption>
-        <pre><code>amount   0.002 ZEC
-memo     "DO NOT MODIFY:{zvs/" session "," address "}"
-code     HMAC-SHA256(key, session ‖ address)[0..4] mod 10⁶
-reply    code</code></pre>
-      </figure>
-      <p>
-        The demo writes the login memo, makes the ZIP 321 URI and draws the QR code. It also calculates the code, as
-        the worker and the app do. The session ID and the code key are random values from your browser.
-      </p>
-      <p>To examine the calculation, type the test vector of the reference implementation:</p>
-      <figure class="code">
-        <figcaption>Test vector</figcaption>
-        <pre><code>key      000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f
-session  1234567890123456
-address  u1example-return-address
-code     880279</code></pre>
-      </figure>
-      <div class="notice caution">
-        <p class="notice-title">Caution</p>
-        <p>
-          The service address is a Testnet address. Its key is in the public source of this site. A wallet on Testnet
-          can pay the link, but the worker is only a demo.
-        </p>
-      </div>
-
-      <div class="demo" id="login-demo">
-        <div class="demo-head">
-          <span class="demo-label">Demo</span>
-          <p class="status" id="demo-status" role="status" data-state="loading">Wait</p>
-        </div>
-        <label for="session-input">Session ID</label>
-        <input id="session-input" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" disabled />
-        <label for="address-input">Return address</label>
-        <input id="address-input" type="text" autocomplete="off" spellcheck="false" disabled />
-        <label for="key-input">Code key</label>
-        <input id="key-input" type="text" autocomplete="off" spellcheck="false" disabled />
-        <div class="actions">
-          <button type="button" id="session-button" disabled>Make a new session ID</button>
-          <button type="button" id="key-button" class="secondary" disabled>Make a new code key</button>
-        </div>
-
-        <h3 id="login-link">Login link</h3>
-        <dl class="values" id="link-values"></dl>
-        <div class="qr" id="link-qr"></div>
-
-        <h3 id="reply">Reply</h3>
-        <dl class="values" id="reply-values"></dl>
-
-        <h3 id="code-check">Code check</h3>
-        <label for="code-input">Type the code from the reply memo</label>
-        <input id="code-input" type="text" inputmode="numeric" maxlength="6" autocomplete="off" spellcheck="false" disabled />
-        <p class="result" id="code-result" role="status"></p>
-      </div>
+      <h2 id="other-pages">Other pages of this pattern</h2>
+      <ul>
+        <li id="demo"><strong>Demo.</strong> The <a href="tutorial/">tutorial</a> has the demo of a toy login. The demo has these parts: <a id="login-link" href="tutorial/#login-link">Login link</a>, <a id="reply" href="tutorial/#reply">Reply</a> and <a id="code-check" href="tutorial/#code-check">Code check</a>.</li>
+        <li><strong>Tasks.</strong> The <a href="how-to/">how-to</a> gives the steps to check a login code on the app server.</li>
+        <li id="cost"><strong>Cost.</strong> The <a href="reference/#cost">reference</a> has the cost of each login, for the service and for wallets.</li>
+        <li id="limits"><strong>Limits.</strong> The <a href="reference/#limits">reference</a> has the limits: viewing keys, receivers, many addresses, guesses, lifetime, phishing, mempool and privacy.</li>
+        <li id="spec"><strong>Spec.</strong> The <a href="reference/#spec">reference</a> has the reference implementation.</li>
+      </ul>
+      <a class="next-step" href="tutorial/">
+        <span class="next-step-label">Next step: Tutorial</span>
+        <strong>Log in to a toy app with a code</strong>
+        <span>Make a login link, get the code and check it in your browser.</span>
+      </a>
       <nav class="pager" aria-label="Pages">
         <a class="prev" href="../../patterns/threshold-keys/"><span>Previous</span>Threshold keys</a>
         <a class="next" href="../../patterns/verified-address/"><span>Next</span>Verified address</a>

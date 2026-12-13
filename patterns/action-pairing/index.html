@@ -3,13 +3,14 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="doc-kind" content="explanation" />
     <title>Canonical action pairing for Orchard bundles | Applied Zcash</title>
-    <meta name="description" content="Set the action pairs of a Zcash Orchard bundle with a keyed sort. Each rebuild of the transaction has the same note commitments. Live demo." />
+    <meta name="description" content="Set the action pairs of a Zcash Orchard bundle with a keyed sort. Each rebuild of the transaction has the same note commitments." />
     <link rel="canonical" href="https://appliedzcash.com/patterns/action-pairing/" />
     <meta property="og:type" content="article" />
     <meta property="og:site_name" content="Applied Zcash" />
     <meta property="og:title" content="Canonical action pairing for Orchard bundles" />
-    <meta property="og:description" content="Set the action pairs of a Zcash Orchard bundle with a keyed sort. Each rebuild of the transaction has the same note commitments. Live demo." />
+    <meta property="og:description" content="Set the action pairs of a Zcash Orchard bundle with a keyed sort. Each rebuild of the transaction has the same note commitments." />
     <meta property="og:url" content="https://appliedzcash.com/patterns/action-pairing/" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta property="og:image" content="https://appliedzcash.com/images/og/action-pairing.png" />
@@ -21,11 +22,11 @@
     <meta name="theme-color" content="#0f1011" media="(prefers-color-scheme: dark)" />
     <link rel="icon" href="../../images/mark.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="../../images/apple-touch-icon.png" />
-    <script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Canonical action pairing", "description": "Set the action pairs of a Zcash Orchard bundle with a keyed sort. Each rebuild of the transaction has the same note commitments. Live demo.", "url": "https://appliedzcash.com/patterns/action-pairing/", "inLanguage": "en", "about": {"@type": "Thing", "name": "Zcash", "sameAs": "https://en.wikipedia.org/wiki/Zcash"}, "isPartOf": {"@type": "WebSite", "name": "Applied Zcash", "url": "https://appliedzcash.com/"}, "image": "https://appliedzcash.com/images/og/action-pairing.png", "author": {"@type": "Organization", "name": "Applied Zcash", "url": "https://appliedzcash.com/"}, "publisher": {"@type": "Organization", "name": "Applied Zcash", "url": "https://appliedzcash.com/", "logo": "https://appliedzcash.com/images/apple-touch-icon.png", "sameAs": ["https://github.com/appliedzcash"]}, "license": "https://creativecommons.org/publicdomain/zero/1.0/"}</script>
+    <script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Canonical action pairing", "description": "Set the action pairs of a Zcash Orchard bundle with a keyed sort. Each rebuild of the transaction has the same note commitments.", "url": "https://appliedzcash.com/patterns/action-pairing/", "inLanguage": "en", "about": {"@type": "Thing", "name": "Zcash", "sameAs": "https://en.wikipedia.org/wiki/Zcash"}, "isPartOf": {"@type": "WebSite", "name": "Applied Zcash", "url": "https://appliedzcash.com/"}, "image": "https://appliedzcash.com/images/og/action-pairing.png", "author": {"@type": "Organization", "name": "Applied Zcash", "url": "https://appliedzcash.com/"}, "publisher": {"@type": "Organization", "name": "Applied Zcash", "url": "https://appliedzcash.com/", "logo": "https://appliedzcash.com/images/apple-touch-icon.png", "sameAs": ["https://github.com/appliedzcash"]}, "license": "https://creativecommons.org/publicdomain/zero/1.0/"}</script>
+    <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Patterns", "item": "https://appliedzcash.com/patterns/"}, {"@type": "ListItem", "position": 2, "name": "Canonical action pairing", "item": "https://appliedzcash.com/patterns/action-pairing/"}]}</script>
     <link rel="preload" href="../../fonts/source-serif-4.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="../../styles/main.css" />
     <script type="module" src="../../scripts/site.js"></script>
-    <script type="module" src="../../scripts/action-pairing.js"></script>
   </head>
   <body>
     <a class="skip" href="#main">Go to the content</a>
@@ -34,6 +35,14 @@
       <nav><a href="../../basics/">Basics</a> <a href="../../patterns/">Patterns</a> <a href="../../wishlist/">Wishlist</a> <a href="https://github.com/appliedzcash/appliedzcash.com">GitHub</a></nav>
     </header>
     <main id="main">
+      <nav aria-label="Breadcrumb">
+        <a href="../">Patterns</a> / <span aria-current="page">Canonical action pairing</span>
+      </nav>
+      <nav class="topic-tabs" aria-label="Canonical action pairing pages">
+        <a href="./" aria-current="page">Explanation</a>
+        <a href="tutorial/">Tutorial</a>
+        <a href="reference/">Reference</a>
+      </nav>
       <p class="kicker">Pattern</p>
       <h1>Canonical action pairing</h1>
       <p class="lede">
@@ -72,19 +81,19 @@
         <li>
           <strong>Chains of bound notes.</strong> After a reorg, a builder makes a transaction of the chain again.
           With the same inputs, each output has the same <code>cmx</code>. Thus, each later note of the chain stays
-          valid. The builder must accept a pairing key and a context. See <a href="#cost">Cost</a>.
+          valid. The builder must accept a pairing key and a context. See <a href="reference/#cost">Cost</a>.
         </li>
         <li>
           <strong>Treasuries with several signers.</strong> With FROST over a PCZT, the coordinator makes the canonical
           build as the Constructor. Each signer with the pairing key makes the bundle again before it signs. The signer
           compares <code>nf</code>, <code>cmx</code> and <code>epk</code> of each action. Each signer keeps the pairing
-          key as secret as a viewing key. See <a href="#limits">Limits</a>.
+          key as secret as a viewing key. See <a href="reference/#limits">Limits</a>.
         </li>
         <li>
           <strong>Receipts before mining.</strong> An app gives a user the note commitment of a note before the
           transaction is mined. When a builder makes the transaction again with the same inputs, the note commitment
           stays the same. With a different fee input, the note commitments are different. See
-          <a href="#limits">Limits</a>.
+          <a href="reference/#limits">Limits</a>.
         </li>
       </ul>
 
@@ -146,26 +155,24 @@
       <h3 id="steps">Steps</h3>
       <ol>
         <li>
-          Sort the nullifiers of the <code>m</code> real spends. Calculate the pairing seed:
-          <pre class="formula"><code>d = BLAKE2b-256("Zcash_PairingSd_",
-      k ‖ len(ctx) ‖ ctx ‖ m ‖ nf_1 ‖ … ‖ nf_m)</code></pre>
+          Sort the nullifiers of the <code>m</code> real spends. Calculate the pairing seed <code>d</code>, a
+          BLAKE2b-256 hash of <code>k</code>, <code>ctx</code>, <code>m</code> and the sorted nullifiers.
         </li>
         <li>
-          Use <code>d</code> as the key of a PRF. Each value has a tag byte <code>t</code> and an index <code>i</code>:
-          <pre class="formula"><code>PRF_d(t, i, c) = BLAKE2b-512("Zcash_PairingPRF", d ‖ t ‖ i ‖ c)</code></pre>
-          <code>c</code> is a counter. It increases only when a value is invalid, for example a spending key.
+          Use <code>d</code> as the key of a PRF. Each value has a tag byte, an index and a counter. The counter
+          increases only when a value is invalid, for example a spending key.
         </li>
         <li>Make <code>n − m</code> dummy spends of value zero. The spending key, ρ and <code>rseed</code> of each dummy spend are calculated from PRF values.</li>
         <li>Give each real output an <code>rseed</code> from the PRF. A caller can give its own <code>rseed</code>, for example for a bound note.</li>
         <li>Make the dummy outputs of value zero. The recipient and the <code>rseed</code> of each dummy output are calculated from PRF values.</li>
         <li>
-          Calculate a keyed sort key for each spend and each output:
-          <pre class="formula"><code>key_spend = BLAKE2b-256("Zcash_PairingOrd", d ‖ 0x00 ‖ nf)
-key_out   = BLAKE2b-256("Zcash_PairingOrd", d ‖ 0x01 ‖ rseed)</code></pre>
+          Calculate a keyed sort key for each spend from <code>d</code> and its nullifier. Calculate the key of
+          each output from <code>d</code> and its <code>rseed</code>.
         </li>
         <li>Sort the spends and the outputs by their keys. Action <code>a</code> contains spend <code>a</code> and output <code>a</code>.</li>
         <li>The ρ of each output is the nullifier of its action. Calculate esk, ψ, rcm and the note commitment (<a href="https://zips.z.cash/zip-0212">ZIP 212</a>, <a href="https://zips.z.cash/zip-2005">ZIP 2005</a>).</li>
       </ol>
+      <p>The formulas are in the <a href="reference/#formulas">reference</a>.</p>
       <p>
         A value can be invalid, for example an esk of zero. The chance is about 2<sup>−254</sup>. Then the builder
         discards the
@@ -186,98 +193,18 @@ key_out   = BLAKE2b-256("Zcash_PairingOrd", d ‖ 0x01 ‖ rseed)</code></pre>
         other bundles, the pairs are set by expanded receiver (<a href="https://zips.z.cash/zip-2006">ZIP 2006</a>).
       </p>
 
-      <h2 id="cost">Cost</h2>
+      <h2 id="other-pages">Other pages of this pattern</h2>
       <ul>
-        <li><strong>Chain</strong> Zero. A canonical bundle has the same size and the same fee as a standard bundle.</li>
-        <li><strong>Build</strong> A small number of BLAKE2b hashes for each action, and one sort.</li>
-        <li>
-          <strong>Builders</strong> The builder must accept a pairing key and a context. The <code>orchard</code> crate
-          pairs at random. This pattern is implemented in a fork of the crate, and an upstream PR is pending.
-        </li>
-        <li>
-          <strong>PCZT</strong> The Constructor role makes the canonical build. A signer with <code>k</code> can build the
-          bundle again and compare <code>nf</code>, <code>cmx</code> and <code>epk</code> of each action before it signs.
-        </li>
+        <li id="demo"><strong>Demo.</strong> The <a href="tutorial/">tutorial</a> has the demo: rebuild a bundle with canonical pairing and with standard pairing. The demo has the part <a id="build-title" href="tutorial/#build-title">Bundle</a>.</li>
+        <li id="cost"><strong>Cost.</strong> The <a href="reference/#cost">reference</a> has the cost on the chain, for the build, for builders and for a PCZT.</li>
+        <li id="limits"><strong>Limits.</strong> The <a href="reference/#limits">reference</a> has the limits: privacy, reused seeds and the rebuild scope.</li>
+        <li id="spec"><strong>Spec.</strong> The <a href="reference/#spec">reference</a> has the status of the spec.</li>
       </ul>
-
-      <h2 id="limits">Limits</h2>
-      <ul>
-        <li>
-          <strong>Privacy.</strong> All derived values are calculated from <code>k</code>. Only a holder of <code>k</code> can
-          identify each dummy note. To all other parties, the dummy notes and the order of actions look random. Thus, keep
-          <code>k</code> as secret as a viewing key.
-        </li>
-        <li>
-          <strong>Reused seeds.</strong> A dummy nullifier is the same when <code>d</code> is the same. The real nullifiers are bound in the seed, so the same notes are spent in two bundles with the same <code>d</code>. Only one of them can be mined. A unique <code>ctx</code> is necessary for a bundle with zero real spends.
-        </li>
-        <li>
-          <strong>Rebuild scope.</strong> A rebuild has the same commitments only with the same inputs. With a different fee input, <code>d</code> changes, and then all pairs change.
-        </li>
-      </ul>
-
-      <h2 id="spec">Spec</h2>
-      <p>
-        The full spec is a draft ZIP. It includes the spending key rule for dummy notes, the dummy output memo, the PCZT
-        fields and the rationale. The draft will be published after review.
-      </p>
-
-      <h2 id="demo">Demo: rebuild a bundle</h2>
-      <p>
-        The demo uses the <code>orchard</code> crate, compiled to WebAssembly. It makes Ironwood-pool notes of value zero.
-        The real spends have demo nullifiers. The recipient of the real outputs is a demo address.
-      </p>
-      <p>
-        Click a build button two times. A canonical build has the same <code>cmx</code> values each time. A standard
-        build has a new random seed each time, so its <code>cmx</code> values change.
-      </p>
-
-      <div class="demo" id="pairing-demo">
-        <div class="demo-head">
-          <span class="demo-label">Demo</span>
-          <p class="status" id="demo-status" role="status" data-state="loading">Wait</p>
-        </div>
-        <label for="pkey-input">Pairing key <code>k</code></label>
-        <input id="pkey-input" type="text" autocomplete="off" spellcheck="false" disabled />
-        <label for="ctx-input">Context <code>ctx</code></label>
-        <input id="ctx-input" type="text" value="epoch 42" autocomplete="off" spellcheck="false" disabled />
-        <div class="field-row field-row-3">
-          <div>
-            <label for="spends-input">Real spends</label>
-            <input id="spends-input" type="number" min="0" max="8" step="1" value="2" inputmode="numeric" disabled />
-          </div>
-          <div>
-            <label for="outputs-input">Real outputs</label>
-            <input id="outputs-input" type="number" min="0" max="8" step="1" value="1" inputmode="numeric" disabled />
-          </div>
-          <div>
-            <label for="actions-input">Actions</label>
-            <input id="actions-input" type="number" min="2" max="8" step="1" value="4" inputmode="numeric" disabled />
-          </div>
-        </div>
-        <div class="actions">
-          <button type="button" id="canonical-button" disabled>Canonical build</button>
-          <button type="button" id="standard-button" class="secondary" disabled>Standard build</button>
-        </div>
-
-        <h3 id="build-title">Bundle</h3>
-        <dl class="values" id="seed-values"></dl>
-        <div class="table-wrap">
-          <table class="cost-table pairing-table">
-            <thead>
-              <tr>
-                <th scope="col">Action</th>
-                <th scope="col">Spend</th>
-                <th scope="col">nf</th>
-                <th scope="col">Output</th>
-                <th scope="col">cmx</th>
-              </tr>
-            </thead>
-            <tbody id="pairing-body"></tbody>
-          </table>
-        </div>
-        <p class="result" id="pairing-result" role="status"></p>
-
-      </div>
+      <a class="next-step" href="tutorial/">
+        <span class="next-step-label">Next step: Tutorial</span>
+        <strong>Rebuild a bundle with the same note commitments</strong>
+        <span>Build a bundle again and again in your browser. Compare canonical and standard pairing.</span>
+      </a>
       <nav class="pager" aria-label="Pages">
         <a class="prev" href="../../patterns/wallet-native-orders/"><span>Previous</span>Wallet-native orders</a>
         <a class="next" href="../../patterns/threshold-keys/"><span>Next</span>Threshold keys</a>
