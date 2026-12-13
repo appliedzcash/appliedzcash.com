@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="doc-kind" content="reference" />
+    <title>Verified address reference: record format, cost and limits | Applied Zcash</title>
+    <meta name="description" content="The record format of the toy directory of Verified address, the cost, the limits and the status of the spec. Experimental." />
+    <link rel="canonical" href="https://appliedzcash.com/patterns/verified-address/reference/" />
+    <meta property="og:type" content="article" />
+    <meta property="og:site_name" content="Applied Zcash" />
+    <meta property="og:title" content="Verified address reference" />
+    <meta property="og:description" content="The record format of the toy directory of Verified address, the cost, the limits and the status of the spec. Experimental." />
+    <meta property="og:url" content="https://appliedzcash.com/patterns/verified-address/reference/" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta property="og:image" content="https://appliedzcash.com/images/og/verified-address-reference.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Verified address reference. Applied Zcash." />
+    <meta name="twitter:image:alt" content="Verified address reference. Applied Zcash." />
+    <meta name="theme-color" content="#f6f4ee" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1011" media="(prefers-color-scheme: dark)" />
+    <link rel="icon" href="../../../images/mark.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="../../../images/apple-touch-icon.png" />
+    <script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Verified address reference", "description": "The record format of the toy directory of Verified address, the cost, the limits and the status of the spec. Experimental.", "url": "https://appliedzcash.com/patterns/verified-address/reference/", "inLanguage": "en", "about": {"@type": "Thing", "name": "Zcash", "sameAs": "https://en.wikipedia.org/wiki/Zcash"}, "isPartOf": {"@type": "WebSite", "name": "Applied Zcash", "url": "https://appliedzcash.com/"}, "image": "https://appliedzcash.com/images/og/verified-address-reference.png", "author": {"@type": "Organization", "name": "Applied Zcash", "url": "https://appliedzcash.com/"}, "publisher": {"@type": "Organization", "name": "Applied Zcash", "url": "https://appliedzcash.com/", "logo": "https://appliedzcash.com/images/apple-touch-icon.png", "sameAs": ["https://github.com/appliedzcash"]}, "license": "https://creativecommons.org/publicdomain/zero/1.0/"}</script>
+    <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Patterns", "item": "https://appliedzcash.com/patterns/"}, {"@type": "ListItem", "position": 2, "name": "Verified address", "item": "https://appliedzcash.com/patterns/verified-address/"}, {"@type": "ListItem", "position": 3, "name": "Reference", "item": "https://appliedzcash.com/patterns/verified-address/reference/"}]}</script>
+    <link rel="preload" href="../../../fonts/source-serif-4.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="../../../styles/main.css" />
+    <script type="module" src="../../../scripts/site.js"></script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Go to the content</a>
+    <header>
+      <a class="site-name" href="../../../"><svg class="mark" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="1.75" /><circle cx="15.25" cy="15.25" r="2.75" /></svg>Applied Zcash</a>
+      <nav><a href="../../../basics/">Basics</a> <a href="../../../patterns/">Patterns</a> <a href="../../../wishlist/">Wishlist</a> <a href="https://github.com/appliedzcash/appliedzcash.com">GitHub</a></nav>
+    </header>
+    <main id="main">
+      <nav aria-label="Breadcrumb">
+        <a href="../../">Patterns</a> / <a href="../">Verified address</a> / <span aria-current="page">Reference</span>
+      </nav>
+      <nav class="topic-tabs" aria-label="Verified address pages">
+        <a href="../">Explanation</a>
+        <a href="../tutorial/">Tutorial</a>
+        <a href="../how-to/">How-to</a>
+        <a href="./" aria-current="page">Reference</a>
+      </nav>
+      <p class="kicker">Reference · Experimental</p>
+      <h1>Verified address reference</h1>
+      <div class="notice warning">
+        <p class="notice-title">Warning</p>
+        <p>This pattern is experimental. It has no implementation and no review. Use it on Testnet only. See the <a href="../">explanation</a>.</p>
+      </div>
+      <p class="lede">The values of the toy directory, the cost, the limits and the status of the spec.</p>
+
+      <h2 id="demo-parameters">Values of the toy directory</h2>
+      <figure class="code">
+        <figcaption>Demo parameters</figcaption>
+        <pre><code>D       "VerifiedAddr_v1_"
+kind    1 (verified)
+fields  claim = BLAKE2b-256("VerifiedAddr_clm", salt ‖ address)
+prev    the cmx of the previous record</code></pre>
+      </figure>
+      <p>
+        For each next record, ρ is the nullifier of the previous record. The formula of <code>rseed</code> is in the
+        <a href="../../bound-notes/reference/#encoding">Bound notes reference</a>.
+      </p>
+
+      <h2 id="cost">Cost</h2>
+      <ul>
+        <li>
+          <strong>Each record</strong> In a usual record transaction, the tip and one funding note are spent. The
+          outputs are the new record and a change note. That is two actions. From block 3,590,000, the fee rule for wallets is in <a href="https://zips.z.cash/zip-2009">ZIP 2009</a>. With that rule, the fee for two actions is 2,000 zatoshis. A wallet with the older rule of <a href="https://zips.z.cash/zip-0317">ZIP 317</a> pays 10,000 zatoshis.
+        </li>
+        <li>
+          <strong>Wallets</strong> Each wallet tries to decrypt each action on the chain. A service with many logins
+          can put many claims in one record. The fields are then the Merkle root of the claims, and each receipt has a
+          Merkle path. See <a href="../../polite-actions/">Polite actions</a>.
+        </li>
+        <li>
+          <strong>Verifiers</strong> One BLAKE2b hash for the claim. Then one BLAKE2b hash and one Sinsemilla
+          commitment for each record of the lineage.
+        </li>
+        <li>
+          <strong>Builders</strong> The transaction builder must accept an <code>rseed</code> from its caller. See
+          <a href="../../bound-notes/reference/#cost">Bound notes: Cost</a>.
+        </li>
+      </ul>
+
+      <h2 id="limits">Limits</h2>
+      <ul>
+        <li>
+          <strong>Trust.</strong> The record is the statement of the service. A dishonest service can write a record
+          for an address with no login. Use a record only if you trust the service for the code check.
+        </li>
+        <li>
+          <strong>Viewing keys.</strong> A holder of the incoming viewing key of the address can log in. Thus, the
+          record is a claim about the viewing key. The spending key can have a different holder.
+        </li>
+        <li>
+          <strong>Receivers.</strong> The service sends the login code to one receiver of the address. Thus, the record
+          is a claim about that receiver only. See <a href="../../log-in-with-zcash/reference/#limits">Log in with Zcash: Limits</a>.
+        </li>
+        <li>
+          <strong>Count.</strong> One user can register many addresses, and a verifier cannot link them. Thus, the
+          number of records is not the number of users. One address can have more than one record. Thus, the number
+          of addresses can also be smaller.
+        </li>
+        <li>
+          <strong>Time.</strong> The record is correct for its height. The user can lose control of the address after
+          that height. For a new claim, the user logs in again.
+        </li>
+        <li>
+          <strong>Receipts.</strong> A receipt discloses the address to the verifier. The verifier can give the receipt
+          to other persons. Use a different address for each claim that must stay apart.
+        </li>
+        <li>
+          <strong>Salts.</strong> A check of an address against a record is possible only with the salt. The service
+          or the user must keep each receipt.
+        </li>
+        <li>
+          <strong>Public data.</strong> The number of records and the height of each record are public.
+        </li>
+      </ul>
+
+      <h2 id="spec">Spec</h2>
+      <p>
+        This pattern has no spec. The record format of the demo is a proposal. The rules for the binding and the
+        lineage are in the draft ZIP for <a href="../../bound-notes/reference/#spec">Bound notes</a>.
+      </p>
+
+      <a class="next-step" href="../">
+        <span class="next-step-label">Next step: Explanation</span>
+        <strong>Verified address</strong>
+        <span>The problem, the roles, the public list, the verification and what a record shows.</span>
+      </a>
+      <p class="edit"><a href="https://github.com/appliedzcash/appliedzcash.com/blob/main/patterns/verified-address/reference/index.html">Change this page on GitHub</a></p>
+    </main>
+    <footer>
+      <p>
+        Applied Zcash is a community site. Anyone can propose a pattern. The
+        <a href="https://github.com/appliedzcash/appliedzcash.com">source</a> is on GitHub.
+      </p>
+      <p class="licenses">
+        Text: <a href="https://github.com/appliedzcash/appliedzcash.com/blob/main/LICENSE-CC0">CC0 1.0</a>. Code: <a href="https://github.com/appliedzcash/appliedzcash.com/blob/main/LICENSE">0BSD</a>. The demos include
+        crates under their own licenses: <a href="../../../wasm/notices.html">notices</a>.
+      </p>
+    </footer>
+  </body>
+</html>

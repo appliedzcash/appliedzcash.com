@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="doc-kind" content="reference" />
+    <title>Canonical action pairing reference: formulas, cost and limits | Applied Zcash</title>
+    <meta name="description" content="The formulas of canonical action pairing: the pairing seed, the PRF and the keyed sort keys. Also the cost, the limits and the status of the spec." />
+    <link rel="canonical" href="https://appliedzcash.com/patterns/action-pairing/reference/" />
+    <meta property="og:type" content="article" />
+    <meta property="og:site_name" content="Applied Zcash" />
+    <meta property="og:title" content="Canonical action pairing reference" />
+    <meta property="og:description" content="The formulas of canonical action pairing: the pairing seed, the PRF and the keyed sort keys. Also the cost, the limits and the status of the spec." />
+    <meta property="og:url" content="https://appliedzcash.com/patterns/action-pairing/reference/" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta property="og:image" content="https://appliedzcash.com/images/og/action-pairing-reference.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Canonical action pairing reference. Applied Zcash." />
+    <meta name="twitter:image:alt" content="Canonical action pairing reference. Applied Zcash." />
+    <meta name="theme-color" content="#f6f4ee" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1011" media="(prefers-color-scheme: dark)" />
+    <link rel="icon" href="../../../images/mark.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="../../../images/apple-touch-icon.png" />
+    <script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Canonical action pairing reference", "description": "The formulas of canonical action pairing: the pairing seed, the PRF and the keyed sort keys. Also the cost, the limits and the status of the spec.", "url": "https://appliedzcash.com/patterns/action-pairing/reference/", "inLanguage": "en", "about": {"@type": "Thing", "name": "Zcash", "sameAs": "https://en.wikipedia.org/wiki/Zcash"}, "isPartOf": {"@type": "WebSite", "name": "Applied Zcash", "url": "https://appliedzcash.com/"}, "image": "https://appliedzcash.com/images/og/action-pairing-reference.png", "author": {"@type": "Organization", "name": "Applied Zcash", "url": "https://appliedzcash.com/"}, "publisher": {"@type": "Organization", "name": "Applied Zcash", "url": "https://appliedzcash.com/", "logo": "https://appliedzcash.com/images/apple-touch-icon.png", "sameAs": ["https://github.com/appliedzcash"]}, "license": "https://creativecommons.org/publicdomain/zero/1.0/"}</script>
+    <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Patterns", "item": "https://appliedzcash.com/patterns/"}, {"@type": "ListItem", "position": 2, "name": "Canonical action pairing", "item": "https://appliedzcash.com/patterns/action-pairing/"}, {"@type": "ListItem", "position": 3, "name": "Reference", "item": "https://appliedzcash.com/patterns/action-pairing/reference/"}]}</script>
+    <link rel="preload" href="../../../fonts/source-serif-4.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="../../../styles/main.css" />
+    <script type="module" src="../../../scripts/site.js"></script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Go to the content</a>
+    <header>
+      <a class="site-name" href="../../../"><svg class="mark" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="1.75" /><circle cx="15.25" cy="15.25" r="2.75" /></svg>Applied Zcash</a>
+      <nav><a href="../../../basics/">Basics</a> <a href="../../../patterns/">Patterns</a> <a href="../../../wishlist/">Wishlist</a> <a href="https://github.com/appliedzcash/appliedzcash.com">GitHub</a></nav>
+    </header>
+    <main id="main">
+      <nav aria-label="Breadcrumb">
+        <a href="../../">Patterns</a> / <a href="../">Canonical action pairing</a> / <span aria-current="page">Reference</span>
+      </nav>
+      <nav class="topic-tabs" aria-label="Canonical action pairing pages">
+        <a href="../">Explanation</a>
+        <a href="../tutorial/">Tutorial</a>
+        <a href="./" aria-current="page">Reference</a>
+      </nav>
+      <p class="kicker">Reference</p>
+      <h1>Canonical action pairing reference</h1>
+      <p class="lede">The formulas of the pairing seed, the PRF and the sort keys, and the cost, the limits and the spec.</p>
+
+      <h2 id="formulas">Formulas</h2>
+      <h3 id="pairing-seed">Pairing seed</h3>
+      <pre class="formula"><code>d = BLAKE2b-256("Zcash_PairingSd_",
+      k ‖ I2LEOSP_64(len(ctx)) ‖ ctx ‖ I2LEOSP_32(m) ‖ nf_1 ‖ … ‖ nf_m)</code></pre>
+      <p><code>nf_1</code> to <code>nf_m</code> are the nullifiers of the <code>m</code> real spends, in sorted order. <code>I2LEOSP_n</code> is an integer as <code>n</code> bits, little-endian. The length of <code>ctx</code> is in bytes.</p>
+
+      <h3 id="prf">PRF</h3>
+      <pre class="formula"><code>PRF_d(t, i, c) = BLAKE2b-512("Zcash_PairingPRF", d ‖ [t] ‖ I2LEOSP_32(i) ‖ I2LEOSP_32(c))</code></pre>
+      <dl class="terms">
+        <dt><code>t</code></dt>
+        <dd>A tag byte.</dd>
+        <dt><code>i</code></dt>
+        <dd>An index.</dd>
+        <dt><code>c</code></dt>
+        <dd>A counter. It increases only when a value is invalid, for example a spending key.</dd>
+      </dl>
+
+      <h3 id="sort-keys">Sort keys</h3>
+      <pre class="formula"><code>key_spend = BLAKE2b-256("Zcash_PairingOrd", d ‖ 0x00 ‖ nf)
+key_out   = BLAKE2b-256("Zcash_PairingOrd", d ‖ 0x01 ‖ rseed)</code></pre>
+
+      <h2 id="cost">Cost</h2>
+      <ul>
+        <li><strong>Chain</strong> Zero. A canonical bundle has the same size and the same fee as a standard bundle.</li>
+        <li><strong>Build</strong> A small number of BLAKE2b hashes for each action, and one sort.</li>
+        <li>
+          <strong>Builders</strong> The builder must accept a pairing key and a context. The <code>orchard</code> crate
+          pairs at random. This pattern is implemented in a fork of the crate, and an upstream PR is pending.
+        </li>
+        <li>
+          <strong>PCZT</strong> The canonical build is the work of the Constructor role. A signer with <code>k</code> can build the
+          bundle again. Before it signs, it can compare <code>nf</code>, <code>cmx</code> and <code>epk</code> of each action.
+        </li>
+      </ul>
+
+      <h2 id="limits">Limits</h2>
+      <ul>
+        <li>
+          <strong>Privacy.</strong> All derived values are calculated from <code>k</code>. Only a holder of <code>k</code> can
+          identify each dummy note. To all other parties, the dummy notes and the order of actions look random. Thus, keep
+          <code>k</code> as secret as a viewing key.
+        </li>
+        <li>
+          <strong>Reused seeds.</strong> A dummy nullifier is the same when <code>d</code> is the same. The real nullifiers are bound in the seed. Thus, two bundles with the same <code>d</code> spend the same notes. Only one of them can be mined. A unique <code>ctx</code> is necessary for a bundle with zero real spends.
+        </li>
+        <li>
+          <strong>Rebuild scope.</strong> A rebuild has the same commitments only with the same inputs. With a different fee input, <code>d</code> changes, and then all pairs change.
+        </li>
+      </ul>
+
+      <h2 id="spec">Spec</h2>
+      <p>
+        The full spec is a draft ZIP. It includes the spending key rule for dummy notes and the dummy output memo. It also
+        includes the PCZT fields and the rationale. The draft will be published after review.
+      </p>
+
+      <a class="next-step" href="../">
+        <span class="next-step-label">Next step: Explanation</span>
+        <strong>Canonical action pairing</strong>
+        <span>The problem, the use cases, the steps of the keyed sort and the values that stay random.</span>
+      </a>
+      <p class="edit"><a href="https://github.com/appliedzcash/appliedzcash.com/blob/main/patterns/action-pairing/reference/index.html">Change this page on GitHub</a></p>
+    </main>
+    <footer>
+      <p>
+        Applied Zcash is a community site. Anyone can propose a pattern. The
+        <a href="https://github.com/appliedzcash/appliedzcash.com">source</a> is on GitHub.
+      </p>
+      <p class="licenses">
+        Text: <a href="https://github.com/appliedzcash/appliedzcash.com/blob/main/LICENSE-CC0">CC0 1.0</a>. Code: <a href="https://github.com/appliedzcash/appliedzcash.com/blob/main/LICENSE">0BSD</a>. The demos include
+        crates under their own licenses: <a href="../../../wasm/notices.html">notices</a>.
+      </p>
+    </footer>
+  </body>
+</html>
