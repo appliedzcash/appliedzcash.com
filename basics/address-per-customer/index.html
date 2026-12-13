@@ -3,13 +3,14 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="doc-kind" content="explanation" />
     <title>Address per customer: diversified Zcash addresses | Applied Zcash</title>
-    <meta name="description" content="Make many unlinkable addresses from one Zcash key. Give each customer or order its own address, and find the customer from the address. Live demo." />
+    <meta name="description" content="Make many unlinkable addresses from one Zcash key. Give each customer or order its own address, and find the customer from the address." />
     <link rel="canonical" href="https://appliedzcash.com/basics/address-per-customer/" />
     <meta property="og:type" content="article" />
     <meta property="og:site_name" content="Applied Zcash" />
     <meta property="og:title" content="Address per customer: diversified Zcash addresses" />
-    <meta property="og:description" content="Make many unlinkable addresses from one Zcash key. Give each customer or order its own address, and find the customer from the address. Live demo." />
+    <meta property="og:description" content="Make many unlinkable addresses from one Zcash key. Give each customer or order its own address, and find the customer from the address." />
     <meta property="og:url" content="https://appliedzcash.com/basics/address-per-customer/" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta property="og:image" content="https://appliedzcash.com/images/og/address-per-customer.png" />
@@ -21,11 +22,11 @@
     <meta name="theme-color" content="#0f1011" media="(prefers-color-scheme: dark)" />
     <link rel="icon" href="../../images/mark.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="../../images/apple-touch-icon.png" />
-    <script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Address per customer", "description": "Make many unlinkable addresses from one Zcash key. Give each customer or order its own address, and find the customer from the address. Live demo.", "url": "https://appliedzcash.com/basics/address-per-customer/", "inLanguage": "en", "about": {"@type": "Thing", "name": "Zcash", "sameAs": "https://en.wikipedia.org/wiki/Zcash"}, "isPartOf": {"@type": "WebSite", "name": "Applied Zcash", "url": "https://appliedzcash.com/"}, "image": "https://appliedzcash.com/images/og/address-per-customer.png", "author": {"@type": "Organization", "name": "Applied Zcash", "url": "https://appliedzcash.com/"}, "publisher": {"@type": "Organization", "name": "Applied Zcash", "url": "https://appliedzcash.com/", "logo": "https://appliedzcash.com/images/apple-touch-icon.png", "sameAs": ["https://github.com/appliedzcash"]}, "license": "https://creativecommons.org/publicdomain/zero/1.0/"}</script>
+    <script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Address per customer", "description": "Make many unlinkable addresses from one Zcash key. Give each customer or order its own address, and find the customer from the address.", "url": "https://appliedzcash.com/basics/address-per-customer/", "inLanguage": "en", "about": {"@type": "Thing", "name": "Zcash", "sameAs": "https://en.wikipedia.org/wiki/Zcash"}, "isPartOf": {"@type": "WebSite", "name": "Applied Zcash", "url": "https://appliedzcash.com/"}, "image": "https://appliedzcash.com/images/og/address-per-customer.png", "author": {"@type": "Organization", "name": "Applied Zcash", "url": "https://appliedzcash.com/"}, "publisher": {"@type": "Organization", "name": "Applied Zcash", "url": "https://appliedzcash.com/", "logo": "https://appliedzcash.com/images/apple-touch-icon.png", "sameAs": ["https://github.com/appliedzcash"]}, "license": "https://creativecommons.org/publicdomain/zero/1.0/"}</script>
+    <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Basics", "item": "https://appliedzcash.com/basics/"}, {"@type": "ListItem", "position": 2, "name": "Address per customer", "item": "https://appliedzcash.com/basics/address-per-customer/"}]}</script>
     <link rel="preload" href="../../fonts/source-serif-4.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="../../styles/main.css" />
     <script type="module" src="../../scripts/site.js"></script>
-    <script type="module" src="../../scripts/address-per-customer.js"></script>
   </head>
   <body>
     <a class="skip" href="#main">Go to the content</a>
@@ -34,6 +35,14 @@
       <nav><a href="../../basics/">Basics</a> <a href="../../patterns/">Patterns</a> <a href="../../wishlist/">Wishlist</a> <a href="https://github.com/appliedzcash/appliedzcash.com">GitHub</a></nav>
     </header>
     <main id="main">
+      <nav aria-label="Breadcrumb">
+        <a href="../">Basics</a> / <span aria-current="page">Address per customer</span>
+      </nav>
+      <nav class="topic-tabs" aria-label="Address per customer pages">
+        <a href="./" aria-current="page">Explanation</a>
+        <a href="tutorial/">Tutorial</a>
+        <a href="reference/">Reference</a>
+      </nav>
       <p class="kicker">Basic</p>
       <h1>Address per customer</h1>
       <p class="lede">
@@ -94,67 +103,26 @@
         <li>The wallet decrypts the diversifier of the note to get <code>j</code> again.</li>
       </ol>
       <p>
-        Each index from 0 to 2<sup>88</sup> − 1 has a valid Orchard address. The wallet scans one time for all
-        addresses. Thus, the scan work for many addresses is the same as for one address.
+        The wallet scans one time for all addresses. Thus, the scan work for many addresses is the same as for one
+        address. The range of the index and the size of the diversifier are in the <a href="reference/#diversifier">reference</a>.
       </p>
       <p>
         The shop keeps a table of <code>j</code> and the customer. The table is the only shop data that is necessary for
         this pattern.
       </p>
 
-      <h2 id="limits">Limits</h2>
+      <h2 id="other-pages">Other pages of this topic</h2>
       <ul>
-        <li>
-          <strong>Transparent receivers.</strong> With a transparent receiver in a unified address, that receiver is visible on the chain. Use addresses with shielded receivers only.
-        </li>
-        <li>
-          <strong>Viewing keys.</strong> A holder of the incoming viewing key can link all the addresses. Keep the key
-          secret.
-        </li>
-        <li>
-          <strong>Wallet support.</strong> Wallet apps make a new address on request and select the index themselves. A
-          server selects the index with a library such as <code>orchard</code> or <code>zcash_keys</code>.
-        </li>
+        <li id="demo"><strong>Demo.</strong> The <a href="tutorial/">tutorial</a> has the demo. The demo makes addresses of the demo shop key and finds the index of an address.</li>
+        <li id="addresses"><strong>Addresses.</strong> The list of addresses of the demo is in <a href="tutorial/#addresses">the tutorial</a>.</li>
+        <li id="find-the-customer"><strong>Find the customer.</strong> The demo finds the index of an address in <a href="tutorial/#find-the-customer">the tutorial</a>.</li>
+        <li id="limits"><strong>Limits.</strong> The <a href="reference/#limits">reference</a> has the limits of transparent receivers, viewing keys and wallet support.</li>
       </ul>
-
-      <h2 id="demo">Demo: a demo shop</h2>
-      <p>
-        The demo uses the <code>orchard</code> crate, compiled to WebAssembly. It makes addresses of the demo shop key from
-        a first index. Copy an address into the second field. The demo finds the index of the address with the shop key.
-      </p>
-      <div class="notice caution">
-        <p class="notice-title">Caution</p>
-        <p>
-          The demo shop is on Testnet. Its seed is 32 bytes of 0x07, in the public source of this
-          site. Do not send real funds to it.
-        </p>
-      </div>
-
-      <div class="demo" id="customer-demo">
-        <div class="demo-head">
-          <span class="demo-label">Demo</span>
-          <p class="status" id="demo-status" role="status" data-state="loading">Wait</p>
-        </div>
-        <div class="field-row">
-          <div>
-            <label for="start-input">First index <code>j</code></label>
-            <input id="start-input" type="number" min="0" step="1" value="0" inputmode="numeric" disabled />
-          </div>
-          <div>
-            <label for="count-input">Number of addresses</label>
-            <input id="count-input" type="number" min="1" max="10" step="1" value="3" inputmode="numeric" disabled />
-          </div>
-        </div>
-
-        <h3 id="addresses">Addresses</h3>
-        <dl class="values" id="address-values"></dl>
-
-        <h3 id="find-the-customer">Find the customer</h3>
-        <label for="find-input">Address of a payment</label>
-        <textarea id="find-input" rows="3" spellcheck="false" disabled></textarea>
-        <p class="result" id="find-result"></p>
-
-      </div>
+      <a class="next-step" href="tutorial/">
+        <span class="next-step-label">Next step: Tutorial</span>
+        <strong>Make an address for each customer of a demo shop</strong>
+        <span>Make addresses from one key, and find the customer of an address.</span>
+      </a>
       <nav class="pager" aria-label="Pages">
         <a class="prev" href="../../basics/payment-links/"><span>Previous</span>Payment links</a>
         <a class="next" href="../../basics/watch-only-keys/"><span>Next</span>Watch-only keys</a>

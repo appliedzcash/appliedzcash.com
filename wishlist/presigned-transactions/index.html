@@ -50,7 +50,7 @@
       <h2 id="necessary-changes">Necessary changes</h2>
       <dl class="terms">
         <dt>Improves</dt>
-        <dd><a href="../../patterns/threshold-keys/">Threshold keys</a>, offline signing and scheduled payments.</dd>
+        <dd><a href="../../patterns/threshold-keys/">Threshold keys</a>, <a href="../../patterns/offline-signing/">offline signing</a> and scheduled payments.</dd>
         <dt>Wallets</dt>
         <dd>New rules to sign, complete, keep and cancel presigned transactions. Support for the v7 transaction format.</dd>
         <dt>ZIP</dt>
@@ -194,7 +194,8 @@
         <li>
           <strong>Offline signing.</strong> A hardware wallet or a wallet on an offline device signs. A wallet on a
           different device completes the transaction and sends it later. That wallet needs the binding signing keys, and
-          the private inputs for new proofs. See <a href="#who-can-send">Who can send the transaction</a>.
+          the private inputs for new proofs. See <a href="#who-can-send">Who can send the transaction</a> and
+          <a href="../../patterns/offline-signing/">Offline signing</a>.
         </li>
         <li>
           <strong>Threshold groups.</strong> A FROST group signs with variant 1. The members can finish the signing
