@@ -3,13 +3,14 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="doc-kind" content="explanation" />
     <title>Memo stones: a public record of shielded memos | Applied Zcash</title>
-    <meta name="description" content="A server puts the root of the hashes of shielded memos in a public record on the transparent pool. Each author keeps a receipt. The demo makes a memo, a record and a receipt. Experimental." />
+    <meta name="description" content="A server puts the root of the hashes of shielded memos in a public record on the transparent pool. Each author keeps a receipt. Experimental." />
     <link rel="canonical" href="https://appliedzcash.com/patterns/memo-stones/" />
     <meta property="og:type" content="article" />
     <meta property="og:site_name" content="Applied Zcash" />
     <meta property="og:title" content="Memo stones: a public record of shielded memos" />
-    <meta property="og:description" content="A server puts the root of the hashes of shielded memos in a public record on the transparent pool. Each author keeps a receipt. The demo makes a memo, a record and a receipt. Experimental." />
+    <meta property="og:description" content="A server puts the root of the hashes of shielded memos in a public record on the transparent pool. Each author keeps a receipt. Experimental." />
     <meta property="og:url" content="https://appliedzcash.com/patterns/memo-stones/" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta property="og:image" content="https://appliedzcash.com/images/og/memo-stones.png" />
@@ -21,11 +22,11 @@
     <meta name="theme-color" content="#0f1011" media="(prefers-color-scheme: dark)" />
     <link rel="icon" href="../../images/mark.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="../../images/apple-touch-icon.png" />
-    <script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Memo stones", "description": "A server puts the root of the hashes of shielded memos in a public record on the transparent pool. Each author keeps a receipt. The demo makes a memo, a record and a receipt. Experimental.", "url": "https://appliedzcash.com/patterns/memo-stones/", "inLanguage": "en", "about": {"@type": "Thing", "name": "Zcash", "sameAs": "https://en.wikipedia.org/wiki/Zcash"}, "isPartOf": {"@type": "WebSite", "name": "Applied Zcash", "url": "https://appliedzcash.com/"}, "image": "https://appliedzcash.com/images/og/memo-stones.png", "author": {"@type": "Organization", "name": "Applied Zcash", "url": "https://appliedzcash.com/"}, "publisher": {"@type": "Organization", "name": "Applied Zcash", "url": "https://appliedzcash.com/", "logo": "https://appliedzcash.com/images/apple-touch-icon.png", "sameAs": ["https://github.com/appliedzcash"]}, "license": "https://creativecommons.org/publicdomain/zero/1.0/"}</script>
+    <script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Memo stones", "description": "A server puts the root of the hashes of shielded memos in a public record on the transparent pool. Each author keeps a receipt. Experimental.", "url": "https://appliedzcash.com/patterns/memo-stones/", "inLanguage": "en", "about": {"@type": "Thing", "name": "Zcash", "sameAs": "https://en.wikipedia.org/wiki/Zcash"}, "isPartOf": {"@type": "WebSite", "name": "Applied Zcash", "url": "https://appliedzcash.com/"}, "image": "https://appliedzcash.com/images/og/memo-stones.png", "author": {"@type": "Organization", "name": "Applied Zcash", "url": "https://appliedzcash.com/"}, "publisher": {"@type": "Organization", "name": "Applied Zcash", "url": "https://appliedzcash.com/", "logo": "https://appliedzcash.com/images/apple-touch-icon.png", "sameAs": ["https://github.com/appliedzcash"]}, "license": "https://creativecommons.org/publicdomain/zero/1.0/"}</script>
+    <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Patterns", "item": "https://appliedzcash.com/patterns/"}, {"@type": "ListItem", "position": 2, "name": "Memo stones", "item": "https://appliedzcash.com/patterns/memo-stones/"}]}</script>
     <link rel="preload" href="../../fonts/source-serif-4.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="../../styles/main.css" />
     <script type="module" src="../../scripts/site.js"></script>
-    <script type="module" src="../../scripts/memo-stones.js"></script>
   </head>
   <body>
     <a class="skip" href="#main">Go to the content</a>
@@ -34,6 +35,15 @@
       <nav><a href="../../basics/">Basics</a> <a href="../../patterns/">Patterns</a> <a href="../../wishlist/">Wishlist</a> <a href="https://github.com/appliedzcash/appliedzcash.com">GitHub</a></nav>
     </header>
     <main id="main">
+      <nav aria-label="Breadcrumb">
+        <a href="../">Patterns</a> / <span aria-current="page">Memo stones</span>
+      </nav>
+      <nav class="topic-tabs" aria-label="Memo stones pages">
+        <a href="./" aria-current="page">Explanation</a>
+        <a href="tutorial/">Tutorial</a>
+        <a href="how-to/">How-to</a>
+        <a href="reference/">Reference</a>
+      </nav>
       <p class="kicker">Pattern · Experimental</p>
       <h1>Memo stones</h1>
       <p class="lede">
@@ -100,13 +110,13 @@
           <strong>Sealed bids.</strong> Each bidder sends the text hash of a bid in a memo. Later, the bidder shows the
           bid, the text salt and the receipt. The service can select payments to ignore by the topic, the amount and
           the time. Thus, each bidder examines a receipt before the bidders show their bids. See
-          <a href="#limits">Limits</a>.
+          <a href="reference/#limits">Limits</a>.
         </li>
         <li>
           <strong>Employee reports.</strong> An employee sends the text hash of a report in a memo. With the receipt,
           the employee can show that the report existed at the time of the record. Each holder of the full viewing key
           of the employee can read the memo. Thus, the employee pays from an account with a viewing key that only the
-          employee has. See <a href="#limits">Limits</a>.
+          employee has. See <a href="reference/#limits">Limits</a>.
         </li>
       </ul>
 
@@ -200,7 +210,7 @@
       </p>
       <p>
         As an option, the app puts the text in the memo as the body. Then the service can read the text. See
-        <a href="#limits">Limits</a>.
+        <a href="reference/#limits">Limits</a>.
       </p>
 
       <h3 id="record-chain">Record chain</h3>
@@ -210,7 +220,7 @@
       </p>
       <p>
         The service publishes the transaction ID of record 0. Thus, the writer cannot make a second history from
-        record 0. A verifier examines the chain: see <a href="#receipt">Receipt</a>.
+        record 0. A verifier examines the chain: see <a href="reference/#receipt">Receipt</a>.
       </p>
       <p>
         The service can cut off records only with a recovery. A recovery is a public record with a block time: see
@@ -255,7 +265,7 @@
       </p>
       <p>
         A receipt is evidence about one leaf only. It is no evidence that the record contains all the memos of its
-        period. See <a href="#limits">Limits</a>.
+        period. See <a href="reference/#limits">Limits</a>.
       </p>
       <p>
         The salt and the text salt have 256 bits each. Thus, outsiders cannot find the memo of a leaf by guesses. The
@@ -293,46 +303,7 @@
         correct record.
       </p>
 
-      <h2 id="cost">Cost</h2>
-      <ul>
-        <li>
-          <strong>Each memo</strong> One usual shielded payment from Ironwood notes has two actions. With the
-          <a href="https://zips.z.cash/zip-2009">ZIP 2009</a> fee rule, the fee for two actions is 2,000 zatoshis.
-          With the older rule of <a href="https://zips.z.cash/zip-0317">ZIP 317</a>, the fee is 5,000 zatoshis for each logical action. The minimum fee is 10,000 zatoshis.
-          Thus, a wallet with that rule pays 10,000 zatoshis for two actions.
-          A wallet that spends Orchard notes puts the spend in an Orchard bundle and the payment in an Ironwood bundle.
-          With the default builders, each bundle has at least two actions. Thus, a usual payment from Orchard notes has four actions.
-          Its fee is 4,000 zatoshis. With the older rule, the fee is 20,000 zatoshis.
-        </li>
-        <li>
-          <strong>Each record</strong> One transparent transaction for all the memos of a period. Its two outputs are
-          88 bytes. In <a href="https://zips.z.cash/zip-0317">ZIP 317</a>, that is three logical actions. With the ZIP
-          2009 fee rule, the fee is 3,000 zatoshis. With the older rule, the fee is 15,000 zatoshis.
-        </li>
-        <li>
-          <strong>Wallets</strong> A record transaction has no shielded actions. Thus, other wallets do no trial
-          decryption for a record. See <a href="../polite-actions/">Polite actions</a>.
-        </li>
-        <li>
-          <strong>Reader</strong> One incoming viewing key. The reader does trial decryption of each shielded action
-          of each block, as a wallet does. It also gets the full transaction of each payment.
-        </li>
-        <li>
-          <strong>Receipt</strong> The memo and the path. A path in a record of n leaves has ⌈log₂ n⌉ hashes or
-          fewer, of 32 bytes each. For 1,000 leaves, a path has 10 hashes or fewer.
-        </li>
-        <li>
-          <strong>Relay</strong> The <code>OP_RETURN</code> script of a record is 45 bytes. By default, Zebra nodes relay an
-          <code>OP_RETURN</code> script of 83 bytes or fewer. They refuse a record with less than 54 zatoshis in
-          output 1.
-        </li>
-        <li>
-          <strong>Wallet support</strong> ZIP 321 with memos. The wallet must send the memo bytes unchanged. The service address has
-          shielded receivers only.
-        </li>
-      </ul>
-
-      <h2 id="limits">Limits</h2>
+      <h2 id="trust">Trust</h2>
       <div class="notice warning">
         <p class="notice-title">Warning</p>
         <p>
@@ -341,345 +312,21 @@
           the memo only if the service can read it safely.
         </p>
       </div>
+      <p>The limits of the pattern are in the <a href="reference/#limits">reference</a>.</p>
+
+      <h2 id="other-pages">Other pages of this pattern</h2>
       <ul>
-        <li>
-          <strong>Refusal.</strong> The service can ignore a payment and still send a valid record.
-          After the maximum delay, the author compares each leaf list with the root of its record. If no list contains
-          the leaf, or a list is absent, the author sees a refusal. To show the payment to other persons, the author can disclose the note of the payment.
-          The author gives the transaction ID, the action index in the Ironwood bundle and the ephemeral secret key <code>esk</code>.
-          A verifier decrypts the note with <code>esk</code> and the receiver of the service address, then calculates <code>cmx</code> again.
-          See <a href="../wallet-native-orders/#record-and-disclosure">Record and disclosure</a> in Wallet-native orders.
-          The verifier sees the receiver, the amount and the memo, and no proof of the sender.
-          In <a href="https://zips.z.cash/zip-0311">ZIP 311</a> (draft), a payment disclosure is specified for Sapling outputs only.
-          With it, the sender also proves spend authority for an input.
-        </li>
-        <li>
-          <strong>Selection.</strong> The reader sees the full memo and the amount of each payment. With a text hash
-          in the memo, the reader cannot read the text. Thus, the reader can select payments to ignore by the topic,
-          the amount and the time. An author can tell the service the leaf of
-          a memo. Thus, the service can keep that leaf and ignore the others.
-          For sealed bids, each author must use the <a href="#receipt">Receipt</a> steps to examine a receipt.
-          The authors must do this before they show their bids.
-        </li>
-        <li>
-          <strong>Author keys.</strong> The wallet of the author can use its outgoing viewing key for each payment.
-          Thus, each holder of the full viewing key of the author can read the memo. That holder can also calculate
-          its leaf. Thus, that holder knows which record contains a memo of the author. Pay from an account with a viewing key that only
-          the author has.
-        </li>
-        <li>
-          <strong>Enclave.</strong> As an option, the service can run the reader and the writer in an enclave, a trusted
-          execution environment (TEE). Then the enclave code puts each leaf in a record. These conditions are necessary:
-          <ul>
-            <li>The enclave sends an attestation. The verifier examines the signature of the attestation.
-              The verifier calculates the code hash from a reproducible build of the published source.
-              The code hash must be the same as the hash in the attestation.</li>
-            <li>The enclave examines the header and all the transactions of each block.
-              It calculates the Merkle root of the transaction IDs. Then it compares this root with the root in the header.
-              It gets the chain tip from sources that are independent of the operator.
-              The operator can hold back blocks or the chain tip. Thus, the enclave sends no records, and the authors see
-              the delay.</li>
-            <li>The writer key stays in the enclave. Each writer public key that the enclave makes must be in a verified attestation.
-              The verifier calculates the P2PKH address of each writer public key. This address must be the record
-              address of its record 0 or recovery record 0.</li>
-          </ul>
-          The verifier then trusts the maker of the chip. An enclave decreases the risk. Attacks on enclaves are
-          known. Thus, the disclosure of the note stays necessary.
-        </li>
-        <li>
-          <strong>Refunds.</strong> The sender of a payment is secret. Thus, the service cannot send back a payment with
-          an invalid memo. The app must examine the memo and the amount before it shows the link.
-        </li>
-        <li>
-          <strong>Timing.</strong> A record a short time after a payment is a possible link between the two. With a
-          longer period and more leaves, the link is weaker.
-        </li>
-        <li>
-          <strong>Memo download.</strong> Compact blocks contain no memos. A reader gets each memo in a full transaction.
-          If it gets only payment transactions from a light wallet server, that server sees each payment transaction.
-          If it gets all transactions only from blocks with payments, that server sees those blocks.
-          A reader can use <code>GetMempoolStream</code> to receive all full transactions in the server's mempool.
-          Thus, the reader receives those memos without payment-specific requests.
-          For payments absent from the stream, the reader can use <code>GetTransaction</code>.
-          If the author wallet and the
-          reader use the same server, that server can link the IP address of the author to a payment to the service.
-          Use a reader with its own node.
-        </li>
-        <li>
-          <strong>Leaf list.</strong> The leaf list is off the chain. If the service holds back a list, the authors
-          cannot complete their receipts. The authors can see the delay.
-        </li>
-        <li>
-          <strong>Empty leaves.</strong> The writer can put any hash in a record.
-          The verifier must use paths with at most ⌈log₂ n⌉ hashes for a record with n leaves.
-          Thus, the maximum number of real memos is two to the power of ⌈log₂ n⌉.
-        </li>
-        <li>
-          <strong>Copies.</strong> The reader drops a leaf that is equal to a leaf of the open period or of a record.
-          Thus, the record has no second leaf for a second payment with the same memo.
-        </li>
-        <li>
-          <strong>Reorganization.</strong> The reader must wait for confirmations before it accepts a payment.
-        </li>
-        <li>
-          <strong>Disclosure.</strong> A shown receipt stays public. It contains the topic of one leaf, and the text
-          if the author shows it.
-        </li>
-        <li>
-          <strong>Truth.</strong> A receipt is evidence that the service recorded a text at a time. It is no evidence
-          that the text is true.
-        </li>
-        <li>
-          <strong>Public data.</strong> The number of leaves of each period and the time of each record are public.
-          Thus, outsiders see how much the service is used.
-        </li>
-        <li>
-          <strong>Transparent funds.</strong> The fee funds of the writer are public, and so is their source. Use
-          funds with no link to other addresses of the service.
-        </li>
-        <li>
-          <strong>Writer key.</strong> A person with the writer key can send false records or stop the record chain.
-          See <a href="#keys">Keys</a>.
-        </li>
-        <li>
-          <strong>Chain data.</strong> Each record stays on the chain. With a longer period, the chain has fewer
-          records.
-        </li>
+        <li id="demo"><strong>Demo.</strong> The <a href="tutorial/">tutorial</a> has the demo: research claims. The demo has these parts: <a id="demo-memo" href="tutorial/#demo-memo">Memo and payment link</a>, <a id="demo-record" href="tutorial/#demo-record">Record</a>, <a id="demo-receipt" href="tutorial/#demo-receipt">Receipt</a> and <a id="demo-check" href="tutorial/#demo-check">Receipt check</a>.</li>
+        <li><strong>Tasks.</strong> The steps to compare a receipt with a record are in the <a href="how-to/">how-to</a>.</li>
+        <li id="cost"><strong>Cost.</strong> The <a href="reference/#cost">reference</a> has the cost of each memo and each record, and the cost for wallets, the reader and receipts.</li>
+        <li id="limits"><strong>Limits.</strong> The <a href="reference/#limits">reference</a> has the limits, for example refusal, selection and author keys.</li>
+        <li id="spec"><strong>Spec.</strong> The full spec is in the <a href="reference/#spec">reference</a>. It has the <a id="memo" href="reference/#memo">memo</a>, the <a id="text-hash" href="reference/#text-hash">text hash</a>, the <a id="leaf-and-root" href="reference/#leaf-and-root">leaf and the root</a>, the <a id="record" href="reference/#record">record</a>, the <a id="leaf-list" href="reference/#leaf-list">leaf list</a> and the <a id="receipt" href="reference/#receipt">receipt</a>.</li>
       </ul>
-
-      <h2 id="spec">Spec</h2>
-      <p>
-        The protocol of today is sufficient: the <a href="https://zips.z.cash/zip-0302">ZIP 302</a> memo format,
-        <a href="https://zips.z.cash/zip-0321">ZIP 321</a> payment links and a transparent <code>OP_RETURN</code>. The
-        formats in this section are the full spec. The test vectors are in <code>demo/src/memo_stones.rs</code>.
-      </p>
-
-      <h3 id="memo">Memo</h3>
-      <pre><code>memo = "DO NOT MODIFY:{ms1/" topic "," salt "}" LF body
-
-topic  1 to 32 characters: a to z, 0 to 9 and the hyphen
-salt   64 hexadecimal characters in lowercase
-LF     one line feed (0x0A)
-body   the text hash as 64 hexadecimal characters in lowercase, or the text
-text   UTF-8, 1 byte or more, without the character U+0000</code></pre>
-      <p>
-        The wallet shows the memo before it sends the payment. The first words are an instruction for the author. The
-        header is 118 bytes at most. Thus, 394 bytes or more are free for the body.
-      </p>
-      <p>
-        The reader accepts this format only. It refuses a different prefix, a second comma in the braces, an empty
-        body, and a body with U+0000. The reader removes the zero padding at the end of a memo. Thus, a text with
-        U+0000 at its end has no correct leaf.
-      </p>
-
-      <h3 id="text-hash">Text hash</h3>
-      <pre class="formula"><code>text hash = BLAKE2b-256("MemoStones__Text", text salt ‖ text)</code></pre>
-      <p>
-        The text salt is 32 random bytes. The app makes it and keeps it with the text. With a text hash, the length
-        of the text has no limit.
-      </p>
-
-      <h3 id="leaf-and-root">Leaf and root</h3>
-      <pre class="formula"><code>leaf = BLAKE2b-256("MemoStones__Leaf", memo)
-node = BLAKE2b-256("MemoStones__Node", min(a, b) ‖ max(a, b))</code></pre>
-      <p>
-        The input of the leaf hash is the memo bytes without the zero padding. The 16 characters in quotation marks
-        are the BLAKE2b personalization. The two values are different, so a leaf is never valid as a node.
-      </p>
-      <p>
-        The writer compares two hashes as raw bytes, in lexicographic sequence. This rule is for the sequence of
-        the leaves and for <code>min</code> and <code>max</code>.
-      </p>
-      <ol>
-        <li>
-          The writer drops each copy of a leaf. It puts the leaves in sequence, from the smallest value to the
-          largest.
-        </li>
-        <li>The writer calculates one node from each pair of leaves, from the left. An odd last leaf goes up unchanged.</li>
-        <li>The writer does step 2 again with the nodes, until one node stays. This node is the root: the stone.</li>
-      </ol>
-      <p>
-        The two inputs of each node are in sequence by value. Thus, a path is a list of hashes only. With one leaf,
-        the root is the leaf.
-      </p>
-
-      <h3 id="record">Record</h3>
-      <p>The record is the data of one <code>OP_RETURN</code> output:</p>
-      <ol class="bytes">
-        <li style="--n: 9"><code>tag MST1</code> <span>4 bytes</span></li>
-        <li style="--n: 9"><code>version</code> <span>1 byte</span></li>
-        <li style="--n: 9"><code>number</code> <span>4 bytes</span></li>
-        <li style="--n: 9"><code>leaves</code> <span>2 bytes</span></li>
-        <li style="--n: 32"><code>root</code> <span>32 bytes</span></li>
-      </ol>
-      <p class="bytes-total">Total: 43 bytes</p>
-      <p>
-        The script of the output is 45 bytes: <code>0x6a</code> (<code>OP_RETURN</code>), <code>0x2b</code> (a push of
-        43 bytes) and the record.
-      </p>
-      <p>
-        The version is 1. The record number and the leaf count are big-endian. The first record has the number 0.
-        Each later record has the number of the record before it, plus 1. The time of a record is the time of its
-        block.
-      </p>
-      <p>A record transaction has transparent inputs and outputs only:</p>
-      <pre><code>input 0   output 1 of the record transaction before it
-output 0  the OP_RETURN with the record, value 0
-output 1  the change, to the record address of the service</code></pre>
-      <p>
-        A record transaction has exactly two outputs. The writer can add more inputs to pay the fees. The service
-        publishes the transaction ID of record 0.
-      </p>
-      <p>
-        The service publishes a maximum delay, as a number of blocks. For each payment with a valid memo and amount,
-        a record must contain the leaf. The block of that record is not more than the maximum delay after the block of
-        the payment. The service publishes the leaf list of that record before the end of the maximum delay. Thus, an author can see a refusal at a known block.
-      </p>
-      <p>
-        Each record after record 0 has one leaf or more. For a period with no new leaves, the writer sends no
-        record. Record 0 has a leaf count of 0. It has two forms:
-      </p>
-      <pre><code>first record 0     root = 32 zero bytes
-recovery record 0  root = the ID of the last correct record transaction of the old chain</code></pre>
-      <p>
-        The ID in the root field has the byte order of a transaction input. This order is the opposite of the order
-        that a block explorer shows. Input 0 of a record 0 has no rule.
-      </p>
-
-      <h3 id="leaf-list">Leaf list</h3>
-      <p>
-        The service publishes one file for each record. The file has the record number, the transaction ID, the root
-        and all the leaves. Anyone can calculate the root from the leaves and compare it with the record on the chain.
-      </p>
-
-      <h3 id="receipt">Receipt</h3>
-      <pre><code>memo       the exact memo
-txid       the ID of the record transaction
-path       the hashes from the leaf to the root
-text_salt  the text salt, for a memo with a text hash
-text       the text, for a memo with a text hash</code></pre>
-      <p>
-        The author can show a receipt without the last two fields. Then the text stays secret.
-      </p>
-      <p>A valid record transaction has these properties:</p>
-      <ul>
-        <li>It is in a block with sufficient confirmations.</li>
-        <li>It has exactly two outputs.</li>
-        <li>
-          Output 0 has the value 0. Its script is <code>0x6a</code>, <code>0x2b</code> and a record of 43 bytes with
-          the tag <code>MST1</code> and version 1.
-        </li>
-        <li>Record 0 has a leaf count of 0. Each later record has one leaf or more.</li>
-      </ul>
-      <p>A verifier examines a receipt in these steps:</p>
-      <ol>
-        <li>The verifier examines the format of the memo.</li>
-        <li>The verifier calculates the leaf from the memo.</li>
-        <li>
-          The verifier makes sure that the path has ⌈log₂ n⌉ hashes or fewer. Here n is the leaf count of the record.
-        </li>
-        <li>The verifier calculates the root from the leaf and the path.</li>
-        <li>
-          The verifier gets the record transaction and makes sure that it is valid. It compares the root with the root
-          in output 0.
-        </li>
-        <li>
-          The verifier gets the transaction with the output of input 0, and makes sure that it is valid. Input 0
-          must be its output 1. Its record number must be smaller by 1.
-        </li>
-        <li>
-          The verifier does step 6 again for each record, back to record 0 of that chain.
-        </li>
-        <li>
-          The verifier compares the ID of that record 0 with the ID that the service published. If they are equal, the
-          chain is the current chain.
-        </li>
-        <li>
-          If they are different, the verifier starts at the published record 0. It follows the root field of each
-          recovery record to an older chain. It stops at the chain of the receipt.
-        </li>
-        <li>
-          In an older chain, the verifier compares record numbers. The record of the receipt must have the number of
-          the last correct record or a smaller number.
-        </li>
-        <li>The verifier reads the time of the block of the record transaction.</li>
-        <li>
-          If the receipt has a text, the verifier calculates the text hash. It compares the text hash with the body of
-          the memo.
-        </li>
-      </ol>
-      <p>
-        If one step fails, the receipt is invalid. In step 9, the verifier also examines each last correct record
-        as in steps 5 to 7.
-      </p>
-
-      <h2 id="demo">Demo: research claims</h2>
-      <p>
-        A lab uses agents for research. An agent sends the hash of a claim of each result in a memo. Each claim has
-        the time of its record, and the results stay secret. The lab discloses one result later, with its receipt.
-      </p>
-      <p>These are the values of the toy record:</p>
-      <figure class="code">
-        <figcaption>Demo parameters</figcaption>
-        <pre><code>amount  0.001 ZEC
-topic   research
-record  number 7, with your leaf and 3 fixed leaves</code></pre>
-      </figure>
-      <p>
-        The demo calculates the text hash, writes the memo and calculates the leaf. It makes the payment link, the
-        record and the receipt. Then it examines the receipt as a verifier does. The two salts are random values from
-        your browser.
-      </p>
-      <p>
-        The demo has no chain. The toy transaction ID is the SHA-256 hash of the record. The demo finds the record
-        of the ID in the receipt. It does not examine the record chain.
-      </p>
-      <p>To see an incorrect receipt, change one character of the memo or of the text in the receipt box.</p>
-      <div class="notice caution">
-        <p class="notice-title">Caution</p>
-        <p>
-          The service address is a Testnet address. Its key is in the public source of this site. The demo has no
-          reader and no writer. Thus, a payment to the link has no record.
-        </p>
-      </div>
-
-      <div class="demo" id="stones-demo">
-        <div class="demo-head">
-          <span class="demo-label">Demo</span>
-          <p class="status" id="demo-status" role="status" data-state="loading">Wait</p>
-        </div>
-        <label for="topic-input">Topic</label>
-        <input id="topic-input" type="text" autocomplete="off" spellcheck="false" value="research" disabled />
-        <label for="text-input">Text</label>
-        <textarea id="text-input" rows="3" spellcheck="false" disabled>Agent A found a proof of lemma 12. Evidence: 9c41e07b.</textarea>
-        <fieldset class="signers">
-          <legend>Body of the memo</legend>
-          <label><input type="checkbox" id="plain-input" disabled /> Put the text in the memo. The service can read it.</label>
-        </fieldset>
-        <label for="salt-input">Salt</label>
-        <input id="salt-input" type="text" autocomplete="off" spellcheck="false" disabled />
-        <div class="actions">
-          <button type="button" id="salt-button" disabled>Make new salts</button>
-        </div>
-
-        <h3 id="demo-memo">Memo and payment link</h3>
-        <dl class="values" id="memo-values"></dl>
-        <div class="qr" id="link-qr"></div>
-
-        <h3 id="demo-record">Record</h3>
-        <dl class="values" id="record-values"></dl>
-
-        <h3 id="demo-receipt">Receipt</h3>
-        <label for="receipt-input">The receipt of your memo</label>
-        <textarea id="receipt-input" rows="11" spellcheck="false" disabled></textarea>
-        <div class="actions">
-          <button type="button" id="receipt-button" class="secondary" disabled>Make the receipt again</button>
-        </div>
-
-        <h3 id="demo-check">Receipt check</h3>
-        <dl class="values" id="check-values"></dl>
-        <p class="result" id="check-result" role="status"></p>
-      </div>
+      <a class="next-step" href="tutorial/">
+        <span class="next-step-label">Next step: Tutorial</span>
+        <strong>Put a research claim in a record and examine its receipt</strong>
+        <span>Write a memo, look at the record and examine the receipt in your browser.</span>
+      </a>
       <nav class="pager" aria-label="Pages">
         <a class="prev" href="../../patterns/verified-address/"><span>Previous</span>Verified address</a>
         <a class="next" href="../batch-payouts/"><span>Next</span>Batch payouts</a>
