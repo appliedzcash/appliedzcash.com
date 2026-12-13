@@ -36,21 +36,21 @@
       <p class="kicker">Pattern</p>
       <h1>Offline signing</h1>
       <p class="lede">
-        A builder makes a partially created transaction (PCZT). A signer on another device adds the signatures. Each
-        role writes or reads named fields.
+        A builder makes a partially created transaction (PCZT). A signer on another device adds the signatures. The
+        fields of each role are in ZIP 374.
       </p>
       <div class="notice caution">
         <p class="notice-title">Caution</p>
         <p>
           <a href="https://zips.z.cash/zip-0374">ZIP 374</a> is a Draft. Its fields and roles can change. The text
-          is from one commit of the ZIP.
+          is from <a href="https://github.com/zcash/zips/blob/f61eb3e35802dfe8d71f73f20f6b200eb55d5596/zips/zip-0374.md">one commit</a> of the ZIP.
         </p>
       </div>
 
       <h2 id="problem">Problem</h2>
       <p>
         The spending key of a shielded note must stay on a device that few people can reach. That device is often
-        offline. The device cannot sync the chain. The device needs the spends and the outputs from another party.
+        offline. The wallet on that device cannot sync the chain. It gets the spends and the outputs from another party.
       </p>
       <p>
         Thus, two or more parties make one transaction. Each party needs a format that contains what the next party must
@@ -66,8 +66,8 @@
         </li>
         <li>
           <strong>App builds, hardware wallet signs.</strong> An app builds the PCZT. The hardware wallet receives it from
-          the app. The wallet shows the outputs and signs. A signer can choose to sign one pool
-          only. Thus, the wallet must support the pool of each spend.
+          the app. The wallet shows the outputs and signs. The
+          wallet must support the pool of each spend that it signs.
         </li>
         <li>
           <strong>FROST signers.</strong> A coordinator builds the PCZT and gives it to each member of a group. Each
@@ -77,7 +77,7 @@
       </ul>
 
       <h2 id="mechanism">Mechanism</h2>
-      <p>The roles of the parties are in ZIP 374. One party can have many roles.</p>
+      <p>The roles of the parties are in ZIP 374. One party can have many roles. Each item is the work of the party in that role.</p>
       <dl class="terms">
         <dt>Creator</dt>
         <dd>Makes the empty PCZT. It sets the transaction version and the consensus branch ID.</dd>
@@ -136,7 +136,7 @@
           that has a role. Remove the data that the party does not need.
         </li>
         <li>
-          <strong>Draft.</strong> ZIP 374 is a Draft. A later text can rename fields or change roles.
+          <strong>Draft.</strong> ZIP 374 is a Draft. A later version can have other fields or roles.
         </li>
       </ul>
 
@@ -144,7 +144,7 @@
       <p>
         The format and the roles are in <a href="https://zips.z.cash/zip-0374">ZIP 374</a>, Partially Created Zcash
         Transaction Format. The Rust code is the <a href="https://crates.io/crates/pczt"><code>pczt</code> crate</a>.
-        This pattern adds no rule.
+        This pattern has no rule of its own.
       </p>
 
       <nav class="pager" aria-label="Pages">
