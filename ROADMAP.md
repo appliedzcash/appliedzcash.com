@@ -86,7 +86,10 @@ Zcash has no smart contracts. An app can bind data and rules to shielded notes. 
 /wishlist/presigned-transactions/ Wishlist page 3: sign now, send later (draft ZIP)
 /wishlist/spending-conditions/    Wishlist page 4: shielded spending conditions
 /wishlist/payment-disclosure/     Wishlist page 5: prove a payment to a third party
-/reference/                       Reference hub: Terms
+/reference/                       Reference hub: Terms, then every reference page of a topic (tools/kind_hubs.py)
+/tutorials/                       Kind hub: every tutorial (tools/kind_hubs.py)
+/how-to/                          Kind hub: every how-to guide (tools/kind_hubs.py)
+/explanation/                     Kind hub: every explanation (tools/kind_hubs.py)
 /reference/glossary/              Glossary: the terms of the site, from Concepts
 /plan/                            Plan your app: a plan prompt with llms-brief.txt, then a check prompt with the cited pages of llms-full.txt
 /llms.txt   /llms-brief.txt   /llms-full.txt   Machine indexes: page summaries, short pages, full pages
@@ -117,6 +120,7 @@ tools/              checks and generators that CI runs
 4. For an experimental pattern, put the Experimental tag on the home page and on the hub. In the warning at the top of the page, write the open item. Then write the condition for the removal of the tag.
 5. If you add a top-level folder, add it to the `cp` line in `.github/workflows/pages.yml`.
 6. For a page in the folder of a topic, add `<meta name="doc-kind">`, the breadcrumbs and the topic tabs. Copy them from a page of Bound notes. Add the tab to each other page of the topic. `tools/check_chrome.py` examines the kind and the tabs.
+7. Run `tools/kind_hubs.py`. It adds the page to the hub of its kind: `/tutorials/`, `/how-to/`, `/reference/` or `/explanation/`. The deploy step also runs it.
 
 ## Writing rules
 
