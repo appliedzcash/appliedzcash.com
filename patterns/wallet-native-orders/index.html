@@ -3,13 +3,14 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="doc-kind" content="explanation" />
     <title>Wallet-native orders: ZIP 321 memo orders | Applied Zcash</title>
-    <meta name="description" content="Send app orders from a usual Zcash wallet: a ZIP 321 payment URI with a memo and a MAC under a session key. The demo makes the URI and its QR code." />
+    <meta name="description" content="Send app orders from a usual Zcash wallet, as a ZIP 321 payment with a memo and a MAC." />
     <link rel="canonical" href="https://appliedzcash.com/patterns/wallet-native-orders/" />
     <meta property="og:type" content="article" />
     <meta property="og:site_name" content="Applied Zcash" />
     <meta property="og:title" content="Wallet-native orders: ZIP 321 memo orders" />
-    <meta property="og:description" content="Send app orders from a usual Zcash wallet: a ZIP 321 payment URI with a memo and a MAC under a session key. The demo makes the URI and its QR code." />
+    <meta property="og:description" content="Send app orders from a usual Zcash wallet, as a ZIP 321 payment with a memo and a MAC." />
     <meta property="og:url" content="https://appliedzcash.com/patterns/wallet-native-orders/" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta property="og:image" content="https://appliedzcash.com/images/og/wallet-native-orders.png" />
@@ -21,11 +22,11 @@
     <meta name="theme-color" content="#0f1011" media="(prefers-color-scheme: dark)" />
     <link rel="icon" href="../../images/mark.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="../../images/apple-touch-icon.png" />
-    <script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Wallet-native orders", "description": "Send app orders from a usual Zcash wallet: a ZIP 321 payment URI with a memo and a MAC under a session key. The demo makes the URI and its QR code.", "url": "https://appliedzcash.com/patterns/wallet-native-orders/", "inLanguage": "en", "about": {"@type": "Thing", "name": "Zcash", "sameAs": "https://en.wikipedia.org/wiki/Zcash"}, "isPartOf": {"@type": "WebSite", "name": "Applied Zcash", "url": "https://appliedzcash.com/"}, "image": "https://appliedzcash.com/images/og/wallet-native-orders.png", "author": {"@type": "Organization", "name": "Applied Zcash", "url": "https://appliedzcash.com/"}, "publisher": {"@type": "Organization", "name": "Applied Zcash", "url": "https://appliedzcash.com/", "logo": "https://appliedzcash.com/images/apple-touch-icon.png", "sameAs": ["https://github.com/appliedzcash"]}, "license": "https://creativecommons.org/publicdomain/zero/1.0/"}</script>
+    <script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Wallet-native orders", "description": "Send app orders from a usual Zcash wallet, as a ZIP 321 payment with a memo and a MAC.", "url": "https://appliedzcash.com/patterns/wallet-native-orders/", "inLanguage": "en", "about": {"@type": "Thing", "name": "Zcash", "sameAs": "https://en.wikipedia.org/wiki/Zcash"}, "isPartOf": {"@type": "WebSite", "name": "Applied Zcash", "url": "https://appliedzcash.com/"}, "image": "https://appliedzcash.com/images/og/wallet-native-orders.png", "author": {"@type": "Organization", "name": "Applied Zcash", "url": "https://appliedzcash.com/"}, "publisher": {"@type": "Organization", "name": "Applied Zcash", "url": "https://appliedzcash.com/", "logo": "https://appliedzcash.com/images/apple-touch-icon.png", "sameAs": ["https://github.com/appliedzcash"]}, "license": "https://creativecommons.org/publicdomain/zero/1.0/"}</script>
+    <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Patterns", "item": "https://appliedzcash.com/patterns/"}, {"@type": "ListItem", "position": 2, "name": "Wallet-native orders", "item": "https://appliedzcash.com/patterns/wallet-native-orders/"}]}</script>
     <link rel="preload" href="../../fonts/source-serif-4.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="../../styles/main.css" />
     <script type="module" src="../../scripts/site.js"></script>
-    <script type="module" src="../../scripts/wallet-native-orders.js"></script>
   </head>
   <body>
     <a class="skip" href="#main">Go to the content</a>
@@ -34,6 +35,14 @@
       <nav><a href="../../basics/">Basics</a> <a href="../../patterns/">Patterns</a> <a href="../../wishlist/">Wishlist</a> <a href="https://github.com/appliedzcash/appliedzcash.com">GitHub</a></nav>
     </header>
     <main id="main">
+      <nav aria-label="Breadcrumb">
+        <a href="../">Patterns</a> / <span aria-current="page">Wallet-native orders</span>
+      </nav>
+      <nav class="topic-tabs" aria-label="Wallet-native orders pages">
+        <a href="./" aria-current="page">Explanation</a>
+        <a href="tutorial/">Tutorial</a>
+        <a href="reference/">Reference</a>
+      </nav>
       <p class="kicker">Pattern</p>
       <h1>Wallet-native orders</h1>
       <p class="lede">
@@ -71,14 +80,14 @@
           <strong>Polls.</strong> A participant sends each answer as a command in an order memo, for example
           <code>q1 YES</code>. In the demo scheme, one memo can contain 9 answers or fewer. The operator knows each
           session key. Thus, the operator can make a false order. Use this pattern only for polls with small stakes.
-          See <a href="#limits">Limits</a>.
+          See <a href="#trust">Trust</a>.
         </li>
         <li>
           <strong>Credit rounds.</strong> An operator runs a round with small stakes, for example credits. The welcome
           to the payout address can contain funds for the first orders. After the round, the operator pays the final
           balance of each participant to that address. A holder of the incoming viewing key of the payout address can
           get the session key of the participant. Thus, each participant joins with a payout address with a private
-          viewing key. See <a href="#limits">Limits</a>.
+          viewing key. See <a href="#trust">Trust</a>.
         </li>
       </ul>
 
@@ -181,18 +190,12 @@
       </p>
 
       <h3 id="order-memo">Order memo</h3>
-      <p>The page writes each order as one line of printable ASCII:</p>
-      <pre><code>memo = scheme " r=" round " t=" i " n=" nonce " x=" expiry
-       " | " command [" | " command]… " | mac=" mac
-
-round   first 4 bytes of the round identifier, hex
-i       participant number
-nonce   4 random bytes, hex, new for each memo
-expiry  the last close height at which the memo counts
-mac     MAC_k_i(P_mac, all bytes before " | mac="), 8 bytes, hex</code></pre>
       <p>
-        The MAC is keyed BLAKE2b with an 8-byte output. The commands and the personalization <code>P_mac</code> are part
-        of the scheme of the app. The memo is a <a href="https://zips.z.cash/zip-0302">ZIP 302</a> text memo of 512 bytes or fewer.
+        The page writes each order as one line of printable ASCII. The line has the scheme, the round and the
+        participant number <code>t</code>. Then come a nonce, an expiry height, the commands and a MAC under
+        <code>k_i</code>. The memo is a
+        <a href="https://zips.z.cash/zip-0302">ZIP 302</a> text memo of 512 bytes or fewer. The grammar is in the
+        <a href="reference/#order-memo">reference</a>.
       </p>
 
       <h3 id="payment-request">Payment request</h3>
@@ -208,37 +211,18 @@ mac     MAC_k_i(P_mac, all bytes before " | mac="), 8 bytes, hex</code></pre>
 
       <h3 id="windows-and-status">Windows and status</h3>
       <p>
-        The lag <code>c</code> is a number of blocks from the rules. The close height of epoch <code>e</code> is
-        <code>H_e</code>. The Inbox notes of epoch <code>e</code> are at heights <code>h</code> with:
-      </p>
-      <pre class="formula"><code>H_(e-1) - c  &lt;  h  ≤  H_e - c</code></pre>
-      <p>
+        The operator puts the Inbox notes of each epoch in a window. A window ends a number of blocks <code>c</code>
+        before the close height of the epoch. The formula is in the <a href="reference/#windows">reference</a>.
         Each Inbox note is in one window. Anyone who knows the close heights can calculate each window. After a reorg of
         fewer than <code>c</code> blocks, each closed window stays the same.
       </p>
       <p>
         The operator gives each Inbox note one status. It examines the notes in chain order. The status is the result of
-        the first failed check:
+        the first failed check. Examples are a wrong value, an expired memo or a bad MAC. The checks and their codes are
+        in the <a href="reference/#status-codes">reference</a>.
       </p>
-      <div class="table-wrap">
-        <table class="cost-table status-table">
-          <thead>
-            <tr><th scope="col">Code</th><th scope="col">Status</th><th scope="col">Check</th></tr>
-          </thead>
-          <tbody>
-            <tr><th scope="row">1</th><td>oversize</td><td>A field is too long, or the memo has too many commands.</td></tr>
-            <tr><th scope="row">2</th><td>out of bounds</td><td>No participant has the number <code>t</code>, or a command is outside the scheme limits.</td></tr>
-            <tr><th scope="row">3</th><td>malformed</td><td>The memo is incorrect for the grammar, or a new encoding of the memo has different bytes.</td></tr>
-            <tr><th scope="row">4</th><td>wrong value</td><td>The note value is different from the order amount.</td></tr>
-            <tr><th scope="row">5</th><td>expired</td><td><code>x</code> is less than <code>H_e</code>.</td></tr>
-            <tr><th scope="row">7</th><td>bad MAC</td><td>The MAC is different from the MAC under <code>k_t</code>.</td></tr>
-            <tr><th scope="row">6</th><td>duplicate</td><td>An earlier counted memo has the same pair (<code>t</code>, <code>n</code>).</td></tr>
-            <tr><th scope="row">0</th><td>counted</td><td>All the checks above are successful.</td></tr>
-          </tbody>
-        </table>
-      </div>
       <p>
-        A nonce is used only when its memo is counted. Only a holder of <code>k_t</code> can make a valid MAC. Thus,
+        A nonce is used only when its memo is counted. Only a holder of <code>k_t</code>, the key of participant <code>t</code>, can make a valid MAC. Thus,
         each participant
         controls their own nonces.
       </p>
@@ -263,25 +247,7 @@ mac     MAC_k_i(P_mac, all bytes before " | mac="), 8 bytes, hex</code></pre>
         After the round, the operator pays the final balance of each participant to the payout address from the join.
       </p>
 
-      <h2 id="cost">Cost</h2>
-      <ul>
-        <li>
-          <strong>Each order</strong> The order amount and the network fee. A usual shielded payment with change has two
-          actions. From block 3,590,000, the fee rule for wallets is in <a href="https://zips.z.cash/zip-2009">ZIP 2009</a>. With that rule, the fee for two actions is 2,000 zatoshis. A wallet with the older rule of <a href="https://zips.z.cash/zip-0317">ZIP 317</a> pays 10,000 zatoshis.
-        </li>
-        <li>
-          <strong>Wallets</strong> Each order is one transaction on the chain. Put several commands in one memo. See
-          <a href="../polite-actions/">Polite actions</a>.
-        </li>
-        <li>
-          <strong>Sign-in on a new device</strong> One code request. Its amount is the cost of the code note and its part of the epoch transaction.
-        </li>
-        <li>
-          <strong>Wallet support</strong> ZIP 321 with memos. The wallet must send the memo bytes unchanged.
-        </li>
-      </ul>
-
-      <h2 id="limits">Limits</h2>
+      <h2 id="trust">Trust</h2>
       <div class="notice warning">
         <p class="notice-title">Warning</p>
         <p>
@@ -290,103 +256,20 @@ mac     MAC_k_i(P_mac, all bytes before " | mac="), 8 bytes, hex</code></pre>
           the wallet of the participant.
         </p>
       </div>
+      <p>The limits of the pattern are in the <a href="reference/#limits">reference</a>.</p>
+
+      <h2 id="other-pages">Other pages of this pattern</h2>
       <ul>
-        <li>
-          <strong>False orders.</strong> The participant can find a false order with the viewing key of the wallet and the
-          memo log of the page. Other persons see only the word of the participant against the word of the operator.
-        </li>
-        <li>
-          <strong>Copies.</strong> A copy of a memo or a QR code is a finished order. With the nonce rule, it is counted one time only. A copy stays valid until the expiry.
-        </li>
-        <li>
-          <strong>Leaked keys.</strong> A person with <code>k_i</code> can make orders for participant <code>i</code> and pay
-          for them from a different wallet. The key <code>k_i</code> is valid until the end of the round. Thus, the
-          operator counts these orders until then. Malware or a browser extension can read <code>k_i</code> from the page.
-          A holder of the incoming viewing key of the payout address can get a code, and then <code>k_i</code>. Use a
-          payout address with a private viewing key, for example a new account.
-        </li>
-        <li>
-          <strong>Phishing.</strong> Anyone can send a memo that looks like a code or a payout. The operator refuses a false code at sign-in. A clone page can still ask the participant for a real code. Wallets and pages must show the host of each
-          link.
-        </li>
-        <li>
-          <strong>Privacy.</strong> Outsiders see a usual Ironwood-pool transaction. The number of orders in each window is visible in the leaf list. The operator knows the payout address and the time of each order.
-        </li>
+        <li id="demo"><strong>Demo.</strong> The <a href="tutorial/">tutorial</a> has the demo of a toy poll. The demo has the part <a id="order" href="tutorial/#order">Order</a>.</li>
+        <li id="cost"><strong>Cost.</strong> The <a href="reference/#cost">reference</a> has the cost of each order, the sign-in on a new device and the wallet support.</li>
+        <li id="limits"><strong>Limits.</strong> The <a href="reference/#limits">reference</a> has the limits: false orders, copies, leaked keys, phishing and privacy.</li>
+        <li id="spec"><strong>Spec.</strong> The <a href="reference/#spec">reference</a> has the status of the spec.</li>
       </ul>
-
-      <h2 id="spec">Spec</h2>
-      <p>
-        The full spec is a draft ZIP. It includes the grammar of code requests, the code quota, the lifetime of codes and
-        the open questions. The draft will be published after review.
-      </p>
-
-      <h2 id="demo">Demo: a toy poll</h2>
-      <p>This is the scheme of a toy poll:</p>
-      <figure class="code">
-        <figcaption>Demo parameters</figcaption>
-        <pre><code>scheme   toypoll1
-command  "q" question SP answer
-         question 1 to 9, answer YES or NO
-limit    9 commands in each memo
-amount   1,000 zatoshis (0.00001 ZEC)
-P_mac    "ToyPoll_ordmac_1"</code></pre>
-      </figure>
-      <p>
-        The demo uses Rust compiled to WebAssembly. It writes the memo, calculates the MAC, makes the ZIP 321 URI and draws
-        the QR code. The session key and the nonce are random values from your browser.
-      </p>
-      <div class="notice caution">
-        <p class="notice-title">Caution</p>
-        <p>
-          The Inbox is a Testnet address. Its key is in the public source of this site. A wallet
-          on Testnet can pay the request, but the operator is only a demo.
-        </p>
-      </div>
-      <div class="notice">
-        <p class="notice-title">Test coins</p>
-        <p>
-          You must have test coins (TAZ) to pay the request. To get TAZ, you must have Node.js 24.7 or later.
-          Run this command with an address of your Testnet wallet:
-        </p>
-        <pre><code>npx zcash-faucet@1.2.1 utest1your_testnet_address</code></pre>
-        <p>
-          Your computer calculates a short proof of work. Then the faucet server sends 0.1 TAZ to the address. No account
-          is necessary. The command has a fixed version. Thus, a later release cannot change the code that you run.
-          The options are in the
-          <a href="https://github.com/anukulpandey/zcash-faucet">zcash-faucet</a> repository.
-        </p>
-      </div>
-
-      <div class="demo" id="order-demo">
-        <div class="demo-head">
-          <span class="demo-label">Demo</span>
-          <p class="status" id="demo-status" role="status" data-state="loading">Wait</p>
-        </div>
-        <label for="key-input">Session key <code>k_i</code></label>
-        <input id="key-input" type="text" autocomplete="off" spellcheck="false" disabled />
-        <div class="field-row">
-          <div>
-            <label for="participant-input">Participant number <code>t</code></label>
-            <input id="participant-input" type="number" min="0" step="1" value="7" inputmode="numeric" disabled />
-          </div>
-          <div>
-            <label for="expiry-input">Expiry height <code>x</code></label>
-            <input id="expiry-input" type="number" min="0" step="1" value="3900000" inputmode="numeric" disabled />
-          </div>
-        </div>
-        <label for="commands-input">Commands, one on each line</label>
-        <textarea id="commands-input" rows="3" spellcheck="false" disabled>q1 YES
-q3 NO</textarea>
-        <div class="actions">
-          <button type="button" id="nonce-button" disabled>Make a new nonce</button>
-          <button type="button" id="key-button" class="secondary" disabled>Make a new session key</button>
-        </div>
-
-        <h3 id="order">Order</h3>
-        <dl class="values" id="order-values"></dl>
-        <div class="qr" id="order-qr"></div>
-
-      </div>
+      <a class="next-step" href="tutorial/">
+        <span class="next-step-label">Next step: Tutorial</span>
+        <strong>Write an order for a toy poll</strong>
+        <span>Write a memo with a MAC, and its ZIP 321 request, in your browser.</span>
+      </a>
       <nav class="pager" aria-label="Pages">
         <a class="prev" href="../../patterns/polite-actions/"><span>Previous</span>Polite actions</a>
         <a class="next" href="../../patterns/action-pairing/"><span>Next</span>Canonical action pairing</a>

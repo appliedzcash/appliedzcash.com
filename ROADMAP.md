@@ -43,7 +43,9 @@ Zcash has no smart contracts. An app can bind data and rules to shielded notes. 
 /patterns/polite-actions/         Polite actions: explanation
 /patterns/polite-actions/tutorial/  Compare the scan cost of two app designs
 /patterns/polite-actions/reference/  Action size, calculator, cost and spec
-/patterns/wallet-native-orders/   Wallet-native orders
+/patterns/wallet-native-orders/   Wallet-native orders: explanation
+/patterns/wallet-native-orders/tutorial/  Write an order for a toy poll
+/patterns/wallet-native-orders/reference/  Order memo, status codes, cost and limits
 /patterns/action-pairing/         Canonical action pairing: explanation
 /patterns/action-pairing/tutorial/  Rebuild a bundle with the same note commitments
 /patterns/action-pairing/reference/  Formulas, cost, limits and spec
