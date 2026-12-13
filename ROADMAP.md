@@ -34,10 +34,14 @@ Zcash has no smart contracts. An app can bind data and rules to shielded notes. 
 /basics/payment-links/tutorial/   Make a payment link for a shop order
 /basics/payment-links/how-to/     Write a payment link on your server
 /basics/payment-links/reference/  URI format and limits
-/basics/address-per-customer/     Address per customer: diversified addresses
+/basics/address-per-customer/     Address per customer: explanation
+/basics/address-per-customer/tutorial/  Make an address for each customer of a demo shop
+/basics/address-per-customer/reference/  Diversifier, limits and spec
 /basics/watch-only-keys/          Watch-only keys: UFVK and UIVK for servers
-/basics/transaction-ids/          Transaction IDs: txids and proofs of inclusion
+/basics/transaction-ids/          Transaction IDs: explanation
+/basics/transaction-ids/tutorial/  Find which fields change the txid
 /basics/transaction-ids/how-to/   Check a transaction parser for NU8
+/basics/transaction-ids/reference/  Limits, tests of the demo and spec
 /patterns/                        Patterns hub: Records, Payments and orders, Login and roles, Transaction shape, Status
 /patterns/bound-notes/            Bound notes: explanation
 /patterns/bound-notes/tutorial/   Make a timestamp registry: the demo as steps

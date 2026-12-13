@@ -5,12 +5,12 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="doc-kind" content="explanation" />
     <title>Transaction IDs: txids and proofs of inclusion | Applied Zcash</title>
-    <meta name="description" content="The txid of a v5 or v6 Zcash transaction is a digest of its effecting data. The signatures and the proofs are in the authorizing data digest. The demo calculates the digests of a v5 or v6 transaction." />
+    <meta name="description" content="The txid of a v5 or v6 Zcash transaction is a digest of its effecting data. The signatures and the proofs are in the authorizing data digest." />
     <link rel="canonical" href="https://appliedzcash.com/basics/transaction-ids/" />
     <meta property="og:type" content="article" />
     <meta property="og:site_name" content="Applied Zcash" />
     <meta property="og:title" content="Transaction IDs: txids and proofs of inclusion" />
-    <meta property="og:description" content="The txid of a v5 or v6 Zcash transaction is a digest of its effecting data. The signatures and the proofs are in the authorizing data digest. The demo calculates the digests of a v5 or v6 transaction." />
+    <meta property="og:description" content="The txid of a v5 or v6 Zcash transaction is a digest of its effecting data. The signatures and the proofs are in the authorizing data digest." />
     <meta property="og:url" content="https://appliedzcash.com/basics/transaction-ids/" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta property="og:image" content="https://appliedzcash.com/images/og/transaction-ids.png" />
@@ -22,11 +22,11 @@
     <meta name="theme-color" content="#0f1011" media="(prefers-color-scheme: dark)" />
     <link rel="icon" href="../../images/mark.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="../../images/apple-touch-icon.png" />
-    <script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Transaction IDs", "description": "The txid of a v5 or v6 Zcash transaction is a digest of its effecting data. The signatures and the proofs are in the authorizing data digest. The demo calculates the digests of a v5 or v6 transaction.", "url": "https://appliedzcash.com/basics/transaction-ids/", "inLanguage": "en", "about": {"@type": "Thing", "name": "Zcash", "sameAs": "https://en.wikipedia.org/wiki/Zcash"}, "isPartOf": {"@type": "WebSite", "name": "Applied Zcash", "url": "https://appliedzcash.com/"}, "image": "https://appliedzcash.com/images/og/transaction-ids.png", "author": {"@type": "Organization", "name": "Applied Zcash", "url": "https://appliedzcash.com/"}, "publisher": {"@type": "Organization", "name": "Applied Zcash", "url": "https://appliedzcash.com/", "logo": "https://appliedzcash.com/images/apple-touch-icon.png", "sameAs": ["https://github.com/appliedzcash"]}, "license": "https://creativecommons.org/publicdomain/zero/1.0/"}</script>
+    <script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Transaction IDs", "description": "The txid of a v5 or v6 Zcash transaction is a digest of its effecting data. The signatures and the proofs are in the authorizing data digest.", "url": "https://appliedzcash.com/basics/transaction-ids/", "inLanguage": "en", "about": {"@type": "Thing", "name": "Zcash", "sameAs": "https://en.wikipedia.org/wiki/Zcash"}, "isPartOf": {"@type": "WebSite", "name": "Applied Zcash", "url": "https://appliedzcash.com/"}, "image": "https://appliedzcash.com/images/og/transaction-ids.png", "author": {"@type": "Organization", "name": "Applied Zcash", "url": "https://appliedzcash.com/"}, "publisher": {"@type": "Organization", "name": "Applied Zcash", "url": "https://appliedzcash.com/", "logo": "https://appliedzcash.com/images/apple-touch-icon.png", "sameAs": ["https://github.com/appliedzcash"]}, "license": "https://creativecommons.org/publicdomain/zero/1.0/"}</script>
+    <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Basics", "item": "https://appliedzcash.com/basics/"}, {"@type": "ListItem", "position": 2, "name": "Transaction IDs", "item": "https://appliedzcash.com/basics/transaction-ids/"}]}</script>
     <link rel="preload" href="../../fonts/source-serif-4.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="../../styles/main.css" />
     <script type="module" src="../../scripts/site.js"></script>
-    <script type="module" src="../../scripts/transaction-ids.js"></script>
   </head>
   <body>
     <a class="skip" href="#main">Go to the content</a>
@@ -35,9 +35,14 @@
       <nav><a href="../../basics/">Basics</a> <a href="../../patterns/">Patterns</a> <a href="../../wishlist/">Wishlist</a> <a href="https://github.com/appliedzcash/appliedzcash.com">GitHub</a></nav>
     </header>
     <main id="main">
+      <nav aria-label="Breadcrumb">
+        <a href="../">Basics</a> / <span aria-current="page">Transaction IDs</span>
+      </nav>
       <nav class="topic-tabs" aria-label="Transaction IDs pages">
         <a href="./" aria-current="page">Explanation</a>
+        <a href="tutorial/">Tutorial</a>
         <a href="how-to/">How-to</a>
+        <a href="reference/">Reference</a>
       </nav>
       <p class="kicker">Basic</p>
       <h1>Transaction IDs</h1>
@@ -116,68 +121,19 @@
         needs a logarithmic number of headers only. The check is probabilistic (ZIP 221).
       </p>
 
-      <h2 id="limits">Limits</h2>
+      <h2 id="other-pages">Other pages of this topic</h2>
       <ul>
-        <li>
-          <strong>Version 4 and older.</strong> For a v4 transaction, the txid is a double SHA-256 hash of the full
-          encoding (ZIP 244). Thus, a person who changes a signature also changes the txid. A v4 txid is reliable only
-          after the transaction is in a block.
-        </li>
-        <li>
-          <strong>Signatures.</strong> A wallet signs a signature digest for each transparent input, each Sapling spend
-          and each Orchard action (ZIP 244). For a transaction with transparent inputs, each signature digest also has
-          the amounts and the scripts of the spent coins. For a transaction without transparent inputs, the signature
-          digest is the txid.
-        </li>
-        <li>
-          <strong>One network upgrade.</strong> The MMR of a header has the blocks since the last network upgrade only
-          (ZIP 221).
-        </li>
-        <li>
-          <strong>FlyClient.</strong> For a chain with fast difficulty changes, such as Zcash, the security of FlyClient
-          is only heuristic. A deeper security analysis is necessary before light clients depend on FlyClient (ZIP 221).
-        </li>
+        <li id="demo"><strong>Demo.</strong> The <a href="tutorial/">tutorial</a> has the demo. The demo calculates the digests of a v5 or v6 transaction.</li>
+        <li id="txid-tree"><strong>txid tree.</strong> The digests of the txid tree of the demo are in <a href="tutorial/#txid-tree">the tutorial</a>.</li>
+        <li id="auth-tree"><strong>Authorizing data tree.</strong> The digests of the authorizing data tree of the demo are in <a href="tutorial/#auth-tree">the tutorial</a>.</li>
+        <li><strong>Parsers.</strong> The <a href="how-to/">how-to</a> checks a transaction parser before NU8.</li>
+        <li id="limits"><strong>Limits.</strong> The <a href="reference/#limits">reference</a> has the limits: version 4 and older, signatures, one network upgrade and FlyClient.</li>
       </ul>
-
-      <h2 id="demo">Demo: the digests of a v5 or v6 transaction</h2>
-      <p>
-        The demo uses the <code>blake2b_simd</code> crate, compiled to WebAssembly. It reads a v5 or v6 transaction
-        and calculates the main nodes of the two trees. The sample transaction is the fourth
-        <a href="https://github.com/zcash/zcash-test-vectors/blob/master/test-vectors/json/zip_0244.json">ZIP 244 test vector</a>.
-        Its txid and its authorizing data digest are the same as in the test vector.
-      </p>
-      <p>
-        Select a field and change one byte. The demo marks the digests with a new value. The tests of the demo use the
-        18 <a href="https://github.com/zcash/zcash-test-vectors/blob/master/test-vectors/json/ironwood_v6_tx_hash.json">v6
-        test vectors</a>. For each one, the txid and the authorizing data digest are the same as in the test vector. The
-        six digests of the Sapling, Orchard and Ironwood bundles are also the same. The tests also use three real v6
-        transactions on Testnet. The demo gives the txid of each one that is on the chain. The tests compare the authorizing
-        data digest of each one with the digest from the <code>zcash_primitives</code> crate.
-      </p>
-
-      <div class="demo" id="txid-demo">
-        <div class="demo-head">
-          <span class="demo-label">Demo</span>
-          <p class="status" id="demo-status" role="status" data-state="loading">Wait</p>
-        </div>
-        <label for="tx-input">Transaction, version 5, hex</label>
-        <textarea id="tx-input" rows="4" spellcheck="false" disabled></textarea>
-        <p id="tx-parts"></p>
-        <label for="field-select">Field</label>
-        <select id="field-select" disabled></select>
-        <div class="actions">
-          <button type="button" id="change-button" disabled>Change one byte</button>
-          <button type="button" id="sample-button" class="secondary" disabled>Use the sample transaction</button>
-        </div>
-        <p class="result" id="change-result" aria-live="polite"></p>
-
-        <h3 id="txid-tree">txid tree</h3>
-        <dl class="values" id="txid-values"></dl>
-
-        <h3 id="auth-tree">Authorizing data tree</h3>
-        <dl class="values" id="auth-values"></dl>
-
-      </div>
+      <a class="next-step" href="tutorial/">
+        <span class="next-step-label">Next step: Tutorial</span>
+        <strong>Find which fields change the txid</strong>
+        <span>Change one byte of a test transaction, and see which digests change.</span>
+      </a>
       <nav class="pager" aria-label="Pages">
         <a class="prev" href="../../basics/shop-payment/"><span>Previous</span>Shop payments</a>
         <a class="next" href="../../patterns/bound-notes/"><span>Next</span>Bound notes</a>
