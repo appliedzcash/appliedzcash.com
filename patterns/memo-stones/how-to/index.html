@@ -4,13 +4,13 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="doc-kind" content="how-to" />
-    <title>How to check a receipt against a record | Applied Zcash</title>
-    <meta name="description" content="Calculate the leaf and the root of a memo stones receipt with the Python standard library, and compare the root with the 43-byte record. Experimental." />
+    <title>How to compare a receipt with a record | Applied Zcash</title>
+    <meta name="description" content="Calculate the leaf and the root of a memo stones receipt with the Python standard library. Then compare the root with the 43-byte record. Experimental." />
     <link rel="canonical" href="https://appliedzcash.com/patterns/memo-stones/how-to/" />
     <meta property="og:type" content="article" />
     <meta property="og:site_name" content="Applied Zcash" />
-    <meta property="og:title" content="How to check a memo stones receipt against a record" />
-    <meta property="og:description" content="Calculate the leaf and the root of a memo stones receipt with the Python standard library, and compare the root with the 43-byte record. Experimental." />
+    <meta property="og:title" content="How to compare a memo stones receipt with a record" />
+    <meta property="og:description" content="Calculate the leaf and the root of a memo stones receipt with the Python standard library. Then compare the root with the 43-byte record. Experimental." />
     <meta property="og:url" content="https://appliedzcash.com/patterns/memo-stones/how-to/" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta property="og:image" content="https://appliedzcash.com/images/og/memo-stones-how-to.png" />
@@ -22,7 +22,7 @@
     <meta name="theme-color" content="#0f1011" media="(prefers-color-scheme: dark)" />
     <link rel="icon" href="../../../images/mark.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="../../../images/apple-touch-icon.png" />
-    <script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "How to check a memo stones receipt against a record", "description": "Calculate the leaf and the root of a memo stones receipt with the Python standard library, and compare the root with the 43-byte record. Experimental.", "url": "https://appliedzcash.com/patterns/memo-stones/how-to/", "inLanguage": "en", "about": {"@type": "Thing", "name": "Zcash", "sameAs": "https://en.wikipedia.org/wiki/Zcash"}, "isPartOf": {"@type": "WebSite", "name": "Applied Zcash", "url": "https://appliedzcash.com/"}, "image": "https://appliedzcash.com/images/og/memo-stones-how-to.png", "author": {"@type": "Organization", "name": "Applied Zcash", "url": "https://appliedzcash.com/"}, "publisher": {"@type": "Organization", "name": "Applied Zcash", "url": "https://appliedzcash.com/", "logo": "https://appliedzcash.com/images/apple-touch-icon.png", "sameAs": ["https://github.com/appliedzcash"]}, "license": "https://creativecommons.org/publicdomain/zero/1.0/", "dateModified": "2026-12-13"}</script>
+    <script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "How to compare a memo stones receipt with a record", "description": "Calculate the leaf and the root of a memo stones receipt with the Python standard library. Then compare the root with the 43-byte record. Experimental.", "url": "https://appliedzcash.com/patterns/memo-stones/how-to/", "inLanguage": "en", "about": {"@type": "Thing", "name": "Zcash", "sameAs": "https://en.wikipedia.org/wiki/Zcash"}, "isPartOf": {"@type": "WebSite", "name": "Applied Zcash", "url": "https://appliedzcash.com/"}, "image": "https://appliedzcash.com/images/og/memo-stones-how-to.png", "author": {"@type": "Organization", "name": "Applied Zcash", "url": "https://appliedzcash.com/"}, "publisher": {"@type": "Organization", "name": "Applied Zcash", "url": "https://appliedzcash.com/", "logo": "https://appliedzcash.com/images/apple-touch-icon.png", "sameAs": ["https://github.com/appliedzcash"]}, "license": "https://creativecommons.org/publicdomain/zero/1.0/", "dateModified": "2026-12-13"}</script>
     <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Patterns", "item": "https://appliedzcash.com/patterns/"}, {"@type": "ListItem", "position": 2, "name": "Memo stones", "item": "https://appliedzcash.com/patterns/memo-stones/"}, {"@type": "ListItem", "position": 3, "name": "How-to", "item": "https://appliedzcash.com/patterns/memo-stones/how-to/"}]}</script>
     <link rel="preload" href="../../../fonts/source-serif-4.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="../../../styles/main.css" />
@@ -45,7 +45,7 @@
         <a href="../reference/">Reference</a>
       </nav>
       <p class="kicker">How-to · Experimental</p>
-      <h1>How to check a receipt against a record</h1>
+      <h1>How to compare a receipt with a record</h1>
       <p class="checked">Last checked: <time datetime="2026-12-13">13 December 2026</time>, with Python 3.13.</p>
       <div class="notice warning">
         <p class="notice-title">Warning</p>
@@ -68,8 +68,8 @@
       <p>
         Put this code in a file with the name <code>receipt.py</code>. The memo, the path and the record are from the
         test vectors in
-        <a href="https://github.com/appliedzcash/appliedzcash.com/blob/main/demo/src/memo_stones.rs"><code>demo/src/memo_stones.rs</code></a>:
-        memo 0 in a record of 3 leaves.
+        <a href="https://github.com/appliedzcash/appliedzcash.com/blob/main/demo/src/memo_stones.rs"><code>demo/src/memo_stones.rs</code></a>.
+        The example is memo 0 in a record of 3 leaves.
       </p>
       <pre><code>from hashlib import blake2b
 
@@ -82,7 +82,9 @@ def node(a, b):
 def root_from(memo, path):
     value = leaf(memo)
     for other in path:
-        value = node(value, bytes.fromhex(other))
+        sibling = bytes.fromhex(other)
+        assert len(sibling) == 32
+        value = node(value, sibling)
     return value
 
 def read_record(record):
@@ -90,6 +92,7 @@ def read_record(record):
     assert len(data) == 43 and data[:5] == b"MST1\x01"
     number = int.from_bytes(data[5:9], "big")
     leaves = int.from_bytes(data[9:11], "big")
+    assert leaves &gt;= 1
     return number, leaves, data[11:]
 
 memo = "DO NOT MODIFY:{ms1/research," + "11" * 32 + "}\nAgent A found a proof of lemma 12. Evidence: 9c41e07b."
@@ -103,18 +106,18 @@ print(root_from(memo, path) == root)</code></pre>
       <p>Run the file:</p>
       <pre><code>python3 receipt.py</code></pre>
 
-      <h2 id="result">2. Check the result</h2>
+      <h2 id="result">2. Read the result</h2>
       <p>The output is:</p>
       <pre><code>be22cbcbc86b7d07cc611f83e55b327608d8410d8d90da07bba90d05b8cd00c9
 7 3 True
 True</code></pre>
       <ul>
         <li>The first line is the leaf of memo 0. It is the value in the test <code>leaf_matches_reference_vector</code>.</li>
-        <li>The second line is the record number, the leaf count, and the check that the path has ⌈log₂ n⌉ hashes or fewer.</li>
+        <li>The second line has the record number and the leaf count. Its last value is <code>True</code> when the path has ⌈log₂ n⌉ hashes or fewer.</li>
         <li>The third line is <code>True</code> when the root from the receipt is equal to the root in the record.</li>
       </ul>
 
-      <h2 id="demo">3. Check a receipt of the demo</h2>
+      <h2 id="demo">3. Use a receipt of the demo</h2>
       <p>
         Open the demo in the <a href="../tutorial/">tutorial</a>. Copy the memo and the path from the receipt box, and
         the record from <strong>Record (43 bytes)</strong>, into <code>receipt.py</code>. In the memo, write the line
@@ -123,8 +126,8 @@ True</code></pre>
 
       <h2 id="next">4. Do the other steps</h2>
       <p>
-        This how-to examines one record. A full check also examines the format of the memo, the record transaction, the
-        record chain back to record 0 and the time of the block. With a text, it also compares the text hash. All the
+        These steps cover one record. A verifier also examines the format of the memo and the record transaction. It
+        examines the record chain back to record 0 and the time of the block. With a text, it compares the text hash too. All the
         steps are in <a href="../reference/#receipt">Receipt</a> in the reference.
       </p>
       <a class="next-step" href="../reference/">

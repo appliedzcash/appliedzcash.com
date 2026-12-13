@@ -47,7 +47,7 @@ Zcash has no smart contracts. An app can bind data and rules to shielded notes. 
 /patterns/log-in-with-zcash/      Log in with Zcash: a one-time code in a memo
 /patterns/verified-address/       Verified address: a login record in a bound note (experimental)
 /patterns/memo-stones/            Memo stones: explanation
-/patterns/memo-stones/tutorial/   Record a research claim and check its receipt
+/patterns/memo-stones/tutorial/   Put a research claim in a record and examine its receipt
 /patterns/memo-stones/how-to/     Check a receipt against a record
 /patterns/memo-stones/reference/  Memo, record, receipt, cost and limits
 /patterns/batch-payouts/          Batch payouts: many payments in one ZIP 321 URI (experimental)

@@ -4,13 +4,13 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="doc-kind" content="tutorial" />
-    <title>Record a research claim and check its receipt | Applied Zcash</title>
-    <meta name="description" content="Write the memo of a research claim in your browser, put it in a toy record with three other memos, and check its receipt as a verifier does. Live demo. Experimental." />
+    <title>Put a research claim in a record and examine its receipt | Applied Zcash</title>
+    <meta name="description" content="Write the memo of a research claim in your browser. Put it in a toy record. Examine its receipt as a verifier does. Live demo. Experimental." />
     <link rel="canonical" href="https://appliedzcash.com/patterns/memo-stones/tutorial/" />
     <meta property="og:type" content="article" />
     <meta property="og:site_name" content="Applied Zcash" />
-    <meta property="og:title" content="Memo stones tutorial: record a research claim and check its receipt" />
-    <meta property="og:description" content="Write the memo of a research claim in your browser, put it in a toy record with three other memos, and check its receipt as a verifier does. Live demo. Experimental." />
+    <meta property="og:title" content="Memo stones tutorial: put a research claim in a record and examine its receipt" />
+    <meta property="og:description" content="Write the memo of a research claim in your browser. Put it in a toy record. Examine its receipt as a verifier does. Live demo. Experimental." />
     <meta property="og:url" content="https://appliedzcash.com/patterns/memo-stones/tutorial/" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta property="og:image" content="https://appliedzcash.com/images/og/memo-stones-tutorial.png" />
@@ -22,7 +22,7 @@
     <meta name="theme-color" content="#0f1011" media="(prefers-color-scheme: dark)" />
     <link rel="icon" href="../../../images/mark.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="../../../images/apple-touch-icon.png" />
-    <script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Record a research claim and check its receipt", "description": "Write the memo of a research claim in your browser, put it in a toy record with three other memos, and check its receipt as a verifier does. Live demo. Experimental.", "url": "https://appliedzcash.com/patterns/memo-stones/tutorial/", "inLanguage": "en", "about": {"@type": "Thing", "name": "Zcash", "sameAs": "https://en.wikipedia.org/wiki/Zcash"}, "isPartOf": {"@type": "WebSite", "name": "Applied Zcash", "url": "https://appliedzcash.com/"}, "image": "https://appliedzcash.com/images/og/memo-stones-tutorial.png", "author": {"@type": "Organization", "name": "Applied Zcash", "url": "https://appliedzcash.com/"}, "publisher": {"@type": "Organization", "name": "Applied Zcash", "url": "https://appliedzcash.com/", "logo": "https://appliedzcash.com/images/apple-touch-icon.png", "sameAs": ["https://github.com/appliedzcash"]}, "license": "https://creativecommons.org/publicdomain/zero/1.0/", "dateModified": "2026-12-13"}</script>
+    <script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Put a research claim in a record and examine its receipt", "description": "Write the memo of a research claim in your browser. Put it in a toy record. Examine its receipt as a verifier does. Live demo. Experimental.", "url": "https://appliedzcash.com/patterns/memo-stones/tutorial/", "inLanguage": "en", "about": {"@type": "Thing", "name": "Zcash", "sameAs": "https://en.wikipedia.org/wiki/Zcash"}, "isPartOf": {"@type": "WebSite", "name": "Applied Zcash", "url": "https://appliedzcash.com/"}, "image": "https://appliedzcash.com/images/og/memo-stones-tutorial.png", "author": {"@type": "Organization", "name": "Applied Zcash", "url": "https://appliedzcash.com/"}, "publisher": {"@type": "Organization", "name": "Applied Zcash", "url": "https://appliedzcash.com/", "logo": "https://appliedzcash.com/images/apple-touch-icon.png", "sameAs": ["https://github.com/appliedzcash"]}, "license": "https://creativecommons.org/publicdomain/zero/1.0/", "dateModified": "2026-12-13"}</script>
     <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Patterns", "item": "https://appliedzcash.com/patterns/"}, {"@type": "ListItem", "position": 2, "name": "Memo stones", "item": "https://appliedzcash.com/patterns/memo-stones/"}, {"@type": "ListItem", "position": 3, "name": "Tutorial", "item": "https://appliedzcash.com/patterns/memo-stones/tutorial/"}]}</script>
     <link rel="preload" href="../../../fonts/source-serif-4.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="../../../styles/main.css" />
@@ -46,17 +46,17 @@
         <a href="../reference/">Reference</a>
       </nav>
       <p class="kicker">Tutorial · Experimental</p>
-      <h1>Record a research claim and check its receipt</h1>
+      <h1>Put a research claim in a record and examine its receipt</h1>
       <p class="checked">Last checked: <time datetime="2026-12-13">13 December 2026</time>.</p>
       <div class="notice warning">
         <p class="notice-title">Warning</p>
         <p>This pattern is experimental. It has no deployed service and no review. Use it on Testnet only. See the <a href="../">explanation</a>.</p>
       </div>
       <p class="lede">
-        In this tutorial, an agent of a lab records a claim of a result. You write the memo, see the record and check
-        the receipt as a verifier does.
+        In this tutorial, an agent of a lab puts a claim of a result in a record. You write the memo, look at the record
+        and examine the receipt as a verifier does.
       </p>
-      <p>For the roles, the record chain and what a receipt shows, read the <a href="../">explanation</a>.</p>
+      <p>For the roles, the record chain and the meaning of a receipt, read the <a href="../">explanation</a>.</p>
 
       <h2 id="requirements">What you need</h2>
       <p>Use a browser with WebAssembly. The demo makes no transaction. You do not need a wallet or ZEC.</p>
@@ -120,10 +120,10 @@
       <h2 id="memo">1. Read the memo and the record</h2>
       <p>Keep the topic "research" and the text of the demo.</p>
       <p class="step-result">
-        <strong>Result:</strong> The memo starts with <code>DO NOT MODIFY:{ms1/research,</code>, then the salt. Its body
-        is the text hash, not the text. The memo length is 158 of 512 bytes. <strong>Record</strong> shows four leaves,
-        one of them your memo, the root and a record of 43 bytes that starts with <code>4d5354310100000007</code>:
-        the tag <code>MST1</code>, version 1 and record number 7.
+        <strong>Result:</strong> The memo begins with <code>DO NOT MODIFY:{ms1/research,</code> and the salt. Its body
+        is the text hash. The memo length is 158 of 512 bytes. Under <strong>Record</strong>, the demo shows four leaves
+        and the root. One leaf is your memo. The record has 43 bytes and begins with <code>4d5354310100000007</code>.
+        These bytes are the tag <code>MST1</code>, version 1 and record number 7.
       </p>
 
       <h2 id="check">2. Read the receipt check</h2>
@@ -136,39 +136,39 @@
       <h2 id="change-memo">3. Change the memo in the receipt</h2>
       <p>In the receipt box, change the last character of the memo.</p>
       <p class="step-result">
-        <strong>Result:</strong> The leaf and the root from the receipt change. The demo shows "The two roots are
+        <strong>Result:</strong> The demo calculates a different leaf and a different root from the receipt. The demo shows "The two roots are
         different. The record does not contain this memo."
       </p>
 
       <h2 id="change-text">4. Change the text in the receipt</h2>
       <p>Select <strong>Make the receipt again</strong>. Then add one character at the end of the text in the receipt box.</p>
       <p class="step-result">
-        <strong>Result:</strong> The two roots stay equal, but the text hash from the receipt changes. The demo shows
+        <strong>Result:</strong> The two roots are still equal. The demo calculates a different text hash from the receipt. The demo shows
         "Record 7 contains this memo. The text and the text salt do not give the hash in the memo."
       </p>
 
       <h2 id="secret">5. Keep the text secret</h2>
       <p>In the receipt box, remove the lines of <code>text_salt</code> and <code>text</code>, and the comma before them.</p>
       <p class="step-result">
-        <strong>Result:</strong> The demo shows "The two roots are equal. Record 7 contains this memo." A verifier sees
-        that the memo is in the record, but does not see the text.
+        <strong>Result:</strong> The demo shows "The two roots are equal. Record 7 contains this memo." Thus, a verifier
+        knows that the memo is in the record. The text stays secret.
       </p>
 
       <h2 id="plain">6. Put the text in the memo</h2>
       <p>Select <strong>Put the text in the memo. The service can read it.</strong></p>
       <p class="step-result">
         <strong>Result:</strong> The body of the memo is the text. The memo length is 148 of 512 bytes. The receipt has
-        no text salt and no text, and the demo shows "The two roots are equal. Record 7 contains this memo."
+        no text salt and no text. The demo shows "The two roots are equal. Record 7 contains this memo."
       </p>
 
       <h2 id="result">What you made</h2>
       <p>
-        You recorded a claim in a toy record with three other memos. You checked its receipt with the text, without the
+        You put a claim in a toy record with three other memos. You examined its receipt with the text, without the
         text, and with a changed memo and a changed text.
       </p>
       <a class="next-step" href="../how-to/">
         <span class="next-step-label">Next step: How-to</span>
-        <strong>How to check a receipt against a record</strong>
+        <strong>How to compare a receipt with a record</strong>
         <span>Calculate the leaf and the root with Python, and compare the root with the record.</span>
       </a>
       <p class="edit"><a href="https://github.com/appliedzcash/appliedzcash.com/blob/main/patterns/memo-stones/tutorial/index.html">Change this page on GitHub</a></p>
