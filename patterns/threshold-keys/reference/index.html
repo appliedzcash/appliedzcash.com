@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="doc-kind" content="reference" />
+    <title>Threshold keys reference: cost, limits and spec | Applied Zcash</title>
+    <meta name="description" content="Threshold keys for Zcash apps: the cost, the limits, the rules for coordinators, nonces and backups, and the spec status. Experimental." />
+    <link rel="canonical" href="https://appliedzcash.com/patterns/threshold-keys/reference/" />
+    <meta property="og:type" content="article" />
+    <meta property="og:site_name" content="Applied Zcash" />
+    <meta property="og:title" content="Threshold keys reference" />
+    <meta property="og:description" content="Threshold keys for Zcash apps: the cost, the limits, the rules for coordinators, nonces and backups, and the spec status. Experimental." />
+    <meta property="og:url" content="https://appliedzcash.com/patterns/threshold-keys/reference/" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta property="og:image" content="https://appliedzcash.com/images/og/threshold-keys-reference.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Threshold keys reference. Applied Zcash." />
+    <meta name="twitter:image:alt" content="Threshold keys reference. Applied Zcash." />
+    <meta name="theme-color" content="#f6f4ee" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1011" media="(prefers-color-scheme: dark)" />
+    <link rel="icon" href="../../../images/mark.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="../../../images/apple-touch-icon.png" />
+    <script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Threshold keys reference", "description": "Threshold keys for Zcash apps: the cost, the limits, the rules for coordinators, nonces and backups, and the spec status. Experimental.", "url": "https://appliedzcash.com/patterns/threshold-keys/reference/", "inLanguage": "en", "about": {"@type": "Thing", "name": "Zcash", "sameAs": "https://en.wikipedia.org/wiki/Zcash"}, "isPartOf": {"@type": "WebSite", "name": "Applied Zcash", "url": "https://appliedzcash.com/"}, "image": "https://appliedzcash.com/images/og/threshold-keys-reference.png", "author": {"@type": "Organization", "name": "Applied Zcash", "url": "https://appliedzcash.com/"}, "publisher": {"@type": "Organization", "name": "Applied Zcash", "url": "https://appliedzcash.com/", "logo": "https://appliedzcash.com/images/apple-touch-icon.png", "sameAs": ["https://github.com/appliedzcash"]}, "license": "https://creativecommons.org/publicdomain/zero/1.0/"}</script>
+    <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Patterns", "item": "https://appliedzcash.com/patterns/"}, {"@type": "ListItem", "position": 2, "name": "Threshold keys", "item": "https://appliedzcash.com/patterns/threshold-keys/"}, {"@type": "ListItem", "position": 3, "name": "Reference", "item": "https://appliedzcash.com/patterns/threshold-keys/reference/"}]}</script>
+    <link rel="preload" href="../../../fonts/source-serif-4.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="../../../styles/main.css" />
+    <script type="module" src="../../../scripts/site.js"></script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Go to the content</a>
+    <header>
+      <a class="site-name" href="../../../"><svg class="mark" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="1.75" /><circle cx="15.25" cy="15.25" r="2.75" /></svg>Applied Zcash</a>
+      <nav><a href="../../../basics/">Basics</a> <a href="../../../patterns/">Patterns</a> <a href="../../../wishlist/">Wishlist</a> <a href="https://github.com/appliedzcash/appliedzcash.com">GitHub</a></nav>
+    </header>
+    <main id="main">
+      <nav aria-label="Breadcrumb">
+        <a href="../../">Patterns</a> / <a href="../">Threshold keys</a> / <span aria-current="page">Reference</span>
+      </nav>
+      <nav class="topic-tabs" aria-label="Threshold keys pages">
+        <a href="../">Explanation</a>
+        <a href="../tutorial/">Tutorial</a>
+        <a href="./" aria-current="page">Reference</a>
+      </nav>
+      <p class="kicker">Reference · Experimental</p>
+      <h1>Threshold keys reference</h1>
+      <div class="notice warning">
+        <p class="notice-title">Warning</p>
+        <p>This pattern is experimental. FROST on the Ironwood pool is unaudited, and ZIP 312 is a draft. Use it on Testnet only. See the <a href="../">explanation</a>.</p>
+      </div>
+      <p class="lede">The cost, the limits and the spec. The sections of the design are in the <a href="../#mechanism">explanation</a>.</p>
+
+      <h2 id="cost">Cost</h2>
+      <ul>
+        <li><strong>Chain</strong> Zero. The spend has one usual RedPallas signature. To outsiders, it looks like a spend with one key.</li>
+        <li><strong>Rounds</strong> Two FROST rounds. Members can send commitments ahead of time. Thus, each member sends its signature share in one round for each spend. A nested group has one hash round before the commitments.</li>
+        <li><strong>Liveness</strong> <code>t</code> members must approve each spend. In round one, each member uses only its share (<a href="https://www.rfc-editor.org/rfc/rfc9591.html#section-5.1">RFC 9591</a>). Thus, members can send commitments ahead of time (<a href="https://eprint.iacr.org/2020/852">FROST paper</a>, section 5.2). Then each member signs when it approves, and the members can sign at different times. Each signature share is for one set of at least <code>t</code> members. The coordinator chooses this set before the first member signs. Each chosen member must sign before the expiry height. This is for the plain group key of <a href="../#1-one-group-key-for-each-role">section 1</a>. Review of the nested group of <a href="../#3-a-group-inside-a-2-of-2-key">section 3</a> with stored commitments is necessary.</li>
+        <li><strong>Keygen</strong> One DKG for each role. A new object has a public tweak, with zero keygen.</li>
+      </ul>
+
+      <h2 id="limits">Limits</h2>
+      <ul>
+        <li><strong>Audit.</strong> FROST on the Ironwood pool is unaudited. ZIP 312 is a draft. The nested construction is from the recipe of the <code>frostito</code> crate, and review is necessary.</li>
+        <li><strong>Trust.</strong> A group is one unit of trust. <code>t</code> bad members are a bad role.</li>
+        <li><strong>Refusal.</strong> If all members refuse, the object stays frozen. The remedy is outside the chain, for example in law.</li>
+        <li><strong>Coordinator.</strong> Each member must examine the request on its own. Each member must also sign the set of commitments that it saw. Thus, the coordinator must show the same set to each member. The coordinator must send the randomizer, the message and the commitments over a confidential and authenticated channel (ZIP 312).</li>
+        <li><strong>Message.</strong> The member software calculates the signature share over the message in the signing package. It compares that message with its own sighash. Do this comparison in the function that signs, before the software calculates the signature share. Software that compares in a different step can examine one value and sign a different value.</li>
+        <li><strong>Approval.</strong> With the sighash, a member knows that it has the same transaction as the coordinator. Each member also compares the transaction with a record that the member keeps, for example the proposal that it approved. A member that uses only data from the coordinator can sign a move that is different from the approved move.</li>
+        <li><strong>Nonces.</strong> Each member uses each nonce for one signature share only. After a member calculates a signature share, it deletes the nonces (RFC 9591). In the two-round flow, each spend has its own signing session. Each member makes new nonces in round one of each session. Keep these nonces in memory only. After a reload, the members start a new session. Each member uses only the commitments and the signing package of the current session.</li>
+        <li><strong>Stored nonces.</strong> Members can send commitments ahead of time. For this flow, each member must put its nonces on its device. This is a cost in state. Each member keeps its stored nonces secret, with the same care as its share. The coordinator puts each commitment in one signing package only. A member uses each of its commitments with one signing package only. The member must have zero copies of the nonce before it sends the signature share. Backups must not contain nonces. This includes system backups and transfers to a new device. After a member receives its share from a backup or a copy, it cancels each commitment that it sent before. The coordinator then removes these commitments. Member software can use a nonce two times if it receives that nonce from a backup or a copy.</li>
+        <li><strong>Backup.</strong> Each member must keep a backup of its share. A member that has <code>sk</code> must also keep a backup of <code>sk</code>. A draft format for this backup is in <a href="https://github.com/zcash/zips/pull/1432">zcash/zips#1432</a>. The draft is for the plain group key of <a href="../#1-one-group-key-for-each-role">section 1</a>. Also see <a href="https://frost.zfnd.org/zcash/technical-details.html#backing-up-key-shares">Backing Up Key Shares</a> in the FROST book. That section is older than ZIP 2005. With ZIP 2005, the backup must contain <code>sk</code>, because <code>qsk</code> is calculated from <code>sk</code> only.</li>
+        <li><strong>Quantum.</strong> With the ZIP 2005 rules, each member of a role has <code>qsk</code>. In the design of <a href="../#4-the-owner-keeps-sk">section 4</a>, only the owner has <code>qsk</code>. An attacker that can find discrete logarithms can possibly steal the funds with <code>qsk</code> only (ZIP 2005). Thus, when a post-quantum pool with threshold signatures is available, move the funds of each role to that pool.</li>
+      </ul>
+
+      <h2 id="spec">Spec</h2>
+      <p>
+        FROST for spend authorization is specified in <a href="https://zips.z.cash/zip-0312">ZIP 312</a>. The <a href="../">explanation</a> is a design note for the tweak and the nested
+        group,
+        for experiments only.
+      </p>
+
+      <a class="next-step" href="../">
+        <span class="next-step-label">Next step: Explanation</span>
+        <strong>Threshold keys</strong>
+        <span>The problem, the use cases, the four parts of the design and the comparison with transparent multisig.</span>
+      </a>
+      <p class="edit"><a href="https://github.com/appliedzcash/appliedzcash.com/blob/main/patterns/threshold-keys/reference/index.html">Change this page on GitHub</a></p>
+    </main>
+    <footer>
+      <p>
+        Applied Zcash is a community site. Anyone can propose a pattern. The
+        <a href="https://github.com/appliedzcash/appliedzcash.com">source</a> is on GitHub.
+      </p>
+      <p class="licenses">
+        Text: <a href="https://github.com/appliedzcash/appliedzcash.com/blob/main/LICENSE-CC0">CC0 1.0</a>. Code: <a href="https://github.com/appliedzcash/appliedzcash.com/blob/main/LICENSE">0BSD</a>. The demos include
+        crates under their own licenses: <a href="../../../wasm/notices.html">notices</a>.
+      </p>
+    </footer>
+  </body>
+</html>

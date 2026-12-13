@@ -3,6 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="doc-kind" content="explanation" />
     <title>Threshold keys: FROST multisig on Zcash | Applied Zcash</title>
     <meta name="description" content="Multisig for Zcash apps: with FROST, each app role has one RedPallas group key, and any t of n members sign. Per-object tweaks and nested groups. Experimental." />
     <link rel="canonical" href="https://appliedzcash.com/patterns/threshold-keys/" />
@@ -22,10 +23,10 @@
     <link rel="icon" href="../../images/mark.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="../../images/apple-touch-icon.png" />
     <script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Threshold keys", "description": "Multisig for Zcash apps: with FROST, each app role has one RedPallas group key, and any t of n members sign. Per-object tweaks and nested groups. Experimental.", "url": "https://appliedzcash.com/patterns/threshold-keys/", "inLanguage": "en", "about": {"@type": "Thing", "name": "Zcash", "sameAs": "https://en.wikipedia.org/wiki/Zcash"}, "isPartOf": {"@type": "WebSite", "name": "Applied Zcash", "url": "https://appliedzcash.com/"}, "image": "https://appliedzcash.com/images/og/threshold-keys.png", "author": {"@type": "Organization", "name": "Applied Zcash", "url": "https://appliedzcash.com/"}, "publisher": {"@type": "Organization", "name": "Applied Zcash", "url": "https://appliedzcash.com/", "logo": "https://appliedzcash.com/images/apple-touch-icon.png", "sameAs": ["https://github.com/appliedzcash"]}, "license": "https://creativecommons.org/publicdomain/zero/1.0/"}</script>
+    <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Patterns", "item": "https://appliedzcash.com/patterns/"}, {"@type": "ListItem", "position": 2, "name": "Threshold keys", "item": "https://appliedzcash.com/patterns/threshold-keys/"}]}</script>
     <link rel="preload" href="../../fonts/source-serif-4.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="../../styles/main.css" />
     <script type="module" src="../../scripts/site.js"></script>
-    <script type="module" src="../../scripts/threshold-keys.js"></script>
   </head>
   <body>
     <a class="skip" href="#main">Go to the content</a>
@@ -34,6 +35,14 @@
       <nav><a href="../../basics/">Basics</a> <a href="../../patterns/">Patterns</a> <a href="../../wishlist/">Wishlist</a> <a href="https://github.com/appliedzcash/appliedzcash.com">GitHub</a></nav>
     </header>
     <main id="main">
+      <nav aria-label="Breadcrumb">
+        <a href="../">Patterns</a> / <span aria-current="page">Threshold keys</span>
+      </nav>
+      <nav class="topic-tabs" aria-label="Threshold keys pages">
+        <a href="./" aria-current="page">Explanation</a>
+        <a href="tutorial/">Tutorial</a>
+        <a href="reference/">Reference</a>
+      </nav>
       <p class="kicker">Pattern · Experimental</p>
       <h1>Threshold keys</h1>
       <p class="lede">
@@ -83,18 +92,18 @@
           <strong>Group treasuries.</strong> The members of a treasury make one FROST group key with a DKG. Any
           <code>t</code> of <code>n</code> members can sign a spend. Thus, <code>t</code> members can sign while the
           other members are away. Nodes see one usual spend signature. FROST on the Ironwood pool is unaudited. See
-          <a href="#limits">Limits</a>.
+          <a href="reference/#limits">Limits</a>.
         </li>
         <li>
           <strong>Registry and guard roles.</strong> An app gives one group key to each of its roles, for example a
           registry or a guard. Any <code>t</code> of the <code>n</code> members of a role can sign for the role. A
-          group is one unit of trust. Thus, <code>t</code> bad members are a bad role. See <a href="#limits">Limits</a>.
+          group is one unit of trust. Thus, <code>t</code> bad members are a bad role. See <a href="reference/#limits">Limits</a>.
         </li>
         <li>
           <strong>Deeds and titles.</strong> Each deed has its own key from a public tweak of the group key. The owner
           and a guard group sign each move together. The guard members examine each move for the rules of the app. If
           all guard members refuse, the deed stays frozen. Review of the nested construction by a cryptographer is
-          necessary. See <a href="#limits">Limits</a>. The demo below is a deed with a guard group.
+          necessary. See <a href="reference/#limits">Limits</a>. The <a href="tutorial/">tutorial</a> has a deed with a guard group.
         </li>
       </ul>
 
@@ -219,7 +228,7 @@ object key = A_G + [t]G</code></pre>
         Each guard member compares each move with the rules of the app. At registration, the app writes each fixed rule
         into the first <a href="../bound-notes/">bound note</a> of the object. A royalty rate is an example of a fixed
         rule. Each guard member compares each move with that note on the chain. Later, an auditor can do the same check. For
-        the approval of one move, each member uses its own record (Approval, in <a href="#limits">Limits</a>).
+        the approval of one move, each member uses its own record (Approval, in <a href="reference/#limits">Limits</a>).
       </p>
 
       <h3 id="4-the-owner-keeps-sk">4. The owner keeps sk</h3>
@@ -238,7 +247,7 @@ object key = A_G + [t]G</code></pre>
         For a spend with the Recovery Protocol, a wallet must show a proof of <code>qsk</code> and a signature under
         <code>ak</code>. Thus, the owner must also have the signature of the group. The 2-of-2 rule stays in effect while
         discrete logarithms on Pallas stay hard to find. After an attacker can find them, the owner can possibly move the
-        object with <code>qsk</code> only (Quantum, in <a href="#limits">Limits</a>). With the ZIP 2005 text, each guard
+        object with <code>qsk</code> only (Quantum, in <a href="reference/#limits">Limits</a>). With the ZIP 2005 text, each guard
         member also has <code>qsk</code>. Thus, after that attack, more persons can move the object alone.
       </p>
       <p>
@@ -253,14 +262,6 @@ object key = A_G + [t]G</code></pre>
           Protocol in ZIP 2005 is a proposal. Its details are subject to change.
         </p>
       </div>
-
-      <h2 id="cost">Cost</h2>
-      <ul>
-        <li><strong>Chain</strong> Zero. The spend has one usual RedPallas signature. To outsiders, it looks like a spend with one key.</li>
-        <li><strong>Rounds</strong> Two FROST rounds. Members can send commitments ahead of time. Thus, each member sends its signature share in one round for each spend. A nested group has one hash round before the commitments.</li>
-        <li><strong>Liveness</strong> <code>t</code> members must approve each spend. In round one, each member uses only its share (<a href="https://www.rfc-editor.org/rfc/rfc9591.html#section-5.1">RFC 9591</a>). Thus, members can send commitments ahead of time (<a href="https://eprint.iacr.org/2020/852">FROST paper</a>, section 5.2). Then each member signs when it approves, and the members can sign at different times. Each signature share is for one set of at least <code>t</code> members. The coordinator chooses this set before the first member signs. Each chosen member must sign before the expiry height. This is for the plain group key of section 1. Review of the nested group of section 3 with stored commitments is necessary.</li>
-        <li><strong>Keygen</strong> One DKG for each role. A new object has a public tweak, with zero keygen.</li>
-      </ul>
 
       <h2 id="transparent-multisig">Comparison with transparent multisig</h2>
       <p>
@@ -345,66 +346,18 @@ Ironwood transaction = 20 + 6 + 2 × 820 + 44
         sections are also in the references of the protocol specification.
       </p>
 
-      <h2 id="limits">Limits</h2>
+      <h2 id="other-pages">Other pages of this pattern</h2>
       <ul>
-        <li><strong>Audit.</strong> FROST on the Ironwood pool is unaudited. ZIP 312 is a draft. The nested construction is from the recipe of the <code>frostito</code> crate, and review is necessary.</li>
-        <li><strong>Trust.</strong> A group is one unit of trust. <code>t</code> bad members are a bad role.</li>
-        <li><strong>Refusal.</strong> If all members refuse, the object stays frozen. The remedy is outside the chain, for example in law.</li>
-        <li><strong>Coordinator.</strong> Each member must examine the request on its own. Each member must also sign the set of commitments that it saw, so that the coordinator shows the same set to each member. The coordinator must send the randomizer, the message and the commitments over a confidential and authenticated channel (ZIP 312).</li>
-        <li><strong>Message.</strong> The member software calculates the signature share over the message in the signing package. It compares that message with its own sighash. Do this comparison in the function that signs, before the software calculates the signature share. Software that compares in a different step can examine one value and sign a different value.</li>
-        <li><strong>Approval.</strong> With the sighash, a member knows that it has the same transaction as the coordinator. Each member also compares the transaction with a record that the member keeps, for example the proposal that it approved. A member that uses only data from the coordinator can sign a move that is different from the approved move.</li>
-        <li><strong>Nonces.</strong> Each member uses each nonce for one signature share only. After a member calculates a signature share, it deletes the nonces (RFC 9591). In the two-round flow, each spend has its own signing session. Each member makes new nonces in round one of each session. Keep these nonces in memory only. After a reload, the members start a new session. Each member uses only the commitments and the signing package of the current session.</li>
-        <li><strong>Stored nonces.</strong> Members can send commitments ahead of time. For this flow, each member must put its nonces on its device. This is a cost in state. Each member keeps its stored nonces secret, with the same care as its share. The coordinator puts each commitment in one signing package only. A member uses each of its commitments with one signing package only. The member must have zero copies of the nonce before it sends the signature share. Backups must not contain nonces. This includes system backups and transfers to a new device. After a member receives its share from a backup or a copy, it cancels each commitment that it sent before. The coordinator then removes these commitments. Member software can use a nonce two times if it receives that nonce from a backup or a copy.</li>
-        <li><strong>Backup.</strong> Each member must keep a backup of its share. A member that has <code>sk</code> must also keep a backup of <code>sk</code>. A draft format for this backup is in <a href="https://github.com/zcash/zips/pull/1432">zcash/zips#1432</a>. The draft is for the plain group key of section 1. Also see <a href="https://frost.zfnd.org/zcash/technical-details.html#backing-up-key-shares">Backing Up Key Shares</a> in the FROST book. That section is older than ZIP 2005. With ZIP 2005, the backup must contain <code>sk</code>, because <code>qsk</code> is calculated from <code>sk</code> only.</li>
-        <li><strong>Quantum.</strong> With the ZIP 2005 rules, each member of a role has <code>qsk</code>. In the design of section 4, only the owner has <code>qsk</code>. An attacker that can find discrete logarithms can possibly steal the funds with <code>qsk</code> only (ZIP 2005). Thus, when a post-quantum pool with threshold signatures is available, move the funds of each role to that pool.</li>
+        <li id="demo"><strong>Demo.</strong> The <a href="tutorial/">tutorial</a> has the demo: a deed with a guard group. The demo has these parts: <a id="1-keygen" href="tutorial/#1-keygen">1. Keygen</a>, <a id="2-object-key" href="tutorial/#2-object-key">2. Object key</a> and <a id="3-sign" href="tutorial/#3-sign">3. Sign</a>.</li>
+        <li id="cost"><strong>Cost.</strong> The <a href="reference/#cost">reference</a> has the cost on the chain, the rounds, the liveness and the keygen.</li>
+        <li id="limits"><strong>Limits.</strong> The <a href="reference/#limits">reference</a> has the limits and the rules for the coordinator, the message, nonces, backups and the quantum risk.</li>
+        <li id="spec"><strong>Spec.</strong> The <a href="reference/#spec">reference</a> has the status of the spec.</li>
       </ul>
-
-      <h2 id="spec">Spec</h2>
-      <p>
-        FROST for spend authorization is specified in <a href="https://zips.z.cash/zip-0312">ZIP 312</a>. This page is a design note for the tweak and the nested
-        group,
-        for experiments only.
-      </p>
-
-      <h2 id="demo">Demo: a deed with a guard group</h2>
-      <p>
-        In a toy registry, each deed has its own key. The owner has one side. A guard group of three members has the
-        other side, and any two of them sign. The demo uses the <code>reddsa</code> crate (RedPallas FROST), compiled to
-        WebAssembly. A trusted dealer makes the demo keys from a random seed. A real group uses a DKG.
-      </p>
-
-      <div class="demo" id="frost-demo">
-        <div class="demo-head">
-          <span class="demo-label">Demo</span>
-          <p class="status" id="demo-status" role="status" data-state="loading">Wait</p>
-        </div>
-        <div class="actions">
-          <button type="button" id="keys-button" disabled>Make new keys</button>
-        </div>
-        <h3 id="1-keygen">1. Keygen</h3>
-        <dl class="values" id="keygen-values"></dl>
-
-        <h3 id="2-object-key">2. Object key</h3>
-        <label for="object-input">Deed ID</label>
-        <input id="object-input" type="text" value="deed 0001" autocomplete="off" spellcheck="false" disabled />
-        <dl class="values" id="object-values"></dl>
-
-        <h3 id="3-sign">3. Sign</h3>
-        <fieldset class="signers" id="signers" disabled>
-          <legend>Guard members who sign</legend>
-          <label><input type="checkbox" value="1" checked /> Member 1</label>
-          <label><input type="checkbox" value="2" /> Member 2</label>
-          <label><input type="checkbox" value="3" checked /> Member 3</label>
-        </fieldset>
-        <label for="message-input">Message</label>
-        <input id="message-input" type="text" value="move deed 0001 to a new owner" autocomplete="off" spellcheck="false" disabled />
-        <div class="actions">
-          <button type="button" id="sign-button" disabled>Sign</button>
-        </div>
-        <dl class="values" id="sign-values"></dl>
-        <p class="result" id="sign-result" role="status"></p>
-
-      </div>
+      <a class="next-step" href="tutorial/">
+        <span class="next-step-label">Next step: Tutorial</span>
+        <strong>Sign for a deed with an owner and a guard group</strong>
+        <span>Make the key of a deed and sign with two of three guard members in your browser.</span>
+      </a>
       <nav class="pager" aria-label="Pages">
         <a class="prev" href="../../patterns/action-pairing/"><span>Previous</span>Canonical action pairing</a>
         <a class="next" href="../../patterns/log-in-with-zcash/"><span>Next</span>Log in with Zcash</a>
