@@ -15,13 +15,17 @@ use std::collections::BTreeMap;
 use wasm_bindgen::prelude::*;
 
 /// The example PCZTs: a name and the file bytes. The tests rebuild each file from a fixed seed.
-const EXAMPLES: [(&str, &[u8]); 6] = [
+const EXAMPLES: [(&str, &[u8]); 10] = [
     ("orchard-1-creator-constructor", include_bytes!("../testdata/pczt/orchard-1-creator-constructor.pczt")),
     ("orchard-2-io-finalizer", include_bytes!("../testdata/pczt/orchard-2-io-finalizer.pczt")),
     ("orchard-3-updater", include_bytes!("../testdata/pczt/orchard-3-updater.pczt")),
+    ("orchard-4-prover", include_bytes!("../testdata/pczt/orchard-4-prover.pczt")),
+    ("orchard-5-signer", include_bytes!("../testdata/pczt/orchard-5-signer.pczt")),
     ("ironwood-1-creator-constructor", include_bytes!("../testdata/pczt/ironwood-1-creator-constructor.pczt")),
     ("ironwood-2-io-finalizer", include_bytes!("../testdata/pczt/ironwood-2-io-finalizer.pczt")),
     ("ironwood-3-updater", include_bytes!("../testdata/pczt/ironwood-3-updater.pczt")),
+    ("ironwood-4-prover", include_bytes!("../testdata/pczt/ironwood-4-prover.pczt")),
+    ("ironwood-5-signer", include_bytes!("../testdata/pczt/ironwood-5-signer.pczt")),
 ];
 
 /// The largest number of PCZT bytes that the demo reads.
@@ -757,35 +761,120 @@ mod tests {
 
     const EXAMPLE_DIR: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/testdata/pczt");
 
-    /// The three stages of one pool. The seed is fixed and public, so the files do not change.
+    /// The spending key of account 0 for a public seed of 32 bytes `seed`, on Testnet (ZIP 32).
+    /// Anyone can calculate this key. Send no funds to its addresses.
+    fn example_key(seed: u8) -> orchard::keys::SpendingKey {
+        orchard::keys::SpendingKey::from_zip32_seed(&[seed; 32], 1, zip32::AccountId::ZERO).unwrap()
+    }
+
+    /// The note of the example: 20,000 zatoshis to address 0 of the payer key (seed 7). The note
+    /// is the only leaf of its tree. The function gives the note, its witness and the anchor.
+    fn example_note(ironwood: bool) -> (orchard::Note, orchard::tree::MerklePath, orchard::tree::Anchor) {
+        use incrementalmerkletree::{Hashable, Level};
+        use orchard::keys::{FullViewingKey, Scope};
+        use orchard::note::{ExtractedNoteCommitment, NoteVersion, RandomSeed, Rho};
+        use orchard::tree::{MerkleHashOrchard, MerklePath};
+        let payer = FullViewingKey::from(&example_key(7)).address_at(0u32, Scope::External);
+        let version = if ironwood { NoteVersion::V3 } else { NoteVersion::V2 };
+        let rho = Rho::from_bytes(&[1; 32]).unwrap();
+        let rseed = RandomSeed::from_bytes([2; 32], &rho).unwrap();
+        let note = orchard::Note::from_parts(payer, orchard::value::NoteValue::from_raw(20_000), rho, rseed, version).unwrap();
+        let cmx = ExtractedNoteCommitment::from(note.commitment());
+        let siblings = core::array::from_fn(|level| MerkleHashOrchard::empty_root(Level::from(level as u8)));
+        let witness = MerklePath::from_parts(0, siblings);
+        let anchor = witness.root(cmx);
+        (note, witness, anchor)
+    }
+
+    /// The example transaction on Testnet, after the Creator and the Constructor. The payer spends
+    /// the note of `example_note`. It pays 5,000 zatoshis to the shop (seed 8) and 5,000 to its own
+    /// change address. The rest is the fee.
+    fn example_created(ironwood: bool) -> Vec<u8> {
+        use orchard::builder::{Builder, BundleType};
+        use orchard::bundle::{BundleVersion, Flags};
+        use orchard::keys::{FullViewingKey, Scope};
+        use orchard::value::NoteValue;
+        use rand_core::SeedableRng;
+        use zcash_primitives::transaction::{builder::PcztParts, TxVersion};
+        let (version, tx, id) = match ironwood {
+            false => (BundleVersion::orchard_v2(), TxVersion::V5, BranchId::Nu6_2),
+            true => (BundleVersion::ironwood_v3(), TxVersion::V6, BranchId::Nu6_3),
+        };
+        let payer = FullViewingKey::from(&example_key(7));
+        let shop = FullViewingKey::from(&example_key(8)).address_at(0u32, Scope::External);
+        let (note, witness, anchor) = example_note(ironwood);
+        let mut builder = Builder::new(BundleType::DEFAULT, version, Flags::ENABLED, anchor).unwrap();
+        builder.add_spend(payer.clone(), note, witness).unwrap();
+        builder.add_output(Some(payer.to_ovk(Scope::External)), shop, NoteValue::from_raw(5000), [0; 512]).unwrap();
+        let change = payer.address_at(0u32, Scope::Internal);
+        builder.add_output(Some(payer.to_ovk(Scope::Internal)), change, NoteValue::from_raw(5000), [0; 512]).unwrap();
+        let (bundle, _) = builder.build_for_pczt(TestRng(rand_chacha::ChaCha20Rng::seed_from_u64(3))).unwrap();
+        let (orchard, ironwood) = if ironwood { (None, Some(bundle)) } else { (Some(bundle), None) };
+        let parts = PcztParts {
+            params: zcash_protocol::consensus::TestNetwork,
+            version: tx,
+            consensus_branch_id: id,
+            lock_time: 0,
+            expiry_height: 3_000_000.into(),
+            transparent: None,
+            sapling: None,
+            orchard,
+            ironwood,
+        };
+        Creator::build_from_parts(parts).unwrap().serialize().unwrap()
+    }
+
+    /// The index of the action that `pick` selects, in the bundle of the example pool.
+    fn action_index(bytes: &[u8], ironwood: bool, pick: impl Fn(&pczt::orchard::Action) -> bool) -> usize {
+        let pczt = pczt::parse(bytes).unwrap();
+        let bundle = if ironwood { pczt.ironwood() } else { pczt.orchard() };
+        let found: Vec<usize> = bundle.actions().iter().enumerate().filter(|(_, action)| pick(action)).map(|(i, _)| i).collect();
+        assert_eq!(found.len(), 1, "{found:?}");
+        found[0]
+    }
+
+    /// The action that spends the note of the example: the action with the nullifier of the note.
+    /// The other spends are dummy spends.
+    fn real_spend(bytes: &[u8], ironwood: bool) -> usize {
+        let payer = orchard::keys::FullViewingKey::from(&example_key(7));
+        let nullifier = example_note(ironwood).0.nullifier(&payer).to_bytes();
+        action_index(bytes, ironwood, |action| *action.spend().nullifier() == nullifier)
+    }
+
+    /// The action that pays the shop.
+    fn shop_output(bytes: &[u8], ironwood: bool) -> usize {
+        let shop = orchard::keys::FullViewingKey::from(&example_key(8)).address_at(0u32, orchard::keys::Scope::External);
+        action_index(bytes, ironwood, |action| *action.output().recipient() == Some(shop.to_raw_address_bytes()))
+    }
+
+    /// Stages 1 to 3 of one pool. The seeds are fixed and public, so the files do not change.
     /// Stage 1 is the Creator and the Constructor. Stage 2 is the IO Finalizer, which signs the
-    /// dummy spend. Stage 3 is an Updater that adds a user address, a ZIP 32 derivation and a
-    /// proprietary entry.
+    /// dummy spends. Stage 3 is an Updater that adds a user address, the ZIP 32 derivation of the
+    /// spend and a proprietary entry.
     fn example_stages(ironwood: bool) -> [Vec<u8>; 3] {
         use pczt::roles::io_finalizer::IoFinalizer;
         use zcash_address::unified::{self, Encoding, Receiver, Revision, Uitem};
-        let created = shielded_bytes_on(ironwood, zcash_protocol::consensus::TestNetwork);
+        let created = example_created(ironwood);
         let rng = TestRng(rand_core::SeedableRng::seed_from_u64(2));
         let finalized = IoFinalizer::new(pczt::parse(&created).unwrap()).finalize_io(rng).unwrap();
         let finalized = finalized.serialize().unwrap();
-        let fvk = orchard::keys::FullViewingKey::from(&orchard::keys::SpendingKey::from_bytes([7; 32]).unwrap());
-        let address = fvk.address_at(0u32, orchard::keys::Scope::External).to_raw_address_bytes();
-        let user_address = unified::Address::try_from_items(Revision::R0, vec![Uitem::Data(Receiver::Orchard(address))])
+        let shop = orchard::keys::FullViewingKey::from(&example_key(8)).address_at(0u32, orchard::keys::Scope::External);
+        let user_address = unified::Address::try_from_items(Revision::R0, vec![Uitem::Data(Receiver::Orchard(shop.to_raw_address_bytes()))])
             .unwrap()
             .encode(&zcash_protocol::consensus::NetworkType::Test);
-        // An example value only: the spend is a dummy spend, and the key does not come from this path.
+        // The payer key comes from this path: m/32'/1'/0' of the seed of example_key(7).
         let fingerprint = zip32::fingerprint::SeedFingerprint::from_seed(&[7; 32]).unwrap().to_bytes();
         let hardened = |index: u32| 0x8000_0000 | index;
         let derivation = orchard::pczt::Zip32Derivation::parse(fingerprint, vec![hardened(32), hardened(1), hardened(0)]).unwrap();
-        // The builder puts the payment at a random index. The other action is padding.
-        let parsed = pczt::parse(&finalized).unwrap();
-        let bundle = if ironwood { parsed.ironwood() } else { parsed.orchard() };
-        let paying = bundle.actions().iter().position(|action| *action.output().value() == Some(5000)).unwrap();
+        let (spend, paying) = (real_spend(&finalized, ironwood), shop_output(&finalized, ironwood));
         let update = |mut updater: orchard::pczt::Updater<'_>| {
-            updater.update_action_with(paying, |mut action| {
+            updater.update_action_with(spend, |mut action| {
                 action.set_spend_zip32_derivation(derivation);
+                Ok(())
+            })?;
+            updater.update_action_with(paying, |mut action| {
                 action.set_output_user_address(user_address);
-                action.set_output_proprietary("example.label".into(), b"payroll".to_vec());
+                action.set_output_proprietary("example.label".into(), b"order 1042".to_vec());
                 Ok(())
             })
         };
@@ -794,17 +883,65 @@ mod tests {
         [created, finalized, updater.unwrap().finish().serialize().unwrap()]
     }
 
+    /// Stage 4: the Prover adds the proof to stage 3. The proving key takes some time to build, so
+    /// the function needs the `prove` feature. The tests without it check the committed file with
+    /// `the_prover_stage_adds_only_the_proof`.
+    #[cfg(feature = "prove")]
+    fn example_proved(ironwood: bool, updated: &[u8]) -> Vec<u8> {
+        use orchard::circuit::{OrchardCircuitVersion, ProvingKey};
+        use pczt::roles::prover::Prover;
+        let rng = TestRng(rand_core::SeedableRng::seed_from_u64(4));
+        let prover = Prover::new(pczt::parse(updated).unwrap());
+        let prover = if ironwood {
+            prover.create_ironwood_proof(rng, &ProvingKey::build(OrchardCircuitVersion::PostNu6_3)).unwrap()
+        } else {
+            prover.create_orchard_proof(rng, &ProvingKey::build(OrchardCircuitVersion::FixedPostNu6_2)).unwrap()
+        };
+        prover.finish().serialize().unwrap()
+    }
+
+    /// Stage 5: the Signer signs the spend of stage 4 with the payer key.
+    fn example_signed(ironwood: bool, proved: &[u8]) -> Vec<u8> {
+        let ask = orchard::keys::SpendAuthorizingKey::from(&example_key(7));
+        let rng = TestRng(rand_core::SeedableRng::seed_from_u64(5));
+        let mut signer = pczt::roles::signer::Signer::new(pczt::parse(proved).unwrap()).unwrap();
+        let spend = real_spend(proved, ironwood);
+        if ironwood { signer.sign_ironwood(rng, spend, &ask).unwrap() } else { signer.sign_orchard(rng, spend, &ask).unwrap() }
+        signer.finish().serialize().unwrap()
+    }
+
+    const STAGE_NAMES: [&str; 5] = ["1-creator-constructor", "2-io-finalizer", "3-updater", "4-prover", "5-signer"];
+
+    /// The committed file of example `name`.
+    fn committed(name: &str) -> &'static [u8] {
+        EXAMPLES.iter().find(|(example, _)| *example == name).unwrap_or_else(|| panic!("no example {name}")).1
+    }
+
+    /// The five stages of one pool. Without the `prove` feature, stage 4 is the committed file.
+    fn example_chain(ironwood: bool) -> [Vec<u8>; 5] {
+        let pool = if ironwood { "ironwood" } else { "orchard" };
+        let [created, finalized, updated] = example_stages(ironwood);
+        #[cfg(feature = "prove")]
+        let proved = example_proved(ironwood, &updated);
+        #[cfg(not(feature = "prove"))]
+        let proved = committed(&format!("{pool}-4-prover")).to_vec();
+        let signed = example_signed(ironwood, &proved);
+        let _ = pool;
+        [created, finalized, updated, proved, signed]
+    }
+
     fn example_files() -> Vec<(String, Vec<u8>)> {
         let mut files = Vec::new();
         for (pool, ironwood) in [("orchard", false), ("ironwood", true)] {
-            for (bytes, stage) in example_stages(ironwood).into_iter().zip(["1-creator-constructor", "2-io-finalizer", "3-updater"]) {
+            for (bytes, stage) in example_chain(ironwood).into_iter().zip(STAGE_NAMES) {
                 files.push((format!("{pool}-{stage}"), bytes));
             }
         }
         files
     }
 
-    /// Run with UPDATE_PCZT_EXAMPLES=1 to write the files again.
+    /// Run with UPDATE_PCZT_EXAMPLES=1 to write the files again. Use the `prove` feature if
+    /// stage 3 changes: the proof of stage 4 is for the data of stage 3.
     #[test]
     fn the_example_files_are_the_rebuilt_stages() {
         let files = example_files();
@@ -818,6 +955,60 @@ mod tests {
         for ((name, bytes), (example, committed)) in files.iter().zip(EXAMPLES) {
             assert_eq!(name, example);
             assert!(bytes == committed, "{name} differs from the file: run with UPDATE_PCZT_EXAMPLES=1");
+        }
+    }
+
+    /// Stage 4 is stage 3 with a proof and no other change. If the Redactor removes the proof,
+    /// the bytes are the bytes of stage 3.
+    #[test]
+    fn the_prover_stage_adds_only_the_proof() {
+        use pczt::roles::redactor::Redactor;
+        for (pool, ironwood) in [("orchard", false), ("ironwood", true)] {
+            let [_, _, updated] = example_stages(ironwood);
+            let proved = pczt::parse(committed(&format!("{pool}-4-prover"))).unwrap();
+            let bundle = if ironwood { proved.ironwood() } else { proved.orchard() };
+            assert!(bundle.zkproof().is_some(), "{pool}");
+            let redactor = Redactor::new(proved);
+            let redactor = if ironwood {
+                redactor.redact_ironwood_with(|mut bundle| bundle.clear_zkproof())
+            } else {
+                redactor.redact_orchard_with(|mut bundle| bundle.clear_zkproof())
+            };
+            let without = redactor.finish().serialize().unwrap();
+            assert!(without == updated, "{pool}: stage 4 is not stage 3 with a proof. Make the files again with the prove feature");
+        }
+    }
+
+    /// The Transaction Extractor makes a transaction from stage 5. It verifies the proof, the
+    /// signatures and the binding signature.
+    #[cfg(feature = "prove")]
+    #[test]
+    fn the_signer_stage_gives_a_valid_transaction() {
+        use pczt::roles::tx_extractor::TransactionExtractor;
+        for pool in ["orchard", "ironwood"] {
+            let signed = pczt::parse(committed(&format!("{pool}-5-signer"))).unwrap();
+            let rng = TestRng(rand_core::SeedableRng::seed_from_u64(6));
+            let tx = TransactionExtractor::new(signed).extract(rng).unwrap_or_else(|error| panic!("{pool}: {error:?}"));
+            let mut bytes = Vec::new();
+            tx.write(&mut bytes).unwrap();
+            println!("{pool}: txid {}, {} bytes", tx.txid(), bytes.len());
+        }
+    }
+
+    /// The signature of stage 5 is valid for the spend key rk and the sighash of the transaction.
+    #[test]
+    fn the_signer_stage_has_a_valid_signature_on_the_spend() {
+        use reddsa::{orchard::SpendAuth, Signature, VerificationKey};
+        for (pool, ironwood) in [("orchard", false), ("ironwood", true)] {
+            let proved = committed(&format!("{pool}-4-prover"));
+            let signed = pczt::parse(committed(&format!("{pool}-5-signer"))).unwrap();
+            let sighash = pczt::roles::signer::Signer::new(pczt::parse(proved).unwrap()).unwrap().shielded_sighash();
+            let spend = real_spend(proved, ironwood);
+            let bundle = if ironwood { signed.ironwood() } else { signed.orchard() };
+            let action = &bundle.actions()[spend];
+            let sig = action.spend().spend_auth_sig().expect("the Signer signs the spend");
+            let rk = VerificationKey::<SpendAuth>::try_from(*action.spend().rk()).unwrap();
+            assert!(rk.verify(&sighash, &Signature::from(sig)).is_ok(), "{pool}");
         }
     }
 
@@ -836,32 +1027,54 @@ mod tests {
 
     #[test]
     fn each_stage_adds_the_rows_of_its_role() {
-        for ironwood in [false, true] {
-            let pool = if ironwood { "ironwood" } else { "orchard" };
-            let [created, finalized, updated] = example_stages(ironwood).map(|bytes| read(&bytes).unwrap());
+        for (pool, ironwood) in [("orchard", false), ("ironwood", true)] {
+            let chain = example_chain(ironwood);
+            let [created, finalized, updated, proved, signed] = chain.clone().map(|bytes| read(&bytes).unwrap());
             let field = |name: &str| format!("{pool}.{name}");
-            let paying = (0..2).find(|i| row(&created, &format!("{pool}.actions.{i}.output.value")).1 == "5000").unwrap();
-            let action = |name: &str| format!("{pool}.actions.{paying}.{name}");
-            let padding = |name: &str| format!("{pool}.actions.{}.{name}", 1 - paying);
-            let dummy = (0..2).find(|i| row(&created, &format!("{pool}.actions.{i}.spend.dummy_sk")).0 == "present").unwrap();
-            let sig = format!("{pool}.actions.{dummy}.spend.spend_auth_sig");
-            let dummy_sk = format!("{pool}.actions.{dummy}.spend.dummy_sk");
+            let spend = real_spend(&chain[0], ironwood);
+            let paying = shop_output(&chain[0], ironwood);
+            let at = |i: usize, name: &str| format!("{pool}.actions.{i}.{name}");
+            let actions: usize = row(&created, &field("actions")).1.parse().unwrap();
+            let dummies: Vec<usize> = (0..actions).filter(|i| row(&created, &at(*i, "spend.dummy_sk")).0 == "present").collect();
+            assert_eq!(dummies.len(), actions - 1, "{pool}: one real spend, the others dummy spends");
+            assert!(!dummies.contains(&spend), "{pool}");
             assert_eq!(row(&created, "coin_type"), ("present", "1"), "{pool}");
-            assert_eq!(row(&created, &sig).0, "absent", "{pool}");
-            assert_eq!(row(&finalized, &sig), ("present", "64 bytes"), "{pool}");
-            assert_eq!(row(&finalized, &dummy_sk).0, "absent", "{pool}");
-            assert_eq!(row(&created, &action("output.user_address")).0, "absent", "{pool}");
-            assert_eq!(row(&finalized, &action("output.user_address")).0, "absent", "{pool}");
-            assert_eq!(row(&updated, &action("output.user_address")).0, "present", "{pool}");
-            assert!(row(&updated, &action("output.user_address")).1.starts_with("utest1"), "{pool}");
-            assert_eq!(row(&updated, &padding("output.user_address")).0, "absent", "{pool}");
-            assert_eq!(row(&updated, &padding("output.proprietary")).0, "absent", "{pool}");
-            assert_eq!(row(&finalized, &action("output.proprietary")).0, "absent", "{pool}");
-            assert_eq!(row(&updated, &action("output.proprietary")), ("present", "example.label"), "{pool}");
-            // The Updater changes no field that an earlier role set.
-            for name in [sig.as_str(), &dummy_sk, "shielded_modifiable", &field("value_sum"), &action("cv_net")] {
-                assert_eq!(row(&finalized, name), row(&updated, name), "{pool} {name}");
+            // The spend: 20,000 in. The outputs: 5,000 to the shop and 5,000 of change. The fee is
+            // the value sum.
+            assert_eq!(row(&created, &at(paying, "output.value")).1, "5000", "{pool}");
+            assert_eq!(row(&created, &field("value_sum")), ("present", "10000"), "{pool}");
+            // Stage 2: the IO Finalizer signs each dummy spend and clears its key.
+            for &dummy in &dummies {
+                assert_eq!(row(&created, &at(dummy, "spend.spend_auth_sig")).0, "absent", "{pool}");
+                assert_eq!(row(&finalized, &at(dummy, "spend.spend_auth_sig")), ("present", "64 bytes"), "{pool}");
+                assert_eq!(row(&finalized, &at(dummy, "spend.dummy_sk")).0, "absent", "{pool}");
             }
+            assert_eq!(row(&finalized, &at(spend, "spend.spend_auth_sig")).0, "absent", "{pool}");
+            // Stage 3: the Updater adds the user address of the shop and a proprietary entry.
+            assert_eq!(row(&finalized, &at(paying, "output.user_address")).0, "absent", "{pool}");
+            assert!(row(&updated, &at(paying, "output.user_address")).1.starts_with("utest1"), "{pool}");
+            assert_eq!(row(&updated, &at(paying, "output.proprietary")), ("present", "example.label"), "{pool}");
+            for i in (0..actions).filter(|i| *i != paying) {
+                assert_eq!(row(&updated, &at(i, "output.user_address")).0, "absent", "{pool}");
+            }
+            // Stage 4: the Prover adds the proof.
+            assert_eq!(row(&updated, &field("zkproof")).0, "absent", "{pool}");
+            assert_eq!(row(&proved, &field("zkproof")).0, "present", "{pool}");
+            // Stage 5: the Signer signs the real spend.
+            assert_eq!(row(&proved, &at(spend, "spend.spend_auth_sig")).0, "absent", "{pool}");
+            assert_eq!(row(&signed, &at(spend, "spend.spend_auth_sig")), ("present", "64 bytes"), "{pool}");
+            // No role can add a spend or an output after the IO Finalizer.
+            for stage in [&finalized, &updated, &proved, &signed] {
+                assert_eq!(row(stage, "shielded_modifiable").1, "false", "{pool}");
+            }
+            // A role changes no field that an earlier role set.
+            let kept = [field("value_sum"), field("anchor"), at(spend, "cv_net"), at(dummies[0], "spend.spend_auth_sig")];
+            for name in &kept {
+                for later in [&updated, &proved, &signed] {
+                    assert_eq!(row(&finalized, name), row(later, name), "{pool} {name}");
+                }
+            }
+            assert_eq!(row(&proved, &field("zkproof")), row(&signed, &field("zkproof")), "{pool}");
         }
     }
 
@@ -870,7 +1083,7 @@ mod tests {
         for (name, bytes) in example_files() {
             let reading = read(&bytes).unwrap();
             let (here, other) = if name.starts_with("ironwood") { ("ironwood", "orchard") } else { ("orchard", "ironwood") };
-            assert_eq!(row(&reading, &format!("{here}.actions")), ("present", "2"), "{name}");
+            assert_eq!(row(&reading, &format!("{here}.actions")).0, "present", "{name}");
             assert_eq!(row(&reading, &format!("{other}.actions")).0, "absent", "{name}");
         }
     }

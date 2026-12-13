@@ -14,7 +14,7 @@ const summary = $("pczt-values");
 const body = $("pczt-body");
 const status = $("demo-status");
 
-const STAGES = ["Creator and Constructor", "IO Finalizer", "Updater"];
+const STAGES = ["Creator and Constructor", "IO Finalizer", "Updater", "Prover", "Signer"];
 const MAX_BYTES = 1 << 20;
 
 // "orchard-2-io-finalizer" gives the pool and the stage number.

@@ -32,9 +32,17 @@ zip321 = "0.10"
 
 [dev-dependencies]
 bech32 = "0.11"
-pczt = { version = "=0.10.0", default-features = false, features = ["io-finalizer", "orchard", "zcp-builder"] }
+incrementalmerkletree = "0.9"
+pczt = { version = "=0.10.0", default-features = false, features = ["io-finalizer", "orchard", "signer", "zcp-builder"] }
 rand_core_010 = { package = "rand_core", version = "0.10", default-features = false }
 zcash_primitives = { version = "0.31", default-features = false }
+
+[features]
+# Builds the Orchard proving key and makes the proof of the Prover stage of the example PCZTs.
+# It also checks that the Transaction Extractor makes a valid transaction from the last stage.
+# CI does not use it. To make the example files again, run in demo/:
+# UPDATE_PCZT_EXAMPLES=1 cargo test --release --features prove offline_signing
+prove = ["pczt/prover", "pczt/tx-extractor"]
 
 [profile.release]
 opt-level = "s"
