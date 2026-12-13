@@ -43,7 +43,9 @@ Zcash has no smart contracts. An app can bind data and rules to shielded notes. 
 /patterns/polite-actions/         Polite actions
 /patterns/wallet-native-orders/   Wallet-native orders
 /patterns/action-pairing/         Canonical action pairing
-/patterns/threshold-keys/         Threshold keys: FROST n-of-m app roles (experimental)
+/patterns/threshold-keys/         Threshold keys: explanation
+/patterns/threshold-keys/tutorial/  Sign for a deed with an owner and a guard group
+/patterns/threshold-keys/reference/  Cost, limits and spec
 /patterns/log-in-with-zcash/      Log in with Zcash: a one-time code in a memo
 /patterns/verified-address/       Verified address: a login record in a bound note (experimental)
 /patterns/memo-stones/            Memo stones: a root of memo hashes in a transparent record (experimental)
