@@ -3,6 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="doc-kind" content="explanation" />
     <title>Presigned transactions: sign now, send later | Applied Zcash</title>
     <meta name="description" content="A key holder signs a Zcash transaction now. A wallet on a different device completes the transaction and sends it later, also after a network upgrade. The design is a draft ZIP. Nothing is deployed." />
     <link rel="canonical" href="https://appliedzcash.com/wishlist/presigned-transactions/" />
@@ -22,6 +23,7 @@
     <link rel="icon" href="../../images/mark.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="../../images/apple-touch-icon.png" />
     <script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Presigned transactions", "description": "A key holder signs a Zcash transaction now. A wallet on a different device completes the transaction and sends it later, also after a network upgrade. The design is a draft ZIP. Nothing is deployed.", "url": "https://appliedzcash.com/wishlist/presigned-transactions/", "inLanguage": "en", "about": {"@type": "Thing", "name": "Zcash", "sameAs": "https://en.wikipedia.org/wiki/Zcash"}, "isPartOf": {"@type": "WebSite", "name": "Applied Zcash", "url": "https://appliedzcash.com/"}, "image": "https://appliedzcash.com/images/og/presigned-transactions.png", "author": {"@type": "Organization", "name": "Applied Zcash", "url": "https://appliedzcash.com/"}, "publisher": {"@type": "Organization", "name": "Applied Zcash", "url": "https://appliedzcash.com/", "logo": "https://appliedzcash.com/images/apple-touch-icon.png", "sameAs": ["https://github.com/appliedzcash"]}, "license": "https://creativecommons.org/publicdomain/zero/1.0/"}</script>
+    <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Wishlist", "item": "https://appliedzcash.com/wishlist/"}, {"@type": "ListItem", "position": 2, "name": "Presigned transactions", "item": "https://appliedzcash.com/wishlist/presigned-transactions/"}]}</script>
     <link rel="preload" href="../../fonts/source-serif-4.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="../../styles/main.css" />
     <script type="module" src="../../scripts/site.js"></script>
@@ -33,6 +35,13 @@
       <nav><a href="../../basics/">Basics</a> <a href="../../patterns/">Patterns</a> <a href="../../wishlist/">Wishlist</a> <a href="https://github.com/appliedzcash/appliedzcash.com">GitHub</a></nav>
     </header>
     <main id="main">
+      <nav aria-label="Breadcrumb">
+        <a href="../">Wishlist</a> / <span aria-current="page">Presigned transactions</span>
+      </nav>
+      <nav class="topic-tabs" aria-label="Presigned transactions pages">
+        <a href="./" aria-current="page">Explanation</a>
+        <a href="reference/">Reference</a>
+      </nav>
       <p class="kicker">Wishlist</p>
       <h1>Presigned transactions</h1>
       <p class="lede">
@@ -46,28 +55,6 @@
         today. On this page, a presigned transaction is a transaction that a key holder signs now. A wallet sends
         it later.
       </p>
-
-      <h2 id="necessary-changes">Necessary changes</h2>
-      <dl class="terms">
-        <dt>Improves</dt>
-        <dd><a href="../../patterns/threshold-keys/">Threshold keys</a>, <a href="../../patterns/offline-signing/">offline signing</a> and scheduled payments.</dd>
-        <dt>Wallets</dt>
-        <dd>New rules to sign, complete, keep and cancel presigned transactions. Support for the v7 transaction format.</dd>
-        <dt>ZIP</dt>
-        <dd>
-          Sighash variant 1 is in the draft, as an addition to the v7 format of
-          <a href="https://zips.z.cash/zip-0248">ZIP 248</a> (Draft). Changes to the draft are in an open pull request,
-          <a href="https://github.com/zcash/zips/pull/1484">zcash/zips#1484</a>. A change to the lock time of ZIP 248
-          is in <a href="https://github.com/zcash/zips/pull/1497">zcash/zips#1497</a> (merged).
-        </dd>
-        <dt>Consensus</dt>
-        <dd>
-          A network upgrade with the v7 format and variant 1. The v7 format is outside NU7
-          (<a href="https://zips.z.cash/zip-0259">ZIP 259</a>).
-        </dd>
-        <dt>Status</dt>
-        <dd>Draft. The deployment is not scheduled. The draft has no reference implementation yet.</dd>
-      </dl>
 
       <h2 id="problem">Problem</h2>
       <p>
@@ -201,7 +188,7 @@
           <strong>Threshold groups.</strong> A FROST group signs with variant 1. The members can finish the signing
           session later, also after a network upgrade. The approval stays valid until one of the inputs is spent. If a
           completed transaction expires, each participant can complete it again. Changes to ZIP 312 are necessary before
-          this. See <a href="#spec-parts">Parts of a spec</a> and
+          this. See <a href="reference/#spec-parts">Parts of a spec</a> and
           <a href="../../patterns/threshold-keys/">Threshold keys</a>.
         </li>
         <li>
@@ -238,45 +225,16 @@
         </table>
       </div>
 
-      <h2 id="spec-parts">Parts of a spec</h2>
-      <p>The draft has the first three parts. ZIP 248 has the fourth part. The other parts are open issues in the draft.</p>
+      <h2 id="other-pages">Other pages of this topic</h2>
       <ul>
-        <li>
-          <strong>Variant 1 digest.</strong> The signed data of variant 1, as a change to the variant 0 digest of
-          ZIP 248. It is in the draft.
-        </li>
-        <li>
-          <strong>Consensus rules.</strong> The variant of binding signatures is 0. The consensus branch ID field of a v7
-          transaction is the consensus branch ID of the epoch of its block. Both rules are in the draft on main. In
-          zcash/zips#1484, the second rule is in § 7.1.2 of the protocol specification instead.
-        </li>
-        <li>
-          <strong>Wallet rules.</strong> The rules to sign, complete, keep and cancel presigned transactions. They are in
-          the draft. In zcash/zips#1484, their text is changed, and the cancellation rules are removed.
-        </li>
-        <li>
-          <strong>Lock time.</strong> The field and its effect in a v7 transaction. In ZIP 248, the field is in
-          the transparent bundle. It is present only when the transaction has transparent inputs.
-        </li>
-        <li>
-          <strong>Transparent-only transactions.</strong> An open issue in the draft. One option is a rule that each v7
-          transaction has at least one variant 0 signature.
-        </li>
-        <li>
-          <strong>PCZT fields.</strong> An open issue in the draft. <a href="https://zips.z.cash/zip-0374">ZIP 374</a>
-          (Draft) must contain a field for the sighash variant of each signature. A role for the two fields is also
-          necessary in ZIP 374.
-        </li>
-        <li>
-          <strong>Threshold signing.</strong> An open issue in the draft. <a href="https://zips.z.cash/zip-0312">ZIP 312</a>
-          (Draft) must contain the signed message for each variant. A statement that an approval stays valid until a
-          wallet spends an input must also be in its threat model.
-        </li>
-        <li>
-          <strong>Variant number and test vectors.</strong> Open issues in the draft. The number 1 is provisional until
-          the ZIP Editors confirm it.
-        </li>
+        <li id="necessary-changes"><strong>Necessary changes.</strong> The changes to wallets, ZIPs and consensus, and the status of the draft, are in the <a href="reference/#necessary-changes">reference</a>.</li>
+        <li id="spec-parts"><strong>Parts of a spec.</strong> The parts of a spec, and which of them the draft has, are in the <a href="reference/#spec-parts">reference</a>.</li>
       </ul>
+      <a class="next-step" href="reference/">
+        <span class="next-step-label">Next step: Reference</span>
+        <strong>Presigned transactions reference</strong>
+        <span>The necessary changes, the status of the draft and the parts of a spec.</span>
+      </a>
       <nav class="pager" aria-label="Pages">
         <a class="prev" href="../omr/"><span>Previous</span>Static address with OMR</a>
         <a class="next" href="../spending-conditions/"><span>Next</span>Shielded spending conditions</a>
