@@ -1,0 +1,124 @@
+# Publishes the site that pages.yml builds for each pull request to Cloudflare Pages,
+# then links the preview in one comment on the pull request.
+#
+# This workflow runs from main, never from the pull request, so a pull request
+# cannot change it to read the Cloudflare token. It does not run code from the
+# pull request: it only uploads the built files.
+#
+# Setup (once): add the repository variable CLOUDFLARE_ACCOUNT_ID and the
+# repository secret CLOUDFLARE_API_TOKEN (permission: Cloudflare Pages, Edit).
+# Without the variable, this workflow does nothing.
+name: Preview
+
+on:
+  workflow_run:
+    workflows: [Pages] # the name of pages.yml; rename both together
+    types: [completed]
+
+permissions: {}
+
+concurrency:
+  group: preview-${{ github.event.workflow_run.head_repository.full_name }}-${{ github.event.workflow_run.head_branch }}
+  cancel-in-progress: true
+
+env:
+  CF_PROJECT: ${{ vars.CLOUDFLARE_PAGES_PROJECT || 'appliedzcash' }}
+
+jobs:
+  deploy:
+    if: >-
+      vars.CLOUDFLARE_ACCOUNT_ID != '' &&
+      github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.conclusion != 'cancelled' &&
+      github.event.workflow_run.conclusion != 'skipped' &&
+      github.event.workflow_run.actor.login != 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      pull-requests: write
+    steps:
+      # GitHub gives no pull request number for a run from a fork, so find it from the head branch.
+      - name: Find the pull request
+        id: pr
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NUMBER: ${{ github.event.workflow_run.pull_requests[0].number }}
+          HEAD_OWNER: ${{ github.event.workflow_run.head_repository.owner.login }}
+          HEAD_BRANCH: ${{ github.event.workflow_run.head_branch }}
+          SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          if [ -z "$NUMBER" ]; then
+            NUMBER=$(gh api -X GET "repos/$GITHUB_REPOSITORY/pulls" -f state=open -f head="$HEAD_OWNER:$HEAD_BRANCH" \
+              --jq ".[] | select(.head.sha == \"$SHA\") | .number" | head -1)
+          fi
+          [[ "$NUMBER" =~ ^[1-9][0-9]*$ ]] || { echo "No open pull request for this run."; exit 0; }
+          echo "number=$NUMBER" >> "$GITHUB_OUTPUT"
+
+      - if: steps.pr.outputs.number && github.event.workflow_run.conclusion == 'success'
+        uses: actions/download-artifact@v8.0.2
+        with:
+          name: github-pages
+          path: artifact
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ github.token }}
+
+      # The files come from the pull request. Keep only plain files and folders, so that a link
+      # cannot make wrangler upload a file from the runner, and drop the files that Cloudflare runs as code.
+      - if: steps.pr.outputs.number && github.event.workflow_run.conclusion == 'success'
+        name: Unpack the site
+        run: |
+          mkdir site
+          tar -xf artifact/artifact.tar -C site --no-same-owner --no-same-permissions
+          find site ! -type f ! -type d -print -delete
+          rm -rf site/_worker.js site/_routes.json site/functions
+
+      - if: steps.pr.outputs.number && github.event.workflow_run.conclusion == 'success'
+        uses: actions/setup-node@v7.1.0
+        with:
+          node-version: 22
+
+      - if: steps.pr.outputs.number && github.event.workflow_run.conclusion == 'success'
+        name: Upload to Cloudflare Pages
+        id: upload
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          PR: ${{ steps.pr.outputs.number }}
+          SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          # The first run makes the project. After that the command fails because the project exists.
+          npx --yes wrangler@4.151.3 pages project create "$CF_PROJECT" --production-branch main > /dev/null 2>&1 || true
+          npx --yes wrangler@4.151.3 pages deploy site --project-name "$CF_PROJECT" --branch "pr-$PR" \
+            --commit-hash "$SHA" --commit-dirty=true | tee "$RUNNER_TEMP/wrangler.log"
+          # The alias URL stays the same for all pushes to the pull request.
+          url=$(grep -o 'https://pr-[0-9]*\.[a-z0-9.-]*\.pages\.dev' "$RUNNER_TEMP/wrangler.log" | tail -1)
+          echo "url=${url:-https://pr-$PR.$CF_PROJECT.pages.dev}" >> "$GITHUB_OUTPUT"
+
+      - if: ${{ !cancelled() && steps.pr.outputs.number }}
+        name: Link the preview on the pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ steps.pr.outputs.number }}
+          SHA: ${{ github.event.workflow_run.head_sha }}
+          BUILD: ${{ github.event.workflow_run.conclusion }}
+          BUILD_URL: ${{ github.event.workflow_run.html_url }}
+          STATUS: ${{ job.status }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          PREVIEW_URL: ${{ steps.upload.outputs.url }}
+        run: |
+          marker="<!-- site-preview -->"
+          if [ "$BUILD" != "success" ]; then status="❌ Failed"; inspect="$BUILD_URL"; preview="Not updated"
+          elif [ "$STATUS" != "success" ]; then status="❌ Failed"; inspect="$RUN_URL"; preview="Not updated"
+          else status="✅ Ready"; inspect="$RUN_URL"; preview="[Visit Preview]($PREVIEW_URL)"; fi
+          body="$marker
+          | Name | Status | Preview | Commit | Updated (UTC) |
+          | :--- | :----- | :------ | :----- | :------------ |
+          | appliedzcash.com | $status ([Inspect]($inspect)) | $preview | \`${SHA:0:7}\` | $(date -u '+%b %-d, %Y %-I:%M%P') |"
+          # One comment for each pull request. Each push edits it.
+          id=$(gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments?per_page=100" \
+            --jq ".[] | select(.user.login == \"github-actions[bot]\" and (.body | startswith(\"$marker\"))) | .id" | head -1)
+          if [ -n "$id" ]; then
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$id" -f body="$body" > /dev/null
+          else
+            gh api -X POST "repos/$GITHUB_REPOSITORY/issues/$PR/comments" -f body="$body" > /dev/null
+          fi

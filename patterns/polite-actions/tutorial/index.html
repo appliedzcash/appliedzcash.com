@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="doc-kind" content="tutorial" />
+    <title>Compare the scan cost of two app designs | Applied Zcash</title>
+    <meta name="description" content="Compare the scan cost of two game scoreboard designs with a calculator in your browser." />
+    <link rel="canonical" href="https://appliedzcash.com/patterns/polite-actions/tutorial/" />
+    <meta property="og:type" content="article" />
+    <meta property="og:site_name" content="Applied Zcash" />
+    <meta property="og:title" content="Polite actions tutorial: compare the scan cost of two app designs" />
+    <meta property="og:description" content="Compare the scan cost of two game scoreboard designs with a calculator in your browser." />
+    <meta property="og:url" content="https://appliedzcash.com/patterns/polite-actions/tutorial/" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta property="og:image" content="https://appliedzcash.com/images/og/polite-actions-tutorial.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Polite actions tutorial. Applied Zcash." />
+    <meta name="twitter:image:alt" content="Polite actions tutorial. Applied Zcash." />
+    <meta name="theme-color" content="#f6f4ee" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1011" media="(prefers-color-scheme: dark)" />
+    <link rel="icon" href="../../../images/mark.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="../../../images/apple-touch-icon.png" />
+    <script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Compare the scan cost of two app designs", "description": "Compare the scan cost of two game scoreboard designs with a calculator in your browser.", "url": "https://appliedzcash.com/patterns/polite-actions/tutorial/", "inLanguage": "en", "about": {"@type": "Thing", "name": "Zcash", "sameAs": "https://en.wikipedia.org/wiki/Zcash"}, "isPartOf": {"@type": "WebSite", "name": "Applied Zcash", "url": "https://appliedzcash.com/"}, "image": "https://appliedzcash.com/images/og/polite-actions-tutorial.png", "author": {"@type": "Organization", "name": "Applied Zcash", "url": "https://appliedzcash.com/"}, "publisher": {"@type": "Organization", "name": "Applied Zcash", "url": "https://appliedzcash.com/", "logo": "https://appliedzcash.com/images/apple-touch-icon.png", "sameAs": ["https://github.com/appliedzcash"]}, "license": "https://creativecommons.org/publicdomain/zero/1.0/", "dateModified": "2026-12-13"}</script>
+    <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Patterns", "item": "https://appliedzcash.com/patterns/"}, {"@type": "ListItem", "position": 2, "name": "Polite actions", "item": "https://appliedzcash.com/patterns/polite-actions/"}, {"@type": "ListItem", "position": 3, "name": "Tutorial", "item": "https://appliedzcash.com/patterns/polite-actions/tutorial/"}]}</script>
+    <link rel="preload" href="../../../fonts/source-serif-4.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="../../../styles/main.css" />
+    <script type="module" src="../../../scripts/site.js"></script>
+    <script type="module" src="../../../scripts/polite-actions.js"></script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Go to the content</a>
+    <header>
+      <a class="site-name" href="../../../"><svg class="mark" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="1.75" /><circle cx="15.25" cy="15.25" r="2.75" /></svg>Applied Zcash</a>
+      <nav><a href="../../../basics/">Basics</a> <a href="../../../patterns/">Patterns</a> <a href="../../../wishlist/">Wishlist</a> <a href="https://github.com/appliedzcash/appliedzcash.com">GitHub</a></nav>
+    </header>
+    <main id="main">
+      <nav aria-label="Breadcrumb">
+        <a href="../../">Patterns</a> / <a href="../">Polite actions</a> / <span aria-current="page">Tutorial</span>
+      </nav>
+      <nav class="topic-tabs" aria-label="Polite actions pages">
+        <a href="../">Explanation</a>
+        <a href="./" aria-current="page">Tutorial</a>
+        <a href="../reference/">Reference</a>
+      </nav>
+      <p class="kicker">Tutorial</p>
+      <h1>Compare the scan cost of two app designs</h1>
+      <p class="checked">Last checked: <time datetime="2026-12-13">13 December 2026</time>.</p>
+      <p class="lede">
+        In this tutorial, you compare two designs of a game scoreboard. You find how many actions each design adds to
+        the chain, and how much each wallet must download.
+      </p>
+      <p>
+        For the reasons that the action count is important, read the <a href="../">explanation</a>.
+      </p>
+
+      <h2 id="requirements">What you need</h2>
+      <p>Use a browser with JavaScript. The calculator makes no transaction. You do not need a wallet or ZEC.</p>
+
+      <h2 id="demo">The calculator</h2>
+      <p>
+        A toy app keeps a scoreboard for a game. The scores of some players change in each transaction. The calculator
+        compares two designs:
+      </p>
+      <ul>
+        <li><strong>One note per player:</strong> 2 actions for the root and the fee, plus 1 action for each changed player.</li>
+        <li><strong>One note per epoch:</strong> 2 actions, plus 1 action for each chunk note.</li>
+      </ul>
+      <p>
+        The formulas and the values that the calculator uses are in the <a href="../reference/#calculator">reference</a>.
+        Do the steps below in this calculator.
+      </p>
+      <div class="demo" id="cost-demo">
+        <div class="demo-head">
+          <span class="demo-label">Demo</span>
+        </div>
+        <label for="tx-input">Transactions each day</label>
+        <input id="tx-input" type="number" min="0" step="1" value="3456" inputmode="numeric" />
+        <label for="users-input">Changed players in each transaction</label>
+        <input id="users-input" type="number" min="0" step="1" value="20" inputmode="numeric" />
+        <label for="chunks-input">Chunk notes in each transaction</label>
+        <input id="chunks-input" type="number" min="0" step="1" value="0" inputmode="numeric" />
+
+        <p class="ratio-line" id="cost-result" role="status"></p>
+        <div class="bars" id="cost-bars" aria-hidden="true"></div>
+        <div class="table-wrap">
+          <table class="cost-table">
+            <thead>
+              <tr>
+                <th scope="col">Design</th>
+                <th scope="col">Actions each transaction</th>
+                <th scope="col">Actions each day</th>
+                <th scope="col">Download each day, per wallet</th>
+                <th scope="col">Download each year, per wallet</th>
+              </tr>
+            </thead>
+            <tbody id="cost-body"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <h2 id="each-block">1. Make one transaction in each block</h2>
+      <p>
+        Keep the values of the calculator: 3,456 transactions each day, 20 changed players in each transaction and no
+        chunk notes. The chain has about 3,456 new blocks each day. Thus, the app makes one transaction in each block.
+      </p>
+      <p class="step-result">
+        <strong>Result:</strong> The calculator shows "11× fewer actions with one note per epoch". One note per player
+        is 76,032 actions each day, and 11.3 MB of download each day for each wallet. One note per epoch is 6,912
+        actions each day, and 1.02 MB.
+      </p>
+
+      <h2 id="epoch">2. Make one transaction each 10 minutes</h2>
+      <p>Change <strong>Transactions each day</strong> to 144.</p>
+      <p class="step-result">
+        <strong>Result:</strong> One note per epoch is now 288 actions each day, and 42.6 kB of download each day for
+        each wallet. The ratio stays at 11×, because each transaction has the same number of actions.
+      </p>
+
+      <h2 id="chunks">3. Add chunk notes</h2>
+      <p>Change <strong>Chunk notes in each transaction</strong> to 2.</p>
+      <p class="step-result">
+        <strong>Result:</strong> Each design has 2 more actions in each transaction. One note per player is 24 actions,
+        and one note per epoch is 4 actions. The calculator shows "6× fewer actions with one note per epoch".
+      </p>
+
+      <h2 id="no-players">4. Change no players</h2>
+      <p>Change <strong>Changed players in each transaction</strong> to 0.</p>
+      <p class="step-result">
+        <strong>Result:</strong> The calculator shows "The two designs have the same number of actions." Each design
+        has 4 actions in each transaction, and 576 actions each day.
+      </p>
+
+      <h2 id="result">What you found</h2>
+      <p>
+        The actions for the changed players are the difference between the two designs. With a longer epoch, each
+        design has fewer actions. Each design has the same number of extra actions for chunk notes.
+      </p>
+      <a class="next-step" href="../reference/">
+        <span class="next-step-label">Next step: Reference</span>
+        <strong>Polite actions reference</strong>
+        <span>The size of a compact action, the formulas of the calculator, the cost and the spec.</span>
+      </a>
+      <p class="edit"><a href="https://github.com/appliedzcash/appliedzcash.com/blob/main/patterns/polite-actions/tutorial/index.html">Change this page on GitHub</a></p>
+    </main>
+    <footer>
+      <p>
+        Applied Zcash is a community site. Anyone can propose a pattern. The
+        <a href="https://github.com/appliedzcash/appliedzcash.com">source</a> is on GitHub.
+      </p>
+      <p class="licenses">
+        Text: <a href="https://github.com/appliedzcash/appliedzcash.com/blob/main/LICENSE-CC0">CC0 1.0</a>. Code: <a href="https://github.com/appliedzcash/appliedzcash.com/blob/main/LICENSE">0BSD</a>. The demos include
+        crates under their own licenses: <a href="../../../wasm/notices.html">notices</a>.
+      </p>
+    </footer>
+  </body>
+</html>

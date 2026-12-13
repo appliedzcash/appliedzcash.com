@@ -3,13 +3,14 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="doc-kind" content="explanation" />
     <title>Polite actions: keep Zcash wallet sync fast | Applied Zcash</title>
-    <meta name="description" content="Each Zcash wallet trial-decrypts each Orchard action. Keep the action count of an app small to keep wallet sync fast. With a scan-cost calculator." />
+    <meta name="description" content="Each Zcash wallet trial-decrypts each Orchard action. Keep the action count of an app small to keep wallet sync fast." />
     <link rel="canonical" href="https://appliedzcash.com/patterns/polite-actions/" />
     <meta property="og:type" content="article" />
     <meta property="og:site_name" content="Applied Zcash" />
     <meta property="og:title" content="Polite actions: keep Zcash wallet sync fast" />
-    <meta property="og:description" content="Each Zcash wallet trial-decrypts each Orchard action. Keep the action count of an app small to keep wallet sync fast. With a scan-cost calculator." />
+    <meta property="og:description" content="Each Zcash wallet trial-decrypts each Orchard action. Keep the action count of an app small to keep wallet sync fast." />
     <meta property="og:url" content="https://appliedzcash.com/patterns/polite-actions/" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta property="og:image" content="https://appliedzcash.com/images/og/polite-actions.png" />
@@ -21,11 +22,11 @@
     <meta name="theme-color" content="#0f1011" media="(prefers-color-scheme: dark)" />
     <link rel="icon" href="../../images/mark.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="../../images/apple-touch-icon.png" />
-    <script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Polite actions", "description": "Each Zcash wallet trial-decrypts each Orchard action. Keep the action count of an app small to keep wallet sync fast. With a scan-cost calculator.", "url": "https://appliedzcash.com/patterns/polite-actions/", "inLanguage": "en", "about": {"@type": "Thing", "name": "Zcash", "sameAs": "https://en.wikipedia.org/wiki/Zcash"}, "isPartOf": {"@type": "WebSite", "name": "Applied Zcash", "url": "https://appliedzcash.com/"}, "image": "https://appliedzcash.com/images/og/polite-actions.png", "author": {"@type": "Organization", "name": "Applied Zcash", "url": "https://appliedzcash.com/"}, "publisher": {"@type": "Organization", "name": "Applied Zcash", "url": "https://appliedzcash.com/", "logo": "https://appliedzcash.com/images/apple-touch-icon.png", "sameAs": ["https://github.com/appliedzcash"]}, "license": "https://creativecommons.org/publicdomain/zero/1.0/"}</script>
+    <script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Polite actions", "description": "Each Zcash wallet trial-decrypts each Orchard action. Keep the action count of an app small to keep wallet sync fast.", "url": "https://appliedzcash.com/patterns/polite-actions/", "inLanguage": "en", "about": {"@type": "Thing", "name": "Zcash", "sameAs": "https://en.wikipedia.org/wiki/Zcash"}, "isPartOf": {"@type": "WebSite", "name": "Applied Zcash", "url": "https://appliedzcash.com/"}, "image": "https://appliedzcash.com/images/og/polite-actions.png", "author": {"@type": "Organization", "name": "Applied Zcash", "url": "https://appliedzcash.com/"}, "publisher": {"@type": "Organization", "name": "Applied Zcash", "url": "https://appliedzcash.com/", "logo": "https://appliedzcash.com/images/apple-touch-icon.png", "sameAs": ["https://github.com/appliedzcash"]}, "license": "https://creativecommons.org/publicdomain/zero/1.0/"}</script>
+    <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Patterns", "item": "https://appliedzcash.com/patterns/"}, {"@type": "ListItem", "position": 2, "name": "Polite actions", "item": "https://appliedzcash.com/patterns/polite-actions/"}]}</script>
     <link rel="preload" href="../../fonts/source-serif-4.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="../../styles/main.css" />
     <script type="module" src="../../scripts/site.js"></script>
-    <script type="module" src="../../scripts/polite-actions.js"></script>
   </head>
   <body>
     <a class="skip" href="#main">Go to the content</a>
@@ -34,6 +35,14 @@
       <nav><a href="../../basics/">Basics</a> <a href="../../patterns/">Patterns</a> <a href="../../wishlist/">Wishlist</a> <a href="https://github.com/appliedzcash/appliedzcash.com">GitHub</a></nav>
     </header>
     <main id="main">
+      <nav aria-label="Breadcrumb">
+        <a href="../">Patterns</a> / <span aria-current="page">Polite actions</span>
+      </nav>
+      <nav class="topic-tabs" aria-label="Polite actions pages">
+        <a href="./" aria-current="page">Explanation</a>
+        <a href="tutorial/">Tutorial</a>
+        <a href="reference/">Reference</a>
+      </nav>
       <p class="kicker">Pattern</p>
       <h1>Polite actions</h1>
       <p class="lede">
@@ -56,15 +65,15 @@
       <ul>
         <li>
           <strong>Game scoreboard.</strong> The app puts the score of each player in a leaf of a Merkle tree. The app
-          binds the root in one bound note for each epoch. In the <a href="#example-results">example results</a>, with
+          binds the root in one bound note for each epoch. In the <a href="reference/#example-results">example results</a>, with
           20 changed players in each block, the app makes 6,912 actions each day. With one note for each player, the
           app makes 76,032 actions each day. Each player gets a leaf proof from the app. If the app holds back a proof,
-          the player can see the delay. See <a href="#cost">Cost</a>.
+          the player can see the delay. See <a href="reference/#cost">Cost</a>.
         </li>
         <li>
           <strong>Membership lists.</strong> The app puts the state of each member in a leaf. With one note for each
           member, outsiders see how many members changed in each epoch. With leaves, the action count stays the same.
-          Each payment to a member is still one action. See <a href="#cost">Cost</a>.
+          Each payment to a member is still one action. See <a href="reference/#cost">Cost</a>.
         </li>
         <li>
           <strong>Public epoch records.</strong> The app puts the public record of each epoch in the memo of the root
@@ -75,15 +84,10 @@
 
       <h2 id="mechanism">Mechanism</h2>
       <p>
-        A light wallet downloads compact blocks. A compact block has about 148 bytes of each Orchard-protocol action:
+        A light wallet downloads compact blocks. A compact block has about 148 bytes of each Orchard-protocol action.
+        These bytes are the nullifier, the <code>cmx</code>, the ephemeral key and a prefix of the ciphertext. The size of each part is
+        in the <a href="reference/#compact-action">reference</a>.
       </p>
-      <ol class="bytes">
-        <li style="--n: 32"><code>nullifier</code> <span>32 bytes</span></li>
-        <li style="--n: 32"><code>cmx</code> <span>32 bytes</span></li>
-        <li style="--n: 32"><code>ephemeral key</code> <span>32 bytes</span></li>
-        <li style="--n: 52"><code>ciphertext prefix</code> <span>52 bytes</span></li>
-      </ol>
-      <p class="bytes-total">Total: 148 bytes</p>
       <p>
         The wallet tries to decrypt each action with each key that it holds. This is trial decryption. The memo is not
         in the compact block. Thus, in the compact-block scan:
@@ -122,98 +126,18 @@
         </li>
       </ol>
 
-      <h2 id="cost">Cost</h2>
+      <h2 id="other-pages">Other pages of this pattern</h2>
       <ul>
-        <li>
-          <strong>Proof delivery</strong> Each user must get leaf proofs from the app. A leaf proof is about
-          32 × log₂(N) bytes for N users. If the app holds back a proof, the user must wait. The user can see the delay.
-        </li>
-        <li>
-          <strong>Privacy</strong> The result is better privacy. With one note for each user, outsiders see from the action count how many users changed in each epoch. With leaves, the action count stays the same.
-        </li>
-        <li>
-          <strong>Payouts</strong> A payment to a user wallet is one action for each payment. The user must receive a
-          usual note, so this cost stays.
-        </li>
-        <li>
-          <strong>Proving</strong> A transaction with fewer actions is faster to build.
-        </li>
-        <li>
-          <strong>Block limit</strong> Under NU7 (<a href="https://zips.z.cash/zip-0218">ZIP 218</a>), one block has at most
-          330 Orchard and Ironwood actions, across all of its transactions. Thus, a block with many actions from one app
-          has less space for other shielded transactions.
-        </li>
+        <li id="demo"><strong>Demo.</strong> The <a href="tutorial/">tutorial</a> has the calculator. It compares the scan cost of two designs of a scoreboard.</li>
+        <li id="cost"><strong>Cost.</strong> The <a href="reference/#cost">reference</a> has the cost of proof delivery, payouts, proving and the block limit.</li>
+        <li id="spec"><strong>Spec.</strong> The <a href="reference/#spec">reference</a> has the spec.</li>
+        <li id="example-results"><strong>Example results.</strong> The <a href="reference/#example-results">reference</a> has the actions and the download each day for three designs.</li>
       </ul>
-
-      <h2 id="spec">Spec</h2>
-      <p>
-        This pattern is a design rule. The protocol of today is sufficient: <a href="../bound-notes/">bound notes</a>
-        for the
-        root, and the <a href="https://zips.z.cash/zip-0302">ZIP 302</a> memo format for the record.
-      </p>
-
-      <h2 id="demo">Demo: the cost of a scoreboard</h2>
-      <p>
-        A toy app keeps a scoreboard for a game. The scores of some players change in each transaction. The calculator
-        compares two designs:
-      </p>
-      <ul>
-        <li><strong>One note per player:</strong> 2 actions for the root and the fee, plus 1 action for each changed player.</li>
-        <li><strong>One note per epoch:</strong> 2 actions, plus 1 action for each chunk note.</li>
-      </ul>
-      <p>
-        In the calculator, the fee is from a shielded note. With a transparent fee, the per-player design has one action
-        fewer. Since the NU7 network upgrade, the mainnet target block time is 25 seconds. Thus, the chain has about
-        3,456 new blocks each day.
-      </p>
-
-      <div class="demo" id="cost-demo">
-        <div class="demo-head">
-          <span class="demo-label">Demo</span>
-        </div>
-        <label for="tx-input">Transactions each day</label>
-        <input id="tx-input" type="number" min="0" step="1" value="3456" inputmode="numeric" />
-        <label for="users-input">Changed players in each transaction</label>
-        <input id="users-input" type="number" min="0" step="1" value="20" inputmode="numeric" />
-        <label for="chunks-input">Chunk notes in each transaction</label>
-        <input id="chunks-input" type="number" min="0" step="1" value="0" inputmode="numeric" />
-
-        <p class="ratio-line" id="cost-result" role="status"></p>
-        <div class="bars" id="cost-bars" aria-hidden="true"></div>
-        <div class="table-wrap">
-          <table class="cost-table">
-            <thead>
-              <tr>
-                <th scope="col">Design</th>
-                <th scope="col">Actions each transaction</th>
-                <th scope="col">Actions each day</th>
-                <th scope="col">Download each day, per wallet</th>
-                <th scope="col">Download each year, per wallet</th>
-              </tr>
-            </thead>
-            <tbody id="cost-body"></tbody>
-          </table>
-        </div>
-      </div>
-
-      <h3 id="example-results">Example results</h3>
-      <p>Each row has 20 changed players in each transaction, and no chunk notes.</p>
-      <div class="table-wrap">
-        <table class="cost-table">
-          <thead>
-            <tr>
-              <th scope="col">Design and cadence</th>
-              <th scope="col">Actions each day</th>
-              <th scope="col">Download each day</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr><th scope="row">One note per player, each block</th><td>76,032</td><td>11.3 MB</td></tr>
-            <tr><th scope="row">One note per epoch, each block</th><td>6,912</td><td>1.02 MB</td></tr>
-            <tr><th scope="row">One note per epoch, each 10 minutes</th><td>288</td><td>42.6 kB</td></tr>
-          </tbody>
-        </table>
-      </div>
+      <a class="next-step" href="tutorial/">
+        <span class="next-step-label">Next step: Tutorial</span>
+        <strong>Compare the scan cost of two app designs</strong>
+        <span>Use a calculator to compare one note per player with one note per epoch.</span>
+      </a>
       <nav class="pager" aria-label="Pages">
         <a class="prev" href="../../patterns/bound-notes/"><span>Previous</span>Bound notes</a>
         <a class="next" href="../../patterns/wallet-native-orders/"><span>Next</span>Wallet-native orders</a>
