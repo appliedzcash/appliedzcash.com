@@ -3,13 +3,14 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="doc-kind" content="explanation" />
     <title>Take a Zcash payment in a shop | Applied Zcash</title>
-    <meta name="description" content="Follow a shop order from a ZIP 321 link to a simulated receipt. See how a UIVK, confirmations and expiry affect the shop." />
+    <meta name="description" content="Follow a shop order from a ZIP 321 link to the receipt. See how a UIVK, confirmations and expiry affect the shop." />
     <link rel="canonical" href="https://appliedzcash.com/basics/shop-payment/" />
     <meta property="og:type" content="article" />
     <meta property="og:site_name" content="Applied Zcash" />
     <meta property="og:title" content="Take a Zcash payment in a shop" />
-    <meta property="og:description" content="Follow a shop order from a ZIP 321 link to a simulated receipt. See how a UIVK, confirmations and expiry affect the shop." />
+    <meta property="og:description" content="Follow a shop order from a ZIP 321 link to the receipt. See how a UIVK, confirmations and expiry affect the shop." />
     <meta property="og:url" content="https://appliedzcash.com/basics/shop-payment/" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta property="og:image" content="https://appliedzcash.com/images/og/shop-payment.png" />
@@ -21,11 +22,11 @@
     <meta name="theme-color" content="#0f1011" media="(prefers-color-scheme: dark)" />
     <link rel="icon" href="../../images/mark.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="../../images/apple-touch-icon.png" />
-    <script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Take a Zcash payment in a shop", "description": "Follow a shop order from a ZIP 321 link to a simulated receipt. See how a UIVK, confirmations and expiry affect the shop.", "url": "https://appliedzcash.com/basics/shop-payment/", "inLanguage": "en", "about": {"@type": "Thing", "name": "Zcash", "sameAs": "https://en.wikipedia.org/wiki/Zcash"}, "isPartOf": {"@type": "WebSite", "name": "Applied Zcash", "url": "https://appliedzcash.com/"}, "image": "https://appliedzcash.com/images/og/shop-payment.png", "author": {"@type": "Organization", "name": "Applied Zcash", "url": "https://appliedzcash.com/"}, "publisher": {"@type": "Organization", "name": "Applied Zcash", "url": "https://appliedzcash.com/", "logo": "https://appliedzcash.com/images/apple-touch-icon.png", "sameAs": ["https://github.com/appliedzcash"]}, "license": "https://creativecommons.org/publicdomain/zero/1.0/"}</script>
+    <script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Take a payment in a shop", "description": "Follow a shop order from a ZIP 321 link to the receipt. See how a UIVK, confirmations and expiry affect the shop.", "url": "https://appliedzcash.com/basics/shop-payment/", "inLanguage": "en", "about": {"@type": "Thing", "name": "Zcash", "sameAs": "https://en.wikipedia.org/wiki/Zcash"}, "isPartOf": {"@type": "WebSite", "name": "Applied Zcash", "url": "https://appliedzcash.com/"}, "image": "https://appliedzcash.com/images/og/shop-payment.png", "author": {"@type": "Organization", "name": "Applied Zcash", "url": "https://appliedzcash.com/"}, "publisher": {"@type": "Organization", "name": "Applied Zcash", "url": "https://appliedzcash.com/", "logo": "https://appliedzcash.com/images/apple-touch-icon.png", "sameAs": ["https://github.com/appliedzcash"]}, "license": "https://creativecommons.org/publicdomain/zero/1.0/"}</script>
+    <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Basics", "item": "https://appliedzcash.com/basics/"}, {"@type": "ListItem", "position": 2, "name": "Shop payments", "item": "https://appliedzcash.com/basics/shop-payment/"}]}</script>
     <link rel="preload" href="../../fonts/source-serif-4.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="../../styles/main.css" />
     <script type="module" src="../../scripts/site.js"></script>
-    <script type="module" src="../../scripts/shop-payment.js"></script>
   </head>
   <body>
     <a class="skip" href="#main">Go to the content</a>
@@ -34,10 +35,18 @@
       <nav><a href="../../basics/">Basics</a> <a href="../../patterns/">Patterns</a> <a href="../../wishlist/">Wishlist</a> <a href="https://github.com/appliedzcash/appliedzcash.com">GitHub</a></nav>
     </header>
     <main id="main">
+      <nav aria-label="Breadcrumb">
+        <a href="../">Basics</a> / <span aria-current="page">Shop payments</span>
+      </nav>
+      <nav class="topic-tabs" aria-label="Shop payments pages">
+        <a href="./" aria-current="page">Explanation</a>
+        <a href="tutorial/">Tutorial</a>
+        <a href="reference/">Reference</a>
+      </nav>
       <p class="kicker">Basic</p>
       <h1>Take a payment in a shop</h1>
       <p class="lede">
-        Follow one order from a ZIP 321 request to the shop's receipt. The offline demo simulates receipt and confirmations.
+        Follow one order from a ZIP 321 request to the shop's receipt.
       </p>
 
       <h2 id="flow">One order</h2>
@@ -65,26 +74,17 @@
 
       <h2 id="wait-policy">When is an order paid?</h2>
       <p>
-        A shop needs a written confirmation policy. ZIP 315 recommends 10 confirmations for an untrusted note that a shop receives.
+        A shop needs a written confirmation policy. With more confirmations, a reorganization of the chain is less likely
+        to remove the note. ZIP 315 has a recommended number of confirmations for each kind of note.
       </p>
       <p>
-        ZIP 315 recommends 3 confirmations for a trusted note from a transaction that the wallet made.
-        At 25-second blocks, 10 confirmations take about 4 minutes. Three take about 75 seconds.
-      </p>
-      <p>
-        From NU7 activation, the default expiry delta is 120 blocks, about 50 minutes at 25-second blocks (ZIP 218). A node rejects a transaction after its expiry height.
+        A transaction also has an expiry height. A node rejects a transaction after its expiry height.
         Thus, check the chain before a payer retries.
       </p>
       <p>
-        ZIP 218 also sets the shielded limits, in its constants: <code>OrchardProtocolBlockActionLimit</code> is 330 actions per block,
-        <code>SaplingBlockIOLimit</code> is 300 and <code>GlobalShieldedBudget</code> is 330 actions per block across the pools.
-        An Ironwood transaction draws on that shared budget, so a busy block can make a large transaction wait longer.
-        A shop uses these values for its policy. The shop counts a payment as received when it finds the matching note.
-      </p>
-      <p>
-        Read <a href="https://zips.z.cash/zip-0315">ZIP 315</a> (draft),
-        <a href="https://zips.z.cash/zip-0203">ZIP 203</a> and
-        <a href="https://zips.z.cash/zip-0218">ZIP 218</a>.
+        The recommended confirmations, the expiry delta and the block limits are in the
+        <a href="reference/#confirmations">reference</a>. The shop counts a payment as received when it finds the
+        matching note.
       </p>
 
       <h2 id="daily-work">Daily work</h2>
@@ -103,53 +103,17 @@
         The payer's wallet shows its fee before it sends a payment.
       </p>
 
-      <h2 id="limits">Limits</h2>
+      <h2 id="other-pages">Other pages of this topic</h2>
       <ul>
-        <li>A UIVK holder can read all incoming payments for the account and make its addresses. The key cannot spend.</li>
-        <li>A ZIP 321 link can be edited by a payer. Verify the received address and amount.</li>
-        <li>The memo is visible to anyone with the UIVK. Do not put secret customer data in it.</li>
-        <li>The offline demo uses a Testnet address with a public seed. Anyone can view or spend funds sent to it. Do not send ZEC.</li>
-        <li>The simulation runs in this page and reads no block. The site adds an optional Connect to Testnet control to the demo header. That control asks a Testnet endpoint for the block height every 30 seconds. The simulation works without it.</li>
+        <li id="demo"><strong>Demo.</strong> The <a href="tutorial/">tutorial</a> has the offline demo. The demo makes the request for an order and simulates a payment and its confirmations.</li>
+        <li id="payment-request"><strong>Payment request.</strong> The request of the demo is in <a href="tutorial/#payment-request">the tutorial</a>.</li>
+        <li id="limits"><strong>Limits.</strong> The <a href="reference/#limits">reference</a> has the limits of the UIVK, the link, the memo and the demo.</li>
       </ul>
-
-      <h2 id="demo">Demo: an offline shop</h2>
-      <p>
-        The demo makes a ZIP 321 request for the order. The demo uses the order number as the address index. Thus, order 1042 gets address 1042 of the demo shop. The demo then shows one incoming payment and its confirmations in this page.
-      </p>
-      <div class="notice caution">
-        <p class="notice-title">Caution</p>
-        <p>
-          The demo address and seed are public. Anyone can spend Testnet coins sent to the address.
-          Do not send real funds to it.
-        </p>
-      </div>
-
-      <div class="demo" id="shop-demo">
-        <div class="demo-head">
-          <span class="demo-label">Offline simulation</span>
-          <p class="status" id="demo-status" role="status" data-state="loading">Wait</p>
-        </div>
-        <div class="field-row">
-          <div>
-            <label for="order-input">Order number</label>
-            <input id="order-input" type="text" autocomplete="off" value="1042" disabled />
-          </div>
-          <div>
-            <label for="amount-input">Amount in ZEC</label>
-            <input id="amount-input" type="text" inputmode="decimal" autocomplete="off" value="0.25" disabled />
-          </div>
-        </div>
-        <h3 id="payment-request">Payment request</h3>
-        <dl class="values" id="payment-values"></dl>
-        <div class="qr" id="payment-qr"></div>
-        <div class="actions">
-          <button type="button" id="simulate-payment" disabled>Simulate incoming payment</button>
-          <button type="button" id="confirm-payment" class="secondary" disabled>Simulate 9 more confirmations</button>
-          <button type="button" id="reset-payment" class="secondary" disabled>Start again</button>
-        </div>
-        <p class="result" id="payment-state" role="status" aria-live="polite">No payment received.</p>
-      </div>
-
+      <a class="next-step" href="tutorial/">
+        <span class="next-step-label">Next step: Tutorial</span>
+        <strong>Follow an order through an offline shop</strong>
+        <span>Make the request for an order, and simulate the payment and its confirmations.</span>
+      </a>
       <nav class="pager" aria-label="Pages">
         <a class="prev" href="../watch-only-keys/"><span>Previous</span>Watch-only keys</a>
         <a class="next" href="../transaction-ids/"><span>Next</span>Transaction IDs</a>
