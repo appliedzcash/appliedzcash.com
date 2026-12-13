@@ -142,13 +142,16 @@ message[.N]  an optional message about this payment</code></pre>
         different memo. A row with "Not tested" in the Network column comes from the source code and the changelog of
         the wallet. <a href="https://github.com/Yonkoo11">Yonkoo11</a> found the Zodl change in
         <a href="https://github.com/appliedzcash/appliedzcash.com/issues/96#issuecomment-7358363915">issue 96</a>.
+        <a href="https://github.com/Anirudh-712">Anirudh-712</a> read the source code of eight more wallets in
+        <a href="https://github.com/appliedzcash/appliedzcash.com/issues/96#issuecomment-7679326331">issue 96</a>.
       </p>
       <div class="notice warning">
         <p class="notice-title">Warning</p>
         <p>
           With a partial payment, the wallet pays one recipient of a batch. The sender sees one confirmation, and the
           batch looks complete. The other recipients receive nothing. With a hidden payment, the wallet pays all
-          recipients, but the sender sees one payment only.
+          recipients, but the sender sees one payment only. With an empty recipient, the wallet fills in an amount only. The
+          recipient field stays empty until the sender types an address.
         </p>
       </div>
       <table class="wallets">
@@ -183,6 +186,15 @@ message[.N]  an optional message about this payment</code></pre>
             </td>
           </tr>
           <tr>
+            <th scope="row">Zingo mobile</th>
+            <td>3.1.0 (325)</td>
+            <td>Not tested</td>
+            <td>
+              Partial payment. The code is the same as in 2.1.1. See the
+              <a href="https://github.com/zingolabs/zingo-mobile/blob/befac317f6ee2bf9bf23a6849428a9d15369cae4/app/uris/parseZcashURI.ts#L163-L171">Zingo source</a>.
+            </td>
+          </tr>
+          <tr>
             <th scope="row">Vizor</th>
             <td>0.0.65</td>
             <td>Mainnet</td>
@@ -214,6 +226,76 @@ message[.N]  an optional message about this payment</code></pre>
             <td>
               Refuses a multi-payment URI. Shows "Multi-recipient payment requests are not supported." See the
               <a href="https://github.com/zodl-inc/zodl-android/commit/9d7483d0cf5a9673dc7716d0bfba093be14419ac">Zodl commit</a>.
+            </td>
+          </tr>
+          <tr>
+            <th scope="row">Zafu</th>
+            <td>29.11.0 (browser extension)</td>
+            <td>Not tested</td>
+            <td>
+              Refuses a multi-payment URI. Shows "this request pays 3 addresses · zafu pays one at a time, for now". See the
+              <a href="https://github.com/rotkonetworks/zafu/blob/08e19d75cb45d13ff865ebacbcb34faee5053fca/apps/extension/src/links/router.ts#L345-L347">Zafu source</a>.
+            </td>
+          </tr>
+          <tr>
+            <th scope="row">Veylor</th>
+            <td>Android 1.0.8, desktop 0.9.6</td>
+            <td>Not tested</td>
+            <td>
+              Refuses a multi-payment link or payment-request QR code. In the Send screen, the wallet can scan or paste the
+              URI. Then the wallet keeps the address of payment 1 only. The wallet shows a warning and no amount. See the
+              <a href="https://github.com/ChinmayGopal931/veylor/blob/85a7919879f222370a96783970d2fa0b523c2988/lib/src/core/zcash/zip321_payment_request.dart#L164-L170">Veylor source</a>.
+            </td>
+          </tr>
+          <tr>
+            <th scope="row">Cake Wallet</th>
+            <td>6.6.1</td>
+            <td>Not tested</td>
+            <td>
+              Partial payment. Reads the address and the amount of payment 1. Ignores the memo of payment 1 and the other
+              payments. See the
+              <a href="https://github.com/cake-tech/cake_wallet/blob/aca188cc41874c86157f5bfa88364626188861b5/lib/utils/payment_request.dart#L59-L70">Cake Wallet source</a>.
+            </td>
+          </tr>
+          <tr>
+            <th scope="row">Unstoppable</th>
+            <td>Android 0.53.2, iOS 0.53</td>
+            <td>Not tested</td>
+            <td>
+              Empty recipient. The wallet reads the address from the URI path only. The wallet ignores the
+              <code>address</code> parameter. On Android, the wallet fills in the amount of payment 1 only. The recipient
+              field stays empty until the sender types an address. On iOS, the parser is the same, but the Send screen is
+              not checked. See the
+              <a href="https://github.com/horizontalsystems/unstoppable-wallet-android/blob/70f0e2e2f0f45a7ce84d9413af8c85b07a029f8b/walletkit/src/main/java/io/horizontalsystems/walletkit/core/utils/AddressUriParser.kt#L48-L51">Unstoppable source</a>.
+            </td>
+          </tr>
+          <tr>
+            <th scope="row">Zipher</th>
+            <td>1.16.0 (752)</td>
+            <td>Not tested</td>
+            <td>
+              Empty recipient, the same as Unstoppable. Shows the memo of payment 1 as base64 text. See the
+              <a href="https://github.com/atmospherelabs-dev/zipher-app/blob/0172a90e65c3f0e135e4495b09d6d3e3c07e6785/lib/pages/accounts/send.dart#L26-L53">Zipher source</a>.
+            </td>
+          </tr>
+          <tr>
+            <th scope="row">Edge</th>
+            <td>4.53.1</td>
+            <td>Not tested</td>
+            <td>
+              Refuses all ZIP 321 URIs without an address in the URI path. Shows "This is not a valid Zcash address."
+              The wallet has no check for more than one payment. See the
+              <a href="https://github.com/EdgeApp/edge-currency-accountbased/blob/310a7626d2eaa092e8a3e17c03545aa69cbccfa9/src/common/uriHelpers.ts#L57-L64">Edge source</a>.
+            </td>
+          </tr>
+          <tr>
+            <th scope="row">Zallet</th>
+            <td>0.1.0-beta.4</td>
+            <td>Not tested</td>
+            <td>
+              Reads no ZIP 321 URIs. With <code>z_sendmany</code>, the wallet reads a JSON list of recipients. The wallet
+              pays all of them in one transaction. See the
+              <a href="https://github.com/zcash/wallet/blob/7b0622451382be32754699420e0e71b1b1c2bd98/zallet-core/src/components/json_rpc/payments.rs#L85">Zallet source</a>.
             </td>
           </tr>
         </tbody>
