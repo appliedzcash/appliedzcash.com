@@ -8,7 +8,7 @@ Anyone can propose a pattern or a change. Use a pull request (PR).
 2. Make a branch for your change.
 3. Add or change the pages. Use the template below for a new pattern.
 4. Open a PR against `main`.
-5. The Pages workflow builds the site for each PR. Make sure that the build is successful.
+5. The Pages workflow builds the site for each PR. Make sure that the build is successful. A comment on the PR then gives a link to a preview of the site.
 6. The maintainer reviews the PR and merges it.
 
 ## Issues
