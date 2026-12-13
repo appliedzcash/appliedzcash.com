@@ -56,8 +56,8 @@
       </div>
 
       <p class="lede">
-        In this tutorial, you read one transaction at three stages. At each stage, you see the fields that a role of
-        ZIP 374 set or cleared.
+        In this tutorial, you read one transaction at three stages. At each stage, you see the fields that were set
+        or cleared.
       </p>
       <p>For the roles and the reasons to sign offline, read the <a href="../">explanation</a>.</p>
 
@@ -68,8 +68,8 @@
       <p>The example files follow one transaction through three stages. Each pool has its own set of files.</p>
       <ol>
         <li>Stage 1, Creator and Constructor: the spends and outputs are in the PCZT.</li>
-        <li>Stage 2, IO Finalizer: it sets <code>spend_auth_sig</code> of the dummy spend and clears <code>dummy_sk</code>.</li>
-        <li>Stage 3, Updater: it adds a user address, a ZIP 32 derivation and one proprietary entry. The demo has no row for the derivation.</li>
+        <li>Stage 2, IO Finalizer: <code>spend_auth_sig</code> of the dummy spend is set and <code>dummy_sk</code> is cleared.</li>
+        <li>Stage 3, Updater: a user address, a ZIP 32 derivation and one proprietary entry are added. The demo has no row for the derivation.</li>
       </ol>
       <p>
         The files have only dummy spends and no proof. Thus, they have no Prover stage and no Signer stage.
@@ -152,7 +152,7 @@
 
       <h2 id="result">What you found</h2>
       <p>
-        Each role of ZIP 374 adds or removes known fields. The IO Finalizer signs the dummy spends and removes their
+        The party in each role of ZIP 374 adds or removes known fields. The IO Finalizer signs the dummy spends and removes their
         keys. The Updater adds data for the signer. A signer can check these fields before it signs.
       </p>
       <a class="next-step" href="../reference/">
