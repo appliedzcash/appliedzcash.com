@@ -108,7 +108,7 @@ def main():
         env = {**os.environ, "PANGOCAIRO_BACKEND": "fc", "FONTCONFIG_FILE": str(tmp / "fonts.conf")}
         pages = [
             page
-            for section in ("basics", "patterns", "wishlist", "reference", "tutorials", "how-to", "explanation")
+            for section in ("basics", "patterns", "wishlist", "reference", "tutorials", "how-to", "explanation", "search")
             for depth in ("", "*/", "*/*/")
             for page in ROOT.glob(f"{section}/{depth}index.html")
         ]

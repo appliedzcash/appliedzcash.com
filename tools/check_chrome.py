@@ -72,7 +72,7 @@ for folder in sorted(linked):
 for page in pages:
     cards = re.findall(r'og:image" content="https://appliedzcash\.com/([^"]*)', page.read_text())
     section = page.relative_to(ROOT).parts[0]
-    if section in ("basics", "patterns", "wishlist", "reference", "tutorials", "how-to", "explanation") and len(cards) != 1:
+    if section in ("basics", "patterns", "wishlist", "reference", "tutorials", "how-to", "explanation", "search") and len(cards) != 1:
         errors.append(f"{page.relative_to(ROOT)}: expected one og:image")
     for card in cards:
         if not (ROOT / card).is_file():

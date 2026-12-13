@@ -55,3 +55,27 @@ if (headings.length >= 10) {
 }
 
 mountPill(document);
+
+// Search: a link in the header, and the "/" key opens it. The search page needs JavaScript, so this script adds the link.
+{
+  const nav = document.querySelector("header nav");
+  const home = document.querySelector("header .site-name")?.getAttribute("href");
+  if (nav && home !== null && home !== undefined) {
+    const searchUrl = `${home}search/`;
+    const link = document.createElement("a");
+    link.href = searchUrl;
+    link.className = "search-link";
+    link.textContent = "Search";
+    const github = nav.querySelector('a[href^="https://github.com"]');
+    nav.insertBefore(link, github);
+    nav.insertBefore(document.createTextNode(" "), github);
+    document.addEventListener("keydown", (event) => {
+      if (event.key !== "/" || event.ctrlKey || event.metaKey || event.altKey) return;
+      if (event.target.closest?.("input, textarea, select, [contenteditable]")) return;
+      event.preventDefault();
+      const field = document.getElementById("search-input");
+      if (field) field.focus();
+      else location.href = searchUrl;
+    });
+  }
+}

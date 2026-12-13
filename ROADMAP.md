@@ -90,6 +90,7 @@ Zcash has no smart contracts. An app can bind data and rules to shielded notes. 
 /tutorials/                       Kind hub: every tutorial (tools/kind_hubs.py)
 /how-to/                          Kind hub: every how-to guide (tools/kind_hubs.py)
 /explanation/                     Kind hub: every explanation (tools/kind_hubs.py)
+/search/                          Search: each section of each page, from search.json (tools/site_index.py)
 /reference/glossary/              Glossary: the terms of the site, from Concepts
 /plan/                            Plan your app: a plan prompt with llms-brief.txt, then a check prompt with the cited pages of llms-full.txt
 /llms.txt   /llms-brief.txt   /llms-full.txt   Machine indexes: page summaries, short pages, full pages

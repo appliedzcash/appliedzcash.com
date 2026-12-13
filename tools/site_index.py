@@ -1,4 +1,4 @@
-"""Write the machine indexes of the site: sitemap.xml, llms.txt, llms-brief.txt and llms-full.txt.
+"""Write the machine indexes of the site: sitemap.xml, llms.txt, llms-brief.txt, llms-full.txt and search.json.
 
 The deploy step runs this tool. The sections and the page order come from the
 home page, and the hub of each section comes first. The sitemap also has each
@@ -12,6 +12,7 @@ cited pages of llms-full.txt in the check prompt.
 Run: python3 tools/site_index.py <output folder>
 """
 
+import json
 import re
 import subprocess
 import sys
@@ -189,6 +190,7 @@ top_pages = sorted(
     f"{page.parent.name}/"
     for page in ROOT.glob("*/index.html")
     if f"{page.parent.name}/" not in section_paths and page.parent.resolve() != out
+    and 'name="robots" content="noindex"' not in page.read_text()
 )
 
 sitemap = ['<?xml version="1.0" encoding="UTF-8"?>', '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']
@@ -223,3 +225,57 @@ def write_pages(name, intro, leave_out=frozenset(), leave_out_kinds=frozenset())
 
 write_pages("llms-full.txt", "This file has the full text of each page. A diagram is given as its text description. The demos are left out.")
 write_pages("llms-brief.txt", "This file has a short version of each page: the summary, the problem, the use cases, the costs and the limits. The mechanism, the spec and the demo of each page are in llms-full.txt. The tutorials and the how-to pages are also in llms-full.txt.", BRIEF_LEAVES_OUT, {"tutorial", "how-to"})
+
+
+# search.json: one entry for each <h2> section of each page, and one for the text before the first <h2>.
+# scripts/search.js loads it on /search/. The keys are short to keep the file small:
+# u = URL path with the anchor, t = title of the page, h = heading of the section, k = kind of the page,
+# p = place of the page (section › topic), x = text of the section.
+SECTION_NAMES = {"basics": "Basics", "patterns": "Patterns", "wishlist": "Wishlist", "reference": "Reference"}
+
+
+def h1_text(page):
+    found = re.search(r"<h1>(.*?)</h1>", page, re.S)
+    return unescape(re.sub(r"<[^>]+>", "", found.group(1))).strip() if found else ""
+
+
+def place(path):
+    parts = path.strip("/").split("/")
+    names = [SECTION_NAMES.get(parts[0], "")]
+    if len(parts) > 2 and (ROOT / parts[0] / parts[1] / "index.html").is_file():
+        names.append(h1_text((ROOT / parts[0] / parts[1] / "index.html").read_text()))
+    return " › ".join(name for name in names if name)
+
+
+def plain(markdown):
+    return re.sub(r"\s+", " ", re.sub(r"[`*]|^#+ |^- |\| ", "", markdown, flags=re.M)).strip()
+
+
+entries = []
+for path in section_paths + top_pages:
+    page = (ROOT / path / "index.html").read_text()
+    kind = re.search(r'<meta name="doc-kind" content="([^"]*)"', page)
+    if not kind:
+        continue  # A hub has no kind. Search finds its pages.
+    parser = MainText()
+    parser.feed(re.search(r'<main id="main">(.*)</main>', page, re.S).group(1))
+    parser.flush()
+    title = h1_text(page)
+    groups = {}
+    order = []
+    for section, text in parser.blocks:
+        if section not in groups:
+            groups[section] = []
+            order.append(section)
+        groups[section].append(text)
+    for section in order:
+        texts = groups[section]
+        heading = plain(texts[0]) if section and texts[0].startswith("## ") else ""
+        body = " ".join(plain(text) for text in (texts[1:] if heading else texts))
+        if not body and not heading:
+            continue
+        if not section:
+            body = re.sub(r"^" + re.escape(title) + r"\s*", "", body)
+        entries.append({"u": path + (f"#{section}" if section else ""), "t": title, "h": heading, "k": kind.group(1),
+                        "p": place(path), "x": body})
+(out / "search.json").write_text(json.dumps(entries, ensure_ascii=False, separators=(",", ":")) + "\n")
