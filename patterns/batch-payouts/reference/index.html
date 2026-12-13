@@ -53,7 +53,7 @@
 
       <h2 id="spec">Spec</h2>
       <p>
-        This pattern uses the existing protocol. <a href="https://zips.z.cash/zip-0321">ZIP 321</a> payment links and
+        No protocol change is necessary for this pattern. <a href="https://zips.z.cash/zip-0321">ZIP 321</a> payment links and
         <a href="https://zips.z.cash/zip-0302">ZIP 302</a> memos are all that is necessary. The URI has these parameters for each
         payment:
       </p>
@@ -93,7 +93,7 @@ message[.N]  an optional message about this payment</code></pre>
         </li>
         <li>
           <strong>Number of actions.</strong> An Ironwood bundle has at least as many actions as the larger of its
-          spends and its outputs. In an Orchard bundle, one action can contain a spend and an output only at the same
+          spends and its outputs. In an Orchard bundle, a spend and an output can be in one action only at the same
           expanded receiver (<a href="https://zips.z.cash/zip-2006">ZIP 2006</a>). Under
           <a href="https://zips.z.cash/zip-0326">ZIP 326</a>, a wallet SHOULD NOT put a real spend and an output with
           value in one action. Thus, in the Orchard bundle of a wallet, the number of actions is at least the spends
@@ -111,7 +111,7 @@ message[.N]  an optional message about this payment</code></pre>
         </li>
         <li>
           <strong>Compare.</strong> The fee for 20 separate payments from Ironwood notes is 40,000 zatoshis under ZIP
-          2009, or 200,000 zatoshis under the older rule. Each payment has two actions. With the same library, 20 separate
+          2009. Under the older rule, it is 200,000 zatoshis. Each payment has two actions. With the same library, 20 separate
           payments from Orchard notes had 80 actions. The total was 80,000 zatoshis under ZIP 2009, or 400,000 zatoshis
           under the older rule.
         </li>
@@ -137,7 +137,7 @@ message[.N]  an optional message about this payment</code></pre>
 
       <h2 id="wallet-support">Wallet support</h2>
       <p>
-        The table shows the support of each wallet for multi-payment ZIP 321 URIs. The test results are from November
+        The table has the support of each wallet for multi-payment ZIP 321 URIs. The test results are from November
         2026. The tester used one URI with two or three payments to unified addresses. Each payment had a different amount and a
         different memo. A row with "Not tested" in the Network column comes from the source code and the changelog of
         the wallet. <a href="https://github.com/Yonkoo11">Yonkoo11</a> found the Zodl change in
