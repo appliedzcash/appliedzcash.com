@@ -777,8 +777,12 @@ mod tests {
         let fingerprint = zip32::fingerprint::SeedFingerprint::from_seed(&[7; 32]).unwrap().to_bytes();
         let hardened = |index: u32| 0x8000_0000 | index;
         let derivation = orchard::pczt::Zip32Derivation::parse(fingerprint, vec![hardened(32), hardened(1), hardened(0)]).unwrap();
+        // The builder puts the payment at a random index. The other action is padding.
+        let parsed = pczt::parse(&finalized).unwrap();
+        let bundle = if ironwood { parsed.ironwood() } else { parsed.orchard() };
+        let paying = bundle.actions().iter().position(|action| *action.output().value() == Some(5000)).unwrap();
         let update = |mut updater: orchard::pczt::Updater<'_>| {
-            updater.update_action_with(0, |mut action| {
+            updater.update_action_with(paying, |mut action| {
                 action.set_spend_zip32_derivation(derivation);
                 action.set_output_user_address(user_address);
                 action.set_output_proprietary("example.label".into(), b"payroll".to_vec());
@@ -836,7 +840,9 @@ mod tests {
             let pool = if ironwood { "ironwood" } else { "orchard" };
             let [created, finalized, updated] = example_stages(ironwood).map(|bytes| read(&bytes).unwrap());
             let field = |name: &str| format!("{pool}.{name}");
-            let action = |name: &str| format!("{pool}.actions.0.{name}");
+            let paying = (0..2).find(|i| row(&created, &format!("{pool}.actions.{i}.output.value")).1 == "5000").unwrap();
+            let action = |name: &str| format!("{pool}.actions.{paying}.{name}");
+            let padding = |name: &str| format!("{pool}.actions.{}.{name}", 1 - paying);
             let dummy = (0..2).find(|i| row(&created, &format!("{pool}.actions.{i}.spend.dummy_sk")).0 == "present").unwrap();
             let sig = format!("{pool}.actions.{dummy}.spend.spend_auth_sig");
             let dummy_sk = format!("{pool}.actions.{dummy}.spend.dummy_sk");
@@ -848,6 +854,8 @@ mod tests {
             assert_eq!(row(&finalized, &action("output.user_address")).0, "absent", "{pool}");
             assert_eq!(row(&updated, &action("output.user_address")).0, "present", "{pool}");
             assert!(row(&updated, &action("output.user_address")).1.starts_with("utest1"), "{pool}");
+            assert_eq!(row(&updated, &padding("output.user_address")).0, "absent", "{pool}");
+            assert_eq!(row(&updated, &padding("output.proprietary")).0, "absent", "{pool}");
             assert_eq!(row(&finalized, &action("output.proprietary")).0, "absent", "{pool}");
             assert_eq!(row(&updated, &action("output.proprietary")), ("present", "example.label"), "{pool}");
             // The Updater changes no field that an earlier role set.
