@@ -7,6 +7,7 @@ is a file in the repo. It checks the kind and the topic tabs of each page of a
 topic. Run: python3 tools/check_chrome.py
 """
 
+import posixpath
 import re
 import subprocess
 import sys
@@ -61,8 +62,13 @@ workflow = (ROOT / ".github/workflows/pages.yml").read_text()
 copied = set(re.search(r"cp -r ([^\n]*) _site/", workflow).group(1).split())
 linked = set()
 for page in pages:
-    for path in re.findall(r'(?:href|src)="(?:\.\./)*(?:\./)?/?([a-z0-9-]+)/', page.read_text()):
-        linked.add(path)
+    # Resolve each local link from the folder of the page, then take the top folder of the site.
+    base = page.parent.relative_to(ROOT).as_posix()
+    for href in re.findall(r'(?:href|src)="(?![a-z]+:|#|//)([^"#?]+)', page.read_text()):
+        target = posixpath.normpath(href.lstrip("/") if href.startswith("/") else posixpath.join(base, href))
+        top = target.split("/")[0]
+        if "/" in target and re.fullmatch(r"[a-z0-9-]+", top):
+            linked.add(top)
 tracked = set(subprocess.run(["git", "ls-files"], cwd=ROOT, capture_output=True, text=True).stdout.split())
 for folder in sorted(linked):
     if any(t.startswith(folder + "/") for t in tracked) and folder not in copied:

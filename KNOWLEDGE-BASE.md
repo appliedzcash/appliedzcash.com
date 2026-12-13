@@ -44,7 +44,7 @@ Now: Concepts and Smart contracts are canonical pages. Notes, memos and keys are
 
 A reader can see when a page was checked and with which versions.
 
-Now: Start here has a dated network status list. The Batch payouts wallet table has the wallet versions and the test month. The tutorial, the how-to and the reference of Bound notes have a "Last checked" date. So do the tutorials and the how-to pages of the split patterns. Other pages have no date.
+Now: the Network status reference page (from Start here) has a dated list. The Batch payouts wallet table has the wallet versions and the test month. The tutorial, the how-to and the reference of Bound notes have a "Last checked" date. So do the tutorials and the how-to pages of the split patterns. Other pages have no date.
 
 - [ ] Show a "Last checked" date on each page, with the versions of the software that the page uses.
 - [ ] Add `dateModified` to the JSON-LD of each page.

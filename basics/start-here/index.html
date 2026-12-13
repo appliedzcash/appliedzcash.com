@@ -3,25 +3,27 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Start here: a reading order for Zcash app builders | Applied Zcash</title>
-    <meta name="description" content="A reading order for new Zcash app builders: five steps from smart contracts to your first pattern." />
+    <meta name="doc-kind" content="tutorial" />
+    <title>Start here: take a payment in a demo shop, step by step | Applied Zcash</title>
+    <meta name="description" content="The first tutorial for Zcash app builders: derive the keys of a demo shop, make an address for each customer, write a payment link and follow an order to paid." />
     <link rel="canonical" href="https://appliedzcash.com/basics/start-here/" />
     <meta property="og:type" content="article" />
     <meta property="og:site_name" content="Applied Zcash" />
-    <meta property="og:title" content="Start here: a reading order for Zcash app builders" />
-    <meta property="og:description" content="A reading order for new Zcash app builders: five steps from smart contracts to your first pattern." />
+    <meta property="og:title" content="Start here: take a payment in a demo shop, step by step" />
+    <meta property="og:description" content="The first tutorial for Zcash app builders: derive the keys of a demo shop, make an address for each customer, write a payment link and follow an order to paid." />
     <meta property="og:url" content="https://appliedzcash.com/basics/start-here/" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta property="og:image" content="https://appliedzcash.com/images/og/start-here.png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content="Start here: a reading order for Zcash app builders. Applied Zcash." />
-    <meta name="twitter:image:alt" content="Start here: a reading order for Zcash app builders. Applied Zcash." />
+    <meta property="og:image:alt" content="Start here: take a payment in a demo shop, step by step. Applied Zcash." />
+    <meta name="twitter:image:alt" content="Start here: take a payment in a demo shop, step by step. Applied Zcash." />
     <meta name="theme-color" content="#f6f4ee" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#0f1011" media="(prefers-color-scheme: dark)" />
     <link rel="icon" href="../../images/mark.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="../../images/apple-touch-icon.png" />
-    <script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Start here", "description": "A reading order for new Zcash app builders: five steps from smart contracts to your first pattern.", "url": "https://appliedzcash.com/basics/start-here/", "inLanguage": "en", "about": {"@type": "Thing", "name": "Zcash", "sameAs": "https://en.wikipedia.org/wiki/Zcash"}, "isPartOf": {"@type": "WebSite", "name": "Applied Zcash", "url": "https://appliedzcash.com/"}, "image": "https://appliedzcash.com/images/og/start-here.png", "author": {"@type": "Organization", "name": "Applied Zcash", "url": "https://appliedzcash.com/"}, "publisher": {"@type": "Organization", "name": "Applied Zcash", "url": "https://appliedzcash.com/", "logo": "https://appliedzcash.com/images/apple-touch-icon.png", "sameAs": ["https://github.com/appliedzcash"]}, "license": "https://creativecommons.org/publicdomain/zero/1.0/"}</script>
+    <script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Start here", "description": "The first tutorial for Zcash app builders: derive the keys of a demo shop, make an address for each customer, write a payment link and follow an order to paid.", "url": "https://appliedzcash.com/basics/start-here/", "inLanguage": "en", "about": {"@type": "Thing", "name": "Zcash", "sameAs": "https://en.wikipedia.org/wiki/Zcash"}, "isPartOf": {"@type": "WebSite", "name": "Applied Zcash", "url": "https://appliedzcash.com/"}, "image": "https://appliedzcash.com/images/og/start-here.png", "author": {"@type": "Organization", "name": "Applied Zcash", "url": "https://appliedzcash.com/"}, "publisher": {"@type": "Organization", "name": "Applied Zcash", "url": "https://appliedzcash.com/", "logo": "https://appliedzcash.com/images/apple-touch-icon.png", "sameAs": ["https://github.com/appliedzcash"]}, "license": "https://creativecommons.org/publicdomain/zero/1.0/", "dateModified": "2026-12-13"}</script>
+    <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Basics", "item": "https://appliedzcash.com/basics/"}, {"@type": "ListItem", "position": 2, "name": "Start here", "item": "https://appliedzcash.com/basics/start-here/"}]}</script>
     <link rel="preload" href="../../fonts/source-serif-4.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="../../styles/main.css" />
     <script type="module" src="../../scripts/site.js"></script>
@@ -33,78 +35,63 @@
       <nav><a href="../../basics/">Basics</a> <a href="../../patterns/">Patterns</a> <a href="../../wishlist/">Wishlist</a> <a href="https://github.com/appliedzcash/appliedzcash.com">GitHub</a></nav>
     </header>
     <main id="main">
-      <p class="kicker">Basic</p>
+      <nav aria-label="Breadcrumb">
+        <a href="../">Basics</a> / <span aria-current="page">Start here</span>
+      </nav>
+      <p class="kicker">Tutorial</p>
       <h1>Start here</h1>
+      <p class="checked">Last checked: <time datetime="2026-12-13">13 December 2026</time>.</p>
       <p class="lede">
-        This page is a reading order for a new builder. Each step has links to the pages to read. Most pages have a live
-        demo in the browser.
+        In this tutorial, you take a payment in a demo shop, from its keys to a paid order. Each step is a short tutorial
+        with a demo in the browser.
       </p>
+      <p>For the reasons that Zcash apps use these parts, read <a href="../smart-contracts/">Smart contracts on Zcash</a>.</p>
 
-      <h2 id="before">Before you start</h2>
+      <h2 id="before">What you need</h2>
       <p>
-        You need basic programming skills. The terms of Zcash are on the <a href="../concepts/">Concepts</a> page. A
-        mobile or light wallet for Testnet is useful for the demos.
+        Use a browser with JavaScript. You need basic programming skills. The demos make no transaction in these steps.
+        You do not need a wallet or ZEC. The terms of Zcash are in the <a href="../../reference/glossary/">glossary</a>.
+      </p>
+      <p id="path">Do the four steps in order.</p>
+
+      <h2 id="keys">1. Derive the keys of the shop</h2>
+      <p>Do the tutorial <a href="../watch-only-keys/tutorial/">Derive the keys of a demo shop</a>.</p>
+      <p class="step-result">
+        <strong>Result:</strong> The demo makes the same address from the UIVK alone as from the spending key. Thus, a server with the UIVK can make the addresses of the shop, and the seed stays in the wallet.
+      </p>
+      <h2 id="addresses">2. Make an address for each customer</h2>
+      <p>Do the tutorial <a href="../address-per-customer/tutorial/">Make an address for each customer of a demo shop</a>.</p>
+      <p class="step-result">
+        <strong>Result:</strong> The demo makes addresses for customers from one key. It finds the customer of an address with the same key.
+      </p>
+      <h2 id="link">3. Write a payment link for an order</h2>
+      <p>Do the tutorial <a href="../payment-links/tutorial/">Make a payment link for a shop order</a>.</p>
+      <p class="step-result">
+        <strong>Result:</strong> The demo writes a ZIP 321 link with the address, the amount and the memo of an order. It refuses an amount with more than 8 decimal places.
+      </p>
+      <h2 id="order">4. Follow an order to paid</h2>
+      <p>Do the tutorial <a href="../shop-payment/tutorial/">Follow an order through an offline shop</a>.</p>
+      <p class="step-result">
+        <strong>Result:</strong> The demo makes the request for an order, then simulates the payment. The order goes from "seen" to "paid".
       </p>
 
-      <h2 id="status">Network status, December 2026</h2>
-      <ul>
-        <li>Ironwood is a shielded pool. It is live on Mainnet (since July 2026). Use it for new apps.</li>
-        <li>The NU7 upgrade is live on Mainnet (since November 2026). The target block time is 25 seconds.</li>
-        <li>The next upgrade is NU8. Its deployment ZIP is <a href="https://zips.z.cash/zip-0280">ZIP 280</a> (Draft). On 2026-12-09, ZIP 280 has the consensus branch ID 0x42E13092 and no activation heights.</li>
-        <li>zcashd is end-of-life (July 2026). Use Zebra or Zakura in place of the zcashd node. Use Zallet in place of the zcashd wallet.</li>
-        <li>A tutorial with 75-second blocks or zcashd commands is out of date.</li>
-      </ul>
-      <p>This list is true in December 2026. The status of each ZIP is on <a href="https://zips.z.cash/">zips.z.cash</a>.</p>
-
-      <h2 id="path">The path</h2>
-      <ol>
-        <li>
-          Read <a href="../smart-contracts/">Smart contracts on Zcash</a>. It has a table with the Zcash pattern for each
-          task of a smart contract.
-        </li>
-        <li>
-          Read <a href="../concepts/">Concepts</a>. Build a unified address in the demo.
-        </li>
-        <li>
-          Read <a href="../payment-links/">Payment links</a>. Get test coins (TAZ) with the faucet command on that page.
-          A faucet on the <a href="https://zechub.wiki/using-zcash/faucets">ZecHub faucet list</a> is an alternative.
-          Then make a payment link. Pay it from a wallet on Testnet.
-        </li>
-        <li>
-          Read <a href="../address-per-customer/">Address per customer</a> and
-          <a href="../watch-only-keys/">Watch-only keys</a>. A shop uses them to find the payment of each customer.
-        </li>
-        <li>Choose one pattern for your task. The patterns are in the <a href="../smart-contracts/#tasks">table of tasks</a> on Smart contracts.</li>
-      </ol>
-
+      <h2 id="testnet">Pay on Testnet (optional)</h2>
       <p>
-        The <a href="../../wishlist/">Wishlist</a> has designs that need new software, for example
-        <a href="../../wishlist/signature-login/">Signature login</a>.
+        To pay a link from a wallet, get test coins (TAZ) with the faucet command in the
+        <a href="../payment-links/tutorial/#demo">Payment links tutorial</a>. A faucet on the
+        <a href="https://zechub.wiki/using-zcash/faucets">ZecHub faucet list</a> is an alternative.
       </p>
 
+      <h2 id="summary">Summary</h2>
+      <p>
+        You derived the keys of a demo shop, made an address for each customer, wrote a payment link and followed an order
+        to "paid". A shop server needs only the UIVK for these steps. The spending key stays in the wallet.
+      </p>
+
+      <h2 id="status">Network status</h2>
+      <p>The network status moved to the <a href="../../reference/network-status/">Network status</a> reference page.</p>
       <h2 id="tools">Tools</h2>
-      <p>
-        This list has developer tools for Zcash. The first items are the core software of most apps: nodes, a server wallet,
-        a light client server and libraries. The faucet of the demos on this site is also on the list. The maintainer of
-        each other tool adds its item. All items have the same rules.
-      </p>
-      <!-- One item for each tool, in alphabetical order. Format:
-        <li><a href="https://github.com/owner/repo">name</a>: what the tool does, in one sentence.</li>
-      -->
-      <ul>
-        <li><a href="https://github.com/zcash/librustzcash">librustzcash</a>: Rust crates for Zcash apps and wallets: keys, addresses, transactions and a light client backend.</li>
-        <li><a href="https://github.com/zcash/lightwalletd">lightwalletd</a>: a light client server that gets blocks from a Zebra or Zakura node and sends compact blocks to wallets.</li>
-        <li><a href="https://github.com/zakura-core/zakura">Zakura</a>: a full node for Zcash.</li>
-        <li><a href="https://github.com/zcash/zallet">Zallet</a>: a wallet for servers, in place of the zcashd wallet.</li>
-        <li><a href="https://github.com/anukulpandey/zcash-faucet">zcash-faucet</a>: a command that gets test coins (TAZ) for a Testnet address.</li>
-        <li><a href="https://github.com/ZcashFoundation/zebra">Zebra</a>: a full node for Zcash, from the Zcash Foundation.</li>
-        <li><a href="https://github.com/zingolabs/zingolib">zingolib</a>: a Rust library for light client wallets, with a command line wallet (zingo-cli).</li>
-      </ul>
-      <p>
-        Do you maintain a tool? Add one line with the name, the link and what the tool does. The tool must be open source
-        and usable with Zcash after NU7, on Mainnet or Testnet. The steps are in
-        <a href="https://github.com/appliedzcash/appliedzcash.com/issues/94">issue 94</a>.
-      </p>
+      <p>The tools list moved to the <a href="../../reference/tools/">Developer tools</a> reference page.</p>
 
       <h2 id="help">Get help</h2>
       <p>
@@ -113,6 +100,11 @@
         also have help for builders. To add a pattern or to correct a pattern, read the
         <a href="https://github.com/appliedzcash/appliedzcash.com/blob/main/CONTRIBUTING.md">contribution guide</a>.
       </p>
+      <a class="next-step" href="../smart-contracts/#tasks">
+        <span class="next-step-label">Next step</span>
+        <strong>Choose a pattern for your task</strong>
+        <span>The table of tasks on Smart contracts on Zcash has the Zcash pattern for each task of a contract.</span>
+      </a>
       <nav class="pager" aria-label="Pages">
         <a class="next" href="../../basics/smart-contracts/"><span>Next</span>Smart contracts on Zcash</a>
       </nav>
