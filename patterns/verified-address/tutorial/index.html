@@ -136,7 +136,7 @@
       </p>
 
       <h2 id="change">5. Change the salt</h2>
-      <p>Change one character of the salt in <strong>Examine a receipt</strong>.</p>
+      <p>In <strong>Examine a receipt</strong>, replace one character of the salt with a different hexadecimal digit. For example, change <code>3</code> to <code>4</code>, or <code>a</code> to <code>b</code>.</p>
       <p class="step-result">
         <strong>Result:</strong> The two <code>cmx</code> values are different. The demo shows "The two values are
         different. A different address or salt is bound in the record."
@@ -145,7 +145,8 @@
       <h2 id="result">What you made</h2>
       <p>
         You made a directory of two records. Each record binds the claim of one address check and the record before it.
-        You also examined a receipt with only the address, the salt and the <code>cmx</code> on the chain.
+        You also examined a receipt. The demo calculated the <code>cmx</code> again from the address, the salt
+        and the record before it. The demo makes no transaction, so its records are not on the chain.
       </p>
       <a class="next-step" href="../how-to/">
         <span class="next-step-label">Next step: How-to</span>
