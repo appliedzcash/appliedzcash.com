@@ -52,6 +52,7 @@ Zcash has no smart contracts. An app can bind data and rules to shielded notes. 
 /patterns/verified-address/       Verified address: a login record in a bound note (experimental)
 /patterns/memo-stones/            Memo stones: a root of memo hashes in a transparent record (experimental)
 /patterns/batch-payouts/          Batch payouts: many payments in one ZIP 321 URI (experimental)
+/patterns/offline-signing/        Offline signing: many roles work on one PCZT (ZIP 374)
 /specs/<name>/                    ZIP drafts after review, one for each pattern
 /wishlist/                        Wishlist hub: Wallet functions, Protocol changes
 /wishlist/signature-login/        Wishlist page 1: log in with a wallet key
@@ -77,7 +78,7 @@ styles/main.css
 scripts/            site JS modules, demo loaders
 demo/               Rust crate, one module for each demo, built to WASM in CI
 tools/              checks and generators that CI runs
-.github/workflows/  demo build, Pages deploy
+.github/workflows/  demo build, Pages deploy, PR previews
 ```
 
 ## Add a page
