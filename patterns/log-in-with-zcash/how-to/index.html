@@ -76,11 +76,14 @@ print(login_code(key, "1234567890123456", "u1example-return-address"))</code></p
 
       <h2 id="compare">2. Compare the codes</h2>
       <p>
-        Add these lines to <code>login_code.py</code>. <code>hmac.compare_digest</code> compares the two codes in
-        constant time.
+        Add these lines to <code>login_code.py</code>. The function rejects text that is not 6 ASCII digits.
+        Then <code>hmac.compare_digest</code> compares the two codes in constant time.
       </p>
       <pre><code>def check_code(key, session, address, typed):
-    return hmac.compare_digest(login_code(key, session, address), typed.strip())
+    typed = typed.strip()
+    if len(typed) != 6 or not (typed.isascii() and typed.isdigit()):
+        return False
+    return hmac.compare_digest(login_code(key, session, address), typed)
 
 print(check_code(key, "1234567890123456", "u1example-return-address", "880279"))
 print(check_code(key, "1234567890123456", "u1example-return-address", "880280"))</code></pre>
@@ -97,7 +100,7 @@ False</code></pre>
       <ul>
         <li>The session is before its expiry.</li>
         <li>The session has no accepted code. Accept a code one time only.</li>
-        <li>The session has fewer incorrect codes than the limit of the app. Then stop the session.</li>
+        <li>The session has fewer incorrect codes than the limit of the app. At the limit, the app stops the session.</li>
       </ul>
       <p>The reasons are in <a href="../reference/#limits">Limits</a> in the reference.</p>
 
