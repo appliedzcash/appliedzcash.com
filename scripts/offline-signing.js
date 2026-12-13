@@ -34,6 +34,8 @@ function parseHex(text) {
   if (hex.length % 2 !== 0 || !/^[0-9a-f]+$/i.test(hex)) {
     throw new Error("The text is not hexadecimal bytes. Use the digits 0 to 9 and the letters a to f.");
   }
+  // The reader also checks the size. This check stops a large text before it becomes bytes.
+  if (hex.length > 2 * MAX_BYTES) throw new Error("The PCZT bytes are too large. The demo reads up to 1 MiB.");
   return Uint8Array.from(hex.match(/../g), (pair) => parseInt(pair, 16));
 }
 
@@ -49,9 +51,12 @@ const cell = (row, text, code) => {
   return td;
 };
 
-// The rows of a reading as [name, state, value, sets, clears, reads] lists.
-const rowsOf = (r) =>
-  r.names.map((name, i) => [name, r.states[i], r.values[i], r.sets[i], r.clears[i], r.reads[i]]);
+// The rows of a reading as [name, state, value, sets, clears, reads] lists. Each getter copies its
+// array, so the function reads each array one time.
+const rowsOf = (r) => {
+  const [states, values, sets, clears, reads] = [r.states, r.values, r.sets, r.clears, r.reads];
+  return r.names.map((name, i) => [name, states[i], values[i], sets[i], clears[i], reads[i]]);
+};
 
 let current = null; // { reading, previous }
 
@@ -93,10 +98,15 @@ try {
     ...examples.names.map((name, i) => new Option(exampleLabel(name), String(i))),
   );
 
-  // Shows a reading, or the error. `getBytes` gives the bytes. `index` is the example file, if any.
-  const show = (getBytes, index) => {
+  // Shows a reading, or the error. `getBytes` gives the bytes, or a promise of them. `index` is the
+  // example file, if any. A newer request replaces an older one that has not completed.
+  let request = 0;
+  const show = async (getBytes, index) => {
+    const id = ++request;
     try {
-      const reading = demo.read_pczt(getBytes());
+      const bytes = await getBytes();
+      if (id !== request) return;
+      const reading = demo.read_pczt(bytes);
       // The previous stage is the file before it, if that file has the same pool and the stage before.
       const here = index === null ? null : stageOf(examples.names[index]);
       const before = here && here.stage > 1 ? stageOf(examples.names[index - 1]) : null;
@@ -105,6 +115,7 @@ try {
       render();
       setStatus(status);
     } catch (error) {
+      if (id !== request) return;
       current = null;
       body.replaceChildren();
       summary.replaceChildren();
@@ -118,13 +129,12 @@ try {
     const index = Number(select.value);
     if (select.value !== "") show(() => files[index], index);
   });
-  fileInput.addEventListener("change", async () => {
+  fileInput.addEventListener("change", () => {
     const file = fileInput.files[0];
     if (!file) return;
     select.value = "";
-    const bytes = new Uint8Array(await file.slice(0, MAX_BYTES + 1).arrayBuffer());
     fileInput.value = ""; // The same file can be chosen again.
-    show(() => bytes, null);
+    show(async () => new Uint8Array(await file.slice(0, MAX_BYTES + 1).arrayBuffer()), null);
   });
   hexButton.addEventListener("click", () => {
     select.value = "";

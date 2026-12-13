@@ -153,8 +153,9 @@
       <h2 id="demo">Demo: read a PCZT</h2>
       <p>
         The demo uses the <code>pczt</code> crate, compiled to WebAssembly. It reads the bytes in your browser and sends
-        no data. The demo shows a row for each field. A row has the value and the roles of ZIP 374. The demo does not show seeds
-        or keys.
+        no data. The demo shows the global fields and the fields of the Orchard and Ironwood bundles. A row has the value
+        and the roles of ZIP 374. Public values, such as <code>spend.rk</code>, are shown. For <code>dummy_sk</code>,
+        <code>output.rseed</code> and proprietary values, only the presence of the field is shown.
       </p>
       <div class="demo" id="pczt-demo">
         <div class="demo-head">
