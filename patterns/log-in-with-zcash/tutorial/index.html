@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="doc-kind" content="tutorial" />
+    <title>Log in to a toy app with a code | Applied Zcash</title>
+    <meta name="description" content="Make the login link of a toy app in your browser, calculate the one-time code as the worker does, and check the code as the app does. Live demo." />
+    <link rel="canonical" href="https://appliedzcash.com/patterns/log-in-with-zcash/tutorial/" />
+    <meta property="og:type" content="article" />
+    <meta property="og:site_name" content="Applied Zcash" />
+    <meta property="og:title" content="Log in with Zcash tutorial: log in to a toy app with a code" />
+    <meta property="og:description" content="Make the login link of a toy app in your browser, calculate the one-time code as the worker does, and check the code as the app does. Live demo." />
+    <meta property="og:url" content="https://appliedzcash.com/patterns/log-in-with-zcash/tutorial/" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta property="og:image" content="https://appliedzcash.com/images/og/log-in-with-zcash-tutorial.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Log in with Zcash tutorial. Applied Zcash." />
+    <meta name="twitter:image:alt" content="Log in with Zcash tutorial. Applied Zcash." />
+    <meta name="theme-color" content="#f6f4ee" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1011" media="(prefers-color-scheme: dark)" />
+    <link rel="icon" href="../../../images/mark.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="../../../images/apple-touch-icon.png" />
+    <script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Log in to a toy app with a code", "description": "Make the login link of a toy app in your browser, calculate the one-time code as the worker does, and check the code as the app does. Live demo.", "url": "https://appliedzcash.com/patterns/log-in-with-zcash/tutorial/", "inLanguage": "en", "about": {"@type": "Thing", "name": "Zcash", "sameAs": "https://en.wikipedia.org/wiki/Zcash"}, "isPartOf": {"@type": "WebSite", "name": "Applied Zcash", "url": "https://appliedzcash.com/"}, "image": "https://appliedzcash.com/images/og/log-in-with-zcash-tutorial.png", "author": {"@type": "Organization", "name": "Applied Zcash", "url": "https://appliedzcash.com/"}, "publisher": {"@type": "Organization", "name": "Applied Zcash", "url": "https://appliedzcash.com/", "logo": "https://appliedzcash.com/images/apple-touch-icon.png", "sameAs": ["https://github.com/appliedzcash"]}, "license": "https://creativecommons.org/publicdomain/zero/1.0/", "dateModified": "2026-12-13"}</script>
+    <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Patterns", "item": "https://appliedzcash.com/patterns/"}, {"@type": "ListItem", "position": 2, "name": "Log in with Zcash", "item": "https://appliedzcash.com/patterns/log-in-with-zcash/"}, {"@type": "ListItem", "position": 3, "name": "Tutorial", "item": "https://appliedzcash.com/patterns/log-in-with-zcash/tutorial/"}]}</script>
+    <link rel="preload" href="../../../fonts/source-serif-4.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="../../../styles/main.css" />
+    <script type="module" src="../../../scripts/site.js"></script>
+    <script type="module" src="../../../scripts/log-in-with-zcash.js"></script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Go to the content</a>
+    <header>
+      <a class="site-name" href="../../../"><svg class="mark" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="1.75" /><circle cx="15.25" cy="15.25" r="2.75" /></svg>Applied Zcash</a>
+      <nav><a href="../../../basics/">Basics</a> <a href="../../../patterns/">Patterns</a> <a href="../../../wishlist/">Wishlist</a> <a href="https://github.com/appliedzcash/appliedzcash.com">GitHub</a></nav>
+    </header>
+    <main id="main">
+      <nav aria-label="Breadcrumb">
+        <a href="../../">Patterns</a> / <a href="../">Log in with Zcash</a> / <span aria-current="page">Tutorial</span>
+      </nav>
+      <nav class="topic-tabs" aria-label="Log in with Zcash pages">
+        <a href="../">Explanation</a>
+        <a href="./" aria-current="page">Tutorial</a>
+        <a href="../how-to/">How-to</a>
+        <a href="../reference/">Reference</a>
+      </nav>
+      <p class="kicker">Tutorial</p>
+      <h1>Log in to a toy app with a code</h1>
+      <p class="checked">Last checked: <time datetime="2026-12-13">13 December 2026</time>.</p>
+      <p class="lede">
+        In this tutorial, you do the login of a toy app in your browser. You make the login link, get the code of the
+        reply and check the code as the app does.
+      </p>
+      <p>For the roles, the sequence and what a correct code shows, read the <a href="../">explanation</a>.</p>
+
+      <h2 id="requirements">What you need</h2>
+      <p>
+        Use a browser with WebAssembly. The demo makes no transaction. You do not need a wallet or ZEC. The demo does
+        the work of the worker and of the app on this page.
+      </p>
+
+      <h2 id="demo">The demo</h2>
+      <p>
+        The demo writes the login memo, makes the ZIP 321 URI and draws the QR code. It also calculates the code, as
+        the worker and the app do. The session ID and the code key are random values from your browser. The values of
+        the toy login are in the <a href="../reference/#demo-parameters">reference</a>. Do the steps below in this demo.
+      </p>
+      <div class="notice caution">
+        <p class="notice-title">Caution</p>
+        <p>
+          The service address is a Testnet address. Its key is in the public source of this site. A wallet on Testnet
+          can pay the link, but the worker is only a demo.
+        </p>
+      </div>
+
+      <div class="demo" id="login-demo">
+        <div class="demo-head">
+          <span class="demo-label">Demo</span>
+          <p class="status" id="demo-status" role="status" data-state="loading">Wait</p>
+        </div>
+        <label for="session-input">Session ID</label>
+        <input id="session-input" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" disabled />
+        <label for="address-input">Return address</label>
+        <input id="address-input" type="text" autocomplete="off" spellcheck="false" disabled />
+        <label for="key-input">Code key</label>
+        <input id="key-input" type="text" autocomplete="off" spellcheck="false" disabled />
+        <div class="actions">
+          <button type="button" id="session-button" disabled>Make a new session ID</button>
+          <button type="button" id="key-button" class="secondary" disabled>Make a new code key</button>
+        </div>
+
+        <h3 id="login-link">Login link</h3>
+        <dl class="values" id="link-values"></dl>
+        <div class="qr" id="link-qr"></div>
+
+        <h3 id="reply">Reply</h3>
+        <dl class="values" id="reply-values"></dl>
+
+        <h3 id="code-check">Code check</h3>
+        <label for="code-input">Type the code from the reply memo</label>
+        <input id="code-input" type="text" inputmode="numeric" maxlength="6" autocomplete="off" spellcheck="false" disabled />
+        <p class="result" id="code-result" role="status"></p>
+      </div>
+
+      <h2 id="link">1. Read the login link</h2>
+      <p>Keep the values of the demo. The return address is a Testnet address of the demo.</p>
+      <p class="step-result">
+        <strong>Result:</strong> The demo shows the service address, the login memo, its length, the ZIP 321 URI and
+        the QR code. The memo starts with <code>DO NOT MODIFY:{zvs/</code>, then the session ID, a comma, the return
+        address and a brace. The memo length is 147 of 512 bytes. Under <strong>Reply</strong>, the reply memo has 6
+        digits.
+      </p>
+
+      <h2 id="correct">2. Type the code</h2>
+      <p>Type the 6 digits of the reply memo in <strong>Type the code from the reply memo</strong>.</p>
+      <p class="step-result">
+        <strong>Result:</strong> The demo shows "The two codes are equal. The user is logged in as the return address."
+      </p>
+
+      <h2 id="incorrect">3. Type an incorrect code</h2>
+      <p>Change one digit of the code that you typed.</p>
+      <p class="step-result">
+        <strong>Result:</strong> The demo shows "The two codes are different. The app refuses the login."
+      </p>
+
+      <h2 id="vector">4. Type the test vector</h2>
+      <p>Type these values in the demo. They are the test vector of the reference implementation.</p>
+      <figure class="code">
+        <figcaption>Test vector</figcaption>
+        <pre><code>key      000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f
+session  1234567890123456
+address  u1example-return-address
+code     880279</code></pre>
+      </figure>
+      <p class="step-result">
+        <strong>Result:</strong> The login memo is
+        <code>DO NOT MODIFY:{zvs/1234567890123456,u1example-return-address}</code>, with 61 of 512 bytes. The reply memo
+        is <code>880279</code>.
+      </p>
+
+      <h2 id="session">5. Make a new session ID</h2>
+      <p>Select <strong>Make a new session ID</strong>.</p>
+      <p class="step-result">
+        <strong>Result:</strong> The memo has a new session ID. The demo shows the reply memo for the new session.
+      </p>
+
+      <h2 id="result">What you made</h2>
+      <p>
+        You made the login link of a session and got its code, as a user does with a wallet. You also checked a correct
+        code and an incorrect code as the app does, and calculated the code of the test vector.
+      </p>
+      <a class="next-step" href="../how-to/">
+        <span class="next-step-label">Next step: How-to</span>
+        <strong>How to check a login code on the app server</strong>
+        <span>Calculate and compare the code with the Python standard library.</span>
+      </a>
+      <p class="edit"><a href="https://github.com/appliedzcash/appliedzcash.com/blob/main/patterns/log-in-with-zcash/tutorial/index.html">Change this page on GitHub</a></p>
+    </main>
+    <footer>
+      <p>
+        Applied Zcash is a community site. Anyone can propose a pattern. The
+        <a href="https://github.com/appliedzcash/appliedzcash.com">source</a> is on GitHub.
+      </p>
+      <p class="licenses">
+        Text: <a href="https://github.com/appliedzcash/appliedzcash.com/blob/main/LICENSE-CC0">CC0 1.0</a>. Code: <a href="https://github.com/appliedzcash/appliedzcash.com/blob/main/LICENSE">0BSD</a>. The demos include
+        crates under their own licenses: <a href="../../../wasm/notices.html">notices</a>.
+      </p>
+    </footer>
+  </body>
+</html>
