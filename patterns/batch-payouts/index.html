@@ -3,6 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="doc-kind" content="explanation" />
     <title>Batch payouts: one URI, many shielded recipients | Applied Zcash</title>
     <meta name="description" content="A sender writes one ZIP 321 URI with many payments. One wallet makes one shielded transaction that pays each recipient a different amount with a different memo. Experimental." />
     <link rel="canonical" href="https://appliedzcash.com/patterns/batch-payouts/" />
@@ -22,10 +23,10 @@
     <link rel="icon" href="../../images/mark.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="../../images/apple-touch-icon.png" />
     <script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Batch payouts", "description": "A sender writes one ZIP 321 URI with many payments. One wallet makes one shielded transaction that pays each recipient a different amount with a different memo. Experimental.", "url": "https://appliedzcash.com/patterns/batch-payouts/", "inLanguage": "en", "about": {"@type": "Thing", "name": "Zcash", "sameAs": "https://en.wikipedia.org/wiki/Zcash"}, "isPartOf": {"@type": "WebSite", "name": "Applied Zcash", "url": "https://appliedzcash.com/"}, "image": "https://appliedzcash.com/images/og/batch-payouts.png", "author": {"@type": "Organization", "name": "Applied Zcash", "url": "https://appliedzcash.com/"}, "publisher": {"@type": "Organization", "name": "Applied Zcash", "url": "https://appliedzcash.com/", "logo": "https://appliedzcash.com/images/apple-touch-icon.png", "sameAs": ["https://github.com/appliedzcash"]}, "license": "https://creativecommons.org/publicdomain/zero/1.0/"}</script>
+    <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Patterns", "item": "https://appliedzcash.com/patterns/"}, {"@type": "ListItem", "position": 2, "name": "Batch payouts", "item": "https://appliedzcash.com/patterns/batch-payouts/"}]}</script>
     <link rel="preload" href="../../fonts/source-serif-4.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="../../styles/main.css" />
     <script type="module" src="../../scripts/site.js"></script>
-    <script type="module" src="../../scripts/batch-payouts.js"></script>
   </head>
   <body>
     <a class="skip" href="#main">Go to the content</a>
@@ -34,6 +35,14 @@
       <nav><a href="../../basics/">Basics</a> <a href="../../patterns/">Patterns</a> <a href="../../wishlist/">Wishlist</a> <a href="https://github.com/appliedzcash/appliedzcash.com">GitHub</a></nav>
     </header>
     <main id="main">
+      <nav aria-label="Breadcrumb">
+        <a href="../">Patterns</a> / <span aria-current="page">Batch payouts</span>
+      </nav>
+      <nav class="topic-tabs" aria-label="Batch payouts pages">
+        <a href="./" aria-current="page">Explanation</a>
+        <a href="tutorial/">Tutorial</a>
+        <a href="reference/">Reference</a>
+      </nav>
       <p class="kicker">Pattern · Experimental</p>
       <h1>Batch payouts</h1>
       <p class="lede">
@@ -48,7 +57,7 @@
         <p class="notice-title">Warning</p>
         <p>
           This pattern is a proposal. Some wallets do not accept a URI with more than one payment. See
-          <a href="#wallet-support">Wallet support</a>.
+          <a href="reference/#wallet-support">Wallet support</a>.
         </p>
         <p>The Experimental tag stays until most of the tested wallets accept a URI with more than one payment. See <a href="../#status">Status</a>.</p>
       </div>
@@ -76,7 +85,7 @@
         <li>The sender needs one recipient only. Then use <a href="../../basics/payment-links/">Payment links</a>.</li>
         <li>
           The sender's wallet rejects multi-payment URIs. Then the app writes one payment link for each recipient. See
-          <a href="#wallet-support">Wallet support</a>.
+          <a href="reference/#wallet-support">Wallet support</a>.
         </li>
       </ul>
 
@@ -85,8 +94,8 @@
         <li>
           <strong>Payroll.</strong> An employer pays each employee in one transaction. Each memo can contain one payslip
           line, for example the period and the amount. Each employee can estimate the size of the batch from the
-          number of actions. See <a href="#limits">Limits</a>. An employer splits a payroll with more actions than the
-          block limit across two or more blocks. See <a href="#cost">Cost</a>.
+          number of actions. See <a href="reference/#limits">Limits</a>. An employer splits a payroll with more actions than the
+          block limit across two or more blocks. See <a href="reference/#cost">Cost</a>.
         </li>
         <li>
           <strong>Bounty payouts.</strong> A project operator pays the accepted bounties of a period in one transaction.
@@ -95,7 +104,7 @@
         <li>
           <strong>Grant payouts.</strong> A grant operator pays milestone payments to several grantees in one
           transaction. Each memo contains the grant name and the milestone. The app writes a memo only for a shielded
-          recipient. The amount to a transparent address is public. See <a href="#limits">Limits</a>.
+          recipient. The amount to a transparent address is public. See <a href="reference/#limits">Limits</a>.
         </li>
         <li>
           <strong>Refund batches.</strong> A shop returns funds to many buyers in one transaction. Each memo contains the
@@ -129,17 +138,9 @@
         <li>The wallet pays each recipient the row amount. Each recipient receives the row memo in its note.</li>
       </ol>
 
-      <h3 id="indexed-parameters">Indexed parameters</h3>
       <p>
-        For many payments, the parameter names have an index (ZIP 321). The first payment can have no index. Each
-        later payment has an index after its parameter name.
-      </p>
-      <pre><code>zcash:?address=&lt;addr1&gt;&amp;amount=&lt;amt1&gt;&amp;memo=&lt;memo1&gt;
-      &amp;address.2=&lt;addr2&gt;&amp;amount.2=&lt;amt2&gt;&amp;memo.2=&lt;memo2&gt;
-      &amp;address.3=&lt;addr3&gt;&amp;amount.3=&lt;amt3&gt;&amp;memo.3=&lt;memo3&gt;</code></pre>
-      <p>
-        The index is in the range 1 to 9999. One payment can have no index. All parameters of one payment have the same
-        index. The parameters can be in any order in the URI.
+        In a URI with many payments, the parameter names have an index (ZIP 321). The syntax is in the
+        <a href="reference/#indexed-parameters">reference</a>.
       </p>
 
       <h3 id="partial-payment">Partial payment</h3>
@@ -155,250 +156,23 @@
       <p>
         An app cannot know the wallet of the sender from the URI. As a check, the app shows the number of payments and
         the total. The sender compares the two values with the confirmation screen of the wallet. See
-        <a href="#wallet-support">Wallet support</a>.
+        <a href="reference/#wallet-support">Wallet support</a>.
       </p>
 
-      <h2 id="cost">Cost</h2>
+      <h2 id="other-pages">Other pages of this pattern</h2>
       <ul>
-        <li>
-          <strong>Each recipient.</strong> One shielded output. After NU6.3, a wallet puts the output to an Orchard
-          receiver in the Ironwood bundle (<a href="https://zips.z.cash/zip-0326">ZIP 326</a>). Each such output is in
-          one action. A Sapling recipient receives a Sapling output.
-        </li>
-        <li>
-          <strong>Number of actions.</strong> An Ironwood bundle has at least as many actions as the larger of its
-          spends and its outputs. In an Orchard bundle, one action can contain a spend and an output only at the same
-          expanded receiver (<a href="https://zips.z.cash/zip-2006">ZIP 2006</a>). Under
-          <a href="https://zips.z.cash/zip-0326">ZIP 326</a>, a wallet SHOULD NOT put a real spend and an output with
-          value in one action. Thus, in the Orchard bundle of a wallet, the number of actions is at least the spends
-          plus the outputs. A sender with many small notes needs more actions than recipients. The fee is larger for
-          each extra action. See <a href="https://zips.z.cash/zip-0317">ZIP 317</a>.
-        </li>
-        <li>
-          <strong>Fee.</strong> From block 3,590,000, under <a href="https://zips.z.cash/zip-2009">ZIP 2009</a>, the fee
-          is 1,000 zatoshis per logical action. A wallet with the older rule of
-          <a href="https://zips.z.cash/zip-0317">ZIP 317</a> pays 5,000 zatoshis for each action. A payout to 20
-          recipients from an Ironwood note has 21 actions, with one change output. The fee is 21,000 zatoshis under ZIP
-          2009, or 105,000 zatoshis under the older rule. With zcash_client_backend 0.25.0, the same payout from an
-          Orchard note had 22 actions. Two actions were in an Orchard bundle, for the spend and the change. The fee was
-          22,000 zatoshis, or 110,000 zatoshis under the older rule.
-        </li>
-        <li>
-          <strong>Compare.</strong> The fee for 20 separate payments from Ironwood notes is 40,000 zatoshis under ZIP
-          2009, or 200,000 zatoshis under the older rule. Each payment has two actions. With the same library, 20 separate
-          payments from Orchard notes had 80 actions. The total was 80,000 zatoshis under ZIP 2009, or 400,000 zatoshis
-          under the older rule.
-        </li>
-        <li>
-          <strong>Block limit.</strong> Under NU7 (<a href="https://zips.z.cash/zip-0218">ZIP 218</a>), one block has
-          at most 330 Orchard and Ironwood actions, across all of its transactions. Thus, one payout transaction has at
-          most 330 actions. With zcash_client_backend 0.25.0 and one note, a payout had at most 329 recipients, or 328
-          from an Orchard note. The block of a large payout has less space for other shielded transactions.
-        </li>
-        <li>
-          <strong>URI limit.</strong> A ZIP 321 index is in the range 1 to 9999. One payment can have no index. Thus, a URI can
-          hold up to 10,000 payments by syntax alone. The block limit is smaller than this.
-        </li>
-        <li>
-          <strong>Polite actions.</strong> See <a href="../polite-actions/">Polite actions</a> for a note on action
-          counts.
-        </li>
-        <li>
-          <strong>Wallet support.</strong> The wallet must accept multi-payment ZIP 321 URIs. The wallet must send memo
-          bytes unchanged.
-        </li>
+        <li id="demo"><strong>Demo.</strong> The <a href="tutorial/">tutorial</a> has the demo: a URI with three payments.</li>
+        <li id="toy-example"><strong>Toy example.</strong> The <a href="tutorial/">tutorial</a> pays the three winners of a grant round.</li>
+        <li id="cost"><strong>Cost.</strong> The <a href="reference/#cost">reference</a> has the actions, the fees and the block limit of a payout.</li>
+        <li id="wallet-support"><strong>Wallet support.</strong> The <a href="reference/#wallet-support">reference</a> has the support of each tested wallet for multi-payment URIs.</li>
+        <li id="limits"><strong>Limits.</strong> The <a href="reference/#limits">reference</a> has the limits: partial and hidden payments, memos, addresses, URI length, errors and privacy.</li>
+        <li id="spec"><strong>Spec.</strong> The <a href="reference/#spec">reference</a> has the URI parameters.</li>
       </ul>
-
-      <h2 id="wallet-support">Wallet support</h2>
-      <p>
-        The table shows the support of each wallet for multi-payment ZIP 321 URIs. The test results are from November
-        2026. The tester used one URI with two or three payments to unified addresses. Each payment had a different amount and a
-        different memo. A row with "Not tested" in the Network column comes from the source code and the changelog of
-        the wallet. <a href="https://github.com/Yonkoo11">Yonkoo11</a> found the Zodl change in
-        <a href="https://github.com/appliedzcash/appliedzcash.com/issues/96#issuecomment-7358363915">issue 96</a>.
-      </p>
-      <div class="notice warning">
-        <p class="notice-title">Warning</p>
-        <p>
-          With a partial payment, the wallet pays one recipient of a batch. The sender sees one confirmation, and the
-          batch looks complete. The other recipients receive nothing. With a hidden payment, the wallet pays all
-          recipients, but the sender sees one payment only.
-        </p>
-      </div>
-      <table class="wallets">
-        <thead>
-          <tr>
-            <th scope="col">Wallet</th>
-            <th scope="col">Version</th>
-            <th scope="col">Network</th>
-            <th scope="col">Result</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <th scope="row">Zkool</th>
-            <td>6.35.0</td>
-            <td>Testnet</td>
-            <td>Accepts. Shows each payment with its own address, amount and memo.</td>
-          </tr>
-          <tr>
-            <th scope="row">Zingo PC</th>
-            <td>2.0.29 (206)</td>
-            <td>Testnet</td>
-            <td>Accepts. Shows each payment with its own address, amount and memo, and the total.</td>
-          </tr>
-          <tr>
-            <th scope="row">Zingo mobile</th>
-            <td>2.1.1 (323)</td>
-            <td>Testnet</td>
-            <td>
-              Partial payment. Reads payment 1 only. Ignores the other payments. The test transaction is
-              <a href="https://testnet.zcashexplorer.app/transactions/3db481578d426c6732b43f6450a26ac475316b50c62100fc882ef507466e27bb"><code>3db48157…27bb</code></a>.
-            </td>
-          </tr>
-          <tr>
-            <th scope="row">Vizor</th>
-            <td>0.0.65</td>
-            <td>Mainnet</td>
-            <td>Partial payment. Reads payment 1 only. Ignores the other payments.</td>
-          </tr>
-          <tr>
-            <th scope="row">Vizor</th>
-            <td>0.0.67</td>
-            <td>Not tested</td>
-            <td>
-              Refuses a multi-payment URI. See the
-              <a href="https://github.com/chainapsis/vizor-wallet/commit/66ac61de4fae6e78a26ac7db36502425cf7eff1a">Vizor commit</a>.
-            </td>
-          </tr>
-          <tr>
-            <th scope="row">Zodl Android</th>
-            <td>3.19.0 to 3.21.2</td>
-            <td>Not tested</td>
-            <td>
-              Hidden payment. The wallet shows payment 1 only for review. The wallet signs and sends all payments. See the
-              <a href="https://github.com/zodl-inc/zodl-android/blob/3.22.0-4021/CHANGELOG.md">Zodl changelog</a> for 3.22.0
-              (MOB-1341).
-            </td>
-          </tr>
-          <tr>
-            <th scope="row">Zodl Android</th>
-            <td>3.22.0</td>
-            <td>Not tested</td>
-            <td>
-              Refuses a multi-payment URI. Shows "Multi-recipient payment requests are not supported." See the
-              <a href="https://github.com/zodl-inc/zodl-android/commit/9d7483d0cf5a9673dc7716d0bfba093be14419ac">Zodl commit</a>.
-            </td>
-          </tr>
-        </tbody>
-      </table>
-      <p>
-        The Zcash Open Development Lab changed the name of the Zashi wallet to Zodl in February 2026. See the announcement on the
-        <a href="https://forum.zcashcommunity.com/t/zodl-is-live-on-google-play/54859">Zcash community forum</a>.
-      </p>
-      <p>
-        To add a wallet to this list, test the multi-payment URI on the chosen network. Open a pull request with the
-        wallet name, version, network and result.
-      </p>
-
-      <h2 id="limits">Limits</h2>
-      <ul>
-        <li>
-          <strong>Partial payment.</strong> Some wallets ignore the extra payments and show no error. The app shows the number of
-          payments and the total. The sender compares the two values with the confirmation screen of the wallet. See
-          <a href="#wallet-support">Wallet support</a>.
-        </li>
-        <li>
-          <strong>Hidden payment.</strong> Some wallets show the first payment only, but send all payments. The sender
-          pays more than the confirmation screen shows. The same check finds the difference: the app shows the number of
-          payments and the total.
-        </li>
-        <li>
-          <strong>Memo integrity.</strong> Some wallets change binary or control characters in memos. Use single-line
-          printable ASCII for each memo.
-        </li>
-        <li>
-          <strong>Address format.</strong> Transparent amounts are visible when recipients use both transparent and
-          shielded addresses. Use shielded addresses for each recipient.
-        </li>
-        <li>
-          <strong>URI length.</strong> A long URI is too large for a scannable QR code. A file transfer or a short link
-          is necessary for a payout with many recipients.
-        </li>
-        <li>
-          <strong>Error on one row.</strong> The wallet rejects the whole transaction when a row is malformed. The app
-          must check each row before it writes the URI.
-        </li>
-        <li>
-          <strong>Privacy.</strong> Each recipient sees the transaction, its number of actions and its fee. Thus, a
-          recipient can estimate the size of the batch. The block time of the transaction is public.
-        </li>
-      </ul>
-
-      <h2 id="spec">Spec</h2>
-      <p>
-        This pattern uses the existing protocol. <a href="https://zips.z.cash/zip-0321">ZIP 321</a> payment links and
-        <a href="https://zips.z.cash/zip-0302">ZIP 302</a> memos are all that is necessary. The URI has these parameters for each
-        payment:
-      </p>
-      <pre><code>address[.N]  the recipient address, unified or shielded
-amount[.N]   the payment amount in ZEC, decimal
-memo[.N]     the memo as base64url, no padding
-label[.N]    an optional short name of the recipient
-message[.N]  an optional message about this payment</code></pre>
-      <p>
-        The index N is in the range 1 to 9999. The first payment can have no index. The same index applies to each
-        parameter of one payment. A transparent address has no memo. A URI with a memo for a transparent address is
-        invalid.
-      </p>
-      <p>
-        A valid URI has one payment or more. A URI with one payment is a Payment link.
-      </p>
-
-      <h2 id="demo">Demo: a small batch</h2>
-      <p>
-        The demo writes one ZIP 321 URI from three rows. Each row has an address, an amount and a memo. Add or remove
-        rows. The demo updates the URI and the QR code after each change.
-      </p>
-      <div class="notice caution">
-        <p class="notice-title">Caution</p>
-        <p>
-          The sample addresses are Testnet. Do not send Mainnet funds to these addresses.
-        </p>
-      </div>
-
-      <div class="demo" id="batch-demo">
-        <div class="demo-head">
-          <span class="demo-label">Demo</span>
-          <p class="status" id="demo-status" role="status" data-state="loading">Wait</p>
-        </div>
-
-        <div id="rows"></div>
-        <div class="actions">
-          <button type="button" id="add-row" disabled>Add row</button>
-        </div>
-
-        <h3 id="link">Link</h3>
-        <dl class="values" id="batch-values"></dl>
-        <div class="qr" id="batch-qr"></div>
-      </div>
-
-      <h2 id="toy-example">Toy example</h2>
-      <p>
-        A lab runs a quarterly grant round. The round has three winners. Each wins a different amount.
-      </p>
-      <figure class="code">
-        <figcaption>Grant round values</figcaption>
-        <pre><code>Winner  Amount    Memo
-Alice   0.5 ZEC   grant/2026Q4/winner-1
-Bob     0.3 ZEC   grant/2026Q4/winner-2
-Carol   0.2 ZEC   grant/2026Q4/winner-3</code></pre>
-      </figure>
-      <p>
-        The lab writes one ZIP 321 URI with three payments. The treasurer opens the URI in a wallet that accepts
-        multi-payment URIs. The treasurer signs one transaction. The three winners each receive one note with the grant
-        round memo.
-      </p>
+      <a class="next-step" href="tutorial/">
+        <span class="next-step-label">Next step: Tutorial</span>
+        <strong>Pay a grant round in one transaction</strong>
+        <span>Write one URI that pays three winners, each with its amount and its memo.</span>
+      </a>
       <nav class="pager" aria-label="Pages">
         <a class="prev" href="../memo-stones/"><span>Previous</span>Memo stones</a>
         <a class="next" href="../../wishlist/signature-login/"><span>Next</span>Signature login</a>
