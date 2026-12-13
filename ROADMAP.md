@@ -70,7 +70,7 @@ styles/main.css
 scripts/            site JS modules, demo loaders
 demo/               Rust crate, one module for each demo, built to WASM in CI
 tools/              checks and generators that CI runs
-.github/workflows/  demo build, Pages deploy
+.github/workflows/  demo build, Pages deploy, PR previews
 ```
 
 ## Add a page
