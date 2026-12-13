@@ -5,12 +5,12 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="doc-kind" content="tutorial" />
     <title>Write an order for a toy poll | Applied Zcash</title>
-    <meta name="description" content="Write a wallet-native order in your browser: a memo with a MAC under a session key, and the ZIP 321 URI and QR code of the payment. Live demo." />
+    <meta name="description" content="Write a wallet-native order in your browser. The live demo makes the memo, its MAC and a ZIP 321 QR code." />
     <link rel="canonical" href="https://appliedzcash.com/patterns/wallet-native-orders/tutorial/" />
     <meta property="og:type" content="article" />
     <meta property="og:site_name" content="Applied Zcash" />
     <meta property="og:title" content="Wallet-native orders tutorial: write an order for a toy poll" />
-    <meta property="og:description" content="Write a wallet-native order in your browser: a memo with a MAC under a session key, and the ZIP 321 URI and QR code of the payment. Live demo." />
+    <meta property="og:description" content="Write a wallet-native order in your browser. The live demo makes the memo, its MAC and a ZIP 321 QR code." />
     <meta property="og:url" content="https://appliedzcash.com/patterns/wallet-native-orders/tutorial/" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta property="og:image" content="https://appliedzcash.com/images/og/wallet-native-orders-tutorial.png" />
@@ -22,7 +22,7 @@
     <meta name="theme-color" content="#0f1011" media="(prefers-color-scheme: dark)" />
     <link rel="icon" href="../../../images/mark.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="../../../images/apple-touch-icon.png" />
-    <script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Write an order for a toy poll", "description": "Write a wallet-native order in your browser: a memo with a MAC under a session key, and the ZIP 321 URI and QR code of the payment. Live demo.", "url": "https://appliedzcash.com/patterns/wallet-native-orders/tutorial/", "inLanguage": "en", "about": {"@type": "Thing", "name": "Zcash", "sameAs": "https://en.wikipedia.org/wiki/Zcash"}, "isPartOf": {"@type": "WebSite", "name": "Applied Zcash", "url": "https://appliedzcash.com/"}, "image": "https://appliedzcash.com/images/og/wallet-native-orders-tutorial.png", "author": {"@type": "Organization", "name": "Applied Zcash", "url": "https://appliedzcash.com/"}, "publisher": {"@type": "Organization", "name": "Applied Zcash", "url": "https://appliedzcash.com/", "logo": "https://appliedzcash.com/images/apple-touch-icon.png", "sameAs": ["https://github.com/appliedzcash"]}, "license": "https://creativecommons.org/publicdomain/zero/1.0/", "dateModified": "2026-12-13"}</script>
+    <script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Write an order for a toy poll", "description": "Write a wallet-native order in your browser. The live demo makes the memo, its MAC and a ZIP 321 QR code.", "url": "https://appliedzcash.com/patterns/wallet-native-orders/tutorial/", "inLanguage": "en", "about": {"@type": "Thing", "name": "Zcash", "sameAs": "https://en.wikipedia.org/wiki/Zcash"}, "isPartOf": {"@type": "WebSite", "name": "Applied Zcash", "url": "https://appliedzcash.com/"}, "image": "https://appliedzcash.com/images/og/wallet-native-orders-tutorial.png", "author": {"@type": "Organization", "name": "Applied Zcash", "url": "https://appliedzcash.com/"}, "publisher": {"@type": "Organization", "name": "Applied Zcash", "url": "https://appliedzcash.com/", "logo": "https://appliedzcash.com/images/apple-touch-icon.png", "sameAs": ["https://github.com/appliedzcash"]}, "license": "https://creativecommons.org/publicdomain/zero/1.0/", "dateModified": "2026-12-13"}</script>
     <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Patterns", "item": "https://appliedzcash.com/patterns/"}, {"@type": "ListItem", "position": 2, "name": "Wallet-native orders", "item": "https://appliedzcash.com/patterns/wallet-native-orders/"}, {"@type": "ListItem", "position": 3, "name": "Tutorial", "item": "https://appliedzcash.com/patterns/wallet-native-orders/tutorial/"}]}</script>
     <link rel="preload" href="../../../fonts/source-serif-4.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="../../../styles/main.css" />
@@ -55,7 +55,7 @@
 
       <h2 id="requirements">What you need</h2>
       <p>
-        Use a browser with WebAssembly. To write an order, you do not need a wallet or ZEC. To pay a request, you need
+        Use a browser with WebAssembly. To write an order, the browser is enough. To pay a request, you need
         a Testnet wallet and test coins. See <a href="#pay">Pay the request</a>.
       </p>
 
@@ -99,8 +99,7 @@ q3 NO</textarea>
       <h2 id="read">1. Read the order</h2>
       <p>Keep the values of the demo: participant 7, expiry height 3900000 and the commands <code>q1 YES</code> and <code>q3 NO</code>.</p>
       <p class="step-result">
-        <strong>Result:</strong> The demo shows the Inbox, the memo, its length and the ZIP 321 URI, and the QR code of the
-        URI. The memo starts with <code>toypoll1</code> and contains <code>t=7</code> and <code>x=3900000</code>. Then come
+        <strong>Result:</strong> The demo shows the Inbox, the memo, its length, the ZIP 321 URI and its QR code. The memo starts with <code>toypoll1</code> and contains <code>t=7</code> and <code>x=3900000</code>. Then come
         <code>| q1 YES | q3 NO</code> and the MAC. The memo length is 84 of 512 bytes. The URI has
         <code>amount=0.00001</code>.
       </p>

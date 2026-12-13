@@ -5,12 +5,12 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="doc-kind" content="reference" />
     <title>Wallet-native orders reference: memo, status codes, cost and limits | Applied Zcash</title>
-    <meta name="description" content="The grammar of a wallet-native order memo, the windows and status codes of the operator, the parameters of the demo, the cost, the limits and the spec." />
+    <meta name="description" content="Wallet-native orders: the memo grammar, windows, status codes, demo parameters, cost, limits and spec." />
     <link rel="canonical" href="https://appliedzcash.com/patterns/wallet-native-orders/reference/" />
     <meta property="og:type" content="article" />
     <meta property="og:site_name" content="Applied Zcash" />
     <meta property="og:title" content="Wallet-native orders reference" />
-    <meta property="og:description" content="The grammar of a wallet-native order memo, the windows and status codes of the operator, the parameters of the demo, the cost, the limits and the spec." />
+    <meta property="og:description" content="Wallet-native orders: the memo grammar, windows, status codes, demo parameters, cost, limits and spec." />
     <meta property="og:url" content="https://appliedzcash.com/patterns/wallet-native-orders/reference/" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta property="og:image" content="https://appliedzcash.com/images/og/wallet-native-orders-reference.png" />
@@ -22,7 +22,7 @@
     <meta name="theme-color" content="#0f1011" media="(prefers-color-scheme: dark)" />
     <link rel="icon" href="../../../images/mark.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="../../../images/apple-touch-icon.png" />
-    <script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Wallet-native orders reference", "description": "The grammar of a wallet-native order memo, the windows and status codes of the operator, the parameters of the demo, the cost, the limits and the spec.", "url": "https://appliedzcash.com/patterns/wallet-native-orders/reference/", "inLanguage": "en", "about": {"@type": "Thing", "name": "Zcash", "sameAs": "https://en.wikipedia.org/wiki/Zcash"}, "isPartOf": {"@type": "WebSite", "name": "Applied Zcash", "url": "https://appliedzcash.com/"}, "image": "https://appliedzcash.com/images/og/wallet-native-orders-reference.png", "author": {"@type": "Organization", "name": "Applied Zcash", "url": "https://appliedzcash.com/"}, "publisher": {"@type": "Organization", "name": "Applied Zcash", "url": "https://appliedzcash.com/", "logo": "https://appliedzcash.com/images/apple-touch-icon.png", "sameAs": ["https://github.com/appliedzcash"]}, "license": "https://creativecommons.org/publicdomain/zero/1.0/"}</script>
+    <script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Wallet-native orders reference", "description": "Wallet-native orders: the memo grammar, windows, status codes, demo parameters, cost, limits and spec.", "url": "https://appliedzcash.com/patterns/wallet-native-orders/reference/", "inLanguage": "en", "about": {"@type": "Thing", "name": "Zcash", "sameAs": "https://en.wikipedia.org/wiki/Zcash"}, "isPartOf": {"@type": "WebSite", "name": "Applied Zcash", "url": "https://appliedzcash.com/"}, "image": "https://appliedzcash.com/images/og/wallet-native-orders-reference.png", "author": {"@type": "Organization", "name": "Applied Zcash", "url": "https://appliedzcash.com/"}, "publisher": {"@type": "Organization", "name": "Applied Zcash", "url": "https://appliedzcash.com/", "logo": "https://appliedzcash.com/images/apple-touch-icon.png", "sameAs": ["https://github.com/appliedzcash"]}, "license": "https://creativecommons.org/publicdomain/zero/1.0/"}</script>
     <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Patterns", "item": "https://appliedzcash.com/patterns/"}, {"@type": "ListItem", "position": 2, "name": "Wallet-native orders", "item": "https://appliedzcash.com/patterns/wallet-native-orders/"}, {"@type": "ListItem", "position": 3, "name": "Reference", "item": "https://appliedzcash.com/patterns/wallet-native-orders/reference/"}]}</script>
     <link rel="preload" href="../../../fonts/source-serif-4.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="../../../styles/main.css" />
@@ -81,7 +81,7 @@ mac     MAC_k_i(P_mac, all bytes before " | mac="), 8 bytes, hex</code></pre>
             <tr><th scope="row">3</th><td>malformed</td><td>The memo is incorrect for the grammar, or a new encoding of the memo has different bytes.</td></tr>
             <tr><th scope="row">4</th><td>wrong value</td><td>The note value is different from the order amount.</td></tr>
             <tr><th scope="row">5</th><td>expired</td><td><code>x</code> is less than <code>H_e</code>.</td></tr>
-            <tr><th scope="row">7</th><td>bad MAC</td><td>The MAC is different from the MAC under <code>k_t</code>.</td></tr>
+            <tr><th scope="row">7</th><td>bad MAC</td><td>The MAC is different from the MAC under <code>k_t</code>, the key of participant <code>t</code> in the memo.</td></tr>
             <tr><th scope="row">6</th><td>duplicate</td><td>An earlier counted memo has the same pair (<code>t</code>, <code>n</code>).</td></tr>
             <tr><th scope="row">0</th><td>counted</td><td>All the checks above are successful.</td></tr>
           </tbody>

@@ -5,12 +5,12 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="doc-kind" content="explanation" />
     <title>Wallet-native orders: ZIP 321 memo orders | Applied Zcash</title>
-    <meta name="description" content="Send app orders from a usual Zcash wallet: a ZIP 321 payment URI with a memo and a MAC under a session key." />
+    <meta name="description" content="Send app orders from a usual Zcash wallet, as a ZIP 321 payment with a memo and a MAC." />
     <link rel="canonical" href="https://appliedzcash.com/patterns/wallet-native-orders/" />
     <meta property="og:type" content="article" />
     <meta property="og:site_name" content="Applied Zcash" />
     <meta property="og:title" content="Wallet-native orders: ZIP 321 memo orders" />
-    <meta property="og:description" content="Send app orders from a usual Zcash wallet: a ZIP 321 payment URI with a memo and a MAC under a session key." />
+    <meta property="og:description" content="Send app orders from a usual Zcash wallet, as a ZIP 321 payment with a memo and a MAC." />
     <meta property="og:url" content="https://appliedzcash.com/patterns/wallet-native-orders/" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta property="og:image" content="https://appliedzcash.com/images/og/wallet-native-orders.png" />
@@ -22,7 +22,7 @@
     <meta name="theme-color" content="#0f1011" media="(prefers-color-scheme: dark)" />
     <link rel="icon" href="../../images/mark.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="../../images/apple-touch-icon.png" />
-    <script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Wallet-native orders", "description": "Send app orders from a usual Zcash wallet: a ZIP 321 payment URI with a memo and a MAC under a session key.", "url": "https://appliedzcash.com/patterns/wallet-native-orders/", "inLanguage": "en", "about": {"@type": "Thing", "name": "Zcash", "sameAs": "https://en.wikipedia.org/wiki/Zcash"}, "isPartOf": {"@type": "WebSite", "name": "Applied Zcash", "url": "https://appliedzcash.com/"}, "image": "https://appliedzcash.com/images/og/wallet-native-orders.png", "author": {"@type": "Organization", "name": "Applied Zcash", "url": "https://appliedzcash.com/"}, "publisher": {"@type": "Organization", "name": "Applied Zcash", "url": "https://appliedzcash.com/", "logo": "https://appliedzcash.com/images/apple-touch-icon.png", "sameAs": ["https://github.com/appliedzcash"]}, "license": "https://creativecommons.org/publicdomain/zero/1.0/"}</script>
+    <script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Wallet-native orders", "description": "Send app orders from a usual Zcash wallet, as a ZIP 321 payment with a memo and a MAC.", "url": "https://appliedzcash.com/patterns/wallet-native-orders/", "inLanguage": "en", "about": {"@type": "Thing", "name": "Zcash", "sameAs": "https://en.wikipedia.org/wiki/Zcash"}, "isPartOf": {"@type": "WebSite", "name": "Applied Zcash", "url": "https://appliedzcash.com/"}, "image": "https://appliedzcash.com/images/og/wallet-native-orders.png", "author": {"@type": "Organization", "name": "Applied Zcash", "url": "https://appliedzcash.com/"}, "publisher": {"@type": "Organization", "name": "Applied Zcash", "url": "https://appliedzcash.com/", "logo": "https://appliedzcash.com/images/apple-touch-icon.png", "sameAs": ["https://github.com/appliedzcash"]}, "license": "https://creativecommons.org/publicdomain/zero/1.0/"}</script>
     <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Patterns", "item": "https://appliedzcash.com/patterns/"}, {"@type": "ListItem", "position": 2, "name": "Wallet-native orders", "item": "https://appliedzcash.com/patterns/wallet-native-orders/"}]}</script>
     <link rel="preload" href="../../fonts/source-serif-4.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="../../styles/main.css" />
@@ -191,8 +191,9 @@
 
       <h3 id="order-memo">Order memo</h3>
       <p>
-        The page writes each order as one line of printable ASCII: the scheme, the round, the participant number
-        <code>t</code>, a nonce, an expiry height, the commands and a MAC under <code>k_i</code>. The memo is a
+        The page writes each order as one line of printable ASCII. The line has the scheme, the round and the
+        participant number <code>t</code>. Then come a nonce, an expiry height, the commands and a MAC under
+        <code>k_i</code>. The memo is a
         <a href="https://zips.z.cash/zip-0302">ZIP 302</a> text memo of 512 bytes or fewer. The grammar is in the
         <a href="reference/#order-memo">reference</a>.
       </p>
@@ -217,11 +218,11 @@
       </p>
       <p>
         The operator gives each Inbox note one status. It examines the notes in chain order. The status is the result of
-        the first failed check, for example a wrong value, an expired memo or a bad MAC. The checks and their codes are
+        the first failed check. Examples are a wrong value, an expired memo or a bad MAC. The checks and their codes are
         in the <a href="reference/#status-codes">reference</a>.
       </p>
       <p>
-        A nonce is used only when its memo is counted. Only a holder of <code>k_t</code> can make a valid MAC. Thus,
+        A nonce is used only when its memo is counted. Only a holder of <code>k_t</code>, the key of participant <code>t</code>, can make a valid MAC. Thus,
         each participant
         controls their own nonces.
       </p>
