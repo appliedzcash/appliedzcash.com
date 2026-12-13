@@ -84,9 +84,8 @@ fields  BLAKE2b-256("TimeStamp_doc_v1", document)
 prev    the cmx of the previous stamp</code></pre>
       </figure>
       <p>
-        The demo uses the <code>orchard</code> crate, compiled to WebAssembly. The registry key is a demo key. The ρ of the
-        first stamp is a demo value. The previous stamp is spent in the action of each next stamp. Thus, the ρ of the
-        next stamp is the nullifier of the previous stamp.
+        The demo uses the nullifier of the previous stamp as the ρ of the next stamp. The demo makes no transaction.
+        For the rule on the chain, read <a href="../#chains">Chains</a> in the explanation.
       </p>
 
       <h2 id="cost">Cost</h2>

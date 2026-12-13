@@ -23,7 +23,7 @@ Many builders use these sites as models. Each row has what the site does well an
 
 A reader comes to learn, to do a task, to find a fact or to understand a design. Each page is for one of these needs.
 
-Now: Transaction IDs and the split patterns of #151 have one page for each kind. Smart contracts and Plan your app also have one kind. The other pages mix the four kinds.
+Now: Bound notes and the split patterns of #151 have one page for each kind. Transaction IDs has an explanation and a how-to. Smart contracts and Plan your app also have one kind. The other pages mix the four kinds.
 
 - [ ] Decide #151 (Diátaxis).
 - [x] Split Bound notes into one page for each kind, as the pilot. (#181)
