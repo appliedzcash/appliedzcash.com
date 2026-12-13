@@ -4,12 +4,12 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Offline signing: many roles work on one PCZT | Applied Zcash</title>
-    <meta name="description" content="A builder makes a partially created transaction (PCZT). A signer on another device adds the signatures. The page has the roles and what each role adds." />
+    <meta name="description" content="A builder makes a partially created transaction (PCZT). A signer on another device adds the signatures. The demo reads a PCZT in the browser and shows the role for each field." />
     <link rel="canonical" href="https://appliedzcash.com/patterns/offline-signing/" />
     <meta property="og:type" content="article" />
     <meta property="og:site_name" content="Applied Zcash" />
     <meta property="og:title" content="Offline signing: many roles work on one PCZT" />
-    <meta property="og:description" content="A builder makes a partially created transaction (PCZT). A signer on another device adds the signatures. The page has the roles and what each role adds." />
+    <meta property="og:description" content="A builder makes a partially created transaction (PCZT). A signer on another device adds the signatures. The demo reads a PCZT in the browser and shows the role for each field." />
     <meta property="og:url" content="https://appliedzcash.com/patterns/offline-signing/" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta property="og:image" content="https://appliedzcash.com/images/og/offline-signing.png" />
@@ -21,10 +21,11 @@
     <meta name="theme-color" content="#0f1011" media="(prefers-color-scheme: dark)" />
     <link rel="icon" href="../../images/mark.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="../../images/apple-touch-icon.png" />
-    <script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Offline signing", "description": "A builder makes a partially created transaction (PCZT). A signer on another device adds the signatures. The page has the roles and what each role adds.", "url": "https://appliedzcash.com/patterns/offline-signing/", "inLanguage": "en", "about": {"@type": "Thing", "name": "Zcash", "sameAs": "https://en.wikipedia.org/wiki/Zcash"}, "isPartOf": {"@type": "WebSite", "name": "Applied Zcash", "url": "https://appliedzcash.com/"}, "image": "https://appliedzcash.com/images/og/offline-signing.png", "author": {"@type": "Organization", "name": "Applied Zcash", "url": "https://appliedzcash.com/"}, "publisher": {"@type": "Organization", "name": "Applied Zcash", "url": "https://appliedzcash.com/", "logo": "https://appliedzcash.com/images/apple-touch-icon.png", "sameAs": ["https://github.com/appliedzcash"]}, "license": "https://creativecommons.org/publicdomain/zero/1.0/"}</script>
+    <script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Offline signing", "description": "A builder makes a partially created transaction (PCZT). A signer on another device adds the signatures. The demo reads a PCZT in the browser and shows the role for each field.", "url": "https://appliedzcash.com/patterns/offline-signing/", "inLanguage": "en", "about": {"@type": "Thing", "name": "Zcash", "sameAs": "https://en.wikipedia.org/wiki/Zcash"}, "isPartOf": {"@type": "WebSite", "name": "Applied Zcash", "url": "https://appliedzcash.com/"}, "image": "https://appliedzcash.com/images/og/offline-signing.png", "author": {"@type": "Organization", "name": "Applied Zcash", "url": "https://appliedzcash.com/"}, "publisher": {"@type": "Organization", "name": "Applied Zcash", "url": "https://appliedzcash.com/", "logo": "https://appliedzcash.com/images/apple-touch-icon.png", "sameAs": ["https://github.com/appliedzcash"]}, "license": "https://creativecommons.org/publicdomain/zero/1.0/"}</script>
     <link rel="preload" href="../../fonts/source-serif-4.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="../../styles/main.css" />
     <script type="module" src="../../scripts/site.js"></script>
+    <script type="module" src="../../scripts/offline-signing.js"></script>
   </head>
   <body>
     <a class="skip" href="#main">Go to the content</a>
@@ -42,8 +43,8 @@
       <div class="notice caution">
         <p class="notice-title">Caution</p>
         <p>
-          <a href="https://zips.z.cash/zip-0374">ZIP 374</a> is a Draft. Its fields and roles can change. The text
-          is from <a href="https://github.com/zcash/zips/blob/f61eb3e35802dfe8d71f73f20f6b200eb55d5596/zips/zip-0374.md">one commit</a> of the ZIP.
+          <a href="https://zips.z.cash/zip-0374">ZIP 374</a> is a Draft. Its fields and roles can change. The demo
+          uses the text of <a href="https://github.com/zcash/zips/blob/f61eb3e35802dfe8d71f73f20f6b200eb55d5596/zips/zip-0374.md">one commit</a> and the <code>pczt</code> crate, version 0.10.0.
         </p>
       </div>
 
@@ -114,7 +115,8 @@
           <a href="https://zips.z.cash/zip-2009">ZIP 2009</a>.
         </li>
         <li>
-          <strong>Size.</strong> A PCZT with a proof is larger than a PCZT without one.
+          <strong>Size.</strong> The six example files have 4,578 to 4,909 bytes. They have no proof. Thus, a PCZT with
+          a proof is larger.
         </li>
         <li>
           <strong>Time.</strong> Each move of the PCZT between devices is a step for a person.
@@ -128,7 +130,8 @@
           <code>user_address</code> contains the recipient of its output (ZIP 374). The builder gives that address.
         </li>
         <li>
-          <strong>Secrets.</strong> A signer must reject a PCZT that contains <code>dummy_sk</code>.
+          <strong>Secrets.</strong> A signer must reject a PCZT that contains <code>dummy_sk</code>. The demo shows only
+          that such a field is present.
         </li>
         <li>
           <strong>Privacy.</strong> A PCZT contains more data than the final transaction. It can contain addresses,
@@ -147,6 +150,57 @@
         This pattern has no rule of its own.
       </p>
 
+      <h2 id="demo">Demo: read a PCZT</h2>
+      <p>
+        The demo uses the <code>pczt</code> crate, compiled to WebAssembly. It reads the bytes in your browser and sends
+        no data. The demo shows a row for each field. A row has the value and the roles of ZIP 374. The demo does not show seeds
+        or keys.
+      </p>
+      <div class="demo" id="pczt-demo">
+        <div class="demo-head">
+          <span class="demo-label">Demo</span>
+          <p class="status" id="demo-status" role="status" data-state="loading">Wait</p>
+        </div>
+        <label for="example-select">Example file (Testnet)</label>
+        <select id="example-select" disabled></select>
+        <label for="file-input">Your PCZT file</label>
+        <input id="file-input" type="file" disabled />
+        <label for="hex-input">Or the bytes of a PCZT in hexadecimal</label>
+        <textarea id="hex-input" rows="3" spellcheck="false" disabled></textarea>
+        <div class="actions">
+          <button type="button" id="hex-button" disabled>Read the bytes</button>
+        </div>
+
+        <h3 id="fields">Fields</h3>
+        <dl class="values" id="pczt-values"></dl>
+        <label><input type="checkbox" id="changed-only" disabled /> Show only the fields that changed from the previous stage</label>
+        <div class="table-wrap">
+          <table class="cost-table">
+            <thead>
+              <tr>
+                <th scope="col">Field</th>
+                <th scope="col">Value</th>
+                <th scope="col">Set by</th>
+                <th scope="col">Cleared by</th>
+                <th scope="col">Read by</th>
+              </tr>
+            </thead>
+            <tbody id="pczt-body"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <h2 id="toy-example">Toy example</h2>
+      <p>The example files follow one transaction through three stages. Each pool has its own set of files.</p>
+      <ol>
+        <li>Stage 1, Creator and Constructor: the spends and outputs are in the PCZT.</li>
+        <li>Stage 2, IO Finalizer: it sets <code>spend_auth_sig</code> of the dummy spend and clears <code>dummy_sk</code>.</li>
+        <li>Stage 3, Updater: it adds a user address, a ZIP 32 derivation and one proprietary entry. The demo has no row for the derivation.</li>
+      </ol>
+      <p>
+        The files have only dummy spends and no proof. Thus, they have no Prover stage and no Signer stage. To see the
+        changes, select stage 2 or stage 3 and tick the box.
+      </p>
       <nav class="pager" aria-label="Pages">
         <a class="prev" href="../../patterns/batch-payouts/"><span>Previous</span>Batch payouts</a>
         <a class="next" href="../../wishlist/signature-login/"><span>Next</span>Signature login</a>
