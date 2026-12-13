@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="doc-kind" content="tutorial" />
+    <title>Keep a directory of verified addresses | Applied Zcash</title>
+    <meta name="description" content="Add records of address checks to a toy directory of bound notes in your browser. Then examine a receipt against a record. Live demo. Experimental." />
+    <link rel="canonical" href="https://appliedzcash.com/patterns/verified-address/tutorial/" />
+    <meta property="og:type" content="article" />
+    <meta property="og:site_name" content="Applied Zcash" />
+    <meta property="og:title" content="Verified address tutorial: keep a directory of verified addresses" />
+    <meta property="og:description" content="Add records of address checks to a toy directory of bound notes in your browser. Then examine a receipt against a record. Live demo. Experimental." />
+    <meta property="og:url" content="https://appliedzcash.com/patterns/verified-address/tutorial/" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta property="og:image" content="https://appliedzcash.com/images/og/verified-address-tutorial.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Verified address tutorial. Applied Zcash." />
+    <meta name="twitter:image:alt" content="Verified address tutorial. Applied Zcash." />
+    <meta name="theme-color" content="#f6f4ee" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1011" media="(prefers-color-scheme: dark)" />
+    <link rel="icon" href="../../../images/mark.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="../../../images/apple-touch-icon.png" />
+    <script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Keep a directory of verified addresses", "description": "Add records of address checks to a toy directory of bound notes in your browser. Then examine a receipt against a record. Live demo. Experimental.", "url": "https://appliedzcash.com/patterns/verified-address/tutorial/", "inLanguage": "en", "about": {"@type": "Thing", "name": "Zcash", "sameAs": "https://en.wikipedia.org/wiki/Zcash"}, "isPartOf": {"@type": "WebSite", "name": "Applied Zcash", "url": "https://appliedzcash.com/"}, "image": "https://appliedzcash.com/images/og/verified-address-tutorial.png", "author": {"@type": "Organization", "name": "Applied Zcash", "url": "https://appliedzcash.com/"}, "publisher": {"@type": "Organization", "name": "Applied Zcash", "url": "https://appliedzcash.com/", "logo": "https://appliedzcash.com/images/apple-touch-icon.png", "sameAs": ["https://github.com/appliedzcash"]}, "license": "https://creativecommons.org/publicdomain/zero/1.0/", "dateModified": "2026-12-13"}</script>
+    <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Patterns", "item": "https://appliedzcash.com/patterns/"}, {"@type": "ListItem", "position": 2, "name": "Verified address", "item": "https://appliedzcash.com/patterns/verified-address/"}, {"@type": "ListItem", "position": 3, "name": "Tutorial", "item": "https://appliedzcash.com/patterns/verified-address/tutorial/"}]}</script>
+    <link rel="preload" href="../../../fonts/source-serif-4.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="../../../styles/main.css" />
+    <script type="module" src="../../../scripts/site.js"></script>
+    <script type="module" src="../../../scripts/verified-address.js"></script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Go to the content</a>
+    <header>
+      <a class="site-name" href="../../../"><svg class="mark" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="1.75" /><circle cx="15.25" cy="15.25" r="2.75" /></svg>Applied Zcash</a>
+      <nav><a href="../../../basics/">Basics</a> <a href="../../../patterns/">Patterns</a> <a href="../../../wishlist/">Wishlist</a> <a href="https://github.com/appliedzcash/appliedzcash.com">GitHub</a></nav>
+    </header>
+    <main id="main">
+      <nav aria-label="Breadcrumb">
+        <a href="../../">Patterns</a> / <a href="../">Verified address</a> / <span aria-current="page">Tutorial</span>
+      </nav>
+      <nav class="topic-tabs" aria-label="Verified address pages">
+        <a href="../">Explanation</a>
+        <a href="./" aria-current="page">Tutorial</a>
+        <a href="../how-to/">How-to</a>
+        <a href="../reference/">Reference</a>
+      </nav>
+      <p class="kicker">Tutorial · Experimental</p>
+      <h1>Keep a directory of verified addresses</h1>
+      <p class="checked">Last checked: <time datetime="2026-12-13">13 December 2026</time>. The demo crate uses <code>orchard</code> 0.16.0.</p>
+      <div class="notice warning">
+        <p class="notice-title">Warning</p>
+        <p>This pattern is experimental. It has no implementation and no review. Use it on Testnet only. See the <a href="../">explanation</a>.</p>
+      </div>
+      <p class="lede">
+        In this tutorial, you add records to a toy directory in your browser. Each record is a bound note with a claim
+        about one address. Then you examine a receipt.
+      </p>
+      <p>For the roles, the public list and what a record shows, read the <a href="../">explanation</a>.</p>
+
+      <h2 id="requirements">What you need</h2>
+      <p>Use a browser with WebAssembly. The demo makes no transaction. You do not need a wallet or ZEC.</p>
+
+      <h2 id="demo">The demo</h2>
+      <p>
+        The demo starts after a correct login code. It uses the <code>orchard</code> crate, compiled to WebAssembly.
+        The directory key is a demo key. The ρ of the first record is a demo value. The demo calculates the values of
+        each note only. Each record is an Ironwood-pool note. The salt is a random value from your browser. The values
+        of the toy directory are in the <a href="../reference/#demo-parameters">reference</a>. Do the steps below in
+        this demo.
+      </p>
+      <div class="demo" id="directory-demo">
+        <div class="demo-head">
+          <span class="demo-label">Demo</span>
+          <p class="status" id="demo-status" role="status" data-state="loading">Wait</p>
+        </div>
+        <label for="address-input">Address</label>
+        <input id="address-input" type="text" autocomplete="off" spellcheck="false" disabled />
+        <label for="salt-input">Salt</label>
+        <input id="salt-input" type="text" autocomplete="off" spellcheck="false" disabled />
+        <div class="actions">
+          <button type="button" id="salt-button" class="secondary" disabled>Make a new salt</button>
+        </div>
+
+        <h3 id="next-record">Next record</h3>
+        <dl class="values" id="next-values"></dl>
+        <div class="actions">
+          <button type="button" id="record-button" disabled>Add the record to the directory</button>
+          <button type="button" id="reset-button" class="secondary" disabled>Clear the directory</button>
+        </div>
+
+        <h3 id="directory">Directory</h3>
+        <ol class="chain" id="chain-list" style='--item: "Record"'></ol>
+        <p class="empty" id="chain-empty">The directory is empty. Add a record.</p>
+
+        <h3 id="examine-a-receipt">Examine a receipt</h3>
+        <label for="verify-select">Record</label>
+        <select id="verify-select" disabled></select>
+        <label for="verify-address">Address</label>
+        <input id="verify-address" type="text" autocomplete="off" spellcheck="false" disabled />
+        <label for="verify-salt">Salt</label>
+        <input id="verify-salt" type="text" autocomplete="off" spellcheck="false" disabled />
+        <dl class="values" id="verify-values"></dl>
+        <p class="result" id="verify-result" role="status"></p>
+      </div>
+
+      <h2 id="read">1. Read the next record</h2>
+      <p>Keep the address and the salt of the demo. The address is a Testnet address of the demo.</p>
+      <p class="step-result">
+        <strong>Result:</strong> <strong>Next record</strong> shows the claim, <code>prev</code>, ρ,
+        <code>rseed</code> and <code>cmx</code>. <code>prev</code> is 64 zeros, because the directory is empty.
+      </p>
+
+      <h2 id="add">2. Add the record</h2>
+      <p>Select <strong>Add the record to the directory</strong>.</p>
+      <p class="step-result">
+        <strong>Result:</strong> <strong>Directory</strong> shows record 1 with its claim and its <code>cmx</code>. In
+        <strong>Next record</strong>, <code>prev</code> is now that <code>cmx</code>.
+      </p>
+
+      <h2 id="add-again">3. Add a second record</h2>
+      <p>Select <strong>Make a new salt</strong>. Then select <strong>Add the record to the directory</strong> again.</p>
+      <p class="step-result">
+        <strong>Result:</strong> The directory has two records. The claim of record 2 is different from the claim of
+        record 1, because the salt is different.
+      </p>
+
+      <h2 id="examine">4. Examine a receipt</h2>
+      <p>
+        Go to <strong>Examine a receipt</strong>. Record 2 is selected. The address and the salt of its receipt are in
+        the fields.
+      </p>
+      <p class="step-result">
+        <strong>Result:</strong> The two <code>cmx</code> values are equal. The demo shows "The two values are equal.
+        This address and this salt are bound in the record."
+      </p>
+
+      <h2 id="change">5. Change the salt</h2>
+      <p>In <strong>Examine a receipt</strong>, replace one character of the salt with a different hexadecimal digit. For example, change <code>3</code> to <code>4</code>, or <code>a</code> to <code>b</code>.</p>
+      <p class="step-result">
+        <strong>Result:</strong> The two <code>cmx</code> values are different. The demo shows "The two values are
+        different. A different address or salt is bound in the record."
+      </p>
+
+      <h2 id="result">What you made</h2>
+      <p>
+        You made a directory of two records. Each record binds the claim of one address check and the record before it.
+        You also examined a receipt. The demo calculated the <code>cmx</code> again from the address, the salt
+        and the record before it. The demo makes no transaction, so its records are not on the chain.
+      </p>
+      <a class="next-step" href="../how-to/">
+        <span class="next-step-label">Next step: How-to</span>
+        <strong>How to calculate the claim and the rseed of a record</strong>
+        <span>Calculate them with Python. Compare them with the demo.</span>
+      </a>
+      <p class="edit"><a href="https://github.com/appliedzcash/appliedzcash.com/blob/main/patterns/verified-address/tutorial/index.html">Change this page on GitHub</a></p>
+    </main>
+    <footer>
+      <p>
+        Applied Zcash is a community site. Anyone can propose a pattern. The
+        <a href="https://github.com/appliedzcash/appliedzcash.com">source</a> is on GitHub.
+      </p>
+      <p class="licenses">
+        Text: <a href="https://github.com/appliedzcash/appliedzcash.com/blob/main/LICENSE-CC0">CC0 1.0</a>. Code: <a href="https://github.com/appliedzcash/appliedzcash.com/blob/main/LICENSE">0BSD</a>. The demos include
+        crates under their own licenses: <a href="../../../wasm/notices.html">notices</a>.
+      </p>
+    </footer>
+  </body>
+</html>
