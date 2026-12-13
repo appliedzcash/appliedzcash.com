@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="doc-kind" content="how-to" />
+    <title>How to check a login code on the app server | Applied Zcash</title>
+    <meta name="description" content="Calculate the one-time code of a Log in with Zcash session with the Python standard library, and compare it with the code that the user types." />
+    <link rel="canonical" href="https://appliedzcash.com/patterns/log-in-with-zcash/how-to/" />
+    <meta property="og:type" content="article" />
+    <meta property="og:site_name" content="Applied Zcash" />
+    <meta property="og:title" content="How to check a login code on the app server" />
+    <meta property="og:description" content="Calculate the one-time code of a Log in with Zcash session with the Python standard library, and compare it with the code that the user types." />
+    <meta property="og:url" content="https://appliedzcash.com/patterns/log-in-with-zcash/how-to/" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta property="og:image" content="https://appliedzcash.com/images/og/log-in-with-zcash-how-to.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Log in with Zcash how-to. Applied Zcash." />
+    <meta name="twitter:image:alt" content="Log in with Zcash how-to. Applied Zcash." />
+    <meta name="theme-color" content="#f6f4ee" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1011" media="(prefers-color-scheme: dark)" />
+    <link rel="icon" href="../../../images/mark.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="../../../images/apple-touch-icon.png" />
+    <script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "How to check a login code on the app server", "description": "Calculate the one-time code of a Log in with Zcash session with the Python standard library, and compare it with the code that the user types.", "url": "https://appliedzcash.com/patterns/log-in-with-zcash/how-to/", "inLanguage": "en", "about": {"@type": "Thing", "name": "Zcash", "sameAs": "https://en.wikipedia.org/wiki/Zcash"}, "isPartOf": {"@type": "WebSite", "name": "Applied Zcash", "url": "https://appliedzcash.com/"}, "image": "https://appliedzcash.com/images/og/log-in-with-zcash-how-to.png", "author": {"@type": "Organization", "name": "Applied Zcash", "url": "https://appliedzcash.com/"}, "publisher": {"@type": "Organization", "name": "Applied Zcash", "url": "https://appliedzcash.com/", "logo": "https://appliedzcash.com/images/apple-touch-icon.png", "sameAs": ["https://github.com/appliedzcash"]}, "license": "https://creativecommons.org/publicdomain/zero/1.0/", "dateModified": "2026-12-13"}</script>
+    <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Patterns", "item": "https://appliedzcash.com/patterns/"}, {"@type": "ListItem", "position": 2, "name": "Log in with Zcash", "item": "https://appliedzcash.com/patterns/log-in-with-zcash/"}, {"@type": "ListItem", "position": 3, "name": "How-to", "item": "https://appliedzcash.com/patterns/log-in-with-zcash/how-to/"}]}</script>
+    <link rel="preload" href="../../../fonts/source-serif-4.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="../../../styles/main.css" />
+    <script type="module" src="../../../scripts/site.js"></script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Go to the content</a>
+    <header>
+      <a class="site-name" href="../../../"><svg class="mark" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="1.75" /><circle cx="15.25" cy="15.25" r="2.75" /></svg>Applied Zcash</a>
+      <nav><a href="../../../basics/">Basics</a> <a href="../../../patterns/">Patterns</a> <a href="../../../wishlist/">Wishlist</a> <a href="https://github.com/appliedzcash/appliedzcash.com">GitHub</a></nav>
+    </header>
+    <main id="main">
+      <nav aria-label="Breadcrumb">
+        <a href="../../">Patterns</a> / <a href="../">Log in with Zcash</a> / <span aria-current="page">How-to</span>
+      </nav>
+      <nav class="topic-tabs" aria-label="Log in with Zcash pages">
+        <a href="../">Explanation</a>
+        <a href="../tutorial/">Tutorial</a>
+        <a href="./" aria-current="page">How-to</a>
+        <a href="../reference/">Reference</a>
+      </nav>
+      <p class="kicker">How-to</p>
+      <h1>How to check a login code on the app server</h1>
+      <p class="checked">Last checked: <time datetime="2026-12-13">13 December 2026</time>, with Python 3.13.</p>
+      <p class="lede">Calculate the code of a session with the Python standard library. Then compare it with the code that the user types.</p>
+
+      <h2 id="requirements">What you need</h2>
+      <ul>
+        <li>Python 3.6 or later.</li>
+        <li>The code key: the 32-byte secret that the app and the worker share.</li>
+        <li>The session ID: 16 decimal digits.</li>
+        <li>The return address, as the exact text in the login memo.</li>
+      </ul>
+      <p>The formula of the code is in the <a href="../reference/#code">reference</a>.</p>
+
+      <h2 id="calculate">1. Calculate the code</h2>
+      <p>Put this code in a file with the name <code>login_code.py</code>.</p>
+      <pre><code>import hashlib
+import hmac
+
+def login_code(key, session, address):
+    mac = hmac.new(key, (session + address).encode("ascii"), hashlib.sha256).digest()
+    return f"{int.from_bytes(mac[:4], 'big') % 1_000_000:06d}"
+
+key = bytes.fromhex("000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f")
+print(login_code(key, "1234567890123456", "u1example-return-address"))</code></pre>
+      <p>Run the file:</p>
+      <pre><code>python3 login_code.py</code></pre>
+      <p>The output is the code of the test vector in the <a href="../reference/#test-vector">reference</a>:</p>
+      <pre><code>880279</code></pre>
+
+      <h2 id="compare">2. Compare the codes</h2>
+      <p>
+        Add these lines to <code>login_code.py</code>. The function rejects text that is not 6 ASCII digits.
+        Then <code>hmac.compare_digest</code> compares the two codes in constant time.
+      </p>
+      <pre><code>def check_code(key, session, address, typed):
+    typed = typed.strip()
+    if len(typed) != 6 or not (typed.isascii() and typed.isdigit()):
+        return False
+    return hmac.compare_digest(login_code(key, session, address), typed)
+
+print(check_code(key, "1234567890123456", "u1example-return-address", "880279"))
+print(check_code(key, "1234567890123456", "u1example-return-address", "880280"))</code></pre>
+      <p>Run the file again. The output is:</p>
+      <pre><code>880279
+True
+False</code></pre>
+
+      <h2 id="session">3. Apply the session rules</h2>
+      <p>
+        The code of a session stays the same, and a code has 6 digits only. Thus, before the app accepts a code, it
+        also examines the session:
+      </p>
+      <ul>
+        <li>The session is before its expiry.</li>
+        <li>The session has no accepted code. Accept a code one time only.</li>
+        <li>The session has fewer incorrect codes than the limit of the app. At the limit, the app stops the session.</li>
+      </ul>
+      <p>The reasons are in <a href="../reference/#limits">Limits</a> in the reference.</p>
+
+      <h2 id="demo">4. Check with the demo</h2>
+      <p>
+        Open the demo in the <a href="../tutorial/">tutorial</a>. Type a session ID, a return address and a code key.
+        Give the same values to <code>login_code</code>. The reply memo of the demo is the same code.
+      </p>
+      <a class="next-step" href="../reference/">
+        <span class="next-step-label">Next step: Reference</span>
+        <strong>Log in with Zcash reference</strong>
+        <span>The login memo, the code, the test vector, the cost and the limits.</span>
+      </a>
+      <p class="edit"><a href="https://github.com/appliedzcash/appliedzcash.com/blob/main/patterns/log-in-with-zcash/how-to/index.html">Change this page on GitHub</a></p>
+    </main>
+    <footer>
+      <p>
+        Applied Zcash is a community site. Anyone can propose a pattern. The
+        <a href="https://github.com/appliedzcash/appliedzcash.com">source</a> is on GitHub.
+      </p>
+      <p class="licenses">
+        Text: <a href="https://github.com/appliedzcash/appliedzcash.com/blob/main/LICENSE-CC0">CC0 1.0</a>. Code: <a href="https://github.com/appliedzcash/appliedzcash.com/blob/main/LICENSE">0BSD</a>. The demos include
+        crates under their own licenses: <a href="../../../wasm/notices.html">notices</a>.
+      </p>
+    </footer>
+  </body>
+</html>

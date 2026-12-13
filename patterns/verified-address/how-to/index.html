@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="doc-kind" content="how-to" />
+    <title>How to calculate the claim and the rseed of a record | Applied Zcash</title>
+    <meta name="description" content="Calculate the claim and the rseed of a Verified address record from a receipt, with the Python standard library. Check them against the demo. Experimental." />
+    <link rel="canonical" href="https://appliedzcash.com/patterns/verified-address/how-to/" />
+    <meta property="og:type" content="article" />
+    <meta property="og:site_name" content="Applied Zcash" />
+    <meta property="og:title" content="How to calculate the claim and the rseed of a record" />
+    <meta property="og:description" content="Calculate the claim and the rseed of a Verified address record from a receipt, with the Python standard library. Check them against the demo. Experimental." />
+    <meta property="og:url" content="https://appliedzcash.com/patterns/verified-address/how-to/" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta property="og:image" content="https://appliedzcash.com/images/og/verified-address-how-to.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Verified address how-to. Applied Zcash." />
+    <meta name="twitter:image:alt" content="Verified address how-to. Applied Zcash." />
+    <meta name="theme-color" content="#f6f4ee" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1011" media="(prefers-color-scheme: dark)" />
+    <link rel="icon" href="../../../images/mark.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="../../../images/apple-touch-icon.png" />
+    <script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "How to calculate the claim and the rseed of a record", "description": "Calculate the claim and the rseed of a Verified address record from a receipt, with the Python standard library. Check them against the demo. Experimental.", "url": "https://appliedzcash.com/patterns/verified-address/how-to/", "inLanguage": "en", "about": {"@type": "Thing", "name": "Zcash", "sameAs": "https://en.wikipedia.org/wiki/Zcash"}, "isPartOf": {"@type": "WebSite", "name": "Applied Zcash", "url": "https://appliedzcash.com/"}, "image": "https://appliedzcash.com/images/og/verified-address-how-to.png", "author": {"@type": "Organization", "name": "Applied Zcash", "url": "https://appliedzcash.com/"}, "publisher": {"@type": "Organization", "name": "Applied Zcash", "url": "https://appliedzcash.com/", "logo": "https://appliedzcash.com/images/apple-touch-icon.png", "sameAs": ["https://github.com/appliedzcash"]}, "license": "https://creativecommons.org/publicdomain/zero/1.0/", "dateModified": "2026-12-13"}</script>
+    <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Patterns", "item": "https://appliedzcash.com/patterns/"}, {"@type": "ListItem", "position": 2, "name": "Verified address", "item": "https://appliedzcash.com/patterns/verified-address/"}, {"@type": "ListItem", "position": 3, "name": "How-to", "item": "https://appliedzcash.com/patterns/verified-address/how-to/"}]}</script>
+    <link rel="preload" href="../../../fonts/source-serif-4.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="../../../styles/main.css" />
+    <script type="module" src="../../../scripts/site.js"></script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Go to the content</a>
+    <header>
+      <a class="site-name" href="../../../"><svg class="mark" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="1.75" /><circle cx="15.25" cy="15.25" r="2.75" /></svg>Applied Zcash</a>
+      <nav><a href="../../../basics/">Basics</a> <a href="../../../patterns/">Patterns</a> <a href="../../../wishlist/">Wishlist</a> <a href="https://github.com/appliedzcash/appliedzcash.com">GitHub</a></nav>
+    </header>
+    <main id="main">
+      <nav aria-label="Breadcrumb">
+        <a href="../../">Patterns</a> / <a href="../">Verified address</a> / <span aria-current="page">How-to</span>
+      </nav>
+      <nav class="topic-tabs" aria-label="Verified address pages">
+        <a href="../">Explanation</a>
+        <a href="../tutorial/">Tutorial</a>
+        <a href="./" aria-current="page">How-to</a>
+        <a href="../reference/">Reference</a>
+      </nav>
+      <p class="kicker">How-to · Experimental</p>
+      <h1>How to calculate the claim and the rseed of a record</h1>
+      <p class="checked">Last checked: <time datetime="2026-12-13">13 December 2026</time>, with Python 3.13.</p>
+      <div class="notice warning">
+        <p class="notice-title">Warning</p>
+        <p>This pattern is experimental. It has no implementation and no review. Use it on Testnet only. See the <a href="../">explanation</a>.</p>
+      </div>
+      <p class="lede">
+        Calculate the claim and the <code>rseed</code> of a record from a receipt, with the Python standard library.
+        These are steps 1 and 3 of the <a href="../#verification">verification</a>.
+      </p>
+
+      <h2 id="requirements">What you need</h2>
+      <ul>
+        <li>Python 3.6 or later.</li>
+        <li>The receipt: the address and the 32-byte salt.</li>
+        <li><code>prev</code>: the <code>cmx</code> of the previous record, or 32 zero bytes for the first record.</li>
+      </ul>
+      <p>The values of the toy directory are in the <a href="../reference/#demo-parameters">reference</a>.</p>
+
+      <h2 id="calculate">1. Calculate the claim and the rseed</h2>
+      <p>Put this code in a file with the name <code>receipt.py</code>. The address is the Testnet address of the demo.</p>
+      <pre><code>from hashlib import blake2b
+
+def claim(salt, address):
+    return blake2b(salt + address.encode("ascii"), digest_size=32, person=b"VerifiedAddr_clm").digest()
+
+def record_rseed(claim, prev):
+    record = bytes([1]) + len(claim).to_bytes(8, "little") + claim + prev
+    return blake2b(record, digest_size=32, person=b"VerifiedAddr_v1_").digest()
+
+salt = bytes.fromhex("000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f")
+address = "utest1fl6xxyfydghxxlnqhplgh3pytlfskejsd55a0rh86sqzfghvasfzm2ejxduxzp87r8r7g9ltxvgvy9h3nt2sev6k4whndx45a53fz6a3"
+c = claim(salt, address)
+print(c.hex())
+print(record_rseed(c, bytes(32)).hex())</code></pre>
+      <p>Run the file:</p>
+      <pre><code>python3 receipt.py</code></pre>
+      <p>The first line of the output is the claim. The second line is the <code>rseed</code> of a first record:</p>
+      <pre><code>f8cd7f2c9cd88d7f956ad4d414d3a8e995693f0ce8c50c214135c3b1606fab26
+cdcb63d4715a968d3ec86575998508da477cccce4d934bd4504dab0aadf2a17b</code></pre>
+
+      <h2 id="demo">2. Check with the demo</h2>
+      <p>
+        Open the demo in the <a href="../tutorial/">tutorial</a>. Keep the directory empty and keep the address. Type
+        <code>000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f</code> in the <strong>Salt</strong>
+        field. <strong>Next record</strong> shows the same claim and the same <code>rseed</code>.
+      </p>
+      <p>
+        The test <code>claim_matches_reference_vector</code> in
+        <a href="https://github.com/appliedzcash/appliedzcash.com/blob/main/demo/src/verified_address.rs"><code>demo/src/verified_address.rs</code></a>
+        has one more vector for <code>claim</code>.
+      </p>
+
+      <h2 id="commitment">3. Calculate the note commitment</h2>
+      <p>
+        The Python standard library cannot calculate the note commitment. The demo uses the <code>orchard</code> crate
+        for this step. The usual checks for a chain of bound notes are in
+        <a href="../../bound-notes/#verification">Bound notes: Verification</a>.
+      </p>
+      <a class="next-step" href="../reference/">
+        <span class="next-step-label">Next step: Reference</span>
+        <strong>Verified address reference</strong>
+        <span>The values of the toy directory, the cost, the limits and the spec.</span>
+      </a>
+      <p class="edit"><a href="https://github.com/appliedzcash/appliedzcash.com/blob/main/patterns/verified-address/how-to/index.html">Change this page on GitHub</a></p>
+    </main>
+    <footer>
+      <p>
+        Applied Zcash is a community site. Anyone can propose a pattern. The
+        <a href="https://github.com/appliedzcash/appliedzcash.com">source</a> is on GitHub.
+      </p>
+      <p class="licenses">
+        Text: <a href="https://github.com/appliedzcash/appliedzcash.com/blob/main/LICENSE-CC0">CC0 1.0</a>. Code: <a href="https://github.com/appliedzcash/appliedzcash.com/blob/main/LICENSE">0BSD</a>. The demos include
+        crates under their own licenses: <a href="../../../wasm/notices.html">notices</a>.
+      </p>
+    </footer>
+  </body>
+</html>

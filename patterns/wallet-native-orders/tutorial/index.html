@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="doc-kind" content="tutorial" />
+    <title>Write an order for a toy poll | Applied Zcash</title>
+    <meta name="description" content="Write a wallet-native order in your browser. The live demo makes the memo, its MAC and a ZIP 321 QR code." />
+    <link rel="canonical" href="https://appliedzcash.com/patterns/wallet-native-orders/tutorial/" />
+    <meta property="og:type" content="article" />
+    <meta property="og:site_name" content="Applied Zcash" />
+    <meta property="og:title" content="Wallet-native orders tutorial: write an order for a toy poll" />
+    <meta property="og:description" content="Write a wallet-native order in your browser. The live demo makes the memo, its MAC and a ZIP 321 QR code." />
+    <meta property="og:url" content="https://appliedzcash.com/patterns/wallet-native-orders/tutorial/" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta property="og:image" content="https://appliedzcash.com/images/og/wallet-native-orders-tutorial.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Wallet-native orders tutorial. Applied Zcash." />
+    <meta name="twitter:image:alt" content="Wallet-native orders tutorial. Applied Zcash." />
+    <meta name="theme-color" content="#f6f4ee" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1011" media="(prefers-color-scheme: dark)" />
+    <link rel="icon" href="../../../images/mark.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="../../../images/apple-touch-icon.png" />
+    <script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Write an order for a toy poll", "description": "Write a wallet-native order in your browser. The live demo makes the memo, its MAC and a ZIP 321 QR code.", "url": "https://appliedzcash.com/patterns/wallet-native-orders/tutorial/", "inLanguage": "en", "about": {"@type": "Thing", "name": "Zcash", "sameAs": "https://en.wikipedia.org/wiki/Zcash"}, "isPartOf": {"@type": "WebSite", "name": "Applied Zcash", "url": "https://appliedzcash.com/"}, "image": "https://appliedzcash.com/images/og/wallet-native-orders-tutorial.png", "author": {"@type": "Organization", "name": "Applied Zcash", "url": "https://appliedzcash.com/"}, "publisher": {"@type": "Organization", "name": "Applied Zcash", "url": "https://appliedzcash.com/", "logo": "https://appliedzcash.com/images/apple-touch-icon.png", "sameAs": ["https://github.com/appliedzcash"]}, "license": "https://creativecommons.org/publicdomain/zero/1.0/", "dateModified": "2026-12-13"}</script>
+    <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Patterns", "item": "https://appliedzcash.com/patterns/"}, {"@type": "ListItem", "position": 2, "name": "Wallet-native orders", "item": "https://appliedzcash.com/patterns/wallet-native-orders/"}, {"@type": "ListItem", "position": 3, "name": "Tutorial", "item": "https://appliedzcash.com/patterns/wallet-native-orders/tutorial/"}]}</script>
+    <link rel="preload" href="../../../fonts/source-serif-4.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="../../../styles/main.css" />
+    <script type="module" src="../../../scripts/site.js"></script>
+    <script type="module" src="../../../scripts/wallet-native-orders.js"></script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Go to the content</a>
+    <header>
+      <a class="site-name" href="../../../"><svg class="mark" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="1.75" /><circle cx="15.25" cy="15.25" r="2.75" /></svg>Applied Zcash</a>
+      <nav><a href="../../../basics/">Basics</a> <a href="../../../patterns/">Patterns</a> <a href="../../../wishlist/">Wishlist</a> <a href="https://github.com/appliedzcash/appliedzcash.com">GitHub</a></nav>
+    </header>
+    <main id="main">
+      <nav aria-label="Breadcrumb">
+        <a href="../../">Patterns</a> / <a href="../">Wallet-native orders</a> / <span aria-current="page">Tutorial</span>
+      </nav>
+      <nav class="topic-tabs" aria-label="Wallet-native orders pages">
+        <a href="../">Explanation</a>
+        <a href="./" aria-current="page">Tutorial</a>
+        <a href="../reference/">Reference</a>
+      </nav>
+      <p class="kicker">Tutorial</p>
+      <h1>Write an order for a toy poll</h1>
+      <p class="checked">Last checked: <time datetime="2026-12-13">13 December 2026</time>.</p>
+      <p class="lede">
+        In this tutorial, you write the orders of a participant in a toy poll. Each order is a memo with a MAC, in a
+        ZIP 321 payment request.
+      </p>
+      <p>For the roles, the sign-in and the checks of the operator, read the <a href="../">explanation</a>.</p>
+
+      <h2 id="requirements">What you need</h2>
+      <p>
+        Use a browser with WebAssembly. To write an order, the browser is enough. To pay a request, you need
+        a Testnet wallet and test coins. See <a href="#pay">Pay the request</a>.
+      </p>
+
+      <h2 id="demo">The demo</h2>
+      <p>
+        The demo uses Rust compiled to WebAssembly. It writes the memo, calculates the MAC, makes the ZIP 321 URI and draws
+        the QR code. The session key and the nonce are random values from your browser. The scheme of the toy poll is in
+        the <a href="../reference/#demo-parameters">reference</a>. Do the steps below in this demo.
+      </p>
+      <div class="demo" id="order-demo">
+        <div class="demo-head">
+          <span class="demo-label">Demo</span>
+          <p class="status" id="demo-status" role="status" data-state="loading">Wait</p>
+        </div>
+        <label for="key-input">Session key <code>k_i</code></label>
+        <input id="key-input" type="text" autocomplete="off" spellcheck="false" disabled />
+        <div class="field-row">
+          <div>
+            <label for="participant-input">Participant number <code>t</code></label>
+            <input id="participant-input" type="number" min="0" step="1" value="7" inputmode="numeric" disabled />
+          </div>
+          <div>
+            <label for="expiry-input">Expiry height <code>x</code></label>
+            <input id="expiry-input" type="number" min="0" step="1" value="3900000" inputmode="numeric" disabled />
+          </div>
+        </div>
+        <label for="commands-input">Commands, one on each line</label>
+        <textarea id="commands-input" rows="3" spellcheck="false" disabled>q1 YES
+q3 NO</textarea>
+        <div class="actions">
+          <button type="button" id="nonce-button" disabled>Make a new nonce</button>
+          <button type="button" id="key-button" class="secondary" disabled>Make a new session key</button>
+        </div>
+
+        <h3 id="order">Order</h3>
+        <dl class="values" id="order-values"></dl>
+        <div class="qr" id="order-qr"></div>
+
+      </div>
+
+      <h2 id="read">1. Read the order</h2>
+      <p>Keep the values of the demo: participant 7, expiry height 3900000 and the commands <code>q1 YES</code> and <code>q3 NO</code>.</p>
+      <p class="step-result">
+        <strong>Result:</strong> The demo shows the Inbox, the memo, its length, the ZIP 321 URI and its QR code. The memo starts with <code>toypoll1</code> and contains <code>t=7</code> and <code>x=3900000</code>. Then come
+        <code>| q1 YES | q3 NO</code> and the MAC. The memo length is 84 of 512 bytes. The URI has
+        <code>amount=0.00001</code>.
+      </p>
+
+      <h2 id="nonce">2. Make a new nonce</h2>
+      <p>Select <strong>Make a new nonce</strong>.</p>
+      <p class="step-result">
+        <strong>Result:</strong> The value after <code>n=</code> and the MAC change. The other parts of the memo stay the
+        same. The operator counts each pair of participant number and nonce one time only.
+      </p>
+
+      <h2 id="command">3. Add a command</h2>
+      <p>Add the line <code>q5 YES</code> to the commands.</p>
+      <p class="step-result">
+        <strong>Result:</strong> The memo has three commands, and the MAC changes. The memo length is 93 of 512 bytes.
+      </p>
+
+      <h2 id="error">4. Write an incorrect command</h2>
+      <p>Change the commands to <code>q1 MAYBE</code>.</p>
+      <p class="step-result">
+        <strong>Result:</strong> The demo shows "Error: Use q1 to q9, then YES or NO. This line has an error: q1 MAYBE". It shows
+        no order and no QR code.
+      </p>
+
+      <h2 id="key">5. Make a new session key</h2>
+      <p>Change the commands back to <code>q1 YES</code> and <code>q3 NO</code>. Select <strong>Make a new session key</strong>.</p>
+      <p class="step-result">
+        <strong>Result:</strong> The MAC changes. Only a holder of the session key can make this MAC.
+      </p>
+
+      <h2 id="pay">Pay the request</h2>
+      <p>This step is optional. It needs a Testnet wallet.</p>
+      <div class="notice caution">
+        <p class="notice-title">Caution</p>
+        <p>
+          The Inbox is a Testnet address. Its key is in the public source of this site. A wallet
+          on Testnet can pay the request, but the operator is only a demo.
+        </p>
+      </div>
+      <div class="notice">
+        <p class="notice-title">Test coins</p>
+        <p>
+          You must have test coins (TAZ) to pay the request. To get TAZ, you must have Node.js 24.7 or later.
+          Run this command with an address of your Testnet wallet:
+        </p>
+        <pre><code>npx zcash-faucet@1.2.1 utest1your_testnet_address</code></pre>
+        <p>
+          Your computer calculates a short proof of work. Then the faucet server sends 0.1 TAZ to the address. No account
+          is necessary. The command has a fixed version. Thus, a later release cannot change the code that you run.
+          The options are in the
+          <a href="https://github.com/anukulpandey/zcash-faucet">zcash-faucet</a> repository.
+        </p>
+      </div>
+
+
+      <h2 id="result">What you made</h2>
+      <p>
+        You wrote orders for participant 7. Each order is one line of ASCII with a nonce, an expiry and a MAC under the
+        session key. Each order is also a ZIP 321 request that a usual wallet can pay.
+      </p>
+      <a class="next-step" href="../reference/">
+        <span class="next-step-label">Next step: Reference</span>
+        <strong>Wallet-native orders reference</strong>
+        <span>The grammar of the order memo, the status codes, the cost and the limits.</span>
+      </a>
+      <p class="edit"><a href="https://github.com/appliedzcash/appliedzcash.com/blob/main/patterns/wallet-native-orders/tutorial/index.html">Change this page on GitHub</a></p>
+    </main>
+    <footer>
+      <p>
+        Applied Zcash is a community site. Anyone can propose a pattern. The
+        <a href="https://github.com/appliedzcash/appliedzcash.com">source</a> is on GitHub.
+      </p>
+      <p class="licenses">
+        Text: <a href="https://github.com/appliedzcash/appliedzcash.com/blob/main/LICENSE-CC0">CC0 1.0</a>. Code: <a href="https://github.com/appliedzcash/appliedzcash.com/blob/main/LICENSE">0BSD</a>. The demos include
+        crates under their own licenses: <a href="../../../wasm/notices.html">notices</a>.
+      </p>
+    </footer>
+  </body>
+</html>
