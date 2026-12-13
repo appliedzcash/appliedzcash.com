@@ -95,6 +95,17 @@ for page in pages:
         if not (page.parent / href / "index.html").is_file():
             errors.append(f"{name}: the tab {href} is not a page")
 
+# Each page of a topic has the same tabs. The folder of the explanation is the shortest path of the topic.
+topics = {}
+for page in pages:
+    tabs = re.search(r'<nav class="topic-tabs".*?</nav>', page.read_text(), re.S)
+    if tabs:
+        targets = frozenset((page.parent / href).resolve() for href in re.findall(r'href="([^"]*)"', tabs.group(0)))
+        topics.setdefault(min(targets), set()).add(targets)
+for root, sets in sorted(topics.items()):
+    if len(sets) > 1:
+        errors.append(f"{root.relative_to(ROOT)}: the pages of this topic have different tabs")
+
 if errors:
     print("\n".join(errors))
     sys.exit(1)

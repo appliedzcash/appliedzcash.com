@@ -12,10 +12,10 @@ Zcash has no smart contracts. An app can bind data and rules to shielded notes. 
 |---|---|
 | Audience | App builders first. Wallet teams and grant reviewers read the same pages. |
 | Brand | Neutral and community. |
-| Shape | Three sections. Basics: one explanation for each building block, with its use, mechanism, limits and a demo. A topic can also have a how-to in its own folder. Patterns: one page for each pattern, with the problem, use cases, mechanism, cost, spec, demo and a toy example. Bound notes is the pilot for #151. It has one page for each kind: explanation, tutorial, how-to and reference. Wishlist: designs that need new software. Each section has a hub page with its pages in groups by topic. The header has a link to each hub. |
+| Shape | Three sections. Basics: one explanation for each building block, with its use, mechanism, limits and a demo. A topic can also have a how-to in its own folder. Patterns: one page for each pattern, with the problem, use cases, mechanism, cost, spec, demo and a toy example. #151 splits each pattern into one page for each kind. The explanation stays at the URL of the pattern. A tutorial, a how-to and a reference go in subfolders. A pattern gets only the kinds it has content for. The site map shows the split patterns. Wishlist: designs that need new software. Each section has a hub page with its pages in groups by topic. The header has a link to each hub. |
 | Status | Experimental is a tag on a pattern. An experimental pattern stays at its URL in Patterns. The tag is on the hub and on the home page. The warning at the top of the page has the open item. It also has the condition for the removal of the tag. |
 | Examples | Toy examples that are new for the site, for example a timestamp registry or a counter. |
-| Demos | One in-browser demo for each Basics explanation and pattern page. The demo of Bound notes is in its tutorial. A how-to can use a local tool. A wishlist page has no demo. |
+| Demos | One in-browser demo for each Basics topic and each pattern. When a topic has a tutorial, its demo is in the tutorial. A how-to can use a local tool. A wishlist page has no demo. |
 | Specs | A spec page shows a ZIP draft after its review. When a `zcash/zips` PR exists, the page links to it. |
 | Stack | Plain HTML, one CSS file and vanilla JS modules. Math is in Unicode and code blocks. |
 | Demo build | A Rust crate in `demo/`. GitHub Actions builds the WASM and puts it next to the HTML. |
@@ -40,7 +40,9 @@ Zcash has no smart contracts. An app can bind data and rules to shielded notes. 
 /patterns/bound-notes/tutorial/   Make a timestamp registry: the demo as steps
 /patterns/bound-notes/how-to/     Calculate the rseed of a bound note
 /patterns/bound-notes/reference/  Encoding, cost and spec
-/patterns/polite-actions/         Polite actions
+/patterns/polite-actions/         Polite actions: explanation
+/patterns/polite-actions/tutorial/  Compare the scan cost of two app designs
+/patterns/polite-actions/reference/  Action size, calculator, cost and spec
 /patterns/wallet-native-orders/   Wallet-native orders
 /patterns/action-pairing/         Canonical action pairing
 /patterns/threshold-keys/         Threshold keys: FROST n-of-m app roles (experimental)
@@ -51,6 +53,7 @@ Zcash has no smart contracts. An app can bind data and rules to shielded notes. 
 /patterns/verified-address/       Verified address: a login record in a bound note (experimental)
 /patterns/memo-stones/            Memo stones: a root of memo hashes in a transparent record (experimental)
 /patterns/batch-payouts/          Batch payouts: many payments in one ZIP 321 URI (experimental)
+/patterns/offline-signing/        Offline signing: many roles work on one PCZT (ZIP 374)
 /specs/<name>/                    ZIP drafts after review, one for each pattern
 /wishlist/                        Wishlist hub: Wallet functions, Protocol changes
 /wishlist/signature-login/        Wishlist page 1: log in with a wallet key
@@ -70,13 +73,13 @@ basics/index.html   patterns/index.html   wishlist/index.html   (hubs)
 basics/<name>/index.html
 basics/<name>/how-to/index.html  (optional how-to)
 patterns/<name>/index.html
-patterns/<name>/<kind>/index.html  (tutorial, how-to or reference: Bound notes, the pilot for #151)
+patterns/<name>/<kind>/index.html  (tutorial, how-to or reference, #151)
 wishlist/<name>/index.html
 styles/main.css
 scripts/            site JS modules, demo loaders
 demo/               Rust crate, one module for each demo, built to WASM in CI
 tools/              checks and generators that CI runs
-.github/workflows/  demo build, Pages deploy
+.github/workflows/  demo build, Pages deploy, PR previews
 ```
 
 ## Add a page

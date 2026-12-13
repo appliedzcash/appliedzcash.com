@@ -83,6 +83,8 @@ The `check_chrome.py` script compares the header, the footer and the shared head
 
 The Pages workflow (`.github/workflows/pages.yml`) builds the site for each pull request. After a merge to `main`, the workflow sends the site to GitHub Pages. The workflow copies a fixed list of top-level folders. Thus, you must add each new top-level folder to the `cp` line in the workflow.
 
+The Preview workflow (`.github/workflows/preview.yml`) sends the build of each pull request to Cloudflare Pages. Then it writes one comment on the pull request with the preview link. Each push updates the comment.
+
 ## Maintainers
 
 [@aphelionz](https://github.com/aphelionz) (Mark Henderson).

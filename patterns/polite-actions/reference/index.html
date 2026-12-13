@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="doc-kind" content="reference" />
+    <title>Polite actions reference: action size, cost and spec | Applied Zcash</title>
+    <meta name="description" content="Polite actions: the compact action size, the calculator formulas, the cost and the spec." />
+    <link rel="canonical" href="https://appliedzcash.com/patterns/polite-actions/reference/" />
+    <meta property="og:type" content="article" />
+    <meta property="og:site_name" content="Applied Zcash" />
+    <meta property="og:title" content="Polite actions reference" />
+    <meta property="og:description" content="Polite actions: the compact action size, the calculator formulas, the cost and the spec." />
+    <meta property="og:url" content="https://appliedzcash.com/patterns/polite-actions/reference/" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta property="og:image" content="https://appliedzcash.com/images/og/polite-actions-reference.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Polite actions reference. Applied Zcash." />
+    <meta name="twitter:image:alt" content="Polite actions reference. Applied Zcash." />
+    <meta name="theme-color" content="#f6f4ee" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1011" media="(prefers-color-scheme: dark)" />
+    <link rel="icon" href="../../../images/mark.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="../../../images/apple-touch-icon.png" />
+    <script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Polite actions reference", "description": "Polite actions: the compact action size, the calculator formulas, the cost and the spec.", "url": "https://appliedzcash.com/patterns/polite-actions/reference/", "inLanguage": "en", "about": {"@type": "Thing", "name": "Zcash", "sameAs": "https://en.wikipedia.org/wiki/Zcash"}, "isPartOf": {"@type": "WebSite", "name": "Applied Zcash", "url": "https://appliedzcash.com/"}, "image": "https://appliedzcash.com/images/og/polite-actions-reference.png", "author": {"@type": "Organization", "name": "Applied Zcash", "url": "https://appliedzcash.com/"}, "publisher": {"@type": "Organization", "name": "Applied Zcash", "url": "https://appliedzcash.com/", "logo": "https://appliedzcash.com/images/apple-touch-icon.png", "sameAs": ["https://github.com/appliedzcash"]}, "license": "https://creativecommons.org/publicdomain/zero/1.0/"}</script>
+    <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Patterns", "item": "https://appliedzcash.com/patterns/"}, {"@type": "ListItem", "position": 2, "name": "Polite actions", "item": "https://appliedzcash.com/patterns/polite-actions/"}, {"@type": "ListItem", "position": 3, "name": "Reference", "item": "https://appliedzcash.com/patterns/polite-actions/reference/"}]}</script>
+    <link rel="preload" href="../../../fonts/source-serif-4.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="../../../styles/main.css" />
+    <script type="module" src="../../../scripts/site.js"></script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Go to the content</a>
+    <header>
+      <a class="site-name" href="../../../"><svg class="mark" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="1.75" /><circle cx="15.25" cy="15.25" r="2.75" /></svg>Applied Zcash</a>
+      <nav><a href="../../../basics/">Basics</a> <a href="../../../patterns/">Patterns</a> <a href="../../../wishlist/">Wishlist</a> <a href="https://github.com/appliedzcash/appliedzcash.com">GitHub</a></nav>
+    </header>
+    <main id="main">
+      <nav aria-label="Breadcrumb">
+        <a href="../../">Patterns</a> / <a href="../">Polite actions</a> / <span aria-current="page">Reference</span>
+      </nav>
+      <nav class="topic-tabs" aria-label="Polite actions pages">
+        <a href="../">Explanation</a>
+        <a href="../tutorial/">Tutorial</a>
+        <a href="./" aria-current="page">Reference</a>
+      </nav>
+      <p class="kicker">Reference</p>
+      <h1>Polite actions reference</h1>
+      <p class="lede">The size of an action in a compact block, the formulas of the calculator, the cost and the spec.</p>
+
+      <h2 id="compact-action">Compact action</h2>
+      <p>A compact block has about 148 bytes of each Orchard-protocol action:</p>
+      <ol class="bytes">
+        <li style="--n: 32"><code>nullifier</code> <span>32 bytes</span></li>
+        <li style="--n: 32"><code>cmx</code> <span>32 bytes</span></li>
+        <li style="--n: 32"><code>ephemeral key</code> <span>32 bytes</span></li>
+        <li style="--n: 52"><code>ciphertext prefix</code> <span>52 bytes</span></li>
+      </ol>
+      <p class="bytes-total">Total: 148 bytes</p>
+      <p>The memo is in the full transaction.</p>
+
+      <h2 id="calculator">Calculator</h2>
+      <div class="table-wrap">
+      <table class="cost-table">
+        <thead>
+          <tr><th scope="col">Value</th><th scope="col">Formula</th></tr>
+        </thead>
+        <tbody>
+          <tr><th scope="row">Actions each transaction, one note per player</th><td>2 + changed players + chunk notes</td></tr>
+          <tr><th scope="row">Actions each transaction, one note per epoch</th><td>2 + chunk notes</td></tr>
+          <tr><th scope="row">Actions each day</th><td>actions each transaction × transactions each day</td></tr>
+          <tr><th scope="row">Download each day, per wallet</th><td>actions each day × 148 bytes</td></tr>
+          <tr><th scope="row">Download each year, per wallet</th><td>download each day × 365</td></tr>
+        </tbody>
+      </table>
+      </div>
+      <p>
+        The 2 actions are the root note (spend and output), and the fee from a shielded note with its change. With a
+        transparent fee, the second action is padding, and the per-player design has one action fewer. Since the NU7
+        network upgrade, the mainnet target block time is 25 seconds. Thus, the chain has about 3,456 new blocks each
+        day. 1 kB is 1,000 bytes.
+      </p>
+
+      <h3 id="example-results">Example results</h3>
+      <p>Each row has 20 changed players in each transaction, and no chunk notes.</p>
+      <div class="table-wrap">
+        <table class="cost-table">
+          <thead>
+            <tr>
+              <th scope="col">Design and cadence</th>
+              <th scope="col">Actions each day</th>
+              <th scope="col">Download each day</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><th scope="row">One note per player, each block</th><td>76,032</td><td>11.3 MB</td></tr>
+            <tr><th scope="row">One note per epoch, each block</th><td>6,912</td><td>1.02 MB</td></tr>
+            <tr><th scope="row">One note per epoch, each 10 minutes</th><td>288</td><td>42.6 kB</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2 id="cost">Cost</h2>
+      <ul>
+        <li>
+          <strong>Proof delivery</strong> Each user must get leaf proofs from the app. A leaf proof is about
+          32 × log₂(N) bytes for N users. If the app holds back a proof, the user must wait. The user can see the delay.
+        </li>
+        <li>
+          <strong>Privacy</strong> The result is better privacy. With one note for each user, outsiders see from the action count how many users changed in each epoch. With leaves, the action count stays the same.
+        </li>
+        <li>
+          <strong>Payouts</strong> A payment to a user wallet is one action for each payment. The user must receive a
+          usual note, so this cost stays.
+        </li>
+        <li>
+          <strong>Proving</strong> A transaction with fewer actions is faster to build.
+        </li>
+        <li>
+          <strong>Block limit</strong> Under NU7 (<a href="https://zips.z.cash/zip-0218">ZIP 218</a>), one block has at most
+          330 Orchard and Ironwood actions, across all of its transactions. Thus, a block with many actions from one app
+          has less space for other shielded transactions.
+        </li>
+      </ul>
+
+      <h2 id="spec">Spec</h2>
+      <p>
+        This pattern is a design rule. The protocol of today is sufficient: <a href="../../bound-notes/">bound notes</a>
+        for the
+        root, and the <a href="https://zips.z.cash/zip-0302">ZIP 302</a> memo format for the record.
+      </p>
+
+      <a class="next-step" href="../">
+        <span class="next-step-label">Next step: Explanation</span>
+        <strong>Polite actions</strong>
+        <span>The problem, the use cases, trial decryption and the techniques that keep the action count small.</span>
+      </a>
+      <p class="edit"><a href="https://github.com/appliedzcash/appliedzcash.com/blob/main/patterns/polite-actions/reference/index.html">Change this page on GitHub</a></p>
+    </main>
+    <footer>
+      <p>
+        Applied Zcash is a community site. Anyone can propose a pattern. The
+        <a href="https://github.com/appliedzcash/appliedzcash.com">source</a> is on GitHub.
+      </p>
+      <p class="licenses">
+        Text: <a href="https://github.com/appliedzcash/appliedzcash.com/blob/main/LICENSE-CC0">CC0 1.0</a>. Code: <a href="https://github.com/appliedzcash/appliedzcash.com/blob/main/LICENSE">0BSD</a>. The demos include
+        crates under their own licenses: <a href="../../../wasm/notices.html">notices</a>.
+      </p>
+    </footer>
+  </body>
+</html>
