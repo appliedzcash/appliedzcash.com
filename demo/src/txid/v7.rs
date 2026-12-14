@@ -37,7 +37,7 @@ const AFTER_LAST: &str = "The transaction has bytes after its last field.";
 const BUNDLE_AFTER_LAST: &str = "A bundle in the transaction has bytes after its last field.";
 const NO_SAPLING: &str = "A Sapling bundle has no spend and no output.";
 const SAPLING_AUTH: &str =
-    "The fields of the authorizing data of a Sapling bundle do not use all its bytes, or need more bytes.";
+    "The authorizing data of a Sapling bundle has bytes after its last field, or has too few bytes for its fields.";
 const NO_ACTIONS: &str = "An Orchard or Ironwood bundle has no action.";
 const FLAGS: &str = "The flags of an Orchard or Ironwood bundle have a reserved bit with the value 1.";
 const PROOF_SIZE: &str =
