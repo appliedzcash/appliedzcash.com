@@ -103,6 +103,20 @@
         <li>
           <strong>Time.</strong> Each move of the PCZT between devices is a step for a person.
         </li>
+        <li>
+          <strong>Animated QR code.</strong> An app can show a PCZT as a loop of QR codes. The hardware wallet reads the
+          loop with its camera. LeekWallet is a hardware wallet that does this. In one test, the PCZT had 1,373 bytes
+          after the app removed the data that the signer does not need. In later tests, the board read a PCZT from a
+          laptop screen in 13 to 20 seconds. The results are in the
+          <a href="https://github.com/0xOucan/leekwallet-zcash/blob/main/docs/zcash/QR-BENCH.md">LeekWallet QR bench</a>.
+          The loop uses BC-UR with fountain codes. LeekWallet reads two UR types: <code>ur:leek-pczt</code> and
+          <code>ur:zcash-pczt</code>. Keystone uses <code>ur:zcash-pczt</code>. Its CBOR is the map
+          <code>{1: bytes}</code>. The board sends back only the signatures, in a <code>ur:leek-zsig</code>. Keystone
+          sends back the full signed PCZT. Thus, a wallet that supports Keystone must also read
+          <code>ur:leek-zsig</code>. The formats and the test vectors are in the
+          <a href="https://github.com/0xOucan/leekwallet-zcash/blob/main/docs/zcash/FORMATS.md#keystones-urzcash-pczt">LeekWallet formats</a>.
+          LeekWallet is unaudited.
+        </li>
       </ul>
 
       <h2 id="limits">Limits</h2>
