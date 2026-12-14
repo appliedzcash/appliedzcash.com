@@ -1,4 +1,4 @@
-"""Render one social card for each section hub, basics page, pattern page, wishlist page and reference page.
+"""Render one social card for each section hub, basics page, pattern page, wishlist page, reference page and kind hub.
 
 The card of a page is images/og/<page folder>.png (1200 x 630). The card of a
 hub is images/og/<section>.png. Nested pages use <topic>-<kind>.png. The card text is the kicker and the og:title
@@ -108,7 +108,7 @@ def main():
         env = {**os.environ, "PANGOCAIRO_BACKEND": "fc", "FONTCONFIG_FILE": str(tmp / "fonts.conf")}
         pages = [
             page
-            for section in ("basics", "patterns", "wishlist", "reference")
+            for section in ("basics", "patterns", "wishlist", "reference", "tutorials", "how-to", "explanation")
             for depth in ("", "*/", "*/*/")
             for page in ROOT.glob(f"{section}/{depth}index.html")
         ]
