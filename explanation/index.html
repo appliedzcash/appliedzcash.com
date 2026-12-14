@@ -43,6 +43,10 @@
       <h2 id="basics">Basics</h2>
       <ul class="pattern-list">
         <li>
+          <a href="../basics/smart-contracts/">Smart contracts on Zcash</a>
+          <p>Zcash has no smart contracts. Apps can still keep records, receive orders, share control of funds and log users in. Find the Zcash pattern for each task.</p>
+        </li>
+        <li>
           <a href="../basics/concepts/">Concepts</a>
           <p>The parts of a shielded Zcash payment: notes, pools, actions, memos, keys, addresses and trial decryption. The demos encode a memo and build a unified address from its receivers.</p>
         </li>
@@ -104,6 +108,25 @@
         <li>
           <a href="../patterns/batch-payouts/">Batch payouts</a>
           <p>A sender writes one ZIP 321 URI with many payments. One wallet makes one shielded transaction that pays each recipient a different amount with a different memo. Experimental.</p>
+        </li>
+      </ul>
+      <h2 id="wishlist">Wishlist</h2>
+      <ul class="pattern-list">
+        <li>
+          <a href="../wishlist/signature-login/">Signature login</a>
+          <p>Log in to an app with a signature from a Zcash wallet, off the chain. Three designs: a viewing key signature, an app key signature and an identity key signature. Most wallets need a new function.</p>
+        </li>
+        <li>
+          <a href="../wishlist/omr/">Static address with OMR</a>
+          <p>A server finds the payments of a wallet and does not learn which they are. What OMR changes for a Zcash address, what it costs, and the open parts of the design.</p>
+        </li>
+        <li>
+          <a href="../wishlist/spending-conditions/">Shielded spending conditions</a>
+          <p>Rules for how a shielded note is spent, such as a payee list and a cap, proved in zero knowledge.</p>
+        </li>
+        <li>
+          <a href="../wishlist/payment-disclosure/">Payment disclosure</a>
+          <p>Prove to a third party that a shielded payment happened, with the amount, the recipient and the memo. ZIP 311 is a draft for Sapling outputs. Orchard has a draft for outputs and no spec for spend authority.</p>
         </li>
       </ul>
       <!-- /kind-hub -->
