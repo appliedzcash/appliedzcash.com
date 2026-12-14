@@ -13,11 +13,15 @@
 //! The tests check the v5 result against the ZIP 244 test vectors in `txid_vectors.rs`. They check
 //! the v6 result against the v6 test vectors in `testdata/ironwood_v6_tx_hash.txt`, and against
 //! three real Testnet transactions in `testdata/txs.txt`.
+//!
+//! `tx_id` also gives the txid of a version 7 transaction (ZIP 248). The `v7` module has the rules.
 
 use blake2b_simd::{Params, State};
 use wasm_bindgen::prelude::*;
 
 use crate::txid_vectors::VECTORS;
+
+mod v7;
 
 /// The digests of one transaction, and the fields that the page can change.
 /// `names` and `values` are parallel lists, one row per digest, in the order of the trees.
@@ -33,7 +37,7 @@ pub struct TxDigests {
     pub offsets: Vec<u32>,
 }
 
-/// The txid of the v5 or v6 transaction in `tx`, in explorer order (the bytes in reverse order, as
+/// The txid of the v5, v6 or v7 transaction in `tx`, in explorer order (the bytes in reverse order, as
 /// hex).
 #[wasm_bindgen]
 pub fn tx_id(tx: &[u8]) -> Result<String, JsError> {
@@ -41,6 +45,9 @@ pub fn tx_id(tx: &[u8]) -> Result<String, JsError> {
 }
 
 fn text_txid(tx: &[u8]) -> Result<String, String> {
+    if tx.starts_with(&v7::HEADER) {
+        return Ok(explorer_order(&v7::txid(tx)?));
+    }
     Ok(explorer_order(&trees(&parse(tx)?).txid))
 }
 
