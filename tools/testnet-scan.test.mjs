@@ -16,7 +16,7 @@ const trailer = () => Object.assign(frame(new TextEncoder().encode("grpc-status:
 // pay: a string is one Orchard payment at index 0. A list of [pool, index, amount] is several payments in one transaction.
 // tx: the answer of GetTransaction for the transaction of block h: { chain, height, fail, stall, decrypt, id }.
 // id: the txid that tx_id gives for the transaction. An Error is thrown. Default: txid(h).
-function setup({ pay = {}, fail = {}, onScan = () => {}, stall = false, tx = {}, onTx = () => {} } = {}) {
+function setup({ pay = {}, fail = {}, onScan = () => {}, stall = false, tx = {}, onTx = () => {}, label } = {}) {
   const requests = [];
   const scans = [];
   const decrypts = [];
@@ -86,7 +86,7 @@ function setup({ pay = {}, fail = {}, onScan = () => {}, stall = false, tx = {},
   const page = { hidden: false, on: {}, createElement: el, addEventListener: (t, fn) => (page.on[t] = fn) };
   const [list, summary] = [el(), el()];
   const clock = { delays: [], set: (fn, ms) => (clock.delays.push(ms), (clock.fn = fn), 1), clear: () => (clock.fn = null) };
-  const scan = mountScan(page, demo, { list, summary }, fetchImpl, clock);
+  const scan = mountScan(page, demo, { list, summary, label }, fetchImpl, clock);
   const tip = (height) => page.on[TIP_EVENT]({ detail: { height } });
   const rows = () => list.kids.map((tr) => tr.kids.map((td) => (td.kids.length ? td.kids[0].text : td.text)));
   return { page, scan, tip, requests, scans, list, summary, clock, rows, asked, decrypts, get aborted() { return aborted.n; } };
@@ -116,6 +116,19 @@ test("the list shows height, pool, amount in ZEC, address and txid", async () =>
   await wait();
   assert.deepEqual(rows(), [["70", "Orchard", "1.5 ZEC", "utest170x0", txid(70), "memo 70 0"]]);
   assert.equal(summary.text, "Scanned to block 100. Payments found: 1.");
+});
+
+test("a label function adds a cell after the address, and an error of the label shows in the cell", async () => {
+  const label = (address) => {
+    if (address === "utest172x0") throw new Error("bad address");
+    return address === "utest170x0" ? "j = 3" : "Other key";
+  };
+  const { scan, tip, rows } = setup({ pay: { 70: "150000000", 71: "1000", 72: "2000" }, label });
+  scan.setKey("uivktest1a");
+  tip(100);
+  await wait();
+  assert.deepEqual(rows().map((row) => row.slice(3, 5)), [["utest170x0", "j = 3"], ["utest171x0", "Other key"], ["utest172x0", "bad address"]]);
+  assert.equal(rows()[0].length, 7);
 });
 
 test("a new height scans the new blocks only", async () => {

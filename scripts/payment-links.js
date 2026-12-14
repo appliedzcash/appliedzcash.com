@@ -1,6 +1,8 @@
 // Payment links demo: the zip321 crate writes the URI, and the demo crate draws its QR code.
+// The scan lists the Testnet payments to the demo shop key.
 
 import { loadDemo } from "./wasm.js";
+import { mountScan } from "./testnet-scan.js";
 import { setStatus, showValues } from "./values.js";
 
 const $ = (id) => document.getElementById(id);
@@ -9,6 +11,8 @@ const [address, amount, memo, label, message] = inputs;
 const values = $("link-values");
 const qr = $("link-qr");
 const status = $("demo-status");
+
+const SHOP_SEED = "07".repeat(32);
 
 try {
   const demo = await loadDemo();
@@ -34,6 +38,9 @@ try {
     input.disabled = false;
   }
   update();
+  // The scan lists the payments to the demo shop key. Its seed is public, like the seed of the other basics pages.
+  const scan = mountScan(document, demo, { list: $("scan-payments"), summary: $("scan-summary") });
+  scan.setKey(demo.viewing_keys(SHOP_SEED).uivk);
 } catch (error) {
   setStatus(status, `the browser cannot load the WASM module (${error.message}).`);
 }

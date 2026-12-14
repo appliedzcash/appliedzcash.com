@@ -34,7 +34,8 @@ function memoText(view) {
 }
 
 // list: a <tbody> for the payments. summary: an element for the progress and the last error.
-export function mountScan(doc, demo, { list, summary }, fetchImpl = fetch, clock = timers) {
+// label: optional. A function of the receiving address gives the text of one more cell, after the address.
+export function mountScan(doc, demo, { list, summary, label }, fetchImpl = fetch, clock = timers) {
   let uivk = null;
   let tip = 0;
   let next = null; // the next block to scan, for the current key
@@ -59,6 +60,14 @@ export function mountScan(doc, demo, { list, summary }, fetchImpl = fetch, clock
     summary.textContent = !uivk ? "" : next === null ? "Connect to Testnet to scan." : `Scanned to block ${(next - 1).toLocaleString("en-US")}. Payments found: ${found}.${problem && " " + problem}`;
   };
 
+  const labelText = (address) => {
+    try {
+      return label(address);
+    } catch (error) {
+      return error.message;
+    }
+  };
+
   function add(result) {
     // Each getter of a BlockScan copies its list, so read each list one time.
     const { txids, pools, indexes, amounts, addresses } = result;
@@ -71,6 +80,7 @@ export function mountScan(doc, demo, { list, summary }, fetchImpl = fetch, clock
         cell(pools[i], false),
         cell(`${formatZec(BigInt(amounts[i]))} ZEC`, false),
         cell(addresses[i], true),
+        ...(label ? [cell(labelText(addresses[i]), false)] : []),
         cell(txids[i], true),
         memo,
       );

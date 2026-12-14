@@ -118,6 +118,26 @@
         <dl class="values" id="link-values"></dl>
         <div class="qr" id="link-qr"></div>
 
+        <h3 id="payments">Testnet payments</h3>
+        <p>
+          The demo lists the payments to the demo shop key. After you connect to Testnet, the demo finds them in the last
+          40 blocks and in each new block. The scan stops while the page is hidden. The demo scans with the shop key only.
+          Thus, a payment to an address of a different key is not in the list.
+        </p>
+        <p>
+          The demo then asks the Testnet server for the full transaction of each payment. The demo reads the memo.
+          Thus, the Testnet server learns which transactions the demo asks for, and can guess that they pay this key.
+        </p>
+        <p id="scan-summary" role="status" aria-live="polite"></p>
+        <div class="table-wrap">
+          <table class="cost-table">
+            <thead>
+              <tr><th scope="col">Block</th><th scope="col">Pool</th><th scope="col">Amount</th><th scope="col">Address</th><th scope="col">Transaction</th><th scope="col">Memo</th></tr>
+            </thead>
+            <tbody id="scan-payments"></tbody>
+          </table>
+        </div>
+
       </div>
 
       <h2 id="read">1. Read the link</h2>
