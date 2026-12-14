@@ -786,34 +786,55 @@ mod tests {
         (note, witness, anchor)
     }
 
-    /// The example transaction on Testnet, after the Creator and the Constructor. The payer spends
-    /// the note of `example_note`. It pays 5,000 zatoshis to the shop (seed 8) and 5,000 to its own
-    /// change address. The rest is the fee.
-    fn example_created(ironwood: bool) -> Vec<u8> {
+    /// The fee of the example: 1,000 zatoshis for each action, with a minimum of 2 actions
+    /// (ZIP 2009). The Ironwood example has 2 actions. The Orchard example has 4: 2 in each bundle.
+    fn example_fee(ironwood: bool) -> u64 {
+        if ironwood { 2000 } else { 4000 }
+    }
+
+    /// The bundles of the example transaction, before the Creator. The payer spends the note of
+    /// `example_note`. It pays 5,000 zatoshis to the shop (seed 8) and the rest less the fee to
+    /// its own change address.
+    ///
+    /// After NU6.3, each action in the Orchard pool sends its output to the address of the note
+    /// that it spends (ZIP 2006). Thus, in the Orchard example, the change stays in the Orchard
+    /// bundle, and the output to the shop is in an Ironwood bundle.
+    fn example_bundles(ironwood: bool) -> (Option<orchard::pczt::Bundle>, Option<orchard::pczt::Bundle>) {
         use orchard::builder::{Builder, BundleType};
-        use orchard::bundle::{BundleVersion, Flags};
+        use orchard::bundle::BundleVersion;
         use orchard::keys::{FullViewingKey, Scope};
         use orchard::value::NoteValue;
         use rand_core::SeedableRng;
-        use zcash_primitives::transaction::{builder::PcztParts, TxVersion};
-        let (version, tx, id) = match ironwood {
-            false => (BundleVersion::orchard_v2(), TxVersion::V5, BranchId::Nu6_2),
-            true => (BundleVersion::ironwood_v3(), TxVersion::V6, BranchId::Nu6_3),
-        };
         let payer = FullViewingKey::from(&example_key(7));
         let shop = FullViewingKey::from(&example_key(8)).address_at(0u32, Scope::External);
-        let (note, witness, anchor) = example_note(ironwood);
-        let mut builder = Builder::new(BundleType::DEFAULT, version, Flags::ENABLED, anchor).unwrap();
-        builder.add_spend(payer.clone(), note, witness).unwrap();
-        builder.add_output(Some(payer.to_ovk(Scope::External)), shop, NoteValue::from_raw(5000), [0; 512]).unwrap();
         let change = payer.address_at(0u32, Scope::Internal);
-        builder.add_output(Some(payer.to_ovk(Scope::Internal)), change, NoteValue::from_raw(5000), [0; 512]).unwrap();
-        let (bundle, _) = builder.build_for_pczt(TestRng(rand_chacha::ChaCha20Rng::seed_from_u64(3))).unwrap();
-        let (orchard, ironwood) = if ironwood { (None, Some(bundle)) } else { (Some(bundle), None) };
+        let change_value = NoteValue::from_raw(20_000 - 5000 - example_fee(ironwood));
+        let (note, witness, anchor) = example_note(ironwood);
+        let builder = |version: BundleVersion, anchor| Builder::new(BundleType::DEFAULT, version, version.default_flags(), anchor).unwrap();
+        let build = |builder: Builder, seed: u64| builder.build_for_pczt(TestRng(rand_chacha::ChaCha20Rng::seed_from_u64(seed))).unwrap().0;
+        let mut paying = builder(BundleVersion::ironwood_v3(), if ironwood { anchor } else { orchard::tree::Anchor::empty_tree() });
+        if ironwood {
+            paying.add_spend(payer.clone(), note.clone(), witness.clone()).unwrap();
+        }
+        paying.add_output(Some(payer.to_ovk(Scope::External)), shop, NoteValue::from_raw(5000), [0; 512]).unwrap();
+        if ironwood {
+            paying.add_output(Some(payer.to_ovk(Scope::Internal)), change, change_value, [0; 512]).unwrap();
+            return (None, Some(build(paying, 3)));
+        }
+        let mut spending = builder(BundleVersion::orchard_v3(), anchor);
+        spending.add_spend(payer.clone(), note, witness).unwrap();
+        spending.add_change_output(payer.clone(), Some(payer.to_ovk(Scope::Internal)), change, change_value, [0; 512]).unwrap();
+        (Some(build(spending, 3)), Some(build(paying, 9)))
+    }
+
+    /// The example transaction on Testnet, after the Creator and the Constructor.
+    fn example_created(ironwood: bool) -> Vec<u8> {
+        use zcash_primitives::transaction::{builder::PcztParts, TxVersion};
+        let (orchard, ironwood) = example_bundles(ironwood);
         let parts = PcztParts {
             params: zcash_protocol::consensus::TestNetwork,
-            version: tx,
-            consensus_branch_id: id,
+            version: TxVersion::V6,
+            consensus_branch_id: BranchId::Nu6_3,
             lock_time: 0,
             expiry_height: 3_000_000.into(),
             transparent: None,
@@ -824,7 +845,7 @@ mod tests {
         Creator::build_from_parts(parts).unwrap().serialize().unwrap()
     }
 
-    /// The index of the action that `pick` selects, in the bundle of the example pool.
+    /// The index of the action that `pick` selects, in the Ironwood or the Orchard bundle.
     fn action_index(bytes: &[u8], ironwood: bool, pick: impl Fn(&pczt::orchard::Action) -> bool) -> usize {
         let pczt = pczt::parse(bytes).unwrap();
         let bundle = if ironwood { pczt.ironwood() } else { pczt.orchard() };
@@ -841,10 +862,17 @@ mod tests {
         action_index(bytes, ironwood, |action| *action.spend().nullifier() == nullifier)
     }
 
-    /// The action that pays the shop.
-    fn shop_output(bytes: &[u8], ironwood: bool) -> usize {
+    /// The action that pays the shop. It is in the Ironwood bundle in both examples.
+    fn shop_output(bytes: &[u8]) -> usize {
         let shop = orchard::keys::FullViewingKey::from(&example_key(8)).address_at(0u32, orchard::keys::Scope::External);
-        action_index(bytes, ironwood, |action| *action.output().recipient() == Some(shop.to_raw_address_bytes()))
+        action_index(bytes, true, |action| *action.output().recipient() == Some(shop.to_raw_address_bytes()))
+    }
+
+    /// The action in the Orchard bundle of the Orchard example that has the change. The builder
+    /// pairs the change with a spend of zero value to the same address. The payer signs this spend.
+    fn change_action(bytes: &[u8]) -> usize {
+        let change = orchard::keys::FullViewingKey::from(&example_key(7)).address_at(0u32, orchard::keys::Scope::Internal);
+        action_index(bytes, false, |action| *action.output().recipient() == Some(change.to_raw_address_bytes()))
     }
 
     /// Stages 1 to 3 of one pool. The seeds are fixed and public, so the files do not change.
@@ -866,12 +894,14 @@ mod tests {
         let fingerprint = zip32::fingerprint::SeedFingerprint::from_seed(&[7; 32]).unwrap().to_bytes();
         let hardened = |index: u32| 0x8000_0000 | index;
         let derivation = orchard::pczt::Zip32Derivation::parse(fingerprint, vec![hardened(32), hardened(1), hardened(0)]).unwrap();
-        let (spend, paying) = (real_spend(&finalized, ironwood), shop_output(&finalized, ironwood));
-        let update = |mut updater: orchard::pczt::Updater<'_>| {
+        let (spend, paying) = (real_spend(&finalized, ironwood), shop_output(&finalized));
+        let update_spend = |mut updater: orchard::pczt::Updater<'_>| {
             updater.update_action_with(spend, |mut action| {
                 action.set_spend_zip32_derivation(derivation);
                 Ok(())
-            })?;
+            })
+        };
+        let update_paying = |mut updater: orchard::pczt::Updater<'_>| {
             updater.update_action_with(paying, |mut action| {
                 action.set_output_user_address(user_address);
                 action.set_output_proprietary("example.label".into(), b"order 1042".to_vec());
@@ -879,11 +909,12 @@ mod tests {
             })
         };
         let updater = Updater::new(pczt::parse(&finalized).unwrap());
-        let updater = if ironwood { updater.update_ironwood_with(update) } else { updater.update_orchard_with(update) };
-        [created, finalized, updater.unwrap().finish().serialize().unwrap()]
+        let updater = if ironwood { updater.update_ironwood_with(update_spend) } else { updater.update_orchard_with(update_spend) };
+        let updater = updater.unwrap().update_ironwood_with(update_paying).unwrap();
+        [created, finalized, updater.finish().serialize().unwrap()]
     }
 
-    /// Stage 4: the Prover adds the proof to stage 3. The proving key takes some time to build, so
+    /// Stage 4: the Prover adds a proof for each bundle of stage 3. The proving key takes some time to build, so
     /// the function needs the `prove` feature. The tests without it check the committed file with
     /// `the_prover_stage_adds_only_the_proof`.
     #[cfg(feature = "prove")]
@@ -891,22 +922,28 @@ mod tests {
         use orchard::circuit::{OrchardCircuitVersion, ProvingKey};
         use pczt::roles::prover::Prover;
         let rng = TestRng(rand_core::SeedableRng::seed_from_u64(4));
-        let prover = Prover::new(pczt::parse(updated).unwrap());
-        let prover = if ironwood {
-            prover.create_ironwood_proof(rng, &ProvingKey::build(OrchardCircuitVersion::PostNu6_3)).unwrap()
-        } else {
-            prover.create_orchard_proof(rng, &ProvingKey::build(OrchardCircuitVersion::FixedPostNu6_2)).unwrap()
-        };
-        prover.finish().serialize().unwrap()
+        let key = ProvingKey::build(OrchardCircuitVersion::PostNu6_3);
+        let mut prover = Prover::new(pczt::parse(updated).unwrap());
+        if !ironwood {
+            prover = prover.create_orchard_proof(TestRng(rand_core::SeedableRng::seed_from_u64(7)), &key).unwrap();
+        }
+        prover.create_ironwood_proof(rng, &key).unwrap().finish().serialize().unwrap()
     }
 
-    /// Stage 5: the Signer signs the spend of stage 4 with the payer key.
+    /// Stage 5: the Signer signs the spend of stage 4 with the payer key. In the Orchard example,
+    /// the Signer also signs the spend of the change action.
     fn example_signed(ironwood: bool, proved: &[u8]) -> Vec<u8> {
         let ask = orchard::keys::SpendAuthorizingKey::from(&example_key(7));
         let rng = TestRng(rand_core::SeedableRng::seed_from_u64(5));
         let mut signer = pczt::roles::signer::Signer::new(pczt::parse(proved).unwrap()).unwrap();
         let spend = real_spend(proved, ironwood);
-        if ironwood { signer.sign_ironwood(rng, spend, &ask).unwrap() } else { signer.sign_orchard(rng, spend, &ask).unwrap() }
+        if ironwood {
+            signer.sign_ironwood(rng, spend, &ask).unwrap();
+        } else {
+            signer.sign_orchard(rng, spend, &ask).unwrap();
+            let rng = TestRng(rand_core::SeedableRng::seed_from_u64(8));
+            signer.sign_orchard(rng, change_action(proved), &ask).unwrap();
+        }
         signer.finish().serialize().unwrap()
     }
 
@@ -970,14 +1007,10 @@ mod tests {
         for (pool, ironwood) in [("orchard", false), ("ironwood", true)] {
             let [_, _, updated] = example_stages(ironwood);
             let proved = pczt::parse(committed(&format!("{pool}-4-prover"))).unwrap();
-            let bundle = if ironwood { proved.ironwood() } else { proved.orchard() };
-            assert!(bundle.zkproof().is_some(), "{pool}");
-            let redactor = Redactor::new(proved);
-            let redactor = if ironwood {
-                redactor.redact_ironwood_with(|mut bundle| bundle.clear_zkproof())
-            } else {
-                redactor.redact_orchard_with(|mut bundle| bundle.clear_zkproof())
-            };
+            assert!(proved.ironwood().zkproof().is_some(), "{pool}");
+            assert_eq!(proved.orchard().zkproof().is_some(), !ironwood, "{pool}");
+            let redactor = Redactor::new(proved).redact_ironwood_with(|mut bundle| bundle.clear_zkproof());
+            let redactor = if ironwood { redactor } else { redactor.redact_orchard_with(|mut bundle| bundle.clear_zkproof()) };
             let without = redactor.finish().serialize().unwrap();
             assert!(without == updated, "{pool}: stage 4 is not stage 3 with a proof. Make the files again with the prove feature");
         }
@@ -1007,12 +1040,17 @@ mod tests {
             let proved = committed(&format!("{pool}-4-prover"));
             let signed = pczt::parse(committed(&format!("{pool}-5-signer"))).unwrap();
             let sighash = pczt::roles::signer::Signer::new(pczt::parse(proved).unwrap()).unwrap().shielded_sighash();
-            let spend = real_spend(proved, ironwood);
             let bundle = if ironwood { signed.ironwood() } else { signed.orchard() };
-            let action = &bundle.actions()[spend];
-            let sig = action.spend().spend_auth_sig().expect("the Signer signs the spend");
-            let rk = VerificationKey::<SpendAuth>::try_from(*action.spend().rk()).unwrap();
-            assert!(rk.verify(&sighash, &Signature::from(sig)).is_ok(), "{pool}");
+            let mut spends = vec![real_spend(proved, ironwood)];
+            if !ironwood {
+                spends.push(change_action(proved));
+            }
+            for spend in spends {
+                let action = &bundle.actions()[spend];
+                let sig = action.spend().spend_auth_sig().expect("the Signer signs the spend");
+                let rk = VerificationKey::<SpendAuth>::try_from(*action.spend().rk()).unwrap();
+                assert!(rk.verify(&sighash, &Signature::from(sig)).is_ok(), "{pool} {spend}");
+            }
         }
     }
 
@@ -1029,24 +1067,40 @@ mod tests {
         assert!(rest.is_empty());
     }
 
+    /// The bundles of the example of each pool. The output to the shop is in the Ironwood bundle.
+    fn bundles_of(ironwood: bool) -> &'static [&'static str] {
+        if ironwood { &["ironwood"] } else { &["orchard", "ironwood"] }
+    }
+
     #[test]
     fn each_stage_adds_the_rows_of_its_role() {
         for (pool, ironwood) in [("orchard", false), ("ironwood", true)] {
             let chain = example_chain(ironwood);
             let [created, finalized, updated, proved, signed] = chain.clone().map(|bytes| read(&bytes).unwrap());
-            let field = |name: &str| format!("{pool}.{name}");
-            let spend = real_spend(&chain[0], ironwood);
-            let paying = shop_output(&chain[0], ironwood);
-            let at = |i: usize, name: &str| format!("{pool}.actions.{i}.{name}");
-            let actions: usize = row(&created, &field("actions")).1.parse().unwrap();
-            let dummies: Vec<usize> = (0..actions).filter(|i| row(&created, &at(*i, "spend.dummy_sk")).0 == "present").collect();
-            assert_eq!(dummies.len(), actions - 1, "{pool}: one real spend, the others dummy spends");
-            assert!(!dummies.contains(&spend), "{pool}");
+            let bundles = bundles_of(ironwood);
+            // The rows of an action start with its bundle and its index, such as "ironwood.actions.0.".
+            let action = |bundle: &str, i: usize| format!("{bundle}.actions.{i}.");
+            let at = |action: &str, name: &str| format!("{action}{name}");
+            let spend = &action(pool, real_spend(&chain[0], ironwood));
+            let paying = &action("ironwood", shop_output(&chain[0]));
+            // The payer signs the real spend. In the Orchard example, the payer also signs the spend
+            // that the builder pairs with the change.
+            let mut payer_spends = vec![spend.clone()];
+            if !ironwood {
+                payer_spends.push(action("orchard", change_action(&chain[0])));
+            }
+            let actions: Vec<String> = bundles
+                .iter()
+                .flat_map(|bundle| {
+                    let count: usize = row(&created, &format!("{bundle}.actions")).1.parse().unwrap();
+                    (0..count).map(move |i| action(bundle, i))
+                })
+                .collect();
+            let dummies: Vec<&String> = actions.iter().filter(|i| row(&created, &at(i, "spend.dummy_sk")).0 == "present").collect();
+            assert_eq!(dummies.len(), actions.len() - payer_spends.len(), "{pool}: the spends of the payer, the others dummy spends");
+            assert!(payer_spends.iter().all(|i| !dummies.contains(&i)), "{pool}");
             assert_eq!(row(&created, "coin_type"), ("present", "1"), "{pool}");
-            // The spend: 20,000 in. The outputs: 5,000 to the shop and 5,000 of change. The fee is
-            // the value sum.
             assert_eq!(row(&created, &at(paying, "output.value")).1, "5000", "{pool}");
-            assert_eq!(row(&created, &field("value_sum")), ("present", "10000"), "{pool}");
             // Stage 2: the IO Finalizer signs each dummy spend and clears its key.
             for &dummy in &dummies {
                 assert_eq!(row(&created, &at(dummy, "spend.spend_auth_sig")).0, "absent", "{pool}");
@@ -1058,37 +1112,82 @@ mod tests {
             assert_eq!(row(&finalized, &at(paying, "output.user_address")).0, "absent", "{pool}");
             assert!(row(&updated, &at(paying, "output.user_address")).1.starts_with("utest1"), "{pool}");
             assert_eq!(row(&updated, &at(paying, "output.proprietary")), ("present", "example.label"), "{pool}");
-            for i in (0..actions).filter(|i| *i != paying) {
+            for i in actions.iter().filter(|i| *i != paying) {
                 assert_eq!(row(&updated, &at(i, "output.user_address")).0, "absent", "{pool}");
             }
-            // Stage 4: the Prover adds the proof.
-            assert_eq!(row(&updated, &field("zkproof")).0, "absent", "{pool}");
-            assert_eq!(row(&proved, &field("zkproof")).0, "present", "{pool}");
-            // Stage 5: the Signer signs the real spend.
-            assert_eq!(row(&proved, &at(spend, "spend.spend_auth_sig")).0, "absent", "{pool}");
-            assert_eq!(row(&signed, &at(spend, "spend.spend_auth_sig")), ("present", "64 bytes"), "{pool}");
+            // Stage 4: the Prover adds a proof to each bundle.
+            for bundle in bundles {
+                assert_eq!(row(&updated, &format!("{bundle}.zkproof")).0, "absent", "{pool}");
+                assert_eq!(row(&proved, &format!("{bundle}.zkproof")).0, "present", "{pool}");
+                assert_eq!(row(&proved, &format!("{bundle}.zkproof")), row(&signed, &format!("{bundle}.zkproof")), "{pool}");
+            }
+            // Stage 5: the Signer signs the spends of the payer.
+            for spend in &payer_spends {
+                assert_eq!(row(&proved, &at(spend, "spend.spend_auth_sig")).0, "absent", "{pool}");
+                assert_eq!(row(&signed, &at(spend, "spend.spend_auth_sig")), ("present", "64 bytes"), "{pool}");
+            }
             // No role can add a spend or an output after the IO Finalizer.
             for stage in [&finalized, &updated, &proved, &signed] {
                 assert_eq!(row(stage, "shielded_modifiable").1, "false", "{pool}");
             }
             // A role changes no field that an earlier role set.
-            let kept = [field("value_sum"), field("anchor"), at(spend, "cv_net"), at(dummies[0], "spend.spend_auth_sig")];
+            let mut kept = vec![at(spend, "cv_net"), at(dummies[0], "spend.spend_auth_sig")];
+            for bundle in bundles {
+                kept.extend([format!("{bundle}.value_sum"), format!("{bundle}.anchor")]);
+            }
             for name in &kept {
                 for later in [&updated, &proved, &signed] {
                     assert_eq!(row(&finalized, name), row(later, name), "{pool} {name}");
                 }
             }
-            assert_eq!(row(&proved, &field("zkproof")), row(&signed, &field("zkproof")), "{pool}");
         }
     }
 
+    /// The fee is 1,000 zatoshis for each action, with a minimum of 2 actions (ZIP 2009).
     #[test]
-    fn each_pool_has_data_in_its_own_bundle_only() {
+    fn the_fee_of_each_example_is_the_zip_2009_fee() {
+        for (pool, ironwood) in [("orchard", false), ("ironwood", true)] {
+            let reading = read(&example_created(ironwood)).unwrap();
+            let (mut actions, mut fee) = (0, 0);
+            for bundle in bundles_of(ironwood) {
+                actions += row(&reading, &format!("{bundle}.actions")).1.parse::<i64>().unwrap();
+                fee += row(&reading, &format!("{bundle}.value_sum")).1.parse::<i64>().unwrap();
+            }
+            assert_eq!(fee, 1000 * actions.max(2), "{pool}");
+            assert_eq!(fee as u64, example_fee(ironwood), "{pool}");
+        }
+    }
+
+    /// After NU6.3, an Orchard bundle cannot send value to another address (ZIP 2006). Thus, the
+    /// builder refuses the output to the shop in the Orchard bundle of the Orchard example.
+    #[test]
+    fn the_orchard_bundle_refuses_an_output_to_the_shop() {
+        use orchard::builder::{Builder, BundleType, OutputError};
+        use orchard::bundle::BundleVersion;
+        use orchard::keys::{FullViewingKey, Scope};
+        let (_, _, anchor) = example_note(false);
+        let version = BundleVersion::orchard_v3();
+        let mut builder = Builder::new(BundleType::DEFAULT, version, version.default_flags(), anchor).unwrap();
+        let shop = FullViewingKey::from(&example_key(8)).address_at(0u32, Scope::External);
+        let result = builder.add_output(None, shop, orchard::value::NoteValue::from_raw(5000), [0; 512]);
+        assert!(matches!(result, Err(OutputError::CrossAddressDisabled)), "{result:?}");
+    }
+
+    /// Each action of the Orchard bundle sends its output to the address of its spend.
+    #[test]
+    fn the_orchard_bundle_keeps_each_output_at_the_address_of_its_spend() {
+        let orchard = example_bundles(false).0.unwrap();
+        assert!(!orchard.flags().cross_address_enabled());
+        orchard.verify_cross_address_restriction().unwrap();
+    }
+
+    #[test]
+    fn each_example_has_data_in_its_own_bundles_only() {
         for (name, bytes) in example_files() {
             let reading = read(&bytes).unwrap();
-            let (here, other) = if name.starts_with("ironwood") { ("ironwood", "orchard") } else { ("orchard", "ironwood") };
-            assert_eq!(row(&reading, &format!("{here}.actions")).0, "present", "{name}");
-            assert_eq!(row(&reading, &format!("{other}.actions")).0, "absent", "{name}");
+            let orchard = if name.starts_with("ironwood") { "absent" } else { "present" };
+            assert_eq!(row(&reading, "ironwood.actions").0, "present", "{name}");
+            assert_eq!(row(&reading, "orchard.actions").0, orchard, "{name}");
         }
     }
 

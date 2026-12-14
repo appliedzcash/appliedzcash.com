@@ -67,26 +67,30 @@
       <h2 id="files">The example files</h2>
       <p>The example files follow one Testnet transaction through five stages. Each pool has its own set of files.</p>
       <p>
-        A payer spends one note of 20,000 zatoshis. The payer sends 5,000 zatoshis to a shop and 5,000 zatoshis to its
-        change address. The fee is 10,000 zatoshis.
+        A payer spends one note of 20,000 zatoshis and sends 5,000 zatoshis to a shop. The examples use the fee rule of
+        <a href="https://zips.z.cash/zip-2009">ZIP 2009</a>, with 1,000 zatoshis for each action. The Ironwood example
+        has 2 actions. Its fee is 2,000 zatoshis and its change is 13,000 zatoshis. The Orchard example has 4 actions.
+        Its fee is 4,000 zatoshis and its change is 11,000 zatoshis.
       </p>
       <ol>
-        <li>Stage 1, Creator and Constructor: the spend, a dummy spend and the two outputs are in the PCZT.</li>
-        <li>Stage 2, IO Finalizer: <code>spend_auth_sig</code> of the dummy spend is set and <code>dummy_sk</code> is cleared.</li>
+        <li>Stage 1, Creator and Constructor: the spends and the outputs are in the PCZT. Some spends are dummy spends.</li>
+        <li>Stage 2, IO Finalizer: <code>spend_auth_sig</code> of each dummy spend is set and <code>dummy_sk</code> is cleared.</li>
         <li>Stage 3, Updater: the shop's user address, the ZIP 32 derivation of the spend and one proprietary entry are added. The demo has no row for the derivation.</li>
-        <li>Stage 4, Prover: the proof is added. The Prover uses no spending key.</li>
-        <li>Stage 5, Signer: the signature of the spend is added. The Signer uses the spending key of the payer.</li>
+        <li>Stage 4, Prover: one proof for each bundle is added. The Prover uses no spending key.</li>
+        <li>Stage 5, Signer: the signatures of the spends of the payer are added. The Signer uses the spending key of the payer.</li>
       </ol>
       <p>
         The Transaction Extractor makes a transaction from stage 5. A test in the demo crate verifies the proof
         and the signatures of that transaction.
       </p>
       <p>
-        The test makes a tree that contains only the note of the payer. A node rejects the transaction, because no
-        Testnet block has this anchor. A node also rejects the Orchard transaction for two more reasons. Its consensus
-        branch ID is for NU6.2. Its output to the shop is in the Orchard pool. After NU6.3, this is not permitted
-        (<a href="https://zips.z.cash/zip-2006">ZIP 2006</a>). The Ironwood example has the bundle version and the
-        consensus branch ID of NU6.3.
+        After NU6.3, the output of each Orchard action goes to the address of the note that the action spends
+        (<a href="https://zips.z.cash/zip-2006">ZIP 2006</a>). Thus, the output to the shop is in the Ironwood bundle.
+        The change goes to the internal address of the payer, in the Orchard bundle. The note of the payer is at a
+        different address. Thus, the builder adds a spend with a value of 0 at the internal address. The payer signs
+        both spends. Both examples have the transaction version and the consensus branch ID of NU6.3. The test makes
+        a tree that contains only the note of the payer. A node rejects the transaction, because no Testnet block has
+        this anchor and the expiry height is in the past.
       </p>
       <p>
         The keys of the payer and the shop are from public seeds (ZIP 32). Anyone can spend funds sent to their
@@ -139,8 +143,8 @@
       <h2 id="stage-1">1. Read stage 1</h2>
       <p>Keep the example "Orchard, stage 1: Creator and Constructor".</p>
       <p class="step-result">
-        <strong>Result:</strong> The demo shows encoding version 1 and 49 rows, of which 37 are present. The first row is
-        <code>tx_version</code> with the value 5. The Creator sets it.
+        <strong>Result:</strong> The demo shows encoding version 2 and 85 rows, of which 64 are present. The first row is
+        <code>tx_version</code> with the value 6. The Creator sets it.
       </p>
 
       <h2 id="stage-2">2. See the work of the IO Finalizer</h2>
@@ -149,14 +153,15 @@
         stage</strong>.
       </p>
       <p class="step-result">
-        <strong>Result:</strong> The demo shows 2 rows for action 1, the dummy spend. <code>spend.spend_auth_sig</code>
-        has 64 bytes. <code>spend.dummy_sk</code> is absent, and the IO Finalizer clears it.
+        <strong>Result:</strong> The demo shows 2 rows each for actions 0 and 1 of the Ironwood bundle, the dummy spends.
+        <code>spend.spend_auth_sig</code> has 64 bytes. <code>spend.dummy_sk</code> is absent, and the IO Finalizer clears it.
       </p>
 
       <h2 id="stage-3">3. See the work of the Updater</h2>
       <p>Select "Orchard, stage 3: Updater". Keep the box ticked.</p>
       <p class="step-result">
-        <strong>Result:</strong> The demo shows 2 rows for action 0. <code>output.user_address</code> has a Testnet
+        <strong>Result:</strong> The demo shows 2 rows for action 1 of the Ironwood bundle, the output to the shop.
+        <code>output.user_address</code> has a Testnet
         address, and the Updater sets it. <code>output.proprietary</code> has the key <code>example.label</code>. Its
         role is "No role named in ZIP 374".
       </p>
@@ -164,15 +169,15 @@
       <h2 id="stage-4">4. See the work of the Prover</h2>
       <p>Select "Orchard, stage 4: Prover". Keep the box ticked.</p>
       <p class="step-result">
-        <strong>Result:</strong> The demo shows 1 row. <code>orchard.zkproof</code> has 7,264 bytes, and the Prover
-        sets it.
+        <strong>Result:</strong> The demo shows 2 rows. <code>orchard.zkproof</code> and <code>ironwood.zkproof</code>
+        have 7,264 bytes each, and the Prover sets them.
       </p>
 
       <h2 id="stage-5">5. See the work of the Signer</h2>
       <p>Select "Orchard, stage 5: Signer". Keep the box ticked.</p>
       <p class="step-result">
-        <strong>Result:</strong> The demo shows 1 row for action 0, the spend of the payer.
-        <code>spend.spend_auth_sig</code> has 64 bytes, and the Signer sets it.
+        <strong>Result:</strong> The demo shows 1 row each for actions 0 and 1 of the Orchard bundle, the spends of the
+        payer. <code>spend.spend_auth_sig</code> has 64 bytes, and the Signer sets it.
       </p>
 
       <h2 id="bad-bytes">6. Read bytes that are not a PCZT</h2>
