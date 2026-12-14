@@ -64,7 +64,7 @@ export function mountScan(doc, demo, { list, summary, label }, fetchImpl = fetch
     try {
       return label(address);
     } catch (error) {
-      return error.message;
+      return error instanceof Error ? error.message : String(error);
     }
   };
 

@@ -131,6 +131,18 @@ test("a label function adds a cell after the address, and an error of the label 
   assert.equal(rows()[0].length, 7);
 });
 
+test("a label that throws a value of another type shows the value as text, and the row stays", async () => {
+  const label = (address) => {
+    if (address === "utest170x0") throw "bad text";
+    throw null;
+  };
+  const { scan, tip, rows } = setup({ pay: { 70: "1000", 71: "2000" }, label });
+  scan.setKey("uivktest1a");
+  tip(100);
+  await wait();
+  assert.deepEqual(rows().map((row) => row[4]), ["bad text", "null"]);
+});
+
 test("a new height scans the new blocks only", async () => {
   const { scan, tip, requests, scans } = setup();
   scan.setKey("uivktest1a");
