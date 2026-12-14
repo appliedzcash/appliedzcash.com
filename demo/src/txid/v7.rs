@@ -23,7 +23,7 @@ const ORCHARD_V7: [&[u8; 16]; 4] = [b"ZTxIdOrchardH_v7", b"ZTxIdOrcActCHash", b"
 const IRONWOOD_V7: [&[u8; 16]; 4] =
     [b"ZTxIdIronwd_Hash", b"ZTxIdIrnActCH_v6", b"ZTxIdIrnActMH_v6", b"ZTxIdIrnActNH_v6"];
 
-const OTHER_BUNDLE: &str = "The demo reads the Orchard and Ironwood bundles of a version 7 transaction only.";
+const OTHER_BUNDLE: &str = "The demo reads only Orchard and Ironwood bundles of variant 0 in a version 7 transaction.";
 const ORDER: &str = "A map in the transaction has its bundle types in the wrong order.";
 const ZERO_DELTA: &str = "A value pool delta in the transaction is zero.";
 const VARIANT: &str = "Two entries for one bundle type in the transaction have different variants.";
