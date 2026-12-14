@@ -276,8 +276,8 @@ object key = A_G + [t]G</code></pre>
         outside ZIP 312 (Draft). In ZIP 271, a later spend of these funds to a FROST address is presumed.
       </p>
       <p>
-        A post-quantum (PQ) output of <a href="https://zips.z.cash/zip-0273">ZIP 273</a> (Draft) can also need <code>t</code> of
-        <code>n</code> keys. Its body contains <code>n</code> Bonsai public keys of
+        For a post-quantum (PQ) output of <a href="https://zips.z.cash/zip-0273">ZIP 273</a> (Draft), signatures of <code>t</code> of
+        <code>n</code> keys can also be necessary. Its body contains <code>n</code> Bonsai public keys of
         <a href="https://zips.z.cash/zip-0274">ZIP 274</a> (Draft). Deployment of these two ZIPs is scheduled for NU8.
         In the third column, the fee and the size are for a 2-of-3 body.
       </p>
@@ -310,7 +310,7 @@ object key = A_G + [t]G</code></pre>
       <p>
         The P2SH and FROST values are for a v6 transaction under rules that are live today. The PQ values are for a v7
         transaction under Draft rules, scheduled for NU8 (<a href="https://zips.z.cash/zip-0280">ZIP 280</a>). Thus,
-        the PQ column is not directly comparable with the other two columns.
+        a comparison of the PQ column with the other two columns is an estimate only.
       </p>
       <p>
         In ZIP 317, the logical actions of the transparent part are the larger of two numbers. One is the size of the
@@ -389,7 +389,7 @@ fee = 1,000 × max(2, 20) = 20,000 zatoshis
         A 2-of-3 PQ spend with an input script of 15,761 bytes is on Testnet, in transaction
         <code>c224075a071b9b9a338d9af5473dba615a45a47298234205d07f76aed967990c</code>. One of its two outputs is a legacy
         output. A legacy output has 34 bytes and a PQ output has 42 bytes. Thus, that transaction is 15,937 bytes,
-        8 bytes less than the value above. That transaction pays a fee of 200,000 zatoshis. The fee in the table is
+        8 bytes less than the value above. The fee of the Testnet transaction is 200,000 zatoshis. The fee in the table is
         the fee that a wallet calculates. A wallet can pay more.
       </p>
       <p>
