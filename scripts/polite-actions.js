@@ -1,8 +1,8 @@
 // Polite actions calculator: the scan cost that an app puts on every light wallet.
+// Below it, the actions of recent Testnet blocks (polite-blocks.js).
 
-// Bytes of each Orchard-protocol action in a compact block: nullifier, cmx,
-// ephemeral key and the 52-byte ciphertext prefix.
-const COMPACT_ACTION_BYTES = 148;
+import { loadDemo } from "./wasm.js";
+import { COMPACT_ACTION_BYTES, bytes, mountBlocks } from "./polite-blocks.js";
 
 // The root note (spend and output) and the shielded fee note with its change. With a
 // transparent fee, the second action is padding: a bundle has two actions or more.
@@ -18,16 +18,6 @@ const bars = $("cost-bars");
 
 const count = new Intl.NumberFormat("en-US");
 const decimal = new Intl.NumberFormat("en-US", { maximumSignificantDigits: 3 });
-
-function bytes(n) {
-  const units = ["bytes", "kB", "MB", "GB", "TB"];
-  let i = 0;
-  while (n >= 1000 && i < units.length - 1) {
-    n /= 1000;
-    i += 1;
-  }
-  return `${i === 0 ? count.format(n) : decimal.format(n)} ${units[i]}`;
-}
 
 function read(input) {
   const n = Math.floor(Number(input.value));
@@ -94,3 +84,9 @@ for (const input of [txInput, usersInput, chunksInput]) {
   input.addEventListener("input", update);
 }
 update();
+
+const blockSummary = $("block-summary");
+loadDemo().then(
+  (demo) => mountBlocks(document, demo, { list: $("block-rows"), summary: blockSummary }),
+  (error) => (blockSummary.textContent = `The browser cannot load the WASM module (${error.message}).`),
+);

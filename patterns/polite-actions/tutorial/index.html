@@ -98,6 +98,23 @@
             <tbody id="cost-body"></tbody>
           </table>
         </div>
+
+        <h3 id="testnet-blocks">Recent Testnet blocks</h3>
+        <p>
+          After you connect to Testnet, the demo counts the actions in the last 40 blocks and in each new block. The
+          count stops while the page is hidden. The demo counts Orchard and Ironwood actions only. A block can have 330
+          of these actions at most (<a href="https://zips.z.cash/zip-0218">ZIP 218</a>). A wallet also downloads the
+          Sapling outputs of a block.
+        </p>
+        <p id="block-summary" role="status" aria-live="polite"></p>
+        <div class="table-wrap">
+          <table class="cost-table">
+            <thead>
+              <tr><th scope="col">Block</th><th scope="col">Orchard actions</th><th scope="col">Ironwood actions</th><th scope="col">Total</th><th scope="col">Share of 330</th></tr>
+            </thead>
+            <tbody id="block-rows"></tbody>
+          </table>
+        </div>
       </div>
 
       <h2 id="each-block">1. Make one transaction in each block</h2>
@@ -130,6 +147,14 @@
       <p class="step-result">
         <strong>Result:</strong> The calculator shows "The two designs have the same number of actions." Each design
         has 4 actions in each transaction, and 576 actions each day.
+      </p>
+
+      <h2 id="testnet">5. Read recent Testnet blocks</h2>
+      <p>At the top of the demo, select <strong>Connect to Testnet</strong>.</p>
+      <p class="step-result">
+        <strong>Result:</strong> The table has one row for each of the last 40 blocks. The summary shows the total
+        actions, the mean actions in each block and the download for these actions. Compare the mean with the actions
+        each day of your design, divided by 3,456.
       </p>
 
       <h2 id="result">What you found</h2>
