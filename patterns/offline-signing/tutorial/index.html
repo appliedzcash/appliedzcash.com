@@ -67,26 +67,26 @@
       <h2 id="files">The example files</h2>
       <p>The example files follow one Testnet transaction through five stages. Each pool has its own set of files.</p>
       <p>
-        A payer spends one note of 20,000 zatoshis and sends 5,000 zatoshis to a shop. The examples use the fee rule of
-        <a href="https://zips.z.cash/zip-2009">ZIP 2009</a>, with 1,000 zatoshis for each action. The Ironwood example
-        has 2 actions. Its fee is 2,000 zatoshis and its change is 13,000 zatoshis. The Orchard example has 4 actions.
-        Its fee is 4,000 zatoshis and its change is 11,000 zatoshis.
+        A payer spends one note of 20,000 zatoshis. The payer sends 5,000 zatoshis to a shop. The payer pays the fee of
+        <a href="https://zips.z.cash/zip-2009">ZIP 2009</a>, which is 1,000 zatoshis for each action. The Ironwood
+        example has 2 actions. Its fee is 2,000 zatoshis. Its change is 13,000 zatoshis. The Orchard example has 4
+        actions. Its fee is 4,000 zatoshis. Its change is 11,000 zatoshis.
       </p>
       <ol>
         <li>Stage 1, Creator and Constructor: the spends and the outputs are in the PCZT. Some spends are dummy spends.</li>
-        <li>Stage 2, IO Finalizer: <code>spend_auth_sig</code> of each dummy spend is set and <code>dummy_sk</code> is cleared.</li>
+        <li>Stage 2, IO Finalizer: the IO Finalizer sets <code>spend_auth_sig</code> of each dummy spend and clears <code>dummy_sk</code>.</li>
         <li>Stage 3, Updater: the shop's user address, the ZIP 32 derivation of the spend and one proprietary entry are added. The demo has no row for the derivation.</li>
-        <li>Stage 4, Prover: one proof for each bundle is added. The Prover uses no spending key.</li>
-        <li>Stage 5, Signer: the signatures of the spends of the payer are added. The Signer uses the spending key of the payer.</li>
+        <li>Stage 4, Prover: the Prover adds one proof to each bundle. The Prover uses no spending key.</li>
+        <li>Stage 5, Signer: the Signer adds the signatures of the spends of the payer. The Signer uses the spending key of the payer.</li>
       </ol>
       <p>
         The Transaction Extractor makes a transaction from stage 5. A test in the demo crate verifies the proof
         and the signatures of that transaction.
       </p>
       <p>
-        After NU6.3, the output of each Orchard action goes to the address of the note that the action spends
+        After NU6.3, in each Orchard action, the output and the spent note have the same address
         (<a href="https://zips.z.cash/zip-2006">ZIP 2006</a>). Thus, the output to the shop is in the Ironwood bundle.
-        The change goes to the internal address of the payer, in the Orchard bundle. The note of the payer is at a
+        The change is at the internal address of the payer, in the Orchard bundle. The note of the payer is at a
         different address. Thus, the builder adds a spend with a value of 0 at the internal address. The payer signs
         both spends. Both examples have the transaction version and the consensus branch ID of NU6.3. The test makes
         a tree that contains only the note of the payer. A node rejects the transaction, because no Testnet block has
@@ -170,7 +170,7 @@
       <p>Select "Orchard, stage 4: Prover". Keep the box ticked.</p>
       <p class="step-result">
         <strong>Result:</strong> The demo shows 2 rows. <code>orchard.zkproof</code> and <code>ironwood.zkproof</code>
-        have 7,264 bytes each, and the Prover sets them.
+        have 7,264 bytes each. The Prover sets these fields.
       </p>
 
       <h2 id="stage-5">5. See the work of the Signer</h2>
