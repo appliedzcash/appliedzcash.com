@@ -7,9 +7,8 @@
 //!
 //! The demo reads the maps of all v7 transactions, and applies the parsing rules of ZIP 248 to
 //! them. The demo decodes the Sapling (type 2), Orchard (type 3) and Ironwood (type 4) bundles at
-//! variant 0, and
-//! applies the bundle-aware parsing rules to them. For other bundles, the demo gives
-//! an error. A delta needs no decoding, thus the demo reads the deltas of all bundle types.
+//! variant 0, and applies the bundle-aware parsing rules to them. For other bundles, the demo
+//! gives an error. A delta needs no decoding, thus the demo reads the deltas of all bundle types.
 
 use super::{
     branch_personal, bundle_digest, hash, hasher, sapling_digests, Bundle, Reader, ORCHARD_ACTION, SAPLING_OUTPUT,
@@ -38,7 +37,7 @@ const AFTER_LAST: &str = "The transaction has bytes after its last field.";
 const BUNDLE_AFTER_LAST: &str = "A bundle in the transaction has bytes after its last field.";
 const NO_SAPLING: &str = "A Sapling bundle has no spend and no output.";
 const SAPLING_AUTH: &str =
-    "The authorizing data of a Sapling bundle does not agree with its numbers of spends and outputs.";
+    "The fields of the authorizing data of a Sapling bundle do not use all its bytes, or need more bytes.";
 const NO_ACTIONS: &str = "An Orchard or Ironwood bundle has no action.";
 const FLAGS: &str = "The flags of an Orchard or Ironwood bundle have a reserved bit with the value 1.";
 const PROOF_SIZE: &str =
@@ -165,7 +164,8 @@ fn sapling(effects: &[u8], auth: Option<&[u8]>) -> Result<[u8; 32], String> {
     }
     if let Some(auth) = auth {
         sapling_auth(auth, n, o).map_err(|e| {
-            // The fields have fixed sizes, thus a short or long bundle has the wrong numbers of fields.
+            // The demo cannot tell which field is missing or extra. The error can also be a different
+            // one, because the demo reads the bytes of a missing or extra field as the next field.
             if e == super::ENDS_EARLY || e == BUNDLE_AFTER_LAST { SAPLING_AUTH.into() } else { e }
         })?;
     }
@@ -179,14 +179,18 @@ fn sapling_auth(auth: &[u8], n: usize, o: usize) -> Result<(), String> {
     if n > 0 {
         r.take(32)?;
     }
-    // `Reader::count` gave `n` and `o` with at least 96 bytes of data each. Thus the products cannot overflow.
-    r.take(SAPLING_PROOF * n)?;
+    r.take_each(n, SAPLING_PROOF)?;
     for _ in 0..n {
         signature(&mut r)?;
     }
-    r.take(SAPLING_PROOF * o)?;
+    r.take_each(o, SAPLING_PROOF)?;
     signature(&mut r)?;
     end(&r)
+}
+
+/// The size of the proofs of `n` actions. On a 32-bit target, the size can be too large for a `usize`.
+fn proof_size(n: usize) -> Option<usize> {
+    n.checked_mul(2272)?.checked_add(2720)
 }
 
 /// The digest of the effecting data of an Orchard or Ironwood bundle. The demo also reads the
@@ -210,7 +214,7 @@ fn actions(effects: &[u8], auth: Option<&[u8]>, personal: &[&[u8; 16]; 4]) -> Re
     if let Some(auth) = auth {
         let mut r = Reader { bytes: auth, at: 0 };
         r.take(32)?;
-        let size = 2720 + 2272 * n;
+        let size = proof_size(n).ok_or(PROOF_SIZE)?;
         if r.compact_size()? != size as u64 {
             return Err(PROOF_SIZE.into());
         }
@@ -329,6 +333,12 @@ mod tests {
         // The other errors of a signature stay as they are.
         let no_sighash = [[0; SAPLING_PROOF].as_slice(), &[0], &[0; 64]].concat();
         assert_eq!(sapling(&one_output, Some(&no_sighash)), Err(NO_SIGHASH.into()));
+        // A size that is too large for a `usize` is an error. Without the checks, the first product
+        // wraps to 128 and the second size wraps to a small number.
+        assert_eq!(proof_size(1), Some(4992));
+        assert_eq!(proof_size((usize::MAX - 2720) / 2272 + 1), None);
+        let mut r = Reader { bytes: &[0; 128], at: 0 };
+        assert_eq!(r.take_each(usize::MAX / SAPLING_PROOF + 1, SAPLING_PROOF), Err(ENDS_EARLY.into()));
         let delta_256 = [1, 5, 0, 0, 1, 0, 0, 0, 0, 0, 0];
         assert!(map(&mut Reader { bytes: &delta_256, at: 0 }, true, &mut BTreeMap::new()).is_ok());
         // An Orchard bundle at variant 1, and at variant 0.

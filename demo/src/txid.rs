@@ -151,6 +151,11 @@ impl<'a> Reader<'a> {
         Ok(value)
     }
 
+    /// `n` items of `size` bytes each. On a 32-bit target, the product can be too large for a `usize`.
+    fn take_each(&mut self, n: usize, size: usize) -> Result<&'a [u8], String> {
+        self.take(n.checked_mul(size).ok_or_else(|| ENDS_EARLY.to_string())?)
+    }
+
     /// A number of items. Each item has `min_size` bytes or more, so the count cannot be larger
     /// than the bytes that are left divided by `min_size`.
     fn count(&mut self, min_size: usize) -> Result<usize, String> {
@@ -339,12 +344,12 @@ fn parse(bytes: &[u8]) -> Result<Parsed<'_>, String> {
         p.sapling_anchor = r.take(32)?;
     }
     let proofs_start = r.at;
-    p.sapling_spend_proofs = r.take(spends * SAPLING_PROOF)?;
+    p.sapling_spend_proofs = r.take_each(spends, SAPLING_PROOF)?;
     if spends > 0 {
         p.fields.push(("Proof of Sapling spend 1".into(), proofs_start));
     }
     p.sapling_spend_sigs = r.take(spends * SIGNATURE)?;
-    p.sapling_output_proofs = r.take(outputs * SAPLING_PROOF)?;
+    p.sapling_output_proofs = r.take_each(outputs, SAPLING_PROOF)?;
     if spends + outputs > 0 {
         p.sapling_binding_sig = r.take(SIGNATURE)?;
     }
