@@ -79,7 +79,7 @@ Zcash has no smart contracts. An app can bind data and rules to shielded notes. 
 /patterns/batch-payouts/tutorial/  Pay a grant round in one transaction
 /patterns/batch-payouts/reference/  URI, cost, wallet support and limits
 /patterns/offline-signing/        Offline signing: explanation
-/patterns/offline-signing/tutorial/   Tutorial: follow a PCZT through three stages
+/patterns/offline-signing/tutorial/   Tutorial: follow a PCZT through five stages
 /patterns/offline-signing/reference/  PCZT roles, cost, limits and spec
 /specs/<name>/                    ZIP drafts after review, one for each pattern
 /wishlist/                        Wishlist hub: Wallet functions, Protocol changes
