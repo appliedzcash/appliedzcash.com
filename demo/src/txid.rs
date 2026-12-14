@@ -415,45 +415,9 @@ fn trees(p: &Parsed) -> Trees {
     let sapling = if p.sapling_spends.is_empty() && p.sapling_outputs.is_empty() {
         hash(b"ZTxIdSaplingHash", &[])
     } else {
-        let spends = if p.sapling_spends.is_empty() {
-            hash(b"ZTxIdSSpendsHash", &[])
-        } else {
-            let mut compact = hasher(b"ZTxIdSSpendCHash");
-            // In v6 the anchor moves to the authorizing data (ZIP 229).
-            let mut noncompact = hasher(if p.is_v6 { b"ZTxIdSSpendNH_v6" } else { b"ZTxIdSSpendNHash" });
-            for spend in &p.sapling_spends {
-                let (cv, nullifier, rk) = (&spend[..32], &spend[32..64], &spend[64..96]);
-                compact.update(nullifier);
-                noncompact.update(cv);
-                if !p.is_v6 {
-                    noncompact.update(p.sapling_anchor);
-                }
-                noncompact.update(rk);
-            }
-            hash(b"ZTxIdSSpendsHash", &[compact.finalize().as_bytes(), noncompact.finalize().as_bytes()])
-        };
-        let outputs = if p.sapling_outputs.is_empty() {
-            hash(b"ZTxIdSOutputHash", &[])
-        } else {
-            let mut compact = hasher(b"ZTxIdSOutC__Hash");
-            let mut memos = hasher(b"ZTxIdSOutM__Hash");
-            let mut noncompact = hasher(b"ZTxIdSOutN__Hash");
-            for output in &p.sapling_outputs {
-                let (cv, cmu, epk) = (&output[..32], &output[32..64], &output[64..96]);
-                let (enc, out) = (&output[96..676], &output[676..]);
-                compact.update(cmu);
-                compact.update(epk);
-                compact.update(&enc[..MEMO_START]);
-                memos.update(&enc[MEMO_START..MEMO_END]);
-                noncompact.update(cv);
-                noncompact.update(&enc[MEMO_END..]);
-                noncompact.update(out);
-            }
-            hash(
-                b"ZTxIdSOutputHash",
-                &[compact.finalize().as_bytes(), memos.finalize().as_bytes(), noncompact.finalize().as_bytes()],
-            )
-        };
+        // In v6 the anchor moves to the authorizing data (ZIP 229).
+        let v5_anchor = if p.is_v6 { None } else { Some(p.sapling_anchor) };
+        let (spends, outputs) = sapling_digests(&p.sapling_spends, &p.sapling_outputs, v5_anchor);
         hash(b"ZTxIdSaplingHash", &[&spends, &outputs, p.sapling_balance])
     };
 
@@ -492,6 +456,51 @@ fn trees(p: &Parsed) -> Trees {
     );
 
     Trees { header, transparent, sapling, orchard, ironwood, txid, transparent_scripts, sapling_auth, orchard_auth, ironwood_auth, auth }
+}
+
+/// The digests of the Sapling spends and of the Sapling outputs (ZIP 244, T.3a and T.3b). A v5
+/// transaction has the anchor in the noncompact digest of the spends. A v6 or v7 transaction gives
+/// `None` for `v5_anchor`.
+fn sapling_digests(spends: &[&[u8]], outputs: &[&[u8]], v5_anchor: Option<&[u8]>) -> ([u8; 32], [u8; 32]) {
+    let spends = if spends.is_empty() {
+        hash(b"ZTxIdSSpendsHash", &[])
+    } else {
+        let mut compact = hasher(b"ZTxIdSSpendCHash");
+        let mut noncompact = hasher(if v5_anchor.is_some() { b"ZTxIdSSpendNHash" } else { b"ZTxIdSSpendNH_v6" });
+        for spend in spends {
+            let (cv, nullifier, rk) = (&spend[..32], &spend[32..64], &spend[64..96]);
+            compact.update(nullifier);
+            noncompact.update(cv);
+            if let Some(anchor) = v5_anchor {
+                noncompact.update(anchor);
+            }
+            noncompact.update(rk);
+        }
+        hash(b"ZTxIdSSpendsHash", &[compact.finalize().as_bytes(), noncompact.finalize().as_bytes()])
+    };
+    let outputs = if outputs.is_empty() {
+        hash(b"ZTxIdSOutputHash", &[])
+    } else {
+        let mut compact = hasher(b"ZTxIdSOutC__Hash");
+        let mut memos = hasher(b"ZTxIdSOutM__Hash");
+        let mut noncompact = hasher(b"ZTxIdSOutN__Hash");
+        for output in outputs {
+            let (cv, cmu, epk) = (&output[..32], &output[32..64], &output[64..96]);
+            let (enc, out) = (&output[96..676], &output[676..]);
+            compact.update(cmu);
+            compact.update(epk);
+            compact.update(&enc[..MEMO_START]);
+            memos.update(&enc[MEMO_START..MEMO_END]);
+            noncompact.update(cv);
+            noncompact.update(&enc[MEMO_END..]);
+            noncompact.update(out);
+        }
+        hash(
+            b"ZTxIdSOutputHash",
+            &[compact.finalize().as_bytes(), memos.finalize().as_bytes(), noncompact.finalize().as_bytes()],
+        )
+    };
+    (spends, outputs)
 }
 
 /// The personalizations of one Orchard-protocol bundle: the bundle digest, then its compact,

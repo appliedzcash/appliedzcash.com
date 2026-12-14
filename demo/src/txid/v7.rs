@@ -6,30 +6,39 @@
 //! digest for the effecting data of each bundle.
 //!
 //! The demo reads the maps of all v7 transactions, and applies the parsing rules of ZIP 248 to
-//! them. The demo decodes the Orchard (type 3) and Ironwood (type 4) bundles at variant 0, and
+//! them. The demo decodes the Sapling (type 2), Orchard (type 3) and Ironwood (type 4) bundles at
+//! variant 0, and
 //! applies the bundle-aware parsing rules to them. For other bundles, the demo gives
 //! an error. A delta needs no decoding, thus the demo reads the deltas of all bundle types.
 
-use super::{branch_personal, bundle_digest, hash, hasher, Bundle, Reader, ORCHARD_ACTION, SIGNATURE};
+use super::{
+    branch_personal, bundle_digest, hash, hasher, sapling_digests, Bundle, Reader, ORCHARD_ACTION, SAPLING_OUTPUT,
+    SAPLING_PROOF, SAPLING_SPEND, SIGNATURE,
+};
 use std::collections::BTreeMap;
 
 /// The first 8 bytes of a v7 transaction: the header 0x80000007 and the version group ID
 /// 0x8787A320, little-endian.
 pub(super) const HEADER: [u8; 8] = [0x07, 0x00, 0x00, 0x80, 0x20, 0xa3, 0x87, 0x87];
 
+const SAPLING: u64 = 2;
 const ORCHARD: u64 = 3;
 const IRONWOOD: u64 = 4;
 const ORCHARD_V7: [&[u8; 16]; 4] = [b"ZTxIdOrchardH_v7", b"ZTxIdOrcActCHash", b"ZTxIdOrcActMHash", b"ZTxIdOrcActNHash"];
 const IRONWOOD_V7: [&[u8; 16]; 4] =
     [b"ZTxIdIronwd_Hash", b"ZTxIdIrnActCH_v6", b"ZTxIdIrnActMH_v6", b"ZTxIdIrnActNH_v6"];
 
-const OTHER_BUNDLE: &str = "The demo reads only Orchard and Ironwood bundles of variant 0 in a version 7 transaction.";
+const OTHER_BUNDLE: &str =
+    "The demo reads only Sapling, Orchard and Ironwood bundles of variant 0 in a version 7 transaction.";
 const ORDER: &str = "A map in the transaction has its bundle types in the wrong order.";
 const ZERO_DELTA: &str = "A value pool delta in the transaction is zero.";
 const VARIANT: &str = "Two entries for one bundle type in the transaction have different variants.";
 const NO_EFFECT: &str = "The transaction has authorizing data for a bundle without effecting data.";
 const AFTER_LAST: &str = "The transaction has bytes after its last field.";
 const BUNDLE_AFTER_LAST: &str = "A bundle in the transaction has bytes after its last field.";
+const NO_SAPLING: &str = "A Sapling bundle has no spend and no output.";
+const SAPLING_AUTH: &str =
+    "The authorizing data of a Sapling bundle does not agree with its numbers of spends and outputs.";
 const NO_ACTIONS: &str = "An Orchard or Ironwood bundle has no action.";
 const FLAGS: &str = "The flags of an Orchard or Ironwood bundle have a reserved bit with the value 1.";
 const PROOF_SIZE: &str =
@@ -96,6 +105,7 @@ pub(super) fn txid(bytes: &[u8]) -> Result<[u8; 32], String> {
     for e in &effects {
         let auth = auths.binary_search_by_key(&e.kind, |a| a.kind).ok().map(|i| auths[i].data);
         let digest = match (e.kind, e.variant) {
+            (SAPLING, 0) => sapling(e.data, auth)?,
             (ORCHARD, 0) => actions(e.data, auth, &ORCHARD_V7)?,
             (IRONWOOD, 0) => actions(e.data, auth, &IRONWOOD_V7)?,
             _ => {
@@ -128,7 +138,7 @@ fn end(r: &Reader) -> Result<(), String> {
 }
 
 /// Reads one signature: the sighash information, then 64 bytes. Sighash variant 0 is the only
-/// variant of the Orchard and Ironwood bundles, and it has no associated data.
+/// variant of the Sapling, Orchard and Ironwood bundles, and it has no associated data.
 fn signature(r: &mut Reader) -> Result<(), String> {
     let len = r.count(1)?;
     match r.take(len)? {
@@ -138,6 +148,45 @@ fn signature(r: &mut Reader) -> Result<(), String> {
     }
     r.take(SIGNATURE)?;
     Ok(())
+}
+
+/// The digest of the effecting data of a Sapling bundle. The demo also reads the authorizing data:
+/// the anchor if there is a spend, the proofs and a signature for each spend, the proofs for the
+/// outputs, and the binding signature.
+fn sapling(effects: &[u8], auth: Option<&[u8]>) -> Result<[u8; 32], String> {
+    let mut r = Reader { bytes: effects, at: 0 };
+    let n = r.count(SAPLING_SPEND)?;
+    let spends = (0..n).map(|_| r.take(SAPLING_SPEND)).collect::<Result<Vec<_>, _>>()?;
+    let o = r.count(SAPLING_OUTPUT)?;
+    let outputs = (0..o).map(|_| r.take(SAPLING_OUTPUT)).collect::<Result<Vec<_>, _>>()?;
+    end(&r)?;
+    if n + o == 0 {
+        return Err(NO_SAPLING.into());
+    }
+    if let Some(auth) = auth {
+        sapling_auth(auth, n, o).map_err(|e| {
+            // The fields have fixed sizes, thus a short or long bundle has the wrong numbers of fields.
+            if e == super::ENDS_EARLY || e == BUNDLE_AFTER_LAST { SAPLING_AUTH.into() } else { e }
+        })?;
+    }
+    let (spends, outputs) = sapling_digests(&spends, &outputs, None);
+    Ok(hash(b"ZTxIdSaplingH_v7", &[&spends, &outputs]))
+}
+
+/// Reads the authorizing data of a Sapling bundle with `n` spends and `o` outputs.
+fn sapling_auth(auth: &[u8], n: usize, o: usize) -> Result<(), String> {
+    let mut r = Reader { bytes: auth, at: 0 };
+    if n > 0 {
+        r.take(32)?;
+    }
+    // `Reader::count` gave `n` and `o` with at least 96 bytes of data each. Thus the products cannot overflow.
+    r.take(SAPLING_PROOF * n)?;
+    for _ in 0..n {
+        signature(&mut r)?;
+    }
+    r.take(SAPLING_PROOF * o)?;
+    signature(&mut r)?;
+    end(&r)
 }
 
 /// The digest of the effecting data of an Orchard or Ironwood bundle. The demo also reads the
@@ -196,12 +245,16 @@ mod tests {
     #[test]
     fn test_vectors() {
         let vectors = lines(include_str!("../../testdata/zip_0248_tx.txt"));
-        assert_eq!(vectors.len(), 4);
-        for v in &vectors[..3] {
-            assert_eq!(hex::encode(txid(&hex::decode(v[2]).unwrap()).unwrap()), v[1], "{}", v[0]);
+        assert_eq!(vectors.len(), 7);
+        for v in &vectors {
+            match v[0] {
+                // These transactions have a transparent bundle or a coinbase bundle.
+                "coinbase_no_signals" | "sapling_shield_0spend_1out" | "sapling_unshield_2spend_0out" => {
+                    assert_eq!(error(v[2]), OTHER_BUNDLE, "{}", v[0])
+                }
+                _ => assert_eq!(hex::encode(txid(&hex::decode(v[2]).unwrap()).unwrap()), v[1], "{}", v[0]),
+            }
         }
-        // A transparent bundle and a coinbase bundle.
-        assert_eq!(error(vectors[3][2]), OTHER_BUNDLE);
     }
 
     /// Two Ironwood transactions of Testnet blocks 4,735,599 and 4,735,334, from
@@ -218,7 +271,7 @@ mod tests {
     #[test]
     fn invalid_test_vectors_are_errors() {
         let vectors = lines(include_str!("../../testdata/zip_0248_invalid.txt"));
-        assert_eq!(vectors.len(), 18);
+        assert_eq!(vectors.len(), 20);
         for v in &vectors {
             let expected = match v[0] {
                 "header_foverwintered_unset" | "header_wrong_version_group_id" => {
@@ -232,6 +285,7 @@ mod tests {
                 "orchard_reserved_flag_bit" => FLAGS,
                 "orchard_wrong_proof_size" => PROOF_SIZE,
                 "orchard_empty_bundle" | "orchard_flags_without_actions" => NO_ACTIONS,
+                "sapling_anchor_without_spends" | "sapling_missing_binding_signature" => SAPLING_AUTH,
                 _ => ORDER,
             };
             assert_eq!(error(v[1]), expected, "{}", v[0]);
@@ -257,6 +311,24 @@ mod tests {
         assert!(actions(&effects, Some(&auth), &ORCHARD_V7).is_ok());
         let after = [auth.as_slice(), &[0]].concat();
         assert_eq!(actions(&effects, Some(&after), &ORCHARD_V7), Err(BUNDLE_AFTER_LAST.into()));
+        // Sapling: no spend and no output, then one output, then one spend.
+        assert_eq!(sapling(&[0, 0], None), Err(NO_SAPLING.into()));
+        let one_output = [[0].as_slice(), &[1], &[0; SAPLING_OUTPUT]].concat();
+        let output_auth = [[1; SAPLING_PROOF].as_slice(), &one_sig].concat();
+        assert!(sapling(&one_output, Some(&output_auth)).is_ok());
+        let one_spend = [[1].as_slice(), &[0; SAPLING_SPEND], &[0]].concat();
+        let spend_auth = [[0; 32 + SAPLING_PROOF].as_slice(), &one_sig, &one_sig].concat();
+        assert!(sapling(&one_spend, Some(&spend_auth)).is_ok());
+        assert_eq!(sapling(&[one_spend.as_slice(), &[0]].concat(), None), Err(BUNDLE_AFTER_LAST.into()));
+        // An anchor without a spend, no binding signature, and a byte after the last field. The error
+        // for an anchor depends on its bytes, because the demo reads them as the next fields.
+        let wrong = [[[1; 32].as_slice(), &output_auth].concat(), output_auth[..SAPLING_PROOF].to_vec()];
+        for auth in wrong.iter().chain([[output_auth.as_slice(), &[0]].concat()].iter()) {
+            assert_eq!(sapling(&one_output, Some(auth)), Err(SAPLING_AUTH.into()));
+        }
+        // The other errors of a signature stay as they are.
+        let no_sighash = [[0; SAPLING_PROOF].as_slice(), &[0], &[0; 64]].concat();
+        assert_eq!(sapling(&one_output, Some(&no_sighash)), Err(NO_SIGHASH.into()));
         let delta_256 = [1, 5, 0, 0, 1, 0, 0, 0, 0, 0, 0];
         assert!(map(&mut Reader { bytes: &delta_256, at: 0 }, true, &mut BTreeMap::new()).is_ok());
         // An Orchard bundle at variant 1, and at variant 0.
