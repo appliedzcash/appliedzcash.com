@@ -1,6 +1,8 @@
 //! Demos for appliedzcash.com. Each pattern and each basic adds one module. CI builds the
 //! crate for `wasm32-unknown-unknown` and runs `wasm-bindgen --target web`.
 
+#[allow(dead_code)] // The threshold address calls it in the next change.
+mod blake3;
 mod bound_notes;
 mod customer_addresses;
 mod inspect;
