@@ -90,7 +90,7 @@
       <dl class="terms">
         <dt>Nodes</dt>
         <dd>
-          Nodes accept each nullifier one time only. Nodes check the signature of each spend.
+          Nodes check the proof of each transaction: each spent note exists, and the values balance. Nodes accept each nullifier one time only. Nodes check the signature of each spend.
         </dd>
         <dt>Anyone with the data</dt>
         <dd>
@@ -103,6 +103,31 @@
         <dt>The app</dt>
         <dd>The app checks all other rules, for example the price of an order. Users must trust the app for these rules.</dd>
       </dl>
+
+      <h3 id="trust-matrix">Trust for each pattern</h3>
+      <p>
+        Each row has a pattern, the checks that need no trust, and the party that users must trust. The limits of each
+        pattern are on its reference page.
+      </p>
+      <div class="table-wrap">
+        <table class="cost-table compare-table">
+          <thead>
+            <tr><th scope="col">Pattern</th><th scope="col">Checked without trust</th><th scope="col">You trust</th></tr>
+          </thead>
+          <tbody>
+            <tr><th scope="row"><a href="../../patterns/bound-notes/">Bound notes</a></th><td>Nodes accept each nullifier one time only. A verifier with the data calculates each <code>cmx</code> again and checks the chain of records.</td><td>The writer of the record, for the truth of the data. The checks show only that the data has one history.</td></tr>
+            <tr><th scope="row"><a href="../../patterns/verified-address/">Verified address</a></th><td>A verifier with the receipt checks that the record is on the chain, in a bound note of the service.</td><td>The service, for the code check. A dishonest service can write a record for an address with no login.</td></tr>
+            <tr><th scope="row"><a href="../../patterns/memo-stones/">Memo stones</a></th><td>The author checks the leaf of the memo against the root of the record. After the maximum delay, the author can see a refusal.</td><td>The service, to include each memo. With the text in the memo, the service can also read the text.</td></tr>
+            <tr><th scope="row"><a href="../../patterns/wallet-native-orders/">Wallet-native orders</a></th><td>Nodes check the payment. The wallet shows the memo before the participant approves the payment.</td><td>The operator, to count each order. The operator knows each session key, so it can make a false order.</td></tr>
+            <tr><th scope="row"><a href="../../patterns/batch-payouts/">Batch payouts</a></th><td>Nodes check the payment. The sender compares the number of payments and the total with the screen of the wallet.</td><td>The wallet, to send each payment of the URI. Some wallets send only the first payment, and some send payments that they do not show.</td></tr>
+            <tr><th scope="row"><a href="../../patterns/offline-signing/">Offline signing</a></th><td>Nodes check the proofs and the signatures. The signer checks each output and its <code>user_address</code> before it signs.</td><td>The builder, for the data in the PCZT that the signer does not check. Each party that receives a PCZT can read its addresses and values.</td></tr>
+            <tr><th scope="row"><a href="../../patterns/log-in-with-zcash/">Log in with Zcash</a></th><td>Nodes check the payment and the reply. Only a holder of the viewing key of the return address can read the code.</td><td>The holders of the code key. A holder of the code key can calculate the code for each address and log in as that address.</td></tr>
+            <tr><th scope="row"><a href="../../patterns/threshold-keys/">Threshold keys</a></th><td>Nodes check one signature from the group key. Each member examines the request before it signs.</td><td>Each group of t members. t bad members are a bad role. The coordinator must show the same set of commitments to each member.</td></tr>
+            <tr><th scope="row"><a href="../../patterns/polite-actions/">Polite actions</a></th><td>Nodes check each action as usual. The rule adds no new check.</td><td>Nothing new. The trust of the pattern that holds the root applies, for example Bound notes.</td></tr>
+            <tr><th scope="row"><a href="../../patterns/action-pairing/">Canonical action pairing</a></th><td>Each signer builds the bundle again and compares the pairs and the dummy notes.</td><td>Each holder of the pairing key <code>k</code>, for privacy. A holder of <code>k</code> can identify each dummy note.</td></tr>
+          </tbody>
+        </table>
+      </div>
 
       <h2 id="new-software">Tasks that need new software</h2>
       <p>
