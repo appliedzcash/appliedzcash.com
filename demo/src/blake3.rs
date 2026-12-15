@@ -32,7 +32,7 @@ fn mix(v: &mut [u32; 16], a: usize, b: usize, c: usize, d: usize, x: u32, y: u32
 /// The first 32 bytes of the root output, when `input` is the only block of the only chunk.
 fn one_block(key: [u32; 8], input: &[u8], flags: u32) -> Result<[u8; 32], String> {
     if input.len() > 64 {
-        return Err(format!("BLAKE3 input of {} bytes. The demo hashes at most 64 bytes.", input.len()));
+        return Err(format!("The input has {} bytes. The demo can calculate BLAKE3 for at most 64 bytes.", input.len()));
     }
     let mut padded = [0u8; 64];
     padded[..input.len()].copy_from_slice(input);

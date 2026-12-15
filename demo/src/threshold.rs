@@ -271,7 +271,7 @@ pub fn threshold_address() -> Result<ThresholdAddress, JsError> {
 fn address() -> Result<ThresholdAddress, String> {
     let fvk = address_key(ADDRESS_SEED, ADDRESS_OBJECT)?;
     let uivk = Uivk::try_from_items(Revision::R0, vec![Uitem::Data(Ivk::Orchard(fvk.to_ivk(Scope::External).to_bytes()))])
-        .map_err(|error| format!("The UIVK failed: {error}."))?
+        .map_err(|error| format!("The demo cannot make the UIVK: {error}."))?
         .encode(&NetworkType::Test);
     Ok(ThresholdAddress {
         key_seed: ADDRESS_SEED.to_string(),
