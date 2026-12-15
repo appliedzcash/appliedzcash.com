@@ -757,8 +757,23 @@ main > ol:not(.bytes) > li:not(:last-child)::after {
   vertical-align: 0.2em;
 }
 
-.pattern-list li:has(.tag) {
+.tag.ready {
+  color: var(--ok);
+  border-color: color-mix(in srgb, var(--ok) 40%, var(--line));
+}
+
+.tag.draft {
+  color: var(--muted);
+  border-color: color-mix(in srgb, var(--muted) 50%, var(--line));
+}
+
+.pattern-list li:has(.tag.experimental) {
   border-style: dashed;
+}
+
+.status-list .tag {
+  margin-left: 0;
+  margin-right: var(--space-1);
 }
 
 /* Notices follow ASD-STE100: warning (danger to people or data), caution (danger to equipment), note. */
