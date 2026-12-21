@@ -78,7 +78,7 @@ export function mountScan(doc, demo, { list, summary, label }, fetchImpl = fetch
       row.append(
         cell(String(result.height), false),
         cell(pools[i], false),
-        cell(`${formatZec(BigInt(amounts[i]))} ZEC`, false),
+        cell(`${formatZec(BigInt(amounts[i]))} TAZ`, false),
         cell(addresses[i], true),
         ...(label ? [cell(labelText(addresses[i]), false)] : []),
         cell(txids[i], true),

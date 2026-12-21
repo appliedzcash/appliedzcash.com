@@ -109,12 +109,12 @@ test("the window starts at the tip minus 39 and each block is one scan_block cal
   assert.ok(scans.every(([, key]) => key === "uivktest1a"));
 });
 
-test("the list shows height, pool, amount in ZEC, address and txid", async () => {
+test("the list shows height, pool, amount in TAZ, address and txid", async () => {
   const { scan, tip, rows, summary } = setup({ pay: { 70: "150000000" } });
   scan.setKey("uivktest1a");
   tip(100);
   await wait();
-  assert.deepEqual(rows(), [["70", "Orchard", "1.5 ZEC", "utest170x0", txid(70), "memo 70 0"]]);
+  assert.deepEqual(rows(), [["70", "Orchard", "1.5 TAZ", "utest170x0", txid(70), "memo 70 0"]]);
   assert.equal(summary.text, "Scanned to block 100. Payments found: 1.");
 });
 
