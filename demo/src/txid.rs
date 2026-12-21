@@ -214,7 +214,7 @@ impl<'a> Action<'a> {
     }
 }
 
-/// The actions of a transaction, for each pool. `ironwood` is empty for a v5 transaction.
+/// The actions of a transaction, for each pool. `ironwood` is empty for a v5 transaction. A v7 transaction can have no action in a pool.
 #[derive(Debug, PartialEq)]
 pub(crate) struct PoolActions<'a> {
     pub orchard: Vec<Action<'a>>,
@@ -378,10 +378,17 @@ fn parse(bytes: &[u8]) -> Result<Parsed<'_>, String> {
     Ok(p)
 }
 
-/// The actions of the Orchard bundle and of the Ironwood bundle of a v5 or v6 transaction.
+/// The actions of the Orchard bundle and of the Ironwood bundle of a v5, v6 or v7 transaction.
 /// A read that succeeds does not make the transaction valid. The reader does not check the
 /// reserved flag bits or the size of the proof.
 pub(crate) fn read_actions(bytes: &[u8]) -> Result<PoolActions<'_>, String> {
+    if bytes.starts_with(&v7::HEADER) {
+        let (orchard, ironwood) = v7::read_actions(bytes)?;
+        return Ok(PoolActions {
+            orchard: orchard.into_iter().map(Action::new).collect(),
+            ironwood: ironwood.into_iter().map(Action::new).collect(),
+        });
+    }
     let p = parse(bytes)?;
     Ok(PoolActions {
         orchard: p.orchard.actions.iter().map(|a| Action::new(a)).collect(),
@@ -719,6 +726,81 @@ pub(crate) mod tests {
         for (id, _, orchard, ironwood, bytes) in &txs {
             let a = read_actions(bytes).unwrap();
             assert_eq!((a.orchard.len(), a.ironwood.len()), (*orchard, *ironwood), "{id}");
+        }
+    }
+
+    /// The real Testnet v7 transactions of `testdata/txs_v7.txt`: the txid and the bytes.
+    pub(crate) fn real_v7() -> Vec<(String, Vec<u8>)> {
+        include_str!("../testdata/txs_v7.txt")
+            .lines()
+            .map(|line| {
+                let f: Vec<&str> = line.split(' ').collect();
+                (f[0].into(), hex::decode(f[1]).unwrap())
+            })
+            .collect()
+    }
+
+    /// The seven fields of an action, joined.
+    fn joined(a: &Action) -> Vec<u8> {
+        [&a.cv[..], a.nullifier, a.rk, a.cmx, a.ephemeral_key, a.enc_ciphertext, a.out_ciphertext].concat()
+    }
+
+    /// The action `index` of a pool must be the 820 bytes of the transaction at `at`, the offset in
+    /// the effecting data of the bundle.
+    fn assert_action_at(bytes: &[u8], a: &[Action], index: usize, at: usize, id: &str) {
+        let at = at + index * ORCHARD_ACTION;
+        assert_eq!(joined(&a[index]), &bytes[at..at + ORCHARD_ACTION], "{id}");
+    }
+
+    #[test]
+    fn a_v7_transaction_has_its_actions_in_the_right_pool() {
+        // The counts of the real Testnet transactions, and the offset of their first action.
+        let counts = [("080b881e", 0, 1), ("123efdd9", 0, 2)];
+        for (id, bytes) in real_v7() {
+            let (_, orchard, ironwood) = *counts.iter().find(|c| id.starts_with(c.0)).unwrap();
+            let a = read_actions(&bytes).unwrap();
+            assert_eq!((a.orchard.len(), a.ironwood.len()), (orchard, ironwood), "{id}");
+            for i in 0..ironwood {
+                assert_action_at(&bytes, &a.ironwood, i, 44, &id);
+            }
+        }
+    }
+
+    #[test]
+    fn a_v7_vector_has_its_actions_in_the_right_pool() {
+        // The ZIP 248 vectors: the counts of each pool, and the offset of the first action of each pool.
+        let expected = [("orchard_2actions", 2, 0, 44, 0), ("ironwood_3actions_cross_address", 0, 3, 0, 44), ("orchard_to_ironwood", 1, 1, 54, 881)];
+        for line in include_str!("../testdata/zip_0248_tx.txt").lines() {
+            let f: Vec<&str> = line.split(' ').collect();
+            let Some(&(name, orchard, ironwood, at_o, at_i)) = expected.iter().find(|e| e.0 == f[0]) else { continue };
+            let bytes = hex::decode(f[2]).unwrap();
+            let a = read_actions(&bytes).unwrap();
+            assert_eq!((a.orchard.len(), a.ironwood.len()), (orchard, ironwood), "{name}");
+            for i in 0..orchard {
+                assert_action_at(&bytes, &a.orchard, i, at_o, name);
+            }
+            for i in 0..ironwood {
+                assert_action_at(&bytes, &a.ironwood, i, at_i, name);
+            }
+        }
+    }
+
+    #[test]
+    fn a_v7_transaction_without_orchard_or_ironwood_has_no_action() {
+        for line in include_str!("../testdata/zip_0248_tx.txt").lines().filter(|l| l.starts_with("sapling_1spend") || l.starts_with("coinbase")) {
+            let bytes = hex::decode(line.split(' ').nth(2).unwrap()).unwrap();
+            let a = read_actions(&bytes).unwrap();
+            assert_eq!((a.orchard.len(), a.ironwood.len()), (0, 0));
+        }
+    }
+
+    #[test]
+    fn a_cut_v7_transaction_is_an_error() {
+        for (id, bytes) in real_v7() {
+            for cut in [0, 7, 16, 40, bytes.len() / 2, bytes.len() - 1] {
+                assert!(read_actions(&bytes[..cut]).is_err(), "{id} {cut}");
+            }
+            assert_eq!(read_actions(&[bytes.as_slice(), &[0]].concat()).unwrap_err(), "The transaction has bytes after its last field.");
         }
     }
 

@@ -1,6 +1,6 @@
 //! Transaction notes: trial decryption of each action of one transaction with one incoming viewing key.
 //!
-//! `txid::read_actions` gives the actions of the Orchard bundle and of the Ironwood bundle of a v5 or v6
+//! `txid::read_actions` gives the actions of the Orchard bundle and of the Ironwood bundle of a v5, v6 or v7
 //! transaction. The demo decrypts the full note of each action and its memo of 512 bytes.
 //! A transaction is data of a third party. Thus, an action that is invalid is an error. The demo never skips it.
 //!
@@ -37,7 +37,8 @@ pub struct TxScan {
     pub memos: Vec<MemoView>,
 }
 
-/// Decrypts the notes of one transaction (v5 or v6 bytes) that the UIVK can read.
+/// Decrypts the notes of one transaction (v5, v6 or v7 bytes) that the UIVK can read.
+/// The caller must check the txid first.
 #[wasm_bindgen]
 pub fn decrypt_tx(tx: &[u8], uivk: &str) -> Result<TxScan, JsError> {
     decrypt(tx, uivk).map_err(|error| JsError::new(&error))
@@ -102,7 +103,7 @@ fn scan_tx(tx: &[u8], ivk: &PreparedIncomingViewingKey) -> Result<TxScan, String
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::txid::{read_actions, tests::real};
+    use crate::txid::{read_actions, tests::{real, real_v7}};
     use orchard::{
         keys::{FullViewingKey, Scope, SpendingKey},
         note::{ExtractedNoteCommitment, Note, NoteVersion, RandomSeed, Rho},
@@ -331,6 +332,48 @@ mod tests {
         let found = scan_tx(&tx, &shop()).unwrap();
         assert_eq!((found.pools, found.indexes, found.amounts), (["Orchard"].map(String::from).to_vec(), vec![1], vec!["31".to_string()]));
         assert_eq!(found.memos[0].text, "v5");
+    }
+
+    /// A real v7 transaction has Ironwood actions only. The ZIP 248 vector `orchard_to_ironwood` has an
+    /// action in each pool.
+    fn v7_with_both_pools() -> Vec<u8> {
+        let line = include_str!("../testdata/zip_0248_tx.txt").lines().find(|l| l.starts_with("orchard_to_ironwood ")).unwrap();
+        hex::decode(line.split(' ').nth(2).unwrap()).unwrap()
+    }
+
+    #[test]
+    fn a_note_in_a_v7_transaction_is_found_in_its_pool() {
+        let mut txs = vec![v7_with_both_pools()];
+        txs.extend(real_v7().into_iter().map(|t| t.1));
+        for v7 in txs {
+            let actions = read_actions(&v7).unwrap();
+            for (orchard, count) in [(ORCHARD, actions.orchard.len()), (IRONWOOD, actions.ironwood.len())] {
+                if count == 0 {
+                    // Only the real transactions can have an empty pool.
+                    assert!(orchard && v7 != v7_with_both_pools());
+                    continue;
+                }
+                let tx = plant_in(v7.clone(), orchard, 0, right(orchard), 4, 77, text_memo("v7"));
+                let found = scan_tx(&tx, &shop()).unwrap();
+                assert_eq!((found.pools, found.indexes, found.amounts), ([pool(orchard)].map(String::from).to_vec(), vec![0], vec!["77".to_string()]));
+                assert_eq!(found.memos[0].text, "v7");
+            }
+        }
+    }
+
+    #[test]
+    fn a_note_in_the_orchard_pool_of_a_v7_transaction_is_not_found_in_the_ironwood_pool() {
+        let tx = plant_in(v7_with_both_pools(), ORCHARD, 0, NoteVersion::V2, 4, 77, text_memo("v7"));
+        assert_eq!(scan_tx(&tx, &shop()).unwrap().pools, ["Orchard"]);
+        let wrong = plant_in(v7_with_both_pools(), IRONWOOD, 0, NoteVersion::V2, 4, 77, text_memo("v7"));
+        assert_eq!(scan_tx(&wrong, &shop()).unwrap(), TxScan::default());
+    }
+
+    #[test]
+    fn a_v7_transaction_for_another_key_has_no_note_and_is_no_error() {
+        for (id, v7) in real_v7() {
+            assert_eq!(scan_tx(&v7, &shop()).unwrap(), TxScan::default(), "{id}");
+        }
     }
 
     #[test]

@@ -82,8 +82,24 @@ fn map<'a>(r: &mut Reader<'a>, deltas: bool, variants: &mut BTreeMap<u64, u64>) 
     Ok(entries)
 }
 
-/// The txid of the v7 transaction in `bytes`, in the byte order of the digest.
-pub(super) fn txid(bytes: &[u8]) -> Result<[u8; 32], String> {
+/// The actions of one bundle, each as a slice of the transaction.
+type Slices<'a> = Vec<&'a [u8]>;
+
+/// What the demo reads of a v7 transaction: the digests of its parts, and the actions of its
+/// Orchard and Ironwood bundles.
+struct Read<'a> {
+    header: &'a [u8],
+    deltas: Vec<&'a [u8]>,
+    effects_digest: blake2b_simd::Hash,
+    /// A bundle that the demo cannot decode, for example a transparent bundle.
+    other_bundle: bool,
+    orchard: Vec<&'a [u8]>,
+    ironwood: Vec<&'a [u8]>,
+}
+
+/// Reads the maps of the v7 transaction in `bytes` and applies the parsing rules to the bundles
+/// that the demo can decode.
+fn read(bytes: &[u8]) -> Result<Read<'_>, String> {
     let mut r = Reader { bytes, at: 0 };
     let header = r.take(16)?;
     let mut variants = BTreeMap::new();
@@ -99,14 +115,23 @@ pub(super) fn txid(bytes: &[u8]) -> Result<[u8; 32], String> {
     }
 
     // The parsing rules of all bundles apply before the demo refuses a bundle that it cannot read.
+    let (mut orchard, mut ironwood) = (Vec::new(), Vec::new());
     let mut other_bundle = false;
     let mut effects_digest = hasher(b"ZTxIdEffBnd_Hash");
     for e in &effects {
         let auth = auths.binary_search_by_key(&e.kind, |a| a.kind).ok().map(|i| auths[i].data);
         let digest = match (e.kind, e.variant) {
             (SAPLING, 0) => sapling(e.data, auth)?,
-            (ORCHARD, 0) => actions(e.data, auth, &ORCHARD_V7)?,
-            (IRONWOOD, 0) => actions(e.data, auth, &IRONWOOD_V7)?,
+            (ORCHARD, 0) => {
+                let (digest, found) = actions(e.data, auth, &ORCHARD_V7)?;
+                orchard = found;
+                digest
+            }
+            (IRONWOOD, 0) => {
+                let (digest, found) = actions(e.data, auth, &IRONWOOD_V7)?;
+                ironwood = found;
+                digest
+            }
             _ => {
                 other_bundle = true;
                 continue;
@@ -115,18 +140,34 @@ pub(super) fn txid(bytes: &[u8]) -> Result<[u8; 32], String> {
         effects_digest.update(e.key);
         effects_digest.update(&digest);
     }
-    if other_bundle {
+    Ok(Read {
+        header,
+        deltas: deltas.iter().map(|d| d.data).collect(),
+        effects_digest: effects_digest.finalize(),
+        other_bundle,
+        orchard,
+        ironwood,
+    })
+}
+
+/// The txid of the v7 transaction in `bytes`, in the byte order of the digest.
+pub(super) fn txid(bytes: &[u8]) -> Result<[u8; 32], String> {
+    let t = read(bytes)?;
+    if t.other_bundle {
         return Err(OTHER_BUNDLE.into());
     }
-    let deltas: Vec<&[u8]> = deltas.iter().map(|d| d.data).collect();
     Ok(hash(
-        &branch_personal(b"ZcashTxHash_", &header[8..12]),
-        &[
-            &hash(b"ZTxIdHeadersH_v7", &[header]),
-            &hash(b"ZTxIdVPDeltaHash", &deltas),
-            effects_digest.finalize().as_bytes(),
-        ],
+        &branch_personal(b"ZcashTxHash_", &t.header[8..12]),
+        &[&hash(b"ZTxIdHeadersH_v7", &[t.header]), &hash(b"ZTxIdVPDeltaHash", &t.deltas), t.effects_digest.as_bytes()],
     ))
+}
+
+/// The actions of the Orchard bundle and of the Ironwood bundle of the v7 transaction in `bytes`.
+/// A bundle that the demo cannot decode, for example a transparent bundle, does not stop the read:
+/// the bundle gives no action.
+pub(super) fn read_actions(bytes: &[u8]) -> Result<(Slices<'_>, Slices<'_>), String> {
+    let t = read(bytes)?;
+    Ok((t.orchard, t.ironwood))
 }
 
 fn end(r: &Reader) -> Result<(), String> {
@@ -193,10 +234,14 @@ fn proof_size(n: usize) -> Option<usize> {
     n.checked_mul(2272)?.checked_add(2720)
 }
 
-/// The digest of the effecting data of an Orchard or Ironwood bundle. The demo also reads the
+/// The digest of the effecting data of an Orchard or Ironwood bundle, and its actions. The demo also reads the
 /// authorizing data: the anchor, the proofs, one signature for each action and the binding
 /// signature.
-fn actions(effects: &[u8], auth: Option<&[u8]>, personal: &[&[u8; 16]; 4]) -> Result<[u8; 32], String> {
+fn actions<'a>(
+    effects: &'a [u8],
+    auth: Option<&[u8]>,
+    personal: &[&[u8; 16]; 4],
+) -> Result<([u8; 32], Vec<&'a [u8]>), String> {
     let mut r = Reader { bytes: effects, at: 0 };
     let n = r.count(ORCHARD_ACTION)?;
     if n == 0 {
@@ -225,7 +270,7 @@ fn actions(effects: &[u8], auth: Option<&[u8]>, personal: &[&[u8; 16]; 4]) -> Re
         end(&r)?;
     }
     // The v7 digest has no value balance and no anchor. Thus, the fields of the bundle are empty.
-    Ok(bundle_digest(&b, personal, true))
+    Ok((bundle_digest(&b, personal, true), b.actions))
 }
 
 #[cfg(test)]
