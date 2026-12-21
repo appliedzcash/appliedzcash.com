@@ -361,6 +361,47 @@ mod tests {
         }
     }
 
+    /// The real v7 Testnet transaction of `testdata/tx_v7_shop.txt`: the txid in explorer order and the bytes.
+    /// It is at height 4,769,753. It pays 100,000 zatoshis to the demo shop address in the Ironwood pool,
+    /// with the memo "Applied Zcash v7 memo test 2026-12-21". The bytes are from `GetTransaction` on
+    /// `testnet.zec.rocks`. The bytes of two fetches are the same.
+    fn shop_v7() -> (String, Vec<u8>) {
+        let line = include_str!("../testdata/tx_v7_shop.txt").trim();
+        let (id, hex) = line.split_once(' ').unwrap();
+        (id.into(), hex::decode(hex).unwrap())
+    }
+
+    const SHOP_ADDRESS: &str = "utest1qzf74qz7g56frxcxlttm475jdqd3wrtzy042kc33myjnhhhzr0mxty70tkzcqfzsfqz0cva4czqy6jz2xvj4y2xjsrwekpg8r5d6xqua";
+
+    #[test]
+    fn a_real_v7_transaction_pays_the_shop_key_one_note_with_its_memo() {
+        let (id, tx) = shop_v7();
+        // The page checks the txid with `tx_id` before it shows a memo. The test does the same.
+        assert_eq!(txid::tx_id(&tx).ok().unwrap(), id);
+        let found = scan_tx(&tx, &shop()).unwrap();
+        assert_eq!(found.pools, ["Ironwood"]);
+        assert_eq!(found.amounts, ["100000"]);
+        assert_eq!(found.addresses, [SHOP_ADDRESS]);
+        assert_eq!((found.memos[0].kind.as_str(), found.memos[0].text.as_str()), ("text", "Applied Zcash v7 memo test 2026-12-21"));
+        assert!(!found.memos[0].rejected);
+        // The public path of the page gives the same result.
+        let uivk = crate::viewing_keys(&"07".repeat(32)).ok().unwrap().uivk;
+        assert_eq!(decrypt(&tx, &uivk).unwrap(), found);
+    }
+
+    #[test]
+    fn a_real_v7_transaction_with_a_changed_note_ciphertext_gives_no_note() {
+        let (id, tx) = shop_v7();
+        let actions = read_actions(&tx).unwrap();
+        let (at, _) = locate(&tx, false, 0);
+        assert!(!actions.ironwood.is_empty());
+        let mut changed = tx.clone();
+        changed[at + ENC + 10] ^= 1;
+        // The txid changes too. Thus, the page does not show the memo.
+        assert_ne!(txid::tx_id(&changed).ok().unwrap(), id);
+        assert_eq!(scan_tx(&changed, &shop()).unwrap(), TxScan::default());
+    }
+
     #[test]
     fn a_note_in_the_orchard_pool_of_a_v7_transaction_is_not_found_in_the_ironwood_pool() {
         let tx = plant_in(v7_with_both_pools(), ORCHARD, 0, NoteVersion::V2, 4, 77, text_memo("v7"));
