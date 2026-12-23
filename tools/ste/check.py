@@ -3,8 +3,8 @@
 
 Usage: check.py --upstream <zcash/zips clone> [-v] [page.html ...]
 
-With no pages given, every page under site/zips and site/protocol is checked.
-The rules are in site/rules.html. Exit status is 1 when any page has an error.
+With no pages given, every page under zips/ is checked.
+The rules are in zips/rules.html. Exit status is 1 when any page has an error.
 """
 import argparse
 import collections
@@ -13,8 +13,9 @@ import re
 import sys
 from html.parser import HTMLParser
 
-ROOT = pathlib.Path(__file__).resolve().parent
-SITE = ROOT / "site"
+ROOT = pathlib.Path(__file__).resolve().parent.parent.parent
+SITE = ROOT / "zips"
+TOP = ("index.html", "rules.html")   # pages of the section that are not a ZIP
 
 MAX_WORDS = 25
 MAX_STEP_WORDS = 20
@@ -376,7 +377,8 @@ def main():
     ap.add_argument("-v", action="store_true", help="list the sentences that look passive")
     ap.add_argument("pages", nargs="*", type=pathlib.Path)
     args = ap.parse_args()
-    pages = args.pages or sorted(SITE.glob("zips/*.html")) + sorted(SITE.glob("protocol/*.html")) + [SITE / "rules.html", SITE / "index.html"]
+    pages = args.pages or sorted(p for p in SITE.glob("*.html") if p.name not in TOP) \
+        + sorted(SITE.glob("protocol/*.html")) + [SITE / "rules.html", SITE / "index.html"]
     failed = 0
     for path in pages:
         page = Page()

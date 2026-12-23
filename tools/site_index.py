@@ -9,6 +9,10 @@ description of each page. The text of llms-full.txt is the <main> text of each
 page, as markdown. llms-brief.txt is the same text without the sections in
 BRIEF_LEAVES_OUT and without the tutorials and the how-to pages. The plan page puts llms-brief.txt in the plan prompt, and the
 cited pages of llms-full.txt in the check prompt.
+The ZIPs and the protocol specification in Simplified Technical English are in
+zips/. These pages have their own frame, so the tool reads them apart: each one
+has an entry in sitemap.xml and llms.txt, and one entry in search.json with the
+start of its text. They are not in llms-full.txt or llms-brief.txt.
 Run: python3 tools/site_index.py <output folder>
 """
 
@@ -29,7 +33,7 @@ def meta(text, attribute, name):
 
 
 def last_change(path):
-    log = ["git", "log", "-1", "--format=%cs", "--", path + "index.html"]
+    log = ["git", "log", "-1", "--format=%cs", "--", path if path.endswith(".html") else path + "index.html"]
     return subprocess.run(log, cwd=ROOT, capture_output=True, text=True, check=True).stdout.strip()
 
 
@@ -193,8 +197,30 @@ top_pages = sorted(
     and 'name="robots" content="noindex"' not in page.read_text()
 )
 
+# The STE pages: each ZIP, then each section of the protocol specification. zips/index.html is in top_pages.
+STE = "zips/"
+STE_HEADING = "ZIPs and protocol specification in Simplified Technical English"
+ste_top = {"index.html", "rules.html"}
+ste_pages = [f"{STE}{page.name}" for page in sorted((ROOT / STE).glob("*.html")) if page.name not in ste_top]
+ste_pages += [f"{STE}rules.html"] + [f"{STE}protocol/{page.name}" for page in sorted((ROOT / STE).glob("protocol/*.html"))]
+
+
+def ste_title(page):
+    return unescape(re.sub(r" \(STE\) \| Applied Zcash$| \| Applied Zcash$", "", re.search(r"<title>(.*?)</title>", page, re.S).group(1)))
+
+
+def ste_start(page, limit=400):
+    """The start of the text of an STE page: the abstract of a ZIP, or the first text after the notice."""
+    body = re.search(r"<main>(.*)</main>", page, re.S).group(1)
+    abstract = re.search(r'<section id="abstract">(.*?)</section>', body, re.S)
+    body = abstract.group(1) if abstract else re.sub(r'<p class="ste-note">.*?</p>|<h1.*?</h1>|<pre>.*?</pre>|<nav.*?</nav>', " ", body, flags=re.S)
+    body = re.sub(r"<h2.*?</h2>", " ", body, flags=re.S)
+    text = re.sub(r"\s+", " ", unescape(re.sub(r"<[^>]+>", " ", body))).strip()
+    return text if len(text) <= limit else text[:limit].rsplit(" ", 1)[0] + " …"
+
+
 sitemap = ['<?xml version="1.0" encoding="UTF-8"?>', '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']
-for path in [""] + section_paths + top_pages:
+for path in [""] + section_paths + top_pages + ste_pages:
     date = last_change(path)
     lastmod = f"<lastmod>{date}</lastmod>" if date else ""
     sitemap.append(f"  <url><loc>{SITE}{path}</loc>{lastmod}</url>")
@@ -207,7 +233,13 @@ for heading, paths in sections:
     for path in paths:
         page = (ROOT / path / "index.html").read_text()
         llms.append(f"- [{meta(page, 'property', 'og:title')}]({SITE}{path}): {meta(page, 'name', 'description')}")
+# write_pages below uses only the first three lines of llms, so the STE list comes last.
+head = llms[:]
+llms += ["", f"## {STE_HEADING}", "",
+         f"- [{ste_title((ROOT / STE / 'index.html').read_text())}]({SITE}{STE}): {meta((ROOT / STE / 'index.html').read_text(), 'name', 'description')}"]
+llms += [f"- [{ste_title((ROOT / path).read_text())}]({SITE}{path})" for path in ste_pages]
 (out / "llms.txt").write_text("\n".join(llms) + "\n")
+llms = head
 
 
 # scripts/plan.js finds each page by the line "---", a blank line and "Page: <URL>".
@@ -278,4 +310,7 @@ for path in section_paths + top_pages:
             body = re.sub(r"^" + re.escape(title) + r"\s*", "", body)
         entries.append({"u": path + (f"#{section}" if section else ""), "t": title, "h": heading, "k": kind.group(1),
                         "p": place(path), "x": body})
+for path in ste_pages:
+    page = (ROOT / path).read_text()
+    entries.append({"u": path, "t": ste_title(page), "h": "", "k": "reference", "p": "ZIPs in STE", "x": ste_start(page)})
 (out / "search.json").write_text(json.dumps(entries, ensure_ascii=False, separators=(",", ":")) + "\n")

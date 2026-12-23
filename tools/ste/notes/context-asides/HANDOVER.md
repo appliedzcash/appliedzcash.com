@@ -1,6 +1,6 @@
 # Context asides: hand-over (2026-11-19)
 
-48 Context asides from the Zcash Brasil protocol videos are on the site: spec §1 and §2, and ZIPs 143, 200, 203, 208, 209, 211, 212, 216, 224 and 225. Each aside shows as an "i" icon that opens a side panel (`site/context.js`, `style.css`). The format rules are in the README ("Page format") and in `site/rules.html` §1.
+48 Context asides from the Zcash Brasil protocol videos are on the site: spec §1 and §2, and ZIPs 143, 200, 203, 208, 209, 211, 212, 216, 224 and 225. Each aside shows as an "i" icon that opens a side panel (`zips/context.js`, `zips/style.css`). The format rules are in `tools/ste/README.md` ("Page format") and in `zips/rules.html` §1.
 
 The work is paused until the weekly reset.
 

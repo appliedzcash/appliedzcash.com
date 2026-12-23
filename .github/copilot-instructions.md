@@ -40,3 +40,4 @@ These rules apply to all site text:
 
 - The four paragraphs at the top of `patterns/bound-notes/index.html`, before "In technical terms". These paragraphs are the words of the site owner.
 - Code, formulas, and text in `<pre>` blocks.
+- The pages in `zips/` and the files in `tools/ste/`. These pages are the ZIPs and the protocol specification in Simplified Technical English. Their rules are in `zips/rules.html`, and `tools/ste/check.py` examines them. Examine a changed sentence in `zips/` against those rules and against the source document.

@@ -14,10 +14,11 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-pages = sorted({
+# The pages in zips/ (the ZIPs in Simplified Technical English) have their own frame. tools/ste/check.py examines them.
+pages = sorted(page for page in {
     *ROOT.glob("index.html"), *ROOT.glob("*/index.html"), *ROOT.glob("*/*/index.html"),
     *ROOT.glob("*/*/*/index.html"), *ROOT.glob("404.html"),
-})
+} if page.relative_to(ROOT).parts[0] != "zips")
 
 
 def normalize(block):

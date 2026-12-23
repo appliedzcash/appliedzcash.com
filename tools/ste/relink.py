@@ -2,14 +2,14 @@
 """Point ZIP links at STE pages that exist, and rebuild the ZIP list of the index page.
 
 Usage: relink.py
-A link to https://zips.z.cash/zip-NNNN becomes a relative link when site/zips/zip-NNNN.html exists.
+A link to https://zips.z.cash/zip-NNNN becomes a relative link when zips/zip-NNNN.html exists.
 The link to a page's own source in its ste-note stays on zips.z.cash.
 """
 import pathlib
 import re
 
-SITE = pathlib.Path(__file__).resolve().parent / "site"
-ZIPS = SITE / "zips"
+SITE = pathlib.Path(__file__).resolve().parent.parent.parent / "zips"
+TOP = ("index.html", "rules.html")   # pages of the section that are not a ZIP
 SOURCE_ZIP_FILES = 144  # ZIP files at the source commit
 
 # The groups of the index page, in reading order: (key, label, description).
@@ -54,9 +54,10 @@ def group_of(status, category):
 
 
 def main():
-    have = {f.stem for f in ZIPS.glob("*.html")}
+    pages = sorted(p for p in SITE.glob("*.html") if p.name not in TOP)
+    have = {f.stem for f in pages}
     changed = 0
-    for page in ZIPS.glob("*.html"):
+    for page in pages:
         text = page.read_text(encoding="utf-8")
 
         def local(m):
@@ -70,7 +71,7 @@ def main():
             page.write_text(new, encoding="utf-8")
             changed += 1
     items = {key: [] for key, _, _ in GROUPS}
-    for page in sorted(ZIPS.glob("*.html")):
+    for page in pages:
         text = page.read_text(encoding="utf-8")
         title = re.sub(r"\s+", " ", re.search(r"<h1[^>]*>(.*?)</h1>", text, re.S).group(1))
         number, _, name = title.partition(": ") if title.startswith("ZIP ") else ("Draft", "", title)
@@ -79,7 +80,7 @@ def main():
         words = dict.fromkeys(re.findall(r"[A-Z][a-z]+", re.sub(r"\[.*?\]", "", status)))
         tags = " ".join(f'<span class="st st-{w.lower()}">{w}</span>' for w in words)
         items[group_of(status, category)].append(
-            f'<li><a href="zips/{page.name}"><span class="zn">{number}</span> <span class="zt">{name}</span></a> {tags}</li>')
+            f'<li><a href="{page.name}"><span class="zn">{number}</span> <span class="zt">{name}</span></a> {tags}</li>')
     total = sum(len(v) for v in items.values())
     out = ['<nav class="jump" aria-label="ZIP groups">', "<ul>"]
     out += [f'<li><a href="#g-{key}">{label} ({len(items[key])})</a></li>' for key, label, _ in GROUPS]

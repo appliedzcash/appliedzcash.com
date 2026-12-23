@@ -49,6 +49,8 @@ After you add a pattern page or a wishlist page, run `python3 tools/og_cards.py`
 
 The writing rules are in [`.github/copilot-instructions.md`](.github/copilot-instructions.md). Copilot uses the same file when it reviews a PR.
 
+The pages in `zips/` are the ZIPs and the protocol specification in Simplified Technical English. They have their own rules in `zips/rules.html`. The steps for a new page and for a review are in [`tools/ste/README.md`](tools/ste/README.md).
+
 ## Demos
 
 Each demo is one module in the Rust crate in `demo/`. CI builds the crate to WASM and puts the output in `wasm/`. The browser loads the output with `scripts/wasm.js`.
@@ -72,6 +74,7 @@ Use plain HTML, the one stylesheet in `styles/main.css` and vanilla JavaScript m
 - Code (the `demo/` crate, `scripts/`, `styles/`, the workflows): 0BSD, in `LICENSE`.
 - Page text and images: CC0 1.0, in `LICENSE-CC0`.
 - A spec page has the license of its ZIP draft. The license name is in the draft header.
+- A page in `zips/` has the license of its source document, and your changes to that page have the same license. The list is in `zips/LICENSES.txt`.
 - The WASM build contains crates under their own licenses. CI writes their notices to `wasm/notices.html`.
 
 You agree that your contribution has these licenses.
