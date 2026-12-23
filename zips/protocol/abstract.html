@@ -1807,7 +1807,7 @@ The result is the transmitted note ciphertext \((\EphemeralPublic, \TransmitCiph
 
 <p>For each \(i \in \setofOld\), the creator of a JoinSplit description calculates \(\h{i} = \PRFpk{\AuthPrivateOld{i}}(i, \hSig)\).</p>
 
-<p>The correctness of \(\h{\allOld}\) is enforced by the JoinSplit statement that is given in <a href="#sproutnonmalleablejs">JoinSplit Statement (Sprout)</a>. This makes sure that a holder of all of the \(\AuthPrivateOld{\allOld}\) for each JoinSplit description in the transaction gave an authorization. The authorization is to use the private signing key that corresponds to \(\joinSplitPubKey\) to sign this transaction.</p>
+<p>The correctness of \(\h{\allOld}\) is enforced by the JoinSplit statement that is given in <a href="#sproutnonmalleablejs">JoinSplit Statement (Sprout)</a>. As a result, a holder of all of the \(\AuthPrivateOld{\allOld}\) for each JoinSplit description in the transaction gave an authorization. The authorization is to use the private signing key that corresponds to \(\joinSplitPubKey\) to sign this transaction.</p>
 
 </section>
 
@@ -1885,7 +1885,7 @@ The result is the transmitted note ciphertext \((\EphemeralPublic, \TransmitCiph
 <p>To check for implementation faults, <span class="kw" data-bcp14="SHOULD" tabindex="0">we recommend that</span> the signer also checks that:</p>
 <p>\[\BindingPublic{Sapling} = \BindingSigDerivePublic{Sapling}(\BindingPrivate{Sapling})\]</p>
 
-<p>A transaction that contains Action descriptions is always a version 4<span class="nu-nu5"> or version 5</span><span class="nu-nu6-3"> or version 6</span> transaction. Let \(\SigHash\) be the SIGHASH transaction hash for<span class="nu-nu5"> the applicable transaction version</span>, not associated with an input, with the SIGHASH type \(\SIGHASHALL\). This hash is defined in:</p>
+<p>A transaction that contains Spend descriptions or Output descriptions is always a version 4<span class="nu-nu5"> or version 5</span><span class="nu-nu6-3"> or version 6</span> transaction. Let \(\SigHash\) be the SIGHASH transaction hash for<span class="nu-nu5"> the applicable transaction version</span>, not associated with an input, with the SIGHASH type \(\SIGHASHALL\). This hash is defined in:</p>
 <ul>
 <li><a class="ref" href="#ZIP-243">[ZIP-243]</a> for a version 4 transaction</li>
 <li class="nu-nu5"><a class="ref" href="#ZIP-244">[ZIP-244]</a> for a version 5 transaction</li>
@@ -1920,10 +1920,10 @@ The result is the transmitted note ciphertext \((\EphemeralPublic, \TransmitCiph
 <p>\(\vBalance{\SaplingPoolId}\) is encoded in the transaction as a signed two's complement \(64\)-bit integer in the range \(\SignedValueFieldType\). \(\ValueLength\) is defined as 64. Thus \(\vSum\) is in the range \(\range{-m \mult (2^{64}-1) - 2^{63} + 1}{n \mult (2^{64}-1) + 2^{63}}\).</p>
 <p>The maximum transaction size is \(2\) MB. The minimum contributions to the transaction size are<span class="nu-nu5"> (in a v5 transaction) \(352\) bytes</span> for a Spend description and \(948\) bytes for an Output description. Thus \(n\) is a maximum of<span class="nu-nu5"> \(\floor{\frac{2000000}{352}} = 5681\)</span>, and \(m\) is a maximum of \(\floor{\frac{2000000}{948}} = 2109\).</p>
 
-<p>This makes sure that \(\vSum \in
+<p>As a result, \(\vSum \in
 \range{-38913406623490299131842}{\nufive{104805176454780817500623}}\). This range is a subrange of \(\ValueCommitTypeSapling\).</p>
 
-<p>Thus the check of the Sapling binding signature makes sure that the Spend transfers and Output transfers in the transaction balance. Their individual values are not revealed.</p>
+<p>Thus a check of the Sapling binding signature is sufficient to make sure that the Spend transfers and Output transfers in the transaction balance. Their individual values are not revealed.</p>
 
 <p>In addition, this is proof that the signer knew the \(\biggrpplus\)-sum of the Sapling-pool value commitment randomnesses. It is also proof that this signer signed \(\SigHash\), and thus authorized a transaction with the given SIGHASH transaction hash.</p>
 
@@ -2846,7 +2846,7 @@ The result is the transmitted note ciphertext \((\EphemeralPublic, \TransmitCiph
 <li>
 <p>A previous version of this specification did not have this requirement: the decoded point \(\DiversifiedTransmitPublic\) of a Sapling note is in the set of prime-order points \(\SubgroupJstar\). (That is, <span class="verbatim">“if ... \(\DiversifiedTransmitPublic \not\in \SubgroupJstar\), return \(\bot\)”</span>.) That version did not agree with the implementation in zcashd. In fact, the history is a little more complicated.</p>
 <p>The current specification agrees with the implementation in librustzcash as of <a class="ref" href="#librustzcash-109">[librustzcash-109]</a>. From <a href="https://github.com/zcash/zcash/releases/tag/v2.1.2">zcashd v2.1.2</a>, zcashd uses this implementation. But zcashd used a different implementation of Sapling note decryption for consensus checks. Specifically, zcashd used it for the check that the decryption of a shielded coinbase output with the zero \(\OutViewingKey\) is successful.</p>
-<p>In <a href="https://github.com/zcash/zcash/releases/tag/v5.5.0">zcashd v5.5.0</a>, this different implementation was corrected to enforce the same restriction on the decrypted \(\DiversifiedTransmitPublic\). The correction was originally set to activate in a soft fork at block height 2121200 on both Mainnet and Testnet <a class="ref" href="#zcashd-6459">[zcashd-6459]</a>. (On Testnet, this height was in the past as of the zcashd v5.5.0 release. Thus the change was enforced immediately on upgrade.)</p>
+<p>In <a href="https://github.com/zcash/zcash/releases/tag/v5.5.0">zcashd v5.5.0</a>, this different implementation was corrected to enforce the same restriction on the decrypted \(\DiversifiedTransmitPublic\). The correction was originally set to be activated in a soft fork at block height 2121200 on both Mainnet and Testnet <a class="ref" href="#zcashd-6459">[zcashd-6459]</a>. (On Testnet, this height was in the past as of the zcashd v5.5.0 release. Thus the change was enforced immediately on upgrade.)</p>
 <p>The soft fork was observed to be retrospectively valid after that height. Thus the implementation was simplified in <a class="ref" href="#zcashd-6725">[zcashd-6725]</a> to use the librustzcash implementation in all cases. The specification above agrees with this implementation. zebra always used the librustzcash implementation.</p>
 </li>
 <li>As explained in the note in <a href="concrete.html#jubjub">Jubjub</a>, non-canonical compressed encodings of Jubjub curve points are accepted by \(\abstJ\). Thus an implementation <span class="kw" data-bcp14="MUST" tabindex="0">must</span> use the original \(\ephemeralKey\) field, as encoded in the transaction, in these places: as input to \(\PRFock{}{}\) and \(\KDF{Sapling}\), and in the comparison against \(\reprG{}\kern-0.1em\big(\KADerivePublic{Sapling}(\EphemeralPrivate, \DiversifiedTransmitBase)\kern-0.12em\big)\).<span class="nu-nu5"> For consistency, the same is specified for Orchard.</span></li>

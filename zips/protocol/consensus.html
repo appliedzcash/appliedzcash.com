@@ -657,9 +657,9 @@
 <li>There are no changes to the block version number or format for Overwinter.</li>
 <li class="nu-sapling">The block version number does not change for Sapling. But the \(\hashReserved\) field, a field that was reserved (and ignored) before this change, is now used for \(\hashFinalSaplingRoot\). There are no other format changes.</li>
 <li class="nu-blossom">There are no changes to the block version number or format for Blossom.</li>
-<li class="nu-heartwood">For Heartwood, the \(\hashFinalSaplingRoot\) field is renamed to \(\hashLightClientRoot\). When Heartwood activates, the meaning of this field changes as specified in <a class="ref" href="#ZIP-221">[ZIP-221]</a>.</li>
+<li class="nu-heartwood">For Heartwood, the \(\hashFinalSaplingRoot\) field is renamed to \(\hashLightClientRoot\). From the activation of Heartwood, the meaning of this field changes as specified in <a class="ref" href="#ZIP-221">[ZIP-221]</a>.</li>
 <li class="nu-canopy">There are no changes to the block version number or format for Canopy.</li>
-<li class="nu-nu5">For NU5, the \(\hashLightClientRoot\) field is renamed to \(\hashBlockCommitments\). When NU5 activates, the meaning of this field changes as specified in <a class="ref" href="#ZIP-244">[ZIP-244]</a>.</li>
+<li class="nu-nu5">For NU5, the \(\hashLightClientRoot\) field is renamed to \(\hashBlockCommitments\). From the activation of NU5, the meaning of this field changes as specified in <a class="ref" href="#ZIP-244">[ZIP-244]</a>.</li>
 <li class="nu-nu6">There are no changes to the block version number or format for NU6.</li>
 <li class="nu-nu6-1">There are no changes to the block version number or format for NU6.1.</li>
 <li class="nu-nu6-2">There are no changes to the block version number or format for NU6.2.</li>
@@ -1079,7 +1079,7 @@
 <div class="note">
 <p><strong class="verbatim">Consensus rule:</strong> <span class="nu-canopy">[Pre-Canopy]</span> A coinbase transaction at \(\BlockHeight \in \range{1}{\FoundersRewardLastBlockHeight}\) <span class="kw" data-bcp14="MUST" tabindex="0">must</span> include a minimum of one output that satisfies these two conditions:</p>
 <ul>
-<li>The output pays exactly \(\FoundersReward(\BlockHeight)\) zatoshi.</li>
+<li>The value of the output is exactly \(\FoundersReward(\BlockHeight)\) zatoshi.</li>
 <li>The \(\scriptPubKey\) of the output is a standard P2SH script of the form \(\ScriptOP{HASH160}\) \(\FounderRedeemScriptHash(\BlockHeight)\; \ScriptOP{EQUAL}\).</li>
 </ul>
 </div>
@@ -1194,8 +1194,8 @@
 <div class="note">
 <p><strong class="verbatim">Consensus rule:</strong> [Canopy onward] This rule applies to each block at block height \(\BlockHeight\), with the coinbase transaction \(\cb\). \(\cb\) <span class="kw" data-bcp14="MUST" tabindex="0">must</span> contain a minimum of the given number of distinct outputs for each of these items:</p>
 <ul>
-<li>for each funding stream \(\fs\) that is active at that block height and has a recipient identifier<span class="nu-nu6"> other than \(\DeferredPoolRecipient\)</span> given by \(\fsRecipient(\BlockHeight)\): one output that pays \(\fsValue(\BlockHeight)\) zatoshi in the prescribed way to the address that is represented by that recipient identifier</li>
-<li class="nu-nu6-1">[NU6.1 onward] if the block height is \(\ZIPTwoSevenOneActivationHeight\): \(\ZIPTwoSevenOneDisbursementChunks\) equal outputs that pay a total of \(\ZIPTwoSevenOneDisbursementAmount\) zatoshi in the prescribed way to the Key-Holder Organizations' P2SH multisig address (this address is represented by \(\ZIPTwoSevenOneDisbursementAddress\)), as specified by <a class="ref" href="#ZIP-271">[ZIP-271]</a></li>
+<li>for each funding stream \(\fs\) that is active at that block height and has a recipient identifier<span class="nu-nu6"> other than \(\DeferredPoolRecipient\)</span> given by \(\fsRecipient(\BlockHeight)\): one output with a value of \(\fsValue(\BlockHeight)\) zatoshi, paid in the prescribed way to the address that is represented by that recipient identifier</li>
+<li class="nu-nu6-1">[NU6.1 onward] if the block height is \(\ZIPTwoSevenOneActivationHeight\): \(\ZIPTwoSevenOneDisbursementChunks\) equal outputs with a total value of \(\ZIPTwoSevenOneDisbursementAmount\) zatoshi, paid in the prescribed way to the Key-Holder Organizations' P2SH multisig address (this address is represented by \(\ZIPTwoSevenOneDisbursementAddress\)), as specified by <a class="ref" href="#ZIP-271">[ZIP-271]</a></li>
 </ul>
 <p>The term <dfn>“prescribed way”</dfn> is defined as follows:</p>
 <ul>
