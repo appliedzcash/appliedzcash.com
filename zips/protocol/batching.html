@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="ste-source" content="protocol/protocol.tex@c41951cc43">
+<title>Zcash Protocol Specification, Appendix B. Batching Optimizations (STE) | Applied Zcash</title>
+<meta name="description" content="Zcash Protocol Specification, Appendix B. Batching Optimizations, in Simplified Technical English. This page is an unofficial version. The source document is the normative text.">
+<link rel="canonical" href="https://appliedzcash.com/zips/protocol/batching.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Applied Zcash">
+<meta property="og:title" content="Zcash Protocol Specification, Appendix B. Batching Optimizations (STE)">
+<meta property="og:description" content="Zcash Protocol Specification, Appendix B. Batching Optimizations, in Simplified Technical English. This page is an unofficial version. The source document is the normative text.">
+<meta property="og:url" content="https://appliedzcash.com/zips/protocol/batching.html">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:image" content="https://appliedzcash.com/images/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Applied Zcash: build apps on Zcash">
+<meta name="twitter:image:alt" content="Applied Zcash: build apps on Zcash">
+<meta name="theme-color" content="#f6f4ee" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0f1011" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="../../images/mark.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../../images/apple-touch-icon.png">
+<link rel="stylesheet" href="../katex/katex.min.css">
+<script src="macros.js"></script>
+<script defer src="../context.js"></script>
+<script defer src="../katex/katex.min.js"></script>
+<script defer src="../katex/auto-render.min.js" onload="renderMathInElement(document.body, {macros: window.ZCASH_MACROS, trust: true});"></script>
+<link rel="preload" href="../../fonts/source-serif-4.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../styles/main.css">
+<script type="module" src="../../scripts/site.js"></script>
+</head>
+<body class="ste">
+<a class="skip" href="#main">Go to the content</a>
+<header>
+<a class="site-name" href="../../"><svg class="mark" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="1.75" /><circle cx="15.25" cy="15.25" r="2.75" /></svg>Applied Zcash</a>
+<nav><a href="../../basics/">Basics</a> <a href="../../patterns/">Patterns</a> <a href="../../wishlist/">Wishlist</a> <a href="https://github.com/appliedzcash/appliedzcash.com">GitHub</a></nav>
+</header>
+<main id="main">
+<nav aria-label="Breadcrumb">
+<a href="../../reference/">Reference</a> / <a href="../index.html">ZIPs in Simplified Technical English</a>
+</nav>
+<p class="ste-note">This page is an unofficial Simplified Technical English version of appendix B of the Zcash Protocol Specification. The <a href="https://zips.z.cash/protocol/protocol.pdf">source specification</a> is the normative text. Read the <a href="../rules.html">writing rules</a> to understand the marked words.</p>
+
+<h1>Appendix B. Batching Optimizations</h1>
+
+<nav aria-label="On this page">
+<ul class="doclist">
+<li><a href="#reddsabatchvalidate"><span class="zn">B.1</span> <span class="zt">\(\RedDSA\) batch validation</span></a></li>
+<li><a href="#grothbatchverify"><span class="zn">B.2</span> <span class="zt">Groth16 batch verification</span></a></li>
+<li><a href="#ed25519batchvalidate"><span class="zn">B.3</span> <span class="zt">\(\EdSpecificAlg\) batch validation</span></a></li>
+</ul>
+</nav>
+
+<section id="batching">
+
+
+<section id="reddsabatchvalidate">
+<h2 id="reddsabatchverify">B.1. \(\RedDSA\) batch validation</h2>
+
+<p>The reference validation algorithm for \(\RedDSA\) signatures is defined in <a href="concrete.html#concretereddsa">\(\RedDSA\), \(\RedJubjub\), and \(\RedPallas\)</a>.</p>
+
+<p>Let the \(\RedDSA\) parameters and the derived hash function \(\RedDSAHashToScalar \typecolon \byteseqs \rightarrow \GF{\ParamG{r}}\) be as defined in that section. The \(\RedDSA\) parameters are:</p>
+<ul>
+<li>\(\GroupG{}\). The definition of \(\GroupG{}\) includes these items:
+<ul>
+<li>a subgroup \(\SubgroupG{}\) of order \(\ParamG{r}\)</li>
+<li>a cofactor \(\ParamG{h}\)</li>
+<li>a group operation \(+\)</li>
+<li>an additive identity \(\ZeroG{}\)</li>
+<li>a bit-length \(\ellG{}\)</li>
+<li>a representation function \(\reprG{}\)</li>
+<li>an abstraction function \(\abstG{}\)</li>
+</ul>
+</li>
+<li>\(\GenG{} \typecolon \GroupG{}\)</li>
+<li>\(\RedDSAHashLength \typecolon \Nat\)</li>
+<li>\(\RedDSAHash \typecolon \byteseqs \rightarrow \byteseq{\RedDSAHashLength/8}\)</li>
+</ul>
+
+<p>As an alternative, implementations <span class="kw" data-bcp14="MAY" tabindex="0">can</span> use the optimized procedure that is described in this section to validate a batch of signatures more quickly. That is, the purpose of the procedure is to find if all signatures in a batch are valid. The input of the procedure is a sequence of \(N\) <dfn>signature batch entries</dfn>. Each entry is a (validating key, message, signature) triple.</p>
+
+<p>Let \(\LEOStoBSP{}\), \(\LEOStoIP{}\), and \(\LEBStoOSP{}\) be as defined in <a href="concrete.html#endian">Integers, Bit Sequences, and Endianness</a>.</p>
+
+<p>Define \(\RedDSABatchEntry := \RedDSAPublic \times \RedDSAMessage \times \RedDSASignature\).</p>
+
+<p>Define \(\RedDSABatchValidate \typecolon (\Entry{\barerange{0}{N-1}} \typecolon \typeexp{\RedDSABatchEntry}{N})
+                                        \rightarrow \bit\) as:</p>
+<ol class="procedure">
+<li>For each \(j \in \range{0}{N-1}\), do these steps:
+<ol class="procedure">
+<li>Let \((\vk_j, M_j, \sigma_j) = \Entry{j}\).</li>
+<li>Let \(\RedDSAReprR{j}\) be the first \(\ceiling{\ellG{}/8}\) bytes of \(\sigma_j\). Let \(\RedDSAReprS{j}\) be the remaining \(\ceiling{\bitlength(\ParamG{r})/8}\) bytes.</li>
+<li>Let \(\RedDSASigR{j} = \abstG{}\big(\LEOStoBSP{\ellG{}}(\RedDSAReprR{j})\kern-0.12em\big)\). Let \(\RedDSASigS{j} = \LEOStoIP{8 \mult \length(\RedDSAReprS{j})}(\RedDSAReprS{j})\).</li>
+<li>Let \(\vkBytes{j} = \LEBStoOSPOf{\ellG{}}{\reprG{}(\vk_j)\kern-0.1em}\).</li>
+<li>Let \(\RedDSASigc{j} = \RedDSAHashToScalar(\RedDSAReprR{j} \bconcat \vkBytes{j} \bconcat M_j)\).</li>
+<li>Select a random value \(z_j \typecolon \GFstar{\ParamG{r}} \leftarrowR \range{1}{2^{128}-1}\).</li>
+</ol>
+</li>
+<li>Return \(1\) if these two conditions are true:
+<ul>
+<li>for all \(j \in \range{0}{N-1}\), \(\RedDSASigR{j} \neq \bot\) and \(\RedDSASigS{j} &lt; \ParamG{r}\)</li>
+<li>\(\scalarmult{\ParamG{h}}{\Big(\!-\kern-0.2em\Bigscalarmult{\ssum{j=0}{N-1}{(z_j \mult \RedDSASigS{j})
+                                                                                           \pmod{\ParamG{r}}}}{\GenG{}} +
+                                              \ssum{j=0}{N-1}{\scalarmult{z_j}{\RedDSASigR{j}}} +
+                                              \ssum{j=0}{N-1}{\scalarmult{z_j \mult \RedDSASigc{j}
+                                                                      \pmod{\ParamG{r}}}{\vk_j}}\!\Big)}
+                = \ZeroG{}\)</li>
+</ul>
+If not, return \(0\).</li>
+</ol>
+
+<p>The \(z_j\) values <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be selected independently of the signature batch entries.</p>
+
+<div class="note">
+<p><strong class="verbatim">Non-normative note:</strong> It is also acceptable to select each \(z_j\) at random from \(\range{0}{2^{128}-1}\), because the probability of a zero value for any \(z_j\) is negligible.</p>
+</div>
+
+<p>This approach has a performance benefit for two reasons:</p>
+<ul>
+<li>The scalar multiplication of the base \(\GenG{}\) for each signature is replaced with one such multiplication for each batch.</li>
+<li>An efficient algorithm for multiscalar multiplication is used, such as Pippenger's method <a class="ref" href="#Bernstein2001">[Bernstein2001]</a> or the Bos–Coster method <a class="ref" href="#deRooij1995">[deRooij1995]</a>.</li>
+</ul>
+<p>This is explained in <a class="ref" href="#BDLSY2012">[BDLSY2012, section 5]</a>.</p>
+
+<div class="note">
+<p><strong class="verbatim">Note:</strong> Spend authorization signatures (<a href="concrete.html#concretespendauthsig">Spend Authorization Signature (Sapling and Orchard)</a>) and binding signatures (<a href="concrete.html#concretebindingsig">Binding Signature (Sapling and Orchard)</a>) have different bases \(\raisedstrut\GenG{}\). It is easy to adapt the procedure above for more than one base: there is one \(- \Bigscalarmult{\ssum{j}{}{(z_j \mult \RedDSASigS{j}) \pmod{\ParamG{r}}}}{\Generator}\) term for each base \(\Generator\). Compared with the use of separate batches, the benefit of this adaptation is that the multiscalar multiplication can be extended across a larger batch.</p>
+</div>
+
+</section>
+
+<section id="grothbatchverify">
+<h2>B.2. Groth16 batch verification</h2>
+
+<p>The reference verification algorithm for Groth16 proofs is defined in <a href="concrete.html#groth">Groth16</a>. Techniques from <a class="ref" href="#BFIJSV2010">[BFIJSV2010, section 4]</a> are applied in the batch verification algorithm in this section.</p>
+
+<p>Let \(\ParamS{q}\), \(\ParamS{r}\), \(\SubgroupS{1, 2, T}\), \(\SubgroupSstar{1, 2, T}\), \(\GenS{1, 2, T}\), \(\OneS\), and \(\PairingS\) be as defined in <a href="concrete.html#blspairing">BLS12-381</a>.</p>
+
+<p>Define \(\MillerLoopS \typecolon \SubgroupS{1} \times \SubgroupS{2} \rightarrow \SubgroupS{T}\) to be the Miller loop of the \(\PairingS\) pairing computation. Define \(\FinalExpS \typecolon \SubgroupS{T} \rightarrow \SubgroupS{T}\) to be the final exponentiation of that computation. With these definitions:</p>
+<p>\[\PairingS\Of{P, Q} = \FinalExpS\Of{\MillerLoopS\Of{P, Q}\kern 0.05em}\]</p>
+<p>In this equation, \(\FinalExpS\Of{R} = R^{t}\) for some fixed \(t\).</p>
+
+<p>Define \(\GrothSProof := \SubgroupSstar{1} \times \SubgroupSstar{2} \times \SubgroupSstar{1}\).</p>
+
+<p>A \(\GrothS\) proof consists of a tuple \((\Proof{A}, \Proof{B}, \Proof{C}) \typecolon \GrothSProof\).</p>
+
+<p>To verify one \(\GrothS\) proof against an instance that is encoded as \(a_{\barerange{0}{\ell}} \typecolon \typeexp{\GF{\ParamS{r}}}{\ell+1}\), it is necessary to check this equation:</p>
+<p>\[\PairingS(\Proof{A}, \Proof{B}) = \PairingS(\Proof{C}, \Delta) \mult
+                                           \PairingS\Big(\ssum{i=0}{\ell}{\scalarmult{a_i}{\Psi_i}}, \Gamma\Big) \mult Y\]</p>
+<p>In this equation, these values are elements of the verification key:</p>
+<ul>
+<li>\(\Delta = \scalarmult{\delta}{\GenS{2}}, \Gamma = \scalarmult{\gamma}{\GenS{2}}\)</li>
+<li>\(Y = \scalarmult{\alpha \smult \beta}{\GenS{T}}\)</li>
+<li>\(\Psi_i = \Bigscalarmult{\hfrac{\beta \smult u_i(x) + \alpha \smult v_i(x) + w_i(x)}{\gamma}}{\GenS{1}}\) for \(i \in \range{0}{\ell}\)</li>
+</ul>
+<p>These elements are described in <a class="ref" href="#Groth2016">[Groth2016, section 3.2]</a>, with slightly different notation.</p>
+
+<p>This equation can be written as:</p>
+<p>\[\PairingS(\Proof{A}, -\Proof{B}) \mult \PairingS(\Proof{C}, \Delta) \mult
+         \PairingS\Big(\ssum{i=0}{\ell}{\scalarmult{a_i}{\Psi_i}}, \Gamma\Big) \mult Y = \OneS\]</p>
+
+<p>If this equation is raised to the power of a random \(z \neq 0\), the result is:</p>
+<p>\[\PairingS\Of{\scalarmult{z}{\Proof{A}}, -\Proof{B}} \mult \PairingS\Of{\scalarmult{z}{\Proof{C}}, \Delta} \mult
+         \PairingS\Big(\ssum{i=0}{\ell}{\scalarmult{z \mult a_i}{\Psi_i}}, \Gamma\Big) \mult Y^z = \OneS\]</p>
+
+<p>This result is the justification for the optimized procedure that follows. The purpose of the procedure is to verify a batch of \(\GrothS\) proofs more quickly. Implementations <span class="kw" data-bcp14="MAY" tabindex="0">can</span> use this procedure to find if all proofs in a batch are valid.</p>
+
+<p>Define a type \(\GrothSBatchEntry := \GrothSProof \times \GrothSPrimaryInput\) that represents <dfn>proof batch entries</dfn>.</p>
+
+<p>Define \(\GrothSBatchVerify \typecolon (\Entry{\barerange{0}{N-1}} \typecolon \typeexp{\GrothSBatchEntry}{N})
+                                       \rightarrow \bit\) as:</p>
+<ol class="procedure">
+<li>For each \(j \in \range{0}{N-1}\), do these steps:
+<ol class="procedure">
+<li>Let \(((\Proof{j,A},\, \Proof{j,B},\, \Proof{j,C}),\; a_{j,\,\barerange{0}{\ell}}) = \Entry{j}\).</li>
+<li>Select a random value \(z_j \typecolon \GFstar{\ParamS{r}} \leftarrowR \range{1}{2^{128}-1}\).</li>
+</ol>
+</li>
+<li>Let \(\Accum{AB} = \sproduct{j=0}{N-1}{\MillerLoopS\Of{\scalarmult{z_j}{\Proof{j,A}}, -\Proof{j,B}}}\).</li>
+<li>Let \(\Accum{\Delta} = \ssum{j=0}{N-1}{\scalarmult{z_j}{\Proof{j,C}}}\).</li>
+<li>Let \(\Accum{\Gamma,i} = \ssum{j=0}{N-1}{(z_j\kern-0.08em \mult a_{j,i}) \pmod{\ParamS{r}}}\) for \(i \in \range{0}{\ell}\).</li>
+<li>Let \(\Accum{Y} = \ssum{j=0}{N-1}{z_j \pmod{\ParamS{r}}}\).</li>
+<li>Return \(1\) if \(\FinalExpS\Of{\!\Accum{AB} \mult \MillerLoopS\big(\Accum{\Delta}, \Delta\big) \mult
+                               \MillerLoopS\Big(\ssum{i=0}{\ell}{\scalarmult{\Accum{\Gamma,i}}{\Psi_i}}, \Gamma\Big)\kern-0.25em}
+                 \mult Y^{\Accum{Y}} = \OneS\). If not, return \(0\).</li>
+</ol>
+
+<p>The \(z_j\) values <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be selected independently of the proof batch entries.</p>
+
+<div class="note">
+<p><strong class="verbatim">Non-normative note:</strong> It is also acceptable to select each \(z_j\) at random from \(\range{0}{2^{128}-1}\), because the probability of a zero value for any \(z_j\) is negligible.</p>
+</div>
+
+<p>This approach has a performance benefit. The cause is that two of the three Miller loops, and the final exponentiation, are calculated for each batch and not for each proof. For the multiplications by \(z_j\), an efficient algorithm for multiscalar multiplication can be used, such as Pippenger's method <a class="ref" href="#Bernstein2001">[Bernstein2001]</a> or the Bos–Coster method <a class="ref" href="#deRooij1995">[deRooij1995]</a>.</p>
+
+<div class="note">
+<p><strong class="verbatim">Note:</strong> Spend proofs are proofs of the statement in <a href="abstract.html#spendstatement">Spend Statement (Sapling)</a>. Output proofs are proofs of the statement in <a href="abstract.html#outputstatement">Output Statement (Sapling)</a>. Spend proofs and Output proofs have different verification keys, with different parameters \(\Delta\), \(\Gamma\), \(Y\), and \(\Psi_{\barerange{0}{\ell}}\).</p>
+<p>It is easy to adapt the procedure above for more than one verification key. The accumulator variables \(\Accum{\Delta}\), \(\Accum{\Gamma,i}\), and \(\Accum{Y}\) are duplicated, with one term in the verification equation for each variable. But \(\Accum{AB}\) is shared.</p>
+<p>Thus, if multiplications in \(\SubgroupS{T}\) and \(\GF{\ParamS{r}}\) and other trivial operations are ignored, the cost of batched verification is:</p>
+<ul>
+<li>for each proof: the cost to decode the proof representation to the form \(\GrothSProof\). For this decoding, three point decompressions and three subgroup checks are necessary (two for \(\SubgroupSstar{1}\) and one for \(\SubgroupSstar{2}\)).</li>
+<li>for each proof that was decoded successfully: a Miller loop, and a \(128\)-bit scalar multiplication by \(z_j\) in \(\SubgroupS{1}\)</li>
+<li>for each verification key:
+<ul>
+<li>two Miller loops</li>
+<li>an exponentiation in \(\SubgroupS{T}\)</li>
+<li>a multiscalar multiplication in \(\SubgroupS{1}\) with \(N\) \(128\)-bit scalars to calculate \(\Accum{\Delta}\)</li>
+<li>a multiscalar multiplication in \(\SubgroupS{1}\) with \(\ell+1\) \(255\)-bit scalars to calculate \(\ssum{i=0}{\ell}{\scalarmult{\Accum{\Gamma,i}}{\Psi_i}}\)</li>
+</ul>
+</li>
+<li>one final exponentiation</li>
+</ul>
+</div>
+
+</section>
+
+<section id="ed25519batchvalidate">
+<div class="nu-canopy">
+<h2>B.3. \(\EdSpecificAlg\) batch validation</h2>
+
+<p>The reference validation algorithm for Ed25519 signatures is defined in <a href="concrete.html#concreteed25519">\(\EdSpecificAlg\)</a>.</p>
+
+<p>[Canopy onward] As an alternative, implementations <span class="kw" data-bcp14="MAY" tabindex="0">can</span> use the optimized procedure that is described in this section to validate a batch of signatures more quickly. That is, the purpose of the procedure is to find if all signatures in a batch are valid. The correctness of this procedure depends on the Ed25519 validation changes that were made for the Canopy network upgrade in <a class="ref" href="#ZIP-215">[ZIP-215]</a>. In particular, it depends on the change to use the cofactor variant of the validation equation.</p>
+
+<p>[Canopy onward] The input is a sequence of \(N\) <dfn>signature batch entries</dfn>. Each entry is a (validating key, message, signature) triple.</p>
+
+<p>Let \(\ell\), \(\EdDSABase\), \(\abstBytesEdSpecific\), and \(\reprBytesEdSpecific\) be as defined in <a href="concrete.html#concreteed25519">\(\EdSpecificAlg\)</a>.</p>
+
+<p>Let \(\LEOStoIP{}\) be as defined in <a href="concrete.html#endian">Integers, Bit Sequences, and Endianness</a>.</p>
+
+<p>\(\BigSHAFull\) is defined in <a href="concrete.html#concretesha">\(\SHAFull\), \(\SHAFulld\), \(\SHACompress\), and \(\BigSHAFull\) Hash Functions</a>.</p>
+
+<p>Define \(\EdSpecificBatchEntry := \EdSpecificPublic \times \EdSpecificMessage \times \EdSpecificSignature\).</p>
+
+<p>Define \(\EdSpecificBatchValidate \typecolon (\Entry{\barerange{0}{N-1}} \typecolon \typeexp{\EdSpecificBatchEntry}{N})
+                                            \rightarrow \bit\) as:</p>
+<ol class="procedure">
+<li>For each \(j \in \range{0}{N-1}\), do these steps:
+<ol class="procedure">
+<li>Let \((\EdDSASigA{j}, M_j, \sigma_j) = \Entry{j}\).</li>
+<li>Let \(\EdDSAReprR{j}\) be the first \(32\) bytes of \(\sigma_j\). Let \(\EdDSAReprS{j}\) be the remaining \(32\) bytes.</li>
+<li>Let \(\EdDSASigR{j} = \abstBytesEdSpecific(\EdDSAReprR{j})\). Let \(\EdDSASigS{j} = \LEOStoIP{256}(\EdDSAReprS{j})\).</li>
+<li>Let \(\EdDSAReprA{j} = \reprBytesEdSpecific(\EdDSASigA{j})\).</li>
+<li>Let \(\EdDSASigc{j} = \LEOStoIP{512}\big(\BigSHAFull(\EdDSAReprR{j} \bconcat \EdDSAReprA{j} \bconcat M_j)\kern-0.12em\big)\).</li>
+<li>Select a random value \(z_j \typecolon \GFstar{\ell} \leftarrowR \range{1}{2^{128}-1}\).</li>
+</ol>
+</li>
+<li>Return \(1\) if these two conditions are true:
+<ul>
+<li>for all \(j \in \range{0}{N-1}\), \(\EdDSASigR{j} \neq \bot\) and \(\EdDSASigS{j} &lt; \ell\)</li>
+<li>\(\scalarmult{8}{\Big(\!-\kern-0.2em\Bigscalarmult{\ssum{j=0}{N-1}{(z_j \mult \EdDSASigS{j})
+                                                                                  \pmod{\ell}}}{\EdDSABase} +
+                                     \ssum{j=0}{N-1}{\scalarmult{z_j}{\EdDSASigR{j}}} +
+                                     \ssum{j=0}{N-1}{\scalarmult{z_j \mult \EdDSASigc{j}
+                                                                      \pmod{\ell}}{\EdDSASigA{j}}}\!\Big)}
+                = \Zero_{\EdSpecificAlg}\)</li>
+</ul>
+If not, return \(0\).</li>
+</ol>
+
+<p>The \(z_j\) values <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be selected independently of the signature batch entries.</p>
+
+<div class="note">
+<p><strong class="verbatim">Non-normative note:</strong> It is also acceptable to select each \(z_j\) at random from \(\range{0}{2^{128}-1}\), because the probability of a zero value for any \(z_j\) is negligible.</p>
+</div>
+
+<p>The performance benefits of this approach are the same as for <a href="#reddsabatchvalidate">\(\RedDSA\) batch validation</a>.</p>
+</div>
+
+</section>
+</section>
+
+<section id="references" class="verbatim">
+<h2>References</h2>
+<dl class="refs">
+<dt id="BDLSY2012">[BDLSY2012]</dt>
+<dd>Daniel Bernstein, Niels Duif, Tanja Lange, Peter Schwabe, and Bo-Yin Yang. <a href="https://cr.yp.to/papers.html#ed25519">High-speed high-security signatures</a></dd>
+<dt id="Bernstein2001">[Bernstein2001]</dt>
+<dd>Daniel Bernstein. <a href="https://cr.yp.to/papers.html#pippenger">Pippenger's exponentiation algorithm</a></dd>
+<dt id="BFIJSV2010">[BFIJSV2010]</dt>
+<dd>Olivier Blazy, Georg Fuchsbauer, Malika Izabachène, Amandine Jambert, Hervé Sibert, and Damien Vergnaud. <a href="https://eprint.iacr.org/2010/040">Batch Groth–Sahai</a></dd>
+<dt id="deRooij1995">[deRooij1995]</dt>
+<dd>Peter de Rooij. <a href="https://link.springer.com/chapter/10.1007/BFb0053453">Efficient exponentiation using precomputation and vector addition chains</a></dd>
+<dt id="Groth2016">[Groth2016]</dt>
+<dd>Jens Groth. <a href="https://eprint.iacr.org/2016/260">On the Size of Pairing-based Non-interactive Arguments</a></dd>
+<dt id="ZIP-215">[ZIP-215]</dt>
+<dd>Henry de Valence. <a href="../zip-0215.html">Explicitly Defining and Modifying Ed25519 Validation Rules</a></dd>
+</dl>
+</section>
+</main>
+<footer>
+<p>Applied Zcash is a community site. Anyone can propose a change. The <a href="https://github.com/appliedzcash/appliedzcash.com">source</a> is on GitHub.</p>
+<p class="licenses">This page is unofficial. It has the license of its source document: <a href="../LICENSES.txt">licenses</a>. Code: <a href="https://github.com/appliedzcash/appliedzcash.com/blob/main/LICENSE">0BSD</a>.</p>
+</footer>
+</body>
+</html>
