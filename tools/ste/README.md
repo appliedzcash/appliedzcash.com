@@ -4,7 +4,7 @@ The Zcash protocol specification and the ZIPs, rewritten in ASD-STE100 Simplifie
 
 This work started in the `appliedzcash/zcash-ste` repository. Its commit history is in this repository, with each file at its path here.
 
-Status: in progress. The source is `zcash/zips` commit `c41951cc43` (2026-11-19), which has 144 ZIP files. Done: all 144 ZIP files (118 with a second review and the 26 reserved or withdrawn stubs), and sections 1 to 3, the introduction of section 4, and sections 4.1.1 to 4.1.3 of the protocol specification. Each Consensus ZIP also has a final audit. To do: sections 4.1.4 to 8 of the specification.
+Status: in progress. The source is `zcash/zips` commit `c41951cc43` (2026-11-19), which has 144 ZIP files. Done: all 144 ZIP files (118 with a second review and the 26 reserved or withdrawn stubs), and sections 1 to 8 of the protocol specification (sections 4.1.4 to 8 with a second review). Each Consensus ZIP also has a final audit. To do: the appendices of the specification (circuit design, batching optimizations). The acknowledgements and the change history are not in the scope.
 
 ## Layout
 
@@ -58,6 +58,7 @@ Copy the head and the frame of `zips/zip-0203.html`. For a specification page, c
 - A second "must" or "we recommend that" from a split sentence gets its own key word mark.
 - `macros.js` can contain helper macros that other macros call. A macro that KaTeX cannot express as a string is a function.
 - Added context is an `<aside class="context">` after the paragraph that it explains. It starts with `<p class="context-label">Context</p>` and ends with `<p class="context-src verbatim">From: <a href="...">origin</a></p>`. A page with asides loads `<script defer src="context.js"></script>` in its head (`../context.js` on a specification page). The script puts an icon at the end of the explained text and shows the aside in a side panel; without the script, the aside stays inline. Write it in STE, with no key words. Check each claim against the source; the source wins a disagreement. A conversion or a review keeps the asides.
+- Protocol specification pages only: the pages show the NU7 variant of the source (all network upgrades on). A cross-reference to a section that the site has is a relative link to its label; a cross-reference to any other label goes to the source PDF. A `bytefield` diagram inside a formula is a macro with one `\fbox` for each box; a diagram outside a formula is a `table.bitlayout`. A data type in a table is `<code>`. Only the BCP 14 macros of the source get a key word mark.
 - Protocol specification pages only: text inside a network upgrade wrapper of `protocol.tex` keeps the color of that upgrade. `\sapling{...}` becomes `<span class="nu-sapling">...</span>`. The classes are `nu-sapling`, `nu-blossom`, `nu-heartwood`, `nu-canopy`, `nu-nu5`, `nu-nu6`, `nu-nu6-1`, `nu-nu6-2`, `nu-nu6-3` and `nu-nu7`. Inside math, the wrapper macro in `macros.js` is `\htmlClass{nu-...}{#1}`, and the page passes `trust: true` to KaTeX.
 
 ## Convert a ZIP
@@ -88,7 +89,7 @@ Source details:
 - A "should" in small letters becomes "we recommend that" or a command, with a mark. "Must" is too strong for it.
 - For a Markdown source, the upstream anchor is the MultiMarkdown form: the heading in lowercase with the spaces removed (`## Issuance Calculation` has the id `issuancecalculation`).
 - If the checker reports an error that you think is false, keep the best wording and report the error.
-- If the source has a typo in math, code or citation markup (a label with no reference entry, a reference entry with the wrong label), write the repaired form on the page. Then add a `<section id="source-errata">` before the references. In a list, give each source typo as `<code class="erratum">` with its source line number. The checker accepts these items. A typo in prose gets no erratum: write the correct word. If the correct form of a rule is not certain, keep the source text and report the item.
+- If the source has a typo in math, code or citation markup (a label with no reference entry, a reference entry with the wrong label), write the repaired form on the page. Then add a `<section id="source-errata">` before the references. In a list, give each source typo as `<code class="erratum">` with its source line number. The checker accepts these items. A typo in prose gets no erratum: write the correct word. But if the correction changes the object that a sentence names (for example, the source names a Spend description and the correct object is an Output description), add an erratum for it. If the correct form of a rule is not certain, keep the source text and report the item.
 
 ## Review a page
 

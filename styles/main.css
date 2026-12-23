@@ -2228,6 +2228,7 @@ nav[aria-label="Breadcrumb"] [aria-current="page"] {
 
 .ste table {
   display: block;
+  position: relative; /* The hidden MathML of a formula in a cell stays in the scroll box. */
   overflow-x: auto;
   margin: var(--space-4) 0;
   border-collapse: collapse;
@@ -2347,6 +2348,32 @@ nav[aria-label="Breadcrumb"] [aria-current="page"] {
   position: relative;
   overflow-x: auto;
   overflow-y: hidden;
+}
+
+/* Protocol specification pages: a heading takes the color of its network upgrade. */
+.ste h5 {
+  margin: var(--space-4) 0 var(--space-2);
+  font-size: 1rem;
+  font-weight: 650;
+}
+
+.ste [class^="nu-"] > :is(h2, h3, h4, h5),
+.ste [class*=" nu-"] > :is(h2, h3, h4, h5) {
+  color: inherit;
+}
+
+/* A bit layout diagram of the specification: one cell for each box. */
+.ste table.bitlayout td {
+  border-color: currentColor;
+  text-align: center;
+}
+
+.ste th.col-wide {
+  min-width: 18em;
+}
+
+.ste .note.vuln {
+  border-left-color: var(--nu-blossom);
 }
 
 /* A procedure has the numbered circles of the site. */

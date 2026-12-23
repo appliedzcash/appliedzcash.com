@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="ste-source" content="protocol/protocol.tex@c41951cc43">
+<title>Zcash Protocol Specification, 8. Differences from the Zerocash paper (STE) | Applied Zcash</title>
+<meta name="description" content="Zcash Protocol Specification, 8. Differences from the Zerocash paper, in Simplified Technical English. This page is an unofficial version. The source document is the normative text.">
+<link rel="canonical" href="https://appliedzcash.com/zips/protocol/differences.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Applied Zcash">
+<meta property="og:title" content="Zcash Protocol Specification, 8. Differences from the Zerocash paper (STE)">
+<meta property="og:description" content="Zcash Protocol Specification, 8. Differences from the Zerocash paper, in Simplified Technical English. This page is an unofficial version. The source document is the normative text.">
+<meta property="og:url" content="https://appliedzcash.com/zips/protocol/differences.html">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:image" content="https://appliedzcash.com/images/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Applied Zcash: build apps on Zcash">
+<meta name="twitter:image:alt" content="Applied Zcash: build apps on Zcash">
+<meta name="theme-color" content="#f6f4ee" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0f1011" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="../../images/mark.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../../images/apple-touch-icon.png">
+<link rel="stylesheet" href="../katex/katex.min.css">
+<script src="macros.js"></script>
+<script defer src="../context.js"></script>
+<script defer src="../katex/katex.min.js"></script>
+<script defer src="../katex/auto-render.min.js" onload="renderMathInElement(document.body, {macros: window.ZCASH_MACROS, trust: true});"></script>
+<link rel="preload" href="../../fonts/source-serif-4.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../styles/main.css">
+<script type="module" src="../../scripts/site.js"></script>
+</head>
+<body class="ste">
+<a class="skip" href="#main">Go to the content</a>
+<header>
+<a class="site-name" href="../../"><svg class="mark" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="1.75" /><circle cx="15.25" cy="15.25" r="2.75" /></svg>Applied Zcash</a>
+<nav><a href="../../basics/">Basics</a> <a href="../../patterns/">Patterns</a> <a href="../../wishlist/">Wishlist</a> <a href="https://github.com/appliedzcash/appliedzcash.com">GitHub</a></nav>
+</header>
+<main id="main">
+<nav aria-label="Breadcrumb">
+<a href="../../reference/">Reference</a> / <a href="../index.html">ZIPs in Simplified Technical English</a>
+</nav>
+<p class="ste-note">This page is an unofficial Simplified Technical English version of section 8 of the Zcash Protocol Specification. The <a href="https://zips.z.cash/protocol/protocol.pdf">source specification</a> is the normative text. Read the <a href="../rules.html">writing rules</a> to understand the marked words.</p>
+
+<h1>8. Differences from the Zerocash paper</h1>
+
+<nav aria-label="On this page">
+<ul class="doclist">
+<li><a href="#trstructure"><span class="zn">8.1</span> <span class="zt">Transaction Structure</span></a></li>
+<li><a href="#memodiffs"><span class="zn">8.2</span> <span class="zt">Memo Fields</span></a></li>
+<li><a href="#mintsandpours"><span class="zn">8.3</span> <span class="zt">Unification of Mints and Pours</span></a></li>
+<li><a href="#faeriegold"><span class="zn">8.4</span> <span class="zt">Faerie Gold attack and fix</span></a></li>
+<li><a href="#internalh"><span class="zn">8.5</span> <span class="zt">Internal hash collision attack and fix</span></a></li>
+<li><a href="#truncation"><span class="zn">8.6</span> <span class="zt">Changes to PRF inputs and truncation</span></a></li>
+<li><a href="#inbandrationale"><span class="zn">8.7</span> <span class="zt">In-band secret distribution</span></a></li>
+<li><a href="#crprf"><span class="zn">8.8</span> <span class="zt">Omission in Zerocash security proof</span></a></li>
+<li><a href="#miscdiffs"><span class="zn">8.9</span> <span class="zt">Miscellaneous</span></a></li>
+</ul>
+</nav>
+
+<section id="differences">
+
+
+<section id="trstructure">
+<h2>8.1. Transaction Structure</h2>
+<p>Zerocash has two new operations. These operations are described in the paper as new transaction types. They are in addition to the original transaction type of the cryptocurrency that Zerocash is based on (for example, Bitcoin).</p>
+
+<p>In Zcash, there is only the original Bitcoin transaction type. This type is extended to contain a sequence of zero or more Zcash-specific operations.</p>
+
+<p>As a result, it is possible to chain transfers of shielded value in a single Zcash transaction. An example is to spend a shielded note immediately after its creation. (In Zcash, we refer to value that is stored in UTXOs as transparent. We refer to value that is stored in output notes of JoinSplit transfers<span class="nu-sapling"> or Output transfers</span> as shielded.) In the Zerocash design, this was not possible without the use of more than one transaction. In Zcash, transparent transfers and shielded transfers can also occur atomically, possibly under the control of nontrivial script conditions, at some cost in distinguishability.</p>
+
+<p>The calculation of SIGHASH transaction hashes is described in <a href="abstract.html#sighash">SIGHASH Transaction Hashing</a>. This calculation was changed for these purposes <a class="ref" href="#ZIP-76">[ZIP-76]</a>:</p>
+<ul>
+<li>to make the handling of an error case for \(\SIGHASHSINGLE\) cleaner</li>
+<li>to remove the special treatment of <code>OP_CODESEPARATOR</code></li>
+<li>to include Zcash-specific fields in the hash</li>
+</ul>
+
+</section>
+
+<section id="memodiffs">
+<h2>8.2. Memo Fields</h2>
+<p>In Zcash, there is also a memo field. The creator of a JoinSplit description sends a memo field to the recipient of each output note. This feature is described in more detail in <a href="concepts.html#noteptconcept">Note Plaintexts and Memo Fields</a>.</p>
+
+</section>
+
+<section id="mintsandpours">
+<h2>8.3. Unification of Mints and Pours</h2>
+<p>In the original Zerocash protocol, there were two types of transaction that were related to shielded notes:</p>
+<ul>
+<li>A “Mint” transaction has value from UTXOs (unspent transaction outputs) as its input, and a new shielded note as its output.</li>
+<li>A “Pour” transaction has a maximum of \(\NOld\) shielded notes as its input. Its output is a maximum of \(\NNew\) shielded notes and a UTXO.</li>
+</ul>
+<p>Only “Pour” transactions included a zk-SNARK proof.</p>
+
+<p><span class="nu-sapling">[Pre-Sapling]</span> In Zcash, the sequence of operations that is added to a transaction (refer to <a href="#trstructure">Transaction Structure</a>) contains only JoinSplit transfers. A JoinSplit transfer is a Pour operation that is generalized to have a UTXO as input. Thus JoinSplit transfers include the functionality of Mints. An advantage is that a Zcash transaction that has input from a UTXO can have a maximum of \(\NNew\) output notes. With this change, the indistinguishability properties of the protocol are better.</p>
+
+<p><span class="nu-sapling">[Pre-Sapling]</span> Because of a related change, the input arity of the JoinSplit transfer is concealed: an unused (zero-valued) input is indistinguishable from an input that has its value from a note.</p>
+
+<p>With this unification, the fix to the Faerie Gold attack (described below) is also simpler, because no special case is necessary for Mints.</p>
+
+<p class="nu-sapling">[Sapling onward] In Sapling, there are still no “Mint” transactions. Instead of JoinSplit transfers, there are Spend transfers and Output transfers. In these transfers, Pedersen value commitments are used to represent the shielded values that are transferred. These commitments are additively homomorphic. Thus it is possible to do a check that all Spend transfers and Output transfers balance (refer to <a href="abstract.html#saplingbalance">Balance and Binding Signature (Sapling)</a> for detail).</p>
+
+<p class="nu-sapling">As a result, the granularity of the circuit decreases. Thus a large performance improvement is possible when the numbers of shielded inputs and shielded outputs are significantly different. This improvement is orthogonal to other Sapling circuit improvements. The cost is that the exact number of shielded inputs and shielded outputs is revealed. But dummy (zero-valued) outputs are still possible.</p>
+
+</section>
+
+<section id="faeriegold">
+<h2>8.4. Faerie Gold attack and fix</h2>
+<p>In Zerocash, when a shielded note is created, the intention is that its creator selects a new \(\NoteUniqueRand\) value at random. The nullifier of the note is derived from its spending key (\(\AuthPrivate\)) and \(\NoteUniqueRand\). The note commitment is derived from these items, and also from \(\NoteUniqueRand\):</p>
+<ul>
+<li>the recipient address component \(\AuthPublic\)</li>
+<li>the value \(\Value\)</li>
+<li>the commitment trapdoor \(\NoteCommitRand\)</li>
+</ul>
+<p>But nothing prevents the creation of two or more notes that have different \(\Value\) and \(\NoteCommitRand\) (and thus different note commitments) but the same \(\NoteUniqueRand\).</p>
+
+<p>An adversary can use this to mislead a note recipient. To do this, the adversary sends two notes. The two notes are verified as valid by \(\Receive\) (as defined in <a class="ref" href="#BCGGMTV2014">[BCGGMTV2014, Figure 2]</a>), but only one of them can be spent.</p>
+
+<p>We call this a “Faerie Gold” attack. The name refers to different Celtic legends <a class="ref" href="#LG2004">[LG2004]</a>. In these legends, faeries pay mortals with something that looks like gold. But a short time later, it becomes clear that this payment is one of these things:</p>
+<ul>
+<li>leaves</li>
+<li>gorse blossoms</li>
+<li>gingerbread cakes</li>
+<li>other less valuable things</li>
+</ul>
+
+<p>This attack is not a violation of the security definitions that are given in <a class="ref" href="#BCGGMTV2014">[BCGGMTV2014]</a>. It is possible to describe the issue as a problem with the definition of Completeness, or as a problem with the definition of Balance:</p>
+<ul>
+<li>The Completeness property is an assertion that a validly received note can be spent if its nullifier is not on the ledger. This does not take into account the possibility that different notes that are validly received can have the same nullifier. That is, the security definition depends on a protocol detail (nullifiers). This detail is not part of the intended abstract security property, and it can be implemented incorrectly.</li>
+<li>The Balance property is only an assertion that an adversary cannot get <em>more</em> funds than the adversary minted or received through payments. It is not a protection against an adversary who causes the funds of other parties to decrease. In a Faerie Gold attack, an adversary can cause the spending of one note to decrease (to zero) the effective value of a different note. The adversary does not know the spending key of that different note. This decrease of the effective value is a violation of an intuitive idea of global balance.</li>
+</ul>
+
+<p>It is necessary to repair these problems with the security definitions. How to repair them is discussed in <a class="ref" href="#Hopwood2022">[Hopwood2022]</a>, but that is not in the scope of this specification. Here we describe only the Zcash solution for the immediate attack.</p>
+
+<p>A possible solution for the attack is this requirement: a recipient remembers all of the \(\NoteUniqueRand\) values for all notes that the recipient received at any time, and rejects duplicates (as proposed in <a class="ref" href="#GGM2016">[GGM2016]</a>). But this requirement is in conflict with an intended feature of Zcash: a holder of a spending key can recover access to all of their funds, and can be sure that they can spend these funds. This feature applies even if they forgot everything but the spending key.</p>
+
+<p>[Sprout] Instead, in Zcash it is enforced that an adversary must select different values for each \(\NoteUniqueRand\). This enforcement is based on the fact that all of the nullifiers in JoinSplit descriptions that are in a valid block chain must be different. This is true for nullifiers that corresponded to real notes and for nullifiers that corresponded to dummy notes (refer to <a href="abstract.html#sproutdummynotes">Dummy Notes (Sprout)</a>). The nullifiers are used as input to \(\hSigCRH\) to derive a public value \(\hSig\) that uniquely identifies the transaction, as described in <a href="abstract.html#joinsplitdesc">JoinSplit Descriptions</a>.</p>
+
+<p>[Sprout] (In Zerocash, \(\hSig\) was already used in such a way that it must be unique to keep the indistinguishability of JoinSplit descriptions. The addition of the nullifiers to the input of the hash that is used to calculate \(\hSig\) has this effect: this uniqueness property is robust even if the transaction creator is an adversary.)</p>
+
+<p>[Sprout] Then the \(\NoteUniqueRand\) value for each output note is derived from a random private seed \(\NoteUniquePreRand\) and \(\hSig\) with \(\PRFrho{\NoteUniquePreRand}\). The correct construction of \(\NoteUniqueRand\) for each output note is enforced by <a href="abstract.html#sproutuniquerho">Uniqueness of \(\NoteUniqueRandNew{i}\)</a> in the JoinSplit statement.</p>
+
+<p>[Sprout] Now, because of the uniqueness of nullifiers and the collision resistance of both \(\hSigCRH\) and \(\PRFrho{}\), the derived \(\NoteUniqueRand\) values are unique. This is true even if the creator of a JoinSplit description does not select \(\NoteUniquePreRand\) randomly. It is true at least for any two JoinSplit descriptions that get into a valid block chain. This is sufficient to prevent the Faerie Gold attack.</p>
+
+<p>In a variation on the attack, the adversary tries to cause the nullifier of a sent note to be repeated, while \(\NoteUniqueRand\) is not repeated. But the nullifier is calculated as \(\PRFnf{Sprout}{\AuthPrivate}(\NoteUniqueRand)\)<span class="nu-sapling"> or \(\PRFnf{Sapling}{\NullifierKey}(\NoteUniqueRandRepr)\)</span><span class="nu-nu5"> (for Orchard, refer to the text below)</span>. Thus this is possible only if the adversary finds a collision across both inputs on \(\PRFnf{Sprout}{}\)<span class="nu-sapling"> or \(\PRFnf{Sapling}{}\)</span>. This is assumed to be infeasible (refer to <a href="abstract.html#abstractprfs">Pseudo Random Functions</a>).</p>
+
+<p>[Sprout] It is critical that “nullifier integrity” is enforced when the \(\EnforceMerklePath{i}\) flag is set for an input note and when it is not set (<a href="abstract.html#sproutnullifierintegrity">Nullifier integrity</a>). If this is not the case, an adversary can do the attack with a zero-valued note that the adversary creates with a repeated nullifier. This is possible because, in that case, the nullifier does not depend on the value.</p>
+
+<p>[Sprout] Nullifier integrity is also a protection against a “roadblock attack”. In this attack, the adversary sees the transaction of a victim, and can publish a different transaction. That transaction is mined first, and as a result the transaction of the victim is blocked. This attack is possible if the transaction creator can arbitrarily select the public value or values that are used to enforce the uniqueness of \(\NoteUniqueRand\). In that case, the transaction of the victim, and not the transaction of the adversary, is considered to repeat these values.</p>
+
+<p>[Sprout] In the selected solution, nullifiers are used for these public values. Thus these values are enforced to depend on spending keys that the original transaction creator controls (for each input note, this applies if the note is a dummy, and also if it is not). Thus a different party who does not know these keys cannot do a roadblock attack.</p>
+
+<p class="nu-sapling">[Sapling onward] In Sapling, \(\NoteUniqueRand\) is unique because it depends on the position of the note commitment in the Sapling pool note commitment tree. Specifically, \(\NoteUniqueRand = \cm + \scalarmult{\NotePosition}{\NotePositionBaseSapling}\), where \(\NotePositionBaseSapling\) is a generator that is independent of the generators that are used in \(\NoteCommitAlg{Sapling}\). Thus \(\NoteUniqueRand\) is a unique commitment to the note and its position. This commitment is collision-resistant by the same argument that is used to prove the collision resistance of Pedersen hashes.</p>
+
+<p class="nu-sapling">Note that it is possible for two different Sapling-pool positioned notes to have the same note commitment (these notes have different \(\NoteUniqueRand\) values and different nullifiers, but different note positions). But this does not cause a security problem.</p>
+
+<p class="nu-sapling">Roadblock attacks are not possible because a given note position does not repeat for outputs of different transactions in the same block chain. Note that this depends on the fact that the value is bound by the note commitment: it is possible that the adversary uses a dummy note. It is not necessary for that dummy note to have a note commitment in the note commitment tree when it is spent.</p>
+
+<p class="nu-sapling">If this occurs and the note of the victim is not a dummy, the note commitments are different, and the nullifiers are also different. If both notes are dummies, the adversary cannot know the inputs to the note commitment. The reason is that these inputs are generated at random for the spend of the victim. This is true even if the adversary knows viewing keys.</p>
+
+<p class="nu-nu5">[NU5 onward] In Orchard, the nullifier is calculated with a construction that is a combination of elliptic curve cryptography and the \(\Poseidon\)-based \(\PRFnf{Orchard}{}\). For privacy, the aim of this combination is to give defence in depth against possible weaknesses in one of the two (refer to <a class="ref" href="#Zcash-Orchard">[Zcash-Orchard, Section 3.5 Nullifiers]</a> and <a href="abstract.html#rhoandnullifiers">Computing \(\NoteUniqueRand\) values and Nullifiers</a>).</p>
+
+<p class="nu-nu5">But resistance to Faerie Gold attacks depends only on the hardness of the Discrete Logarithm Problem. In a given Action transfer, the \(\NoteUniqueRand\) value of the note that is created comes from the nullifier of the note that is spent. As a result, all \(\NoteUniqueRand\) values of notes that are added to the note commitment tree are unique (without any cryptographic assumption). Then, the nullifier derivation can be considered as the calculation of a vector Pedersen commitment on input that includes \(\NoteUniqueRand\). Thus, because of the binding property of that commitment scheme, Orchard-pool nullifiers are unique.</p>
+
+<p class="nu-nu5">(Specifically, this is a Sinsemilla commitment with an additional term that has the base \(\NullifierBaseOrchard\), truncated to its \(x\)-coordinate. The \(x\)-coordinate truncation cannot have a bad effect on collision resistance. The reason is that the section <a href="concrete.html#sinsemillasecurity">Security argument</a> includes the case where the additional term is added. This is true with the assumption that the Discrete Logarithm Problem on the Pallas curve is hard.) Roadblock attacks are not possible because \(\NoteUniqueRand\) does not repeat for notes in the note commitment tree. For dummy notes, they are not possible by an argument that corresponds to the argument for Sapling.</p>
+
+</section>
+
+<section id="internalh">
+<h2>8.5. Internal hash collision attack and fix</h2>
+
+<p>For the Zerocash security proof, the composition of \(\Commit{\NoteCommitRand}\) and \(\Commit{\NoteCommitS}\) must be a computationally binding commitment to its inputs \(\AuthPublic\), \(\Value\), and \(\NoteUniqueRand\). Section 5.1 of the paper has the instantiation of \(\Commit{\NoteCommitRand}\) and \(\Commit{\NoteCommitS}\). But this instantiation did not satisfy the definition of a binding commitment at a \(128\)-bit security level. Specifically, the internal hash of \(\AuthPublic\) and \(\NoteUniqueRand\) is truncated to \(128\) bits (the purpose of this truncation was to give statistical hiding security).</p>
+
+<p>Because of this truncation, an adversary can find different pairs \((\AuthPublic, \NoteUniqueRand)\) and \((\AuthPublic\!', \NoteUniqueRand')\) that have colliding outputs of the truncated hash. The work factor for this is on the order of \(2^{64}\). Thus these pairs have the same note commitment. In a protocol with this instantiation, such an adversary can break the Balance property by double-spending notes. The adversary can then possibly create arbitrary amounts of currency for themself <a class="ref" href="#HW2016">[HW2016]</a>.</p>
+
+<p>In Zcash, the commitment has a simpler construction with a single hash evaluation:</p>
+<ul>
+<li>\(\SHAFull\) for Sprout-pool notes</li>
+<li class="nu-sapling">\(\PedersenHashToPoint\) for Sapling-pool notes</li>
+<li class="nu-nu5">\(\SinsemillaHashToPoint\) for Orchard-pool notes</li>
+</ul>
+
+<p>The purpose of the nested construction in Zerocash <a class="ref" href="#BCGGMTV2014">[BCGGMTV2014, section 1.3, under step 3]</a> was to make public verification of Mint transactions possible without zk-SNARK proofs.</p>
+
+<p>In Zcash, “Mint” and “Pour” transactions are combined into generalized JoinSplit transfers (for Sprout)<span class="nu-sapling">, or Spend transfers and Output transfers (for Sapling)</span><span class="nu-nu5">, or Action transfers (for Orchard)</span>. Each transfer always has a zk-SNARK proof. Thus the nesting is not necessary in Zcash.</p>
+
+<p>A side benefit is that the cost to calculate the note commitments decreases. For Sprout, the number of \(\SHACompress\) evaluations that are necessary to calculate each note commitment decreases from three to two. Thus the JoinSplit statement has a total of four fewer \(\SHACompress\) evaluations.</p>
+
+<div class="note">
+<p>[Sprout] <strong class="verbatim">Note:</strong> The full \(\SHAFull\) algorithm is used for \(\NoteCommitAlg{Sprout}\), and the randomness is appended after the commitment input. The commitment input can be split into two blocks: \(x\), of length \(64\) bytes, and \(y\), of the remaining length (\(9\) bytes).</p>
+<p>Let \(\CommitPrime{r}(z \typecolon \byteseq{41})\) be the commitment scheme that applies \(\SHACompress\) as follows:</p>
+<ul>
+<li>The first \(32\) bytes of \(z\) are in the IV.</li>
+<li>The remaining part of \(z\) (\(9\) bytes), the randomness \(r\) (\(32\) bytes), and padding up to \(64\) bytes are in the \(\SHACompress\) input block.</li>
+</ul>
+<p>Then we have \(\NoteCommit{Sprout}{r}(x \bconcat y) = \CommitPrime{r}(\SHACompress(x) \bconcat y)\).</p>
+<p>Assume that \(\CommitPrimeAlg\) is a computationally binding and hiding commitment scheme (this assumption is reasonable). If \(\SHACompress\) is collision-resistant with the standard IV <a class="ref" href="#fn-u25-1">[note 1]</a>, then \(\NoteCommitAlg{Sprout}\) is as secure for binding as \(\CommitPrimeAlg\). Also, \(\NoteCommitAlg{Sprout}\) is as secure for hiding as \(\CommitPrimeAlg\) (without an assumption on \(\SHACompress\)). Thus possible concerns that the Merkle–Damgård structure <a class="ref" href="#Damgard1989">[Damgard1989]</a> of \(\SHAFull\) causes a security problem for \(\NoteCommitAlg{Sprout}\) are effectively removed.</p>
+</div>
+
+<div class="note">
+<p>[Sprout] <strong class="verbatim">Note:</strong> Sprout-pool note commitments are not statistically hiding. Thus, for Sprout-pool notes, Zcash does not support the “everlasting anonymity” property that is described in <a class="ref" href="#BCGGMTV2014">[BCGGMTV2014, section 8.1]</a>. This is true also when Zcash is used as described in that section. It is possible to define a statistically hiding, computationally binding commitment scheme for this use at a 128-bit security level. But the overhead of such a scheme in the JoinSplit statement was considered to be too large for the benefits.</p>
+</div>
+
+<p class="nu-sapling">[Sapling onward] In Sapling, Pedersen<span class="nu-nu5"> or Sinsemilla</span> commitments are used instead of \(\SHACompress\). These commitments are statistically hiding. Thus “everlasting anonymity” is supported for Sapling-pool<span class="nu-nu5"> and Orchard-pool</span> notes under the same conditions as in Zerocash (by the protocol, not necessarily by zcashd). Note that diversified payment addresses can be linked if the Decisional Diffie–Hellman Problem on the Jubjub curve<span class="nu-nu5"> or the Pallas curve</span> can be broken.</p>
+
+</section>
+
+<section id="truncation">
+<h2>8.6. Changes to PRF inputs and truncation</h2>
+
+<p>The format of the inputs to the PRFs that are instantiated in <a href="concrete.html#concreteprfs">Pseudo Random Functions</a> is changed in relation to Zerocash. Another PRF, \(\PRFrho{}\), is also necessary. It must be domain-separated from the other PRFs.</p>
+
+<p>In the Zerocash protocol, \(\NoteUniqueRandOld{i}\) is truncated from \(256\) to \(254\) bits in the input to \(\PRFsn{}\) (the equivalent of this PRF in Zcash is \(\PRFnf{Sprout}{}\)). Also, \(\hSig\) is truncated from \(256\) to \(253\) bits in the input to \(\PRFpk{}\). These truncations are not taken into account in the security proofs.</p>
+
+<p>The two truncations have an effect on the validity of the proof sketch for Lemma D.2 in the proof of Ledger Indistinguishability in <a class="ref" href="#BCGGMTV2014">[BCGGMTV2014, Appendix D]</a>.</p>
+
+<p>In more detail:</p>
+<ul>
+<li>In the argument that relates \(\mathbf{H}\) and \(\Game_2\), there is this statement about \(\Game_2\): <span class="verbatim">“for each \(i \in \setof{1, 2}, \mathsf{sn}_i := \PRFsn{\AuthPrivate}(\NoteUniqueRand)\) for a random (and not previously used) \(\NoteUniqueRand\)”</span>. The argument also has this statement: <span class="verbatim">“the calls to \(\PRFsn{\AuthPrivate}\) are each by definition unique”</span>. The second statement depends on the fact that \(\NoteUniqueRand\) is “not previously used”. But the argument is incorrect. The reason is that the truncated input to \(\PRFsn{\AuthPrivate}\), that is \([\NoteUniqueRand]_{254}\), can repeat even if \(\NoteUniqueRand\) does not repeat.</li>
+<li>The same argument has this statement: <span class="verbatim">“with overwhelming probability, \(\hSig\) is unique”</span>. In fact, the value that must be unique is the truncated input to \(\PRFpk{}\), that is \([\hSig]_{253} = [\CRH(\pksig)]_{253}\). In practice this value is unique under a plausible assumption on \(\CRH\), if \(\pksig\) is selected randomly. But no formal argument for this is given.</li>
+</ul>
+
+<p>Note that \(\NoteUniqueRand\) is truncated in the input to \(\PRFsn{}\) but not in the input to \(\Commit{\NoteCommitRand}\). Because of this difference, the analysis is even more complex.</p>
+
+<p>It is essential that all such truncations are explicitly taken into account in the proofs. As more evidence for this, think of a protocol with a small change: \(\NoteUniqueRand\) is truncated in the input to \(\Commit{\NoteCommitRand}\) but not in the input to \(\PRFsn{}\).</p>
+
+<p>In that case, it is possible to violate balance: create two notes with \(\NoteUniqueRand\) values that are different only in the truncated bits. These notes have the same note commitment but different nullifiers. Thus it is possible to spend the same value two times.</p>
+
+<p>[Sprout] For resistance to Faerie Gold attacks as described in <a href="#faeriegold">Faerie Gold attack and fix</a>, Zcash depends on collision resistance of \(\hSigCRH\) and \(\PRFrho{}\). These functions are instantiated with \(\BlakeTwob{256}\) and \(\SHACompress\) respectively. Collision resistance of a truncated hash does not follow from collision resistance of the original hash, even if the truncation is by only one bit. For this reason, truncation was avoided on each path from the inputs of the calculation of \(\hSig\) to the uses of \(\NoteUniqueRand\).</p>
+
+<p>[Sprout] The PRFs are instantiated with \(\SHACompress\), and its input block size is \(512\) bits (of these bits, \(256\) bits are used for the PRF input and \(4\) bits are used for domain separation). Thus it was necessary to decrease the size of the PRF key to \(252\) bits.</p>
+
+<p>[Sprout] The key is set to \(\AuthPrivate\) for \(\PRFaddr{}\), \(\PRFnf{Sprout}{}\), and \(\PRFpk{}\), and to \(\NoteUniquePreRand\) for \(\PRFrho{}\) (\(\NoteUniquePreRand\) does not exist in Zerocash). Thus the size of those values was decreased to \(252\) bits. This is better than a design that makes reasoning about truncation necessary, and \(252\) bits is fully sufficient for the security of these cryptovalues.</p>
+
+<p class="nu-sapling">In Sapling, Pedersen hashes and \(\BlakeTwosGeneric\) are used where \(\SHACompress\) was used in Sprout. Pedersen hashes can be instantiated efficiently for arbitrary input lengths. \(\BlakeTwosGeneric\) has an input block size of \(512\) bits. It has a finalization flag instead of padding of the last input block. It also supports domain separation through a personalization parameter that is separate from the input. Thus truncation is not necessary in the inputs to any of these hashes.</p>
+
+<p class="nu-sapling">But note that the <em>output</em> of \(\CRHivk\) is truncated. For this reason, a security assumption on \(\BlakeTwosGeneric\) truncated to \(251\) bits is necessary (refer to <a href="concrete.html#concretecrhivk">\(\CRHivk\) Hash Function</a>).</p>
+
+<p class="nu-nu5">In Orchard, Pedersen hashes are replaced by Sinsemilla hashes. Sinsemilla hashes can also be instantiated efficiently for arbitrary input lengths. In Orchard, the uses of \(\BlakeTwosGeneric\) in the circuit are replaced by the commitment scheme \(\CommitIvk{}\), and by a construction for nullifier derivation. The \(\Poseidon\)-based \(\PRFnf{Orchard}{}\) is used in this construction (together with scalar multiplication on the Pallas curve). Again, truncation is not necessary in the inputs to any of these functions, and truncation is no longer necessary in the derivation of \(\InViewingKey\).</p>
+
+</section>
+
+<section id="inbandrationale">
+<h2>8.7. In-band secret distribution</h2>
+
+<p>In Zerocash, ECIES was specified as the encryption scheme for the in-band secret distribution (with a reference to the SEC 1 standard of Certicom). This was changed to a key agreement scheme based on \(\KASproutCurve\) (for Sprout)<span class="nu-sapling"> or Jubjub (for Sapling)</span> and the authenticated encryption algorithm \(\SymSpecific\). This scheme is still loosely based on ECIES, and on the \(\CryptoBoxSeal\) scheme that is defined in libsodium <a class="ref" href="#libsodium-Seal">[libsodium-Seal]</a>.</p>
+
+<p>The reasons for this change were as follows:</p>
+<ul>
+<li><p>The curve to use was not specified in the Zerocash paper. We believe that \(\KASproutCurve\) has significant advantages over most other available curves, as explained in <a class="ref" href="#Bernstein2006">[Bernstein2006]</a>. These advantages are in:</p>
+<ul>
+<li>side-channel resistance</li>
+<li>performance</li>
+<li>implementation complexity</li>
+<li>robustness</li>
+</ul>
+<p><span class="nu-sapling">For Sapling, the Jubjub curve was designed with a similar design process that obeys the “Safe curves” criteria <a class="ref" href="#BL-SafeCurves">[BL-SafeCurves]</a> <a class="ref" href="#Hopwood2018">[Hopwood2018]</a>. Thus the Jubjub curve also has the advantages of \(\KASproutCurve\), and shielded payment address sizes stay short. The sizes are short because the same public key material supports both encryption and spend authentication.</span> <span class="nu-nu5">For Orchard, we define a prime-order curve Pallas <a class="ref" href="#Hopwood2020">[Hopwood2020]</a>, with advantages that are similar to those of Jubjub.</span></p></li>
+<li><p>ECIES has many options, and these options were not specified. ECIES variants are defined in four standards:</p>
+<ul>
+<li>ANSI X9.63</li>
+<li>IEEE Std 1363a-2004</li>
+<li>ISO/IEC 18033-2</li>
+<li>SEC 1</li>
+</ul>
+<p>By a conservative count, there are a minimum of 576 possible combinations of options and algorithms in these four standards <a class="ref" href="#MAEA2010">[MAEA2010]</a>.</p></li>
+<li><p>The Zerocash paper has the statement that ECIES satisfies key privacy (as defined in <a class="ref" href="#BBDP2001">[BBDP2001]</a>). But it is not clear that this is true for all curve parameters and key distributions. For example, if a group of non-prime order is used, it is possible that the distribution of ciphertexts is distinguishable. This depends on the order of the points that represent the ephemeral public key and the recipient public key. Public key validity is also a concern.</p>
+<p>\(\KASproutCurve\) <span class="nu-sapling">(and Jubjub)</span> key agreement is defined in a way that prevents these concerns. This is because of the curve structure and the “clamping” of private keys<span class="nu-sapling"> (or explicit cofactor multiplication and point validation for Sapling)</span>. <span class="nu-nu5">The Pallas curve is prime-order, but we validate points for this curve also. We also use a key agreement scheme that is similar to the scheme of Sapling, for consistency and ease of analysis.</span></p></li>
+<li><p>ECIES is based on the DHAES/DHIES proposal <a class="ref" href="#ABR1999">[ABR1999]</a>. In that proposal, a representation of the ephemeral public key of the sender must be included in the input to the KDF. ECIES does not have this requirement, and this can impair the security properties of the scheme. (The Std 1363a-2004 version of ECIES <a class="ref" href="#IEEE2004">[IEEE2004]</a> has a “DHAES mode” that makes this inclusion possible. But the representation of the key input is underspecified, and the result is incompatible implementations.)</p>
+<p>In the scheme that we use for Sprout, the input to the KDF has the encodings of both the ephemeral and the recipient public keys. These encodings are unambiguous for \(\KASproutCurve\). The input also has \(\hSig\) and a nonce, as described below. <span class="nu-sapling">For Sapling<span class="nu-nu5"> and Orchard</span>, it is only possible to include the ephemeral public key encoding. But this is sufficient to keep the original security properties of DHAES.</span></p>
+<p>Assume that there is a break of the Elliptic Curve Diffie–Hellman Problem on \(\KASproutCurve\)<span class="nu-sapling"> or Jubjub</span><span class="nu-nu5"> or Pallas</span> (without a break of \(\SymSpecific\) as an authenticated encryption scheme or of \(\BlakeTwob{256}\) as a KDF). Note that this break does not help to decrypt the transmitted note(s) ciphertext unless \(\TransmitPublic\)<span class="nu-sapling"> or \(\DiversifiedTransmitPublic\)</span> is known or guessed.</p></li>
+<li><p>[Sprout] The KDF also has a public seed \(\hSig\) as an input. This can be modeled as the use of a different “randomness extractor” for each JoinSplit transfer. As a result, the degradation of security with the number of JoinSplit transfers is limited. Thus security analysis is easier, as explained in <a class="ref" href="#DGKM2011">[DGKM2011]</a>. Refer to section 7 of that paper for a security proof that can be applied to this construction. The proof applies under the assumption that single-block \(\BlakeTwob{256}\) is a “<dfn>weak PRF</dfn>”.</p>
+<p>[Sprout] Note that \(\hSig\) is authenticated by the zk-SNARK proof as a value that was selected with knowledge of \(\AuthPrivateOld{\allOld}\). Thus an adversary cannot change it in a ciphertext from the transaction of a different person, for use in a chosen-ciphertext attack, without detection.</p>
+<p class="nu-sapling">(In Sapling<span class="nu-nu5"> and Orchard</span>, there is no equivalent to \(\hSig\). But such changes are prevented by the binding signature and the spend authorization signatures.)</p></li>
+<li>[Sprout] The scheme that is used for Sprout includes an optimization: the same ephemeral key (with different nonces) is used again for the two ciphertexts that are encrypted in each JoinSplit description.</li>
+</ul>
+
+<p>The security proofs of <a class="ref" href="#ABR1999">[ABR1999]</a> can be adapted to the resulting scheme in a straightforward manner. In DHAES as defined in that paper, neither the recipient public key nor a public seed is passed to the hash function \(H\). But this does not impair the proof. The reason is that we can consider \(H\) to be the specialization of our KDF to a given recipient key and seed. (In principle, it is possible that key privacy is compromised when the recipient public key is passed to the KDF. But confidentiality of encryption is not compromised.)</p>
+
+<p>[Sprout] It is necessary to adapt the “HDH independence” assumptions and the proof slightly. The reason is that the ephemeral key is used again for two encryptions.</p>
+
+<p>Note that the \(256\)-bit key for \(\SymSpecific\) has a high concrete security level. This level stays high also under attacks that use parallel hardware <a class="ref" href="#Bernstein2005">[Bernstein2005]</a> in the multi-user setting <a class="ref" href="#Zaverucha2012">[Zaverucha2012]</a>. This is especially necessary for two reasons. It is possible that the privacy of Zcash transactions must be kept far into the future. Also, after an upgrade of the encryption algorithm, a future adversary can still try to decrypt ciphertexts that were encrypted before the upgrade.</p>
+
+<p>There are other cryptovalues that an adversary can attack to break the privacy of transactions. These cryptovalues are also sufficiently long to resist parallel brute force in the multi-user setting: for Sprout, \(\AuthPrivate\) is \(252\) bits, and \(\TransmitPrivate\) is not shorter than \(\AuthPrivate\).</p>
+
+<p class="nu-sapling">In Sapling, \(\InViewingKey\) is an output of \(\CRHivk\), and this output is a \(251\)-bit value. <span class="nu-nu5">In Orchard, \(\InViewingKey\) is an \(x\)-coordinate on the Pallas curve.</span> This degree of divergence from a uniform distribution on the scalar field is not expected to cause a weakness in note encryption.</p>
+
+<p>For all shielded protocols, note commitments are checked. Because of this, <dfn>partitioning oracle attacks</dfn> <a class="ref" href="#LGR2021">[LGR2021]</a> against the transmitted note ciphertext are infeasible, at least when there are no side-channel attacks. <span class="nu-sapling">The argument that follows applies to Sapling<span class="nu-nu5"> and Orchard</span>. But it can be adapted to Sprout: replace \(\InViewingKey\) with \(\TransmitPrivate\), replace \(\DiversifiedTransmitPublic\) with \(\TransmitPublic\), and use a fixed base.</span></p>
+
+<p class="nu-sapling">The decryption procedure for transmitted note ciphertexts in Sapling<span class="nu-nu5"> and Orchard</span> is specified in <a href="abstract.html#decryptivk">Decryption using an Incoming Viewing Key (Sapling and Orchard)</a>. With this procedure, a decryption cannot be successful unless the decrypted note plaintext encodes a note that is consistent with the note commitment. The note commitment is encoded as the \(\cmU\) field of the Output description<span class="nu-nu5"> or the \(\cmX\) field of the Action description</span>.</p>
+
+<p class="nu-sapling">Assume that it is feasible to find a pair of a transmitted note ciphertext and a note commitment with this property: the pair decrypts successfully for two different incoming viewing keys \(\InViewingKey_1\) and \(\InViewingKey_2\). Assume also that the note commitment scheme is a binding scheme, and that the note commitment opens to a note with \(\DiversifiedTransmitPublic\) and \(\DiversifiedTransmitBase\). Then we must have \(\DiversifiedTransmitPublic = \KAAgree{}(\InViewingKey_1, \DiversifiedTransmitBase) = \KAAgree{}(\InViewingKey_2, \DiversifiedTransmitBase)\). But this is impossible. The reason is that the order of \(\DiversifiedTransmitBase\) is greater than the maximum value of \(\InViewingKey\) that can be an output of \(\CRHivk{}\)<span class="nu-nu5"> or \(\CommitIvkAlg\)</span>.</p>
+
+<p class="nu-sapling">There is also a decryption procedure that uses outgoing ciphertexts in Sapling<span class="nu-nu5"> and Orchard</span>, as specified in <a href="abstract.html#decryptovk">Decryption using an Outgoing Viewing Key (Sapling and Orchard)</a>. In this procedure, there is a check that the decrypted \(\EphemeralPrivate\) value is consistent with the transmitted note ciphertext. This check is done through \(\KADerivePublic{}\).<span class="nu-canopy"> For post-<a class="ref" href="#ZIP-212">[ZIP-212]</a> ciphertexts that have a note plaintext lead byte other than \(\hexint{01}\), it is also done through \(\PRFexpand{\NoteSeedBytes}\).</span> The transmitted note ciphertext is protected from partitioning oracle attacks as described above.</p>
+
+<p class="nu-sapling">In the procedure, there is also a check that the \(\DiversifiedTransmitPublic\) value is consistent with the note commitment. The \(\EphemeralPrivate\) and \(\DiversifiedTransmitPublic\) values are the only fields in an outgoing ciphertext. Thus, even if a partitioning oracle attack against an outgoing ciphertext occurs, the result cannot be an equivocation of the decrypted data. \(\OutViewingKey\) and \(\OutCipherKey\) are each \(256\) bits. Thus partitioning oracle attacks that make a search for these keys faster are infeasible, even if \(\InViewingKey\) is known. Such attacks are analogous to the attacks against Password-based AEAD in <a class="ref" href="#LGR2021">[LGR2021]</a>.</p>
+
+</section>
+
+<section id="crprf">
+<h2>8.8. Omission in Zerocash security proof</h2>
+
+<p>In the abstract Zerocash protocol, the only requirement on \(\PRFaddr{}\) is that it is a PRF. It is not specified to be collision-resistant. Thus the proof of the Balance property has a flaw.</p>
+
+<p>Assume that an adversary finds a collision on \(\PRFaddr{}\) such that \(\AuthPrivateSup{1}\) and \(\AuthPrivateSup{2}\) are different spending keys for the same \(\AuthPublic\). The note commitment is to \(\AuthPublic\), but the nullifier is calculated from \(\AuthPrivate\) (and \(\NoteUniqueRand\)). Thus the adversary can double-spend the note, one time with each \(\AuthPrivate\).</p>
+
+<p>This is not detected, because a different nullifier is revealed in each Spend. The JoinSplit statements are still valid. The reason is that only this check is possible in these statements: the \(\AuthPrivate\) in the witness is <em>some</em> preimage of the \(\AuthPublic\) that is used in the note commitment.</p>
+
+<p>The error is in the proof of Balance in <a class="ref" href="#BCGGMTV2014">[BCGGMTV2014, Appendix D.3]</a>. For the “\(\Adversary\) violates Condition I” case, the proof has this text:</p>
+<blockquote class="verbatim">
+<p>“(i) If \(\cmOld{1} = \cmOld{2}\), then the fact that \(\snOld{1} \neq \snOld{2}\) implies that the witness \(a\) contains two distinct openings of \(\cmOld{1}\) (the first opening contains \((\AuthPrivateOldX{1}, \NoteUniqueRandOld{1})\), while the second opening contains \((\AuthPrivateOldX{2}, \NoteUniqueRandOld{2})\)). This violates the binding property of the commitment scheme \(\CommitAlg\).”</p>
+</blockquote>
+
+<p>In fact, the openings do not contain \(\AuthPrivateOld{i}\). They contain \(\AuthEmphPublicOld{i}\). (In Sprout, \(\cmOld{i}\) opens directly to \((\AuthEmphPublicOld{i}, \ValueOld{i}, \NoteUniqueRandOld{i})\). In Zerocash, it opens to \((\ValueOld{i}, \Commit{\NoteCommitS}(\AuthEmphPublicOld{i}, \NoteUniqueRandOld{i}))\).)</p>
+
+<p>There is a similar error in the argument for the “\(\Adversary\) violates Condition II” case.</p>
+
+<p>It is not possible to exploit the flaw for the actual instantiations of \(\PRFaddr{}\) in Zerocash and Sprout. These instantiations <em>are</em> collision-resistant, if we assume that \(\SHACompress\) is collision-resistant.</p>
+
+<p>The proof can be repaired in a straightforward manner. The intuition is that we can rely on collision resistance of \(\PRFaddr{}\) (on both its arguments) for the argument that follows.</p>
+
+<p>The fact that \(\AuthPrivateOldX{1}\) and \(\AuthPrivateOldX{2}\) are different, together with constraint 1(b) of the JoinSplit statement, implies that \(\AuthPublicOldX{1}\) and \(\AuthPublicOldX{2}\) are different. For this constraint, refer to <a href="abstract.html#sproutspendauthority">JoinSplit Statement (Sprout)</a>. Thus the openings of the note commitment are different when Condition I or II is violated.</p>
+
+</section>
+
+<section id="miscdiffs">
+<h2>8.9. Miscellaneous</h2>
+
+<ul>
+<li><p>In the paper, a note is defined as \(((\AuthPublic, \TransmitPublic), \Value, \NoteUniqueRand, \NoteCommitRand, \NoteCommitS, \cm)\), but in this specification, a Sprout-pool note is defined as \((\AuthPublic, \Value, \NoteUniqueRand, \NoteCommitRand)\). The instantiation of \(\Commit{\NoteCommitS}\) in section 5.1 of the paper did not actually use \(\NoteCommitS\). The new instantiation of \(\NoteCommit{Sprout}{}\) in Sprout also does not use it.</p>
+<p>\(\TransmitPublic\) is also not necessary as part of a note: it is not an input to \(\NoteCommit{Sprout}{}\), and it is not constrained by the Zerocash <code>POUR</code> statement or the Zcash JoinSplit statement. \(\cm\) can be calculated from the other fields. <span class="nu-sapling">(The definition of notes for Sapling is different again.)</span></p></li>
+<li><p>The length of proof encodings that is given in the paper is \(288\) bytes.</p>
+<p>[Sprout] This is different from the \(296\) bytes that are specified in <a href="concrete.html#bctv">BCTV14</a>. The reason is that both the \(x\)-coordinate and the compressed \(y\)-coordinate of each point must be represented. It is possible to encode a proof in \(288\) bytes, because elements of \(\GF{q}\) can be represented in \(254\) bits. But we prefer to use the standard formats for points that are defined in <a class="ref" href="#IEEE2004">[IEEE2004]</a>. The fork of libsnark that Zcash uses has this standard encoding, and not the less efficient (uncompressed) encoding that upstream libsnark uses.</p>
+<p class="nu-sapling">In Sapling, a customized encoding is used for BLS12-381 points in Groth16 proofs, to make the length as small as possible.<span class="nu-nu5"> A customized encoding is used similarly for Pallas and Vesta points in Orchard.</span></p></li>
+<li>The range of monetary values is different. In Zcash this range is \(\range{0}{\MAXMONEY}\), and in Zerocash it is \(\ValueType\). (The only direct enforcement in the JoinSplit statement is still that the sum of amounts in a given JoinSplit transfer is in the second range. This enforcement is technically redundant, because the Balance property is true.)</li>
+</ul>
+
+</section>
+</section>
+
+<section id="footnotes">
+<h2>Footnotes</h2>
+<ol>
+<li id="fn-u25-1">If \(\SHACompress\) is not collision-resistant with the standard IV, then \(\SHAFull\) is not collision-resistant for a \(2\)-block input.</li>
+</ol>
+</section>
+
+<section id="source-errata">
+<h2>Source errata</h2>
+<p>The source has typos in math and in markup. This page has the repaired forms.</p>
+<ul>
+<li>Line 16402: <code class="erratum">(\ValueOld{i}, \Commit{\NoteCommitS}(\AuthEmphPublicOld{i}, \NoteUniqueRandOld{i})</code> does not have its last closing parenthesis. The repaired form is <code>(\ValueOld{i}, \Commit{\NoteCommitS}(\AuthEmphPublicOld{i}, \NoteUniqueRandOld{i}))</code>.</li>
+</ul>
+</section>
+
+<section id="references" class="verbatim">
+<h2>References</h2>
+<dl class="refs">
+<dt id="ABR1999">[ABR1999]</dt>
+<dd>Michel Abdalla, Mihir Bellare, and Phillip Rogaway. <a href="https://eprint.iacr.org/1999/007">DHAES: An Encryption Scheme Based on the Diffie–Hellman Problem</a></dd>
+<dt id="BBDP2001">[BBDP2001]</dt>
+<dd>Mihir Bellare, Alexandra Boldyreva, Anand Desai, and David Pointcheval. <a href="https://cseweb.ucsd.edu/~mihir/papers/anonenc.pdf">Key-Privacy in Public-Key Encryption</a></dd>
+<dt id="BCGGMTV2014">[BCGGMTV2014]</dt>
+<dd>Eli Ben-Sasson, Alessandro Chiesa, Christina Garman, Matthew Green, Ian Miers, Eran Tromer, and Madars Virza. <a href="https://eprint.iacr.org/2014/349">Zerocash: Decentralized Anonymous Payments from Bitcoin (extended version)</a></dd>
+<dt id="Bernstein2005">[Bernstein2005]</dt>
+<dd>Daniel Bernstein. <a href="https://cr.yp.to/papers.html#bruteforce">Understanding brute force</a></dd>
+<dt id="Bernstein2006">[Bernstein2006]</dt>
+<dd>Daniel Bernstein. <a href="https://cr.yp.to/papers.html#curve25519">Curve25519: new Diffie-Hellman speed records</a></dd>
+<dt id="BL-SafeCurves">[BL-SafeCurves]</dt>
+<dd>Daniel Bernstein and Tanja Lange. <a href="https://safecurves.cr.yp.to">SafeCurves: choosing safe curves for elliptic-curve cryptography</a></dd>
+<dt id="Damgard1989">[Damgard1989]</dt>
+<dd>Ivan Damgård. <a href="https://link.springer.com/chapter/10.1007/0-387-34805-0_39">A Design Principle for Hash Functions</a></dd>
+<dt id="DGKM2011">[DGKM2011]</dt>
+<dd>Dana Dachman-Soled, Rosario Gennaro, Hugo Krawczyk, and Tal Malkin. <a href="https://eprint.iacr.org/2011/708">Computational Extractors and Pseudorandomness</a></dd>
+<dt id="GGM2016">[GGM2016]</dt>
+<dd>Christina Garman, Matthew Green, and Ian Miers. <a href="https://eprint.iacr.org/2016/061">Accountable Privacy for Decentralized Anonymous Payments</a></dd>
+<dt id="Hopwood2018">[Hopwood2018]</dt>
+<dd>Daira-Emma Hopwood. <a href="https://github.com/daira/jubjub">GitHub repository ‘daira/jubjub’: Supporting evidence for security of the Jubjub curve to be used in Zcash</a></dd>
+<dt id="Hopwood2020">[Hopwood2020]</dt>
+<dd>Daira-Emma Hopwood. <a href="https://github.com/zcash/pasta">GitHub repository ‘zcash/pasta’: Generator and supporting evidence for security of the Pallas/Vesta pair of elliptic curves suitable for Halo</a></dd>
+<dt id="Hopwood2022">[Hopwood2022]</dt>
+<dd>Daira-Emma Hopwood. <a href="https://github.com/daira/zcash-security">Explaining the Security of Zcash</a></dd>
+<dt id="HW2016">[HW2016]</dt>
+<dd>Taylor Hornby and Zooko Wilcox. <a href="https://electriccoin.co/blog/fixing-zcash-vulns/">Fixing Vulnerabilities in the Zcash Protocol</a></dd>
+<dt id="IEEE2004">[IEEE2004]</dt>
+<dd>IEEE Computer Society. <a href="https://ieeexplore.ieee.org/document/1335427">IEEE Std 1363a-2004: Standard Specifications for Public-Key Cryptography – Amendment 1: Additional Techniques</a></dd>
+<dt id="LG2004">[LG2004]</dt>
+<dd>Eddie Lenihan and Carolyn Eve Green. Meeting the Other Crowd: The Fairy Stories of Hidden Ireland</dd>
+<dt id="LGR2021">[LGR2021]</dt>
+<dd>Julia Len, Paul Grubbs, and Thomas Ristenpart. <a href="https://www.usenix.org/conference/usenixsecurity21/presentation/len">Partitioning Oracle Attacks</a></dd>
+<dt id="libsodium-Seal">[libsodium-Seal]</dt>
+<dd><a href="https://download.libsodium.org/doc/public-key_cryptography/sealed_boxes.html">Sealed boxes — libsodium</a></dd>
+<dt id="MAEA2010">[MAEA2010]</dt>
+<dd>V. Gayoso Martínez, F. Hernández Álvarez, L. Hernández Encinas, and C. Sánchez Ávila. <a href="https://citeseerx.ist.psu.edu/viewdoc/summary?doi=10.1.1.819.9345">A Comparison of the Standardized Versions of ECIES</a></dd>
+<dt id="Zaverucha2012">[Zaverucha2012]</dt>
+<dd>Gregory M. Zaverucha. <a href="https://eprint.iacr.org/2012/159">Hybrid Encryption in the Multi-User Setting</a></dd>
+<dt id="Zcash-Orchard">[Zcash-Orchard]</dt>
+<dd>Daira-Emma Hopwood, Sean Bowe, Jack Grigg, Kris Nuttycombe, Ying Tong Lai, and Steven Smith. <a href="https://zcash.github.io/orchard/">The Orchard Book</a></dd>
+<dt id="ZIP-212">[ZIP-212]</dt>
+<dd>Sean Bowe. <a href="../zip-0212.html">Allow Recipient to Derive Sapling Ephemeral Secret from Note Plaintext</a></dd>
+<dt id="ZIP-76">[ZIP-76]</dt>
+<dd>Jack Grigg and Daira-Emma Hopwood. Transaction Signature Validation before Overwinter</dd>
+</dl>
+</section>
+</main>
+<footer>
+<p>Applied Zcash is a community site. Anyone can propose a change. The <a href="https://github.com/appliedzcash/appliedzcash.com">source</a> is on GitHub.</p>
+<p class="licenses">This page is unofficial. It has the license of its source document: <a href="../LICENSES.txt">licenses</a>. Code: <a href="https://github.com/appliedzcash/appliedzcash.com/blob/main/LICENSE">0BSD</a>.</p>
+</footer>
+</body>
+</html>

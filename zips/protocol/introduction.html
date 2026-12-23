@@ -60,7 +60,7 @@
 <p>These words can also be in lower case in the source document, as plain English words. In lower case, these words do not have their normative meanings.</p>
 <p>On this page, STE words are in the place of the BCP 14 key words of the source. Refer to the <a href="../rules.html#keywords">key word table</a>.</p>
 
-<p>The explanation of the most significant changes from the original Zerocash is in <a href="https://zips.z.cash/protocol/protocol.pdf#differences">Differences from the Zerocash paper</a>.</p>
+<p>The explanation of the most significant changes from the original Zerocash is in <a href="differences.html#differences">Differences from the Zerocash paper</a>.</p>
 
 <p>In the source document and on this page, changes before the Sapling network upgrade are not highlighted. Other changes are highlighted as follows:</p>
 <ul>
@@ -147,7 +147,7 @@
 <p class="context-label">Context</p>
 <p>The Ironwood pool has its own note commitment tree and its own tree state. From NU6.3, there are restrictions on payments to the Orchard pool, and new payments to Orchard addresses go to the Ironwood pool. Ironwood notes have a different construction, with the note plaintext lead byte 0x03 or higher.</p>
 <p>With this construction, a future recovery protocol can recover Ironwood funds after a break of the discrete logarithm problem, for example by a quantum computer. Funds in the Sprout, Sapling and Orchard pools are unrecoverable in that case. The authors of ZIP 2005 recommend migration of these funds to the Ironwood pool.</p>
-<p class="context-src verbatim">From: <a href="https://www.youtube.com/watch?v=ZmA57p318rI">Zcash Brasil, Protocol Study #4: Transactions Unpacked</a>, and <a href="https://www.youtube.com/watch?v=U7DUBYfh2Ws">Protocol Study #10: What Zcash Changed from Bitcoin</a>. Refer to <a href="https://zips.z.cash/zip-2005">ZIP 2005</a>.</p>
+<p class="context-src verbatim">From: <a href="https://www.youtube.com/watch?v=ZmA57p318rI">Zcash Brasil, Protocol Study #4: Transactions Unpacked</a>, and <a href="https://www.youtube.com/watch?v=U7DUBYfh2Ws">Protocol Study #10: What Zcash Changed from Bitcoin</a>. Refer to <a href="../zip-2005.html">ZIP 2005</a>.</p>
 </aside>
 <p>Transfers of transparent value are essentially the same as in Bitcoin. They have the same privacy properties as in Bitcoin.</p>
 <p>Value in a shielded chain value pool is carried by notes <a class="ref" href="#fn-notesandnullifiers">[note 1]</a>. An amount and, indirectly, a shielded payment address are specified in each note. A shielded payment address is a destination that a sender can send notes to. As in Bitcoin, the shielded payment address is associated with a private key. This private key can be used to spend notes that are sent to the address. In Zcash, this private key is called a spending key.</p>
