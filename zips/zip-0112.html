@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="ste-source" content="zips/zip-0112.rst@c41951cc43">
+<title>ZIP 112: CHECKSEQUENCEVERIFY (STE)</title>
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<header class="site-head"><a href="../index.html">Zcash in Simplified Technical English</a></header>
+<main>
+<p class="ste-note">This page is the Simplified Technical English version of ZIP 112. The <a href="https://zips.z.cash/zip-0112">source ZIP</a> is the normative text. Read the <a href="../rules.html">writing rules</a> to understand the marked words.</p>
+
+<h1>ZIP 112: CHECKSEQUENCEVERIFY</h1>
+
+<pre>ZIP: 112
+Title: CHECKSEQUENCEVERIFY
+Owners: Daira-Emma Hopwood &lt;daira@jacaranda.org&gt;
+Credits: BtcDrak
+         Mark Friedenbach
+         Eric Lombrozo
+Category: Consensus
+Status: Draft
+Created: 2019-06-06
+License: MIT</pre>
+
+<section id="terminology">
+<h2>Terminology</h2>
+<p>On this page, STE words are in the place of the BCP 14 key words of the source. Refer to the <a href="../rules.html#keywords">key word table</a>.</p>
+</section>
+
+<section id="abstract">
+<h2>Abstract</h2>
+<p>This ZIP contains the description of a new opcode, <code>CHECKSEQUENCEVERIFY</code>, for the Zcash scripting system. With this opcode and ZIP 68, the execution paths of a script can be restricted according to the age of the output that is spent.</p>
+</section>
+
+<section id="motivation">
+<h2>Motivation</h2>
+<p>ZIP 68 contains a new meaning for the transaction <code>nSequence</code> field. In this meaning, a sequence number is a relative lock-time, and this meaning is enforced by consensus. But in a Zcash script, it is not possible to make a decision from the value of this field.</p>
+<p>If a script has access to the <code>nSequence</code> field, it is possible to make execution paths that become available only some minimum time after proof-of-publication. Thus a wide range of applications in phased protocols becomes possible. Examples of these protocols are:</p>
+<ul>
+<li>Escrow.</li>
+<li>Payment channels.</li>
+<li>Bidirectional pegs.</li>
+</ul>
+</section>
+
+<section id="specification">
+<h2>Specification</h2>
+<p><code>CHECKSEQUENCEVERIFY</code> is a new definition of the existing <code>NOP3</code> opcode. When the script interpreter executes it, the script interpreter <span class="kw" data-bcp14="MUST" tabindex="0">must</span> stop with an error if one or more of these conditions are true:</p>
+<ul>
+<li>The stack is empty.</li>
+<li>The top item on the stack is less than 0.</li>
+<li>The top item on the stack has the disable flag (<code>1 &lt;&lt; 31</code>) unset, and one or more of these conditions are true:
+<ul>
+<li>The transaction version is less than 2.</li>
+<li>The disable flag (<code>1 &lt;&lt; 31</code>) of the sequence number of the transaction input is set.</li>
+<li>The relative lock-time type is not the same.</li>
+<li>The top stack item is greater than the sequence number of the transaction input (when masked as in ZIP 68 <a class="ref" href="#zip-0068">[zip-0068]</a>).</li>
+</ul>
+</li>
+</ul>
+<p>Otherwise, script execution <span class="kw" data-bcp14="MUST" tabindex="0">must</span> continue as if a <code>NOP</code> was executed.</p>
+<p>In ZIP 68, a non-final transaction cannot be selected for inclusion in a block until the related input reaches the specified age. This age is measured in block height or in block time.</p>
+<p>We compare the argument of <code>CHECKSEQUENCEVERIFY</code> with the <code>nSequence</code> field. Thus we indirectly verify a minimum age that we want for the output that is spent. Until the output has that relative age, each script execution path that includes the <code>CHECKSEQUENCEVERIFY</code> will fail validation. As a result, the transaction will not be selected for inclusion in a block.</p>
+</section>
+
+<section id="use-cases">
+<h2>Use cases</h2>
+
+<section id="contracts-with-expiration-deadlines">
+<h3>Contracts With Expiration Deadlines</h3>
+
+<section id="escrow-with-timeout">
+<h4>Escrow with Timeout</h4>
+<p>An escrow can have an automatic timeout 30 days after it is funded. To set up this escrow, Alice, Bob and Escrow create a 2-of-3 address with this redeem script:</p>
+<pre>IF
+    2 &lt;Alice's pubkey&gt; &lt;Bob's pubkey&gt; &lt;Escrow's pubkey&gt; 3 CHECKMULTISIG
+ELSE
+    "30d" CHECKSEQUENCEVERIFY DROP
+    &lt;Alice's pubkey&gt; CHECKSIG
+ENDIF</pre>
+<p>At any time, the funds can be spent with the signatures of any two of the three parties.</p>
+<p>After 30 days, Alice can sign alone.</p>
+<p>The 30-day period starts when the payment to the escrow address is confirmed.</p>
+</section>
+</section>
+
+<section id="retroactive-invalidation">
+<h3>Retroactive Invalidation</h3>
+<p>In many cases, we want to make contracts that can be revoked if a specified event occurs in the future. But the block chain is immutable. Thus, in practice, it is impossible to retroactively make a previous commitment invalid after it is confirmed. The only real mechanism that we have for retroactive invalidation is a block chain reorganization. For basic security reasons, a reorganization is very hard and very expensive by design.</p>
+<p>But with <code>CHECKSEQUENCEVERIFY</code>, we have a method with a function similar to retroactive invalidation. With this method, past commitments stay irreversible.</p>
+<p>We make scripts with more than one execution branch, and one or more of these branches have a delay. With such a script, there is a time window. In this time window, someone can supply an invalidation condition. If this condition is supplied, the output can be spent. In effect, the branch that has the delay then becomes invalid. Also, another party is possibly discouraged from broadcasting the transaction at all.</p>
+<p>If the invalidation condition does not occur before the timeout, the delayed branch becomes spendable. Thus the terms of the original contract are obeyed.</p>
+<p>Some more specific applications of this idea follow.</p>
+
+<section id="hash-time-locked-contracts">
+<h4>Hash Time-Locked Contracts</h4>
+<p>Hash Time-Locked Contracts (HTLCs) are a general mechanism for off-chain contract negotiation. It is possible to make an execution path that is usable only with the knowledge of a secret (a hash preimage). The secret can be presented in an invalidation time window.</p>
+<p>A party can share the secret with the counterparty. Then the counterparty can be sure that the transaction will never be broadcast. The reason is as follows. After a broadcast, the counterparty can claim the output immediately. But the party that shared the secret can claim the output only after the time window ends.</p>
+<p>If the secret is not shared, the counterparty cannot use the instant path. Then the delayed path <span class="kw" data-bcp14="must" tabindex="0">must</span> be used.</p>
+</section>
+
+<section id="bidirectional-payment-channels">
+<h4>Bidirectional Payment Channels</h4>
+<p>With scriptable relative lock-time, there is a predictable amount of time to respond if a counterparty broadcasts a revoked transaction. With absolute lock-time, it is necessary to close the channel and open it again when the timeout is near. With relative lock-time, the time period starts when the transaction is confirmed in a block.</p>
+<p>Relative lock-time also has this advantage if a counterparty does not cooperate: it is possible to know exactly how long to wait before the funds can be removed from the channel. This wait is a number of blocks.</p>
+</section>
+
+<section id="lightning-network">
+<h4>Lightning Network</h4>
+<p>The lightning network protocol <a class="ref" href="#lightning">[lightning]</a> is an extension of the bidirectional payment channel idea. In this protocol, payments can be routed over more than one bidirectional payment channel hop.</p>
+<p>These channels are based on these items:</p>
+<ul>
+<li>An anchor transaction that is spendable only with a 2-of-2 multisig from Alice and Bob.</li>
+<li>A series of revocable commitment transactions that spend the anchor transaction.</li>
+</ul>
+<p>In the commitment transaction, the funds from the anchor are divided between Alice and Bob. Either party <span class="kw" data-bcp14="may" tabindex="0">can</span> publish the latest commitment transaction at any time. When a party publishes it, the channel becomes final.</p>
+<p>Thus, in the ideal case, it is never possible to spend a revoked commitment transaction successfully. Also in the ideal case, it is possible to spend the latest commitment transaction very quickly.</p>
+<p>To let a commitment transaction be revoked in effect, Alice and Bob have slightly different versions of the latest commitment transaction. In Alice's version, each output in the commitment transaction that pays Alice also includes these items:</p>
+<ul>
+<li>A forced delay.</li>
+<li>An alternative branch. With this branch, Bob can spend the output if he knows the revocation code of that transaction.</li>
+</ul>
+<p>In Bob's version, payments to Bob are encumbered in a similar way. When Alice and Bob negotiate new balances and new commitment transactions, they also reveal the old revocation code. Thus they commit that they will not relay the old transaction.</p>
+<p>Thus a simple output that pays Alice can look like this:</p>
+<pre>HASH160 &lt;revokehash&gt; EQUAL
+IF
+    &lt;Bob's pubkey&gt;
+ELSE
+    "24h" CHECKSEQUENCEVERIFY DROP
+    &lt;Alice's pubkey&gt;
+ENDIF
+CHECKSIG</pre>
+<p>With this output, Alice can publish the latest commitment transaction at any time. She can then spend the funds after 24 hours. Also, if Alice relays a revoked transaction, it is certain that Bob has 24 hours to claim the funds.</p>
+<p>With <code>CHECKLOCKTIMEVERIFY</code>, this output can look like this:</p>
+<pre>HASH160 &lt;revokehash&gt; EQUAL
+IF
+    &lt;Bob's pubkey&gt;
+ELSE
+    "2015/12/15" CHECKLOCKTIMEVERIFY DROP
+    &lt;Alice's pubkey&gt;
+ENDIF
+CHECKSIG</pre>
+<p>With this form of transaction, if the anchor is unspent on 2015/12/16, Alice can use this commitment even if it is revoked. To do this, she simply spends it immediately. Then Bob has no time to claim it.</p>
+<p>Thus the channel has a deadline that can be moved later only with an action on the block chain. Also, the funds <span class="kw" data-bcp14="may" tabindex="0">can</span> be unavailable until the deadline. With <code>CHECKSEQUENCEVERIFY</code>, you can avoid such a compromise.</p>
+<p>With Hashed Time-Lock Contracts (HTLCs), this is slightly more complicated. In principle, an HTLC <span class="kw" data-bcp14="may" tabindex="0">can</span> be payable to Alice or to Bob. This depends on if Alice discovers a secret R, or if a timeout occurs. But the same principle applies:</p>
+<ul>
+<li>In Alice's commitment transaction, the branch that pays Alice has a delay.</li>
+<li>If the revocation secret is known, the other party can claim the entire output.</li>
+</ul>
+<p>With <code>CHECKSEQUENCEVERIFY</code>, an HTLC payable to Alice can look like this in Alice's commitment transaction:</p>
+<pre>HASH160 DUP &lt;R-HASH&gt; EQUAL
+IF
+    "24h" CHECKSEQUENCEVERIFY
+    2DROP
+    &lt;Alice's pubkey&gt;
+ELSE
+    &lt;Commit-Revocation-Hash&gt; EQUAL
+    NOTIF
+        "2015/10/20 10:33" CHECKLOCKTIMEVERIFY DROP
+    ENDIF
+    &lt;Bob's pubkey&gt;
+ENDIF
+CHECKSIG</pre>
+<p>The corresponding HTLC in Bob's commitment transaction can look like this:</p>
+<pre>HASH160 DUP &lt;R-HASH&gt; EQUAL
+SWAP &lt;Commit-Revocation-Hash&gt; EQUAL ADD
+IF
+    &lt;Alice's pubkey&gt;
+ELSE
+    "2015/10/20 10:33" CHECKLOCKTIMEVERIFY
+    "24h" CHECKSEQUENCEVERIFY
+    2DROP
+    &lt;Bob's pubkey&gt;
+ENDIF
+CHECKSIG</pre>
+<p class="note">Note: Both <code>CHECKSEQUENCEVERIFY</code> and <code>CHECKLOCKTIMEVERIFY</code> are used in the final branch above. They are used to make sure that Bob can spend the output only after these two conditions are true:</p>
+<ul>
+<li>The timeout is complete.</li>
+<li>Alice had time to reveal the revocation secret.</li>
+</ul>
+<p>Refer also to the paper 'Deployable Lightning' <a class="ref" href="#deployable-lightning">[deployable-lightning]</a>.</p>
+</section>
+</section>
+
+<section id="way-pegged-sidechains">
+<h3>2-Way Pegged Sidechains</h3>
+<p>For the 2-way pegged sidechain, a new opcode, <code>REORGPROOFVERIFY</code>, is necessary. The semantics of this opcode are outside the scope of this ZIP. <code>CHECKSEQUENCEVERIFY</code> is used to make sure that, after the return peg was posted, sufficient time passed to publish a reorg proof:</p>
+<pre>IF
+    lockTxHeight &lt;lockTxHash&gt; nlocktxOut [&lt;workAmount&gt;] reorgBounty Hash160(&lt;...&gt;) &lt;genesisHash&gt; REORGPROOFVERIFY
+ELSE
+    withdrawLockTime CHECKSEQUENCEVERIFY DROP HASH160 p2shWithdrawDest EQUAL
+ENDIF</pre>
+</section>
+</section>
+
+<section id="reference-implementation">
+<h2>Reference Implementation</h2>
+<pre>/* Below flags apply in the context of ZIP 68 */
+/* If this flag set, CTxIn::nSequence is NOT interpreted as a
+ * relative lock-time. */
+static const uint32_t SEQUENCE_LOCKTIME_DISABLE_FLAG = (1 &lt;&lt; 31);
+
+/* If CTxIn::nSequence encodes a relative lock-time and this flag
+ * is set, the relative lock-time has units of 512 seconds,
+ * otherwise it specifies blocks with a granularity of 1. */
+static const uint32_t SEQUENCE_LOCKTIME_TYPE_FLAG = (1 &lt;&lt; 22);
+
+/* If CTxIn::nSequence encodes a relative lock-time, this mask is
+ * applied to extract that lock-time from the sequence field. */
+static const uint32_t SEQUENCE_LOCKTIME_MASK = 0x0000ffff;
+
+case OP_NOP3:
+{
+    if (!(flags &amp; SCRIPT_VERIFY_CHECKSEQUENCEVERIFY)) {
+        // not enabled; treat as a NOP3
+        if (flags &amp; SCRIPT_VERIFY_DISCOURAGE_UPGRADABLE_NOPS) {
+            return set_error(serror, SCRIPT_ERR_DISCOURAGE_UPGRADABLE_NOPS);
+        }
+        break;
+    }
+
+    if (stack.size() &lt; 1)
+       return set_error(serror, SCRIPT_ERR_INVALID_STACK_OPERATION);
+
+    // Note that elsewhere numeric opcodes are limited to
+    // operands in the range -2**31+1 to 2**31-1, however it is
+    // legal for opcodes to produce results exceeding that
+    // range. This limitation is implemented by CScriptNum's
+    // default 4-byte limit.
+    //
+    // Thus as a special case we tell CScriptNum to accept up
+    // to 5-byte bignums, which are good until 2**39-1, well
+    // beyond the 2**32-1 limit of the nSequence field itself.
+    const CScriptNum nSequence(stacktop(-1), fRequireMinimal, 5);
+
+    // In the rare event that the argument may be &lt; 0 due to
+    // some arithmetic being done first, you can always use
+    // 0 MAX CHECKSEQUENCEVERIFY.
+    if (nSequence &lt; 0)
+        return set_error(serror, SCRIPT_ERR_NEGATIVE_LOCKTIME);
+
+    // To provide for future soft-fork extensibility, if the
+    // operand has the disabled lock-time flag set,
+    // CHECKSEQUENCEVERIFY behaves as a NOP.
+    if ((nSequence &amp; CTxIn::SEQUENCE_LOCKTIME_DISABLE_FLAG) != 0)
+        break;
+
+    // Compare the specified sequence number with the input.
+    if (!checker.CheckSequence(nSequence))
+        return set_error(serror, SCRIPT_ERR_UNSATISFIED_LOCKTIME);
+
+    break;
+}
+
+bool TransactionSignatureChecker::CheckSequence(const CScriptNum&amp; nSequence) const
+{
+    // Relative lock times are supported by comparing the passed
+    // in operand to the sequence number of the input.
+    const int64_t txToSequence = (int64_t)txTo-&gt;vin[nIn].nSequence;
+
+    // Fail if the transaction's version number is not set high
+    // enough to trigger ZIP 68 rules.
+    if (static_cast&lt;uint32_t&gt;(txTo-&gt;nVersion) &lt; 2)
+        return false;
+
+    // Sequence numbers with their most significant bit set are not
+    // consensus constrained. Testing that the transaction's sequence
+    // number do not have this bit set prevents using this property
+    // to get around a CHECKSEQUENCEVERIFY check.
+    if (txToSequence &amp; CTxIn::SEQUENCE_LOCKTIME_DISABLE_FLAG)
+        return false;
+
+    // Mask off any bits that do not have consensus-enforced meaning
+    // before doing the integer comparisons
+    const uint32_t nLockTimeMask = CTxIn::SEQUENCE_LOCKTIME_TYPE_FLAG | CTxIn::SEQUENCE_LOCKTIME_MASK;
+    const int64_t txToSequenceMasked = txToSequence &amp; nLockTimeMask;
+    const CScriptNum nSequenceMasked = nSequence &amp; nLockTimeMask;
+
+    // There are two kinds of nSequence: lock-by-blockheight
+    // and lock-by-blocktime, distinguished by whether
+    // nSequenceMasked &lt; CTxIn::SEQUENCE_LOCKTIME_TYPE_FLAG.
+    //
+    // We want to compare apples to apples, so fail the script
+    // unless the type of nSequenceMasked being tested is the same as
+    // the nSequenceMasked in the transaction.
+    if (!(
+        (txToSequenceMasked &lt;  CTxIn::SEQUENCE_LOCKTIME_TYPE_FLAG &amp;&amp; nSequenceMasked &lt;  CTxIn::SEQUENCE_LOCKTIME_TYPE_FLAG) ||
+        (txToSequenceMasked &gt;= CTxIn::SEQUENCE_LOCKTIME_TYPE_FLAG &amp;&amp; nSequenceMasked &gt;= CTxIn::SEQUENCE_LOCKTIME_TYPE_FLAG)
+    ))
+        return false;
+
+    // Now that we know we're comparing apples-to-apples, the
+    // comparison is a simple numeric one.
+    if (nSequenceMasked &gt; txToSequenceMasked)
+        return false;
+
+    return true;
+}</pre>
+</section>
+
+<section id="deployment">
+<h2>Deployment</h2>
+<p>At the time of writing, the network upgrade for this ZIP was not decided. Possibly no network upgrade will include this ZIP.</p>
+<p>This ZIP <span class="kw" data-bcp14="must" tabindex="0">must</span> be deployed at the same time as ZIP 68 <a class="ref" href="#zip-0068">[zip-0068]</a>.</p>
+</section>
+
+<section id="acknowledgements">
+<h2>Acknowledgements</h2>
+<p>This ZIP is closely based on BIP 112. BtcDrak wrote BIP 112.</p>
+<p>Mark Friedenbach invented the use of sequence numbers for relative lock-time. He also wrote the reference implementation of <code>CHECKSEQUENCEVERIFY</code> for Bitcoin.</p>
+<p>The Bitcoin reference implementation and BIP 112 were based heavily on the work of Peter Todd for BIP 65. BIP 65 is closely related. Eric Lombrozo and Anthony Towns gave example use cases.</p>
+</section>
+
+<section id="references" class="verbatim">
+<h2>References</h2>
+<dl class="refs">
+<dt id="RFC2119">[RFC2119]</dt>
+<dd><a href="https://tools.ietf.org/html/rfc2119">Key words for use in RFCs to Indicate Requirement Levels</a></dd>
+<dt id="protocol">[protocol]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf">Zcash Protocol Specification, Version 2019.0.1 or later [Overwinter+Sapling]</a></dd>
+<dt id="bip-0065">[bip-0065]</dt>
+<dd><a href="https://github.com/bitcoin/bips/blob/master/bip-0065.mediawiki">BIP 65: OP_CHECKLOCKTIMEVERIFY</a></dd>
+<dt id="zip-0068">[zip-0068]</dt>
+<dd><a href="zip-0068.html">ZIP 68: Relative lock-time through consensus-enforced sequence numbers</a></dd>
+<dt id="deployable-lightning">[deployable-lightning]</dt>
+<dd><a href="https://github.com/ElementsProject/lightning/blob/master/doc/deployable-lightning.pdf">Deployable Lightning</a></dd>
+<dt id="lightning">[lightning]</dt>
+<dd><a href="http://lightning.network/lightning-network-paper.pdf">Lightning Network paper</a></dd>
+<dt id="HTLCs">[HTLCs]</dt>
+<dd><a href="http://lists.linuxfoundation.org/pipermail/lightning-dev/2015-July/000021.html">HTLCs using OP_CHECKSEQUENCEVERIFY/OP_LOCKTIMEVERIFY and revocation hashes</a></dd>
+<dt id="scaling">[scaling]</dt>
+<dd><a href="http://diyhpl.us/diyhpluswiki/transcripts/sf-bitcoin-meetup/2015-02-23-scaling-bitcoin-to-billions-of-transactions-per-day/">Scaling Bitcoin to Billions of Transactions Per Day</a></dd>
+<dt id="micropayments">[micropayments]</dt>
+<dd><a href="https://lists.linuxfoundation.org/pipermail/bitcoin-dev/2013-April/002433.html">Jeremy Spilman, Micropayment Channels</a></dd>
+</dl>
+</section>
+</main>
+</body>
+</html>

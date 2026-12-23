@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="ste-source" content="zips/draft-mcgee-keyholders-organizations.md@c41951cc43">
+<title>Update to ZIP 1016 &amp; ZIP 271: Key-Holder Organizations (STE)</title>
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<header class="site-head"><a href="../index.html">Zcash in Simplified Technical English</a></header>
+<main>
+<p class="ste-note">This page is the Simplified Technical English version of the ZIP draft <code>draft-mcgee-keyholders-organizations</code>. The <a href="https://zips.z.cash/draft-mcgee-keyholders-organizations">source ZIP</a> is the normative text. Read the <a href="../rules.html">writing rules</a> to understand the marked words.</p>
+
+<h1>Update to ZIP 1016 &amp; ZIP 271: Key-Holder Organizations</h1>
+
+<pre>ZIP: Unassigned
+Title: Update to ZIP 1016 &amp; ZIP 271: Key-Holder Organizations
+Owners: Jason McGee &lt;jason@shieldedlabs.net&gt;
+Status: Draft
+Category: Process
+Created: 2026-09-14
+License: MIT
+Discussions-To: &lt;URL TBD&gt;
+Updates: 1016, 271</pre>
+
+<section id="terminology">
+<h2>Terminology</h2>
+<p>On this page, STE words are in the place of the BCP 14 key words of the source. Refer to the <a href="../rules.html#keywords">key word table</a>.</p>
+<p>In this document, the terms "Electric Coin Company" (or "ECC") and "Bootstrap Project" (or "BP") have the same meanings as in ZIP 1014 <a class="ref" href="#zip-1014">[zip-1014]</a>.</p>
+<p>"Zcash Foundation" (or "ZF") is the Delaware not-for-profit corporation of that name. This corporation is recognized as a public charity under Section 501(c)(3) of the U.S. Internal Revenue Code.</p>
+<p>"Shielded Labs" is the Association of that name. This Association is registered in the Swiss canton of Zug under the Unique Identifier CHE-243.302.798.</p>
+<p>"Zcash Open Development Lab" (or "ZODL") is Znewco, Inc. This corporation is incorporated in the State of Texas, USA. This corporation does business as Zcash Open Development Lab.</p>
+</section>
+
+<section id="abstract">
+<h2>Abstract</h2>
+<p>This ZIP is an update to ZIP 1016 <a class="ref" href="#zip-1016">[zip-1016]</a> and ZIP 271 <a class="ref" href="#zip-0271">[zip-0271]</a>. The update has two purposes. One purpose is to replace the Electric Coin Company with Zcash Open Development Lab as one of the three Key-Holder Organizations for the Coinholder-Controlled Fund. The other purpose is to define the term "Key-Holder Organizations" in ZIP 1016 as these organizations:</p>
+<ul>
+<li>Zcash Foundation</li>
+<li>Shielded Labs</li>
+<li>Zcash Open Development Lab</li>
+</ul>
+</section>
+
+<section id="motivation">
+<h2>Motivation</h2>
+<p>In ZIP 271, these organizations are named as the Key-Holder Organizations:</p>
+<ul>
+<li>the Electric Coin Company</li>
+<li>Zcash Foundation</li>
+<li>Shielded Labs</li>
+</ul>
+<p>In ZIP 271, the Key-Holder Organizations hold keys to a multisig address. The destination of the one-time lockbox disbursement at NU6.1 activation was this multisig address. In ZIP 1016, those organizations are assigned the responsibility to administer the Coinholder-Controlled Fund according to coinholder votes.</p>
+<p>In January 2026, the engineering and product team of ECC left ECC after a governance dispute with Bootstrap. Bootstrap is the nonprofit that oversees ECC. The position of the team was that, because of changes to their terms of employment, it was impossible to continue their work. The position of the team was also that these changes were equivalent to a constructive discharge. The position of Bootstrap was that the dispute was about two subjects: the obligations of the organization as a tax-exempt charity under federal law, and the fiduciary duties that its directors owe <a class="ref" href="#coindesk-1">[coindesk-1]</a> <a class="ref" href="#coindesk-2">[coindesk-2]</a>.</p>
+<p>The former ECC team started a new company, Zcash Open Development Lab. The purpose of this company is to continue development of the Zcash protocol and related software. In March 2026, ZODL announced $25 million in seed funding <a class="ref" href="#coindesk-3">[coindesk-3]</a>.</p>
+<p>Later, Bootstrap and ZODL resolved the dispute with an agreement. Under that agreement, Bootstrap renounced any authority as a Key-Holder Organization under ZIP 271 over the lockbox multisig <a class="ref" href="#bootstrap-forum-post">[bootstrap-forum-post]</a>. Under that agreement, Bootstrap also stated that the new company or others will send a new ZIP. In the statement, the purpose of the new ZIP is to transfer legal authority over the applicable key in accordance with the ZIP process <a class="ref" href="#bootstrap-statement">[bootstrap-statement]</a>. This ZIP is that new ZIP. Since then, Bootstrap changed its name to Sovright <a class="ref" href="#sovright-rename">[sovright-rename]</a>.</p>
+<p>This ZIP is an update to the text of ZIP 1016 and ZIP 271. The purpose of the update is to make the text agree with the current Key-Holder Organizations.</p>
+</section>
+
+<section id="specification">
+<h2>Specification</h2>
+
+<section id="key-holderorganizations">
+<h3>Key-Holder Organizations</h3>
+<p>The Key-Holder Organizations are:</p>
+<ul>
+<li>Zcash Foundation</li>
+<li>Shielded Labs</li>
+<li>Zcash Open Development Lab</li>
+</ul>
+<p>Zcash Open Development Lab holds the key to the ZIP 271 disbursement address. Previously, the Electric Coin Company held this key. Zcash Open Development Lab also assumes all rights and obligations of a Key-Holder Organization under ZIP 1016 and ZIP 271.</p>
+</section>
+
+<section id="changestozip1016">
+<h3>Changes to ZIP 1016</h3>
+<p>The term "Key-Holder Organizations" is in ZIP 1016, but its definition is not. The definition is added by this ZIP.</p>
+<p>In the section <strong>Terminology</strong>, this text will be changed:</p>
+<blockquote class="verbatim">
+<p>The terms "Electric Coin Company" (or "ECC"), "Bootstrap Project" (or "BP") and "Zcash Foundation" (or "ZF") in this document are to be interpreted as described in ZIP 1014.</p>
+</blockquote>
+<p>The text after the change will be:</p>
+<blockquote class="verbatim">
+<p>The terms "Electric Coin Company" (or "ECC") and "Bootstrap Project" (or "BP") in this document are to be interpreted as described in ZIP 1014.</p>
+<p>"Zcash Foundation" (or "ZF") refers to the Delaware not-for-profit corporation of that name, recognized as a public charity under Section 501(c)(3) of the U.S. Internal Revenue Code.</p>
+</blockquote>
+<p>These paragraphs are added after the paragraph that contains the definition of "Shielded Labs":</p>
+<blockquote class="verbatim">
+<p>"Zcash Open Development Lab" (or "ZODL") refers to Znewco, Inc., a corporation incorporated in the State of Texas, USA, doing business as Zcash Open Development Lab.</p>
+<p>The "Key-Holder Organizations" are Zcash Foundation, Shielded Labs, and Zcash Open Development Lab.</p>
+</blockquote>
+<p>No other changes are made to ZIP 1016. In particular, the references to the Electric Coin Company stay in the section <strong>Administrative obligations and constraints</strong>. The reason is that this section contains obligations that were imposed on ECC by ZIP 1015, and these obligations continue. The obligations are related to the previous <code>FS_FPF_ZCG</code> funding stream.</p>
+</section>
+
+<section id="changestozip271">
+<h3>Changes to ZIP 271</h3>
+<p>In the section <strong>One-time lockbox disbursement</strong>, this text will be changed:</p>
+<blockquote class="verbatim">
+<p>The coinbase transaction of the activation block of this ZIP MUST include one or more lockbox disbursement output(s) to a 2-of-3 P2SH multisig with keys held by the following "Key-Holder Organizations": Zcash Foundation, the Electric Coin Company, and Shielded Labs.</p>
+</blockquote>
+<p>The text after the change will be:</p>
+<blockquote class="verbatim">
+<p>The coinbase transaction of the activation block of this ZIP MUST include one or more lockbox disbursement output(s) to a 2-of-3 P2SH multisig with keys held by the Key-Holder Organizations. At the time of the disbursement, the Key-Holder Organizations were Zcash Foundation, the Electric Coin Company, and Shielded Labs. The Key-Holder Organizations are defined in ZIP 1016, as updated by ZIP XXX.</p>
+</blockquote>
+<p>This change has no effect on any consensus rule. These items stay the same:</p>
+<ul>
+<li>The disbursement address.</li>
+<li>The amount.</li>
+<li>The activation height.</li>
+</ul>
+</section>
+</section>
+
+<section id="references" class="verbatim">
+<h2>References</h2>
+<dl class="refs">
+<dt id="BCP14">[BCP14]</dt>
+<dd><a href="https://www.rfc-editor.org/info/bcp14">Information on BCP 14 — "RFC 2119: Key words for use in RFCs to Indicate Requirement Levels" and "RFC 8174: Ambiguity of Uppercase vs Lowercase in RFC 2119 Key Words"</a></dd>
+<dt id="zip-1014">[zip-1014]</dt>
+<dd><a href="zip-1014.html">ZIP 1014: Establishing a Dev Fund for ECC, ZF, and Major Grants</a></dd>
+<dt id="zip-1016">[zip-1016]</dt>
+<dd><a href="zip-1016.html">ZIP 1016: Community and Coinholder Funding Model</a></dd>
+<dt id="zip-0271">[zip-0271]</dt>
+<dd><a href="zip-0271.html">ZIP 271: Deferred Dev Fund Lockbox Disbursement</a></dd>
+<dt id="coindesk-1">[coindesk-1]</dt>
+<dd><a href="https://www.coindesk.com/tech/2026/01/08/zcash-developer-team-behind-ecc-quits-after-governance-clash-with-bootstrap-board">CoinDesk, 8 January 2026: Top privacy token Zcash falls 14% after key developer team quits over governance clash</a></dd>
+<dt id="coindesk-2">[coindesk-2]</dt>
+<dd><a href="https://www.coindesk.com/business/2026/01/08/zcash-governance-dispute-may-not-be-as-big-as-it-seems">CoinDesk, 8 January 2026: Zcash governance clash tanked the token. Here's why it may not be as big as it seems.</a></dd>
+<dt id="bootstrap-forum-post">[bootstrap-forum-post]</dt>
+<dd><a href="https://forum.zcashcommunity.com/t/a-message-from-the-bootstrap-board/54329/36">A Message From the Bootstrap Board On Settlement with ZODL</a></dd>
+<dt id="coindesk-3">[coindesk-3]</dt>
+<dd><a href="https://www.coindesk.com/business/2026/03/09/josh-swihart-s-zcash-open-development-lab-raises-usd25-million-in-seed-funding">CoinDesk, 9 March 2026: Josh Swihart's Zcash Open Development Lab raises $25 million in seed funding</a></dd>
+<dt id="bootstrap-statement">[bootstrap-statement]</dt>
+<dd><a href="https://forum.zcashcommunity.com/t/draft-zip-to-replace-ecc-with-zodl-as-a-key-holder-organization/57618/2">Bootstrap Board statement on resolution of governance dispute, 2026-09-15</a></dd>
+<dt id="sovright-rename">[sovright-rename]</dt>
+<dd><a href="https://sovright.com/rename.html">Sovright: Why We Changed Our Name</a></dd>
+</dl>
+</section>
+</main>
+</body>
+</html>

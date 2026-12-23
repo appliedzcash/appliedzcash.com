@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="ste-source" content="zips/zip-0245.rst@c41951cc43">
+<title>ZIP 245: Transaction Identifier Digests &amp; Signature Validation for Transparent Zcash Extensions (STE)</title>
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<header class="site-head"><a href="../index.html">Zcash in Simplified Technical English</a></header>
+<main>
+<p class="ste-note">This page is the Simplified Technical English version of ZIP 245. The <a href="https://zips.z.cash/zip-0245">source ZIP</a> is the normative text. Read the <a href="../rules.html">writing rules</a> to understand the marked words.</p>
+
+<h1>ZIP 245: Transaction Identifier Digests &amp; Signature Validation for Transparent Zcash Extensions</h1>
+
+<pre>ZIP: 245
+Title: Transaction Identifier Digests &amp; Signature Validation for Transparent Zcash Extensions
+Owners: Kris Nuttycombe &lt;kris@nutty.land&gt;
+        Daira-Emma Hopwood &lt;daira@jacaranda.org&gt;
+Status: Draft
+Category: Consensus
+Created: 2021-01-13
+License: MIT
+Discussions-To: &lt;https://github.com/zcash/zips/issues/384&gt;</pre>
+
+<section id="terminology">
+<h2>Terminology</h2>
+<p>On this page, STE words are in the place of the BCP 14 key words of the source. Refer to the <a href="../rules.html#keywords">key word table</a>.</p>
+<p>In this document, these terms have the same meanings as in ZIP 200 <a class="ref" href="#zip-0200">[zip-0200]</a>:</p>
+<ul>
+<li>"consensus branch"</li>
+<li>"epoch"</li>
+<li>"network upgrade"</li>
+</ul>
+</section>
+
+<section id="abstract">
+<h2>Abstract</h2>
+<p>This ZIP contains changes to two algorithms of ZIP 244 <a class="ref" href="#zip-0244">[zip-0244]</a>: the transaction identifier digest algorithm and the signature digest algorithm. These changes are for the inclusion of transparent Zcash extensions (TZEs). The definition of TZEs is in ZIP 222 <a class="ref" href="#zip-0222">[zip-0222]</a>.</p>
+</section>
+
+<section id="specification">
+<h2>Specification</h2>
+
+<section id="txid-digest">
+<h3>TxId Digest</h3>
+<p>In this ZIP, the tree of hashes of ZIP 244 <a class="ref" href="#zip-0244">[zip-0244]</a> has a different structure. The tree includes a new branch for TZE hashes. The <code>tze_digest</code> branch is the only new branch in the tree. These branches are the same as in ZIP 244:</p>
+<ul>
+<li><code>header_digest</code></li>
+<li><code>transparent_digest</code></li>
+<li><code>sprout_digest</code></li>
+<li><code>sapling_digest</code></li>
+</ul>
+<p>This is the tree:</p>
+<pre>txid_digest
+├── header_digest
+├── transparent_digest
+├── tze_digest
+│   ├── tzein_digest
+│   └── tzeout_digest
+├── sprout_digest
+└── sapling_digest</pre>
+
+<section id="txid-digest-1">
+<h4>txid_digest</h4>
+<p>The top hash of the <code>txid_digest</code> tree is different from the ZIP 244 structure. In this ZIP, the top hash is a BLAKE2b-256 hash of these values:</p>
+<pre>T.1: header_digest      (32-byte hash output)
+T.2: transparent_digest (32-byte hash output)
+T.3: tze_digest         (32-byte hash output)
+T.4: sprout_digest      (32-byte hash output)
+T.5: sapling_digest     (32-byte hash output)</pre>
+<p>The personalization field of this hash is the same as in ZIP 244.</p>
+
+<section id="tze-digest">
+<h5>2: <code>tze_digest</code></h5>
+<p>This digest is a BLAKE2b-256 hash of these values:</p>
+<pre>T.2a: tzein_digest  (32-byte hash)
+T.2b: tzeout_digest (32-byte hash)</pre>
+<p>The value of the personalization field of this hash is:</p>
+<pre>"ZTxIdTZE____Hash" (4 underscore characters)</pre>
+
+<section id="a-tzein-digest">
+<h6>2a: tzein_digest</h6>
+<p>This digest is a BLAKE2b-256 hash of all the TZE inputs of the transaction. The hash does not include witness data. For each TZE input, these values are appended to this hash:</p>
+<pre>2a.i:  extension_id (CompactSize field encoding)
+2a.ii: mode         (CompactSize field encoding)</pre>
+<p>The value of the personalization field of this hash is:</p>
+<pre>"ZTxIdTZEIns_Hash" (1 underscore character)</pre>
+</section>
+
+<section id="a-tzeout-digest">
+<h6>2a: tzeout_digest</h6>
+<p>This digest is a BLAKE2b-256 hash of the field encoding of all the TZE outputs of the transaction.</p>
+<p>The value of the personalization field of this hash is:</p>
+<pre>"ZTxIdTzeOutsHash"</pre>
+</section>
+</section>
+</section>
+</section>
+
+<section id="signature-digest">
+<h3>Signature Digest</h3>
+<p>ZIP 244 <a class="ref" href="#zip-0244">[zip-0244]</a> contains an algorithm for the creation of the signature digest. In this ZIP, the algorithm is changed to include a new branch for TZE hashes. The <code>tze_digest</code> branch is the only new branch in the tree. These branches are the same as in ZIP 244:</p>
+<ul>
+<li><code>header_digest</code></li>
+<li><code>transparent_digest</code></li>
+<li><code>sprout_digest</code></li>
+<li><code>sapling_digest</code></li>
+</ul>
+<p>This is the tree:</p>
+<pre>signature_digest
+├── header_digest
+├── transparent_digest
+├── tze_digest
+│   ├── tzein_digest
+│   └── tzeout_digest
+├── sprout_digest
+└── sapling_digest</pre>
+
+<section id="signature-digest-1">
+<h4>signature_digest</h4>
+<p>This digest is a BLAKE2b-256 hash of these values:</p>
+<pre>S.1: header_digest      (32-byte hash output)
+S.2: transparent_digest (32-byte hash output)
+S.3: tze_digest         (32-byte hash output)
+S.4: sprout_digest      (32-byte hash output)
+S.5: sapling_digest     (32-byte hash output)</pre>
+<p>The value of the personalization field of this hash is:</p>
+<pre>"ZcashTxHash_" || CONSENSUS_BRANCH_ID</pre>
+<p><code>ZcashTxHash_</code> has 1 underscore character.</p>
+<p>This value <span class="kw" data-bcp14="must" tabindex="0">must</span> have the same personalization as the top hash of the digest tree for the transaction identifier. With the same personalization, it is possible to sign the transaction identifier if there are no transparent inputs.</p>
+
+<section id="s-3-tze-digest">
+<h5>S.3: tze_digest</h5>
+<p>This digest is a BLAKE2b-256 hash of these values of the TZE input that is signed:</p>
+<pre>S.3a: prevout_digest (field encoding bytes)
+S.3b: extension_id   (CompactSize field encoding)
+S.3c: mode           (CompactSize field encoding)
+S.3d: payload        (arbitrary bytes)
+S.3e: value          (8-byte little endian value of the output spent by this input)</pre>
+<p>The value of the personalization field of this hash is:</p>
+<pre>"Zcash__TzeInHash" (2 underscore characters)</pre>
+</section>
+</section>
+</section>
+
+<section id="authorizing-data-commitment">
+<h3>Authorizing Data Commitment</h3>
+<p>ZIP 244 <a class="ref" href="#zip-0244">[zip-0244]</a> also contains a tree of hashes for authorizing data commitments. In this ZIP, this tree has a different structure. The tree includes a new branch for TZE hashes. The <code>tze_witnesses_digest</code> branch is the only new branch in the tree. These branches are the same as in ZIP 244:</p>
+<ul>
+<li><code>transparent_scripts_digest</code></li>
+<li><code>sprout_auth_digest</code></li>
+<li><code>sapling_auth_digest</code></li>
+</ul>
+<p>This is the tree:</p>
+<pre>auth_digest
+├── transparent_scripts_digest
+├── tze_witnesses_digest
+├── sprout_auth_digest
+└── sapling_auth_digest</pre>
+
+<section id="auth-digest">
+<h4>auth_digest</h4>
+<p>The top hash of the <code>auth_digest</code> tree is different from the ZIP 244 structure. In this ZIP, the top hash is a BLAKE2b-256 hash of these values:</p>
+<pre>A.1: transparent_scripts_digest (32-byte hash output)
+A.2: tze_witnesses_digest       (32-byte hash output)
+A.3: sprout_auth_digest         (32-byte hash output)
+A.4: sapling_auth_digest        (32-byte hash output)</pre>
+<p>The personalization field of this hash is the same as in ZIP 244.</p>
+</section>
+
+<section id="tze-witnesses-digest">
+<h4>2: tze_witnesses_digest</h4>
+<p>This digest is a BLAKE2b-256 hash of the field encoding of the witness <code>payload</code> data for each TZE input of the transaction.</p>
+<p>The value of the personalization field of this hash is:</p>
+<pre>"ZTxAuthTZE__Hash" (2 underscore characters)</pre>
+</section>
+</section>
+</section>
+
+<section id="reference-implementation">
+<h2>Reference implementation</h2>
+<ul>
+<li><a href="https://github.com/zcash/librustzcash/pull/319/files">https://github.com/zcash/librustzcash/pull/319/files</a></li>
+</ul>
+</section>
+
+<section id="source-errata">
+<h2>Source errata</h2>
+<p>The source has this typo. This page has the repaired form.</p>
+<ul>
+<li>Line 154: <code class="erratum">transparent_auth_digest</code> is an incorrect branch name. The correct name, in the tree of the source and in ZIP 244, is <code>transparent_scripts_digest</code>.</li>
+</ul>
+</section>
+
+<section id="references" class="verbatim">
+<h2>References</h2>
+<dl class="refs">
+<dt id="BCP14">[BCP14]</dt>
+<dd><a href="https://www.rfc-editor.org/info/bcp14">Information on BCP 14 — "RFC 2119: Key words for use in RFCs to Indicate Requirement Levels" and "RFC 8174: Ambiguity of Uppercase vs Lowercase in RFC 2119 Key Words"</a></dd>
+<dt id="zip-0200">[zip-0200]</dt>
+<dd><a href="zip-0200.html">ZIP 200: Network Upgrade Mechanism</a></dd>
+<dt id="zip-0222">[zip-0222]</dt>
+<dd><a href="zip-0222.html">ZIP 222: Transparent Zcash Extensions</a></dd>
+<dt id="zip-0244">[zip-0244]</dt>
+<dd><a href="zip-0244.html">ZIP 244: Transaction Identifier Non-Malleability</a></dd>
+</dl>
+</section>
+</main>
+</body>
+</html>

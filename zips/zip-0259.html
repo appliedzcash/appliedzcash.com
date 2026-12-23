@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="ste-source" content="zips/zip-0259.md@c41951cc43">
+<title>ZIP 259: Deployment of the NU7 Network Upgrade (STE)</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.33/dist/katex.min.css" integrity="sha384-fgYS3VC1089n2J3rVcEbXDHlnDLQ9B2Y1hvpQ720q1NvxCduQqT4JoGc4u2QCnzE" crossorigin="anonymous">
+<link rel="stylesheet" href="../style.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.33/dist/katex.min.js" integrity="sha384-YPHNAPyrxGS8BNnA7Q4ommqra8WQPEjooVSLzFgwgs8OXJBvadbyvx4QpfiFurGr" crossorigin="anonymous"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.33/dist/contrib/auto-render.min.js" integrity="sha384-JKXHIJf8PKPyDFptuKZoUyMRQJAmQKj4B4xyOca62ebJhciMYGiDdq/9twUUWyZH" crossorigin="anonymous" onload="renderMathInElement(document.body);"></script>
+</head>
+<body>
+<header class="site-head"><a href="../index.html">Zcash in Simplified Technical English</a></header>
+<main>
+<p class="ste-note">This page is the Simplified Technical English version of ZIP 259. The <a href="https://zips.z.cash/zip-0259">source ZIP</a> is the normative text. Read the <a href="../rules.html">writing rules</a> to understand the marked words.</p>
+
+<h1>ZIP 259: Deployment of the NU7 Network Upgrade</h1>
+
+<pre>ZIP: 259
+Title: Deployment of the NU7 Network Upgrade
+Owners: Dev Ojha &lt;dev@valargroup.dev&gt;
+Status: Final
+Category: Consensus / Network
+Created: 2026-09-15
+License: MIT
+Discussions-To: &lt;https://forum.zcashcommunity.com/t/nu7-coinholder-vote/56912&gt;</pre>
+
+<section id="terminology">
+<h2>Terminology</h2>
+<p>On this page, STE words are in the place of the BCP 14 key words of the source. Refer to the <a href="../rules.html#keywords">key word table</a>.</p>
+<p>The term "network upgrade" has the same meaning as in ZIP 200 <a class="ref" href="#zip-0200">[zip-0200]</a>.</p>
+<p>The character § is the mark for a reference to a section of the Zcash Protocol Specification <a class="ref" href="#protocol">[protocol]</a>.</p>
+<p>The terms "Mainnet" and "Testnet" have the same meanings as in § 3.12 'Mainnet and Testnet' <a class="ref" href="#protocol-networks">[protocol-networks]</a>.</p>
+<p>"Scheduled Block Subsidy" is the block subsidy of the existing halving schedule, after the changes in ZIP 218 are applied <a class="ref" href="#zip-0218">[zip-0218]</a>.</p>
+<p>"NSM Value Balance" has the same meaning as in ZIP 237 <a class="ref" href="#zip-0237">[zip-0237]</a>.</p>
+</section>
+
+<section id="abstract">
+<h2>Abstract</h2>
+<p>This ZIP contains the specification for the deployment of the NU7 network upgrade. NU7 includes these changes:</p>
+<ul>
+<li>The target block spacing decreases from 75 seconds to 25 seconds.</li>
+<li>Per-pool limits and global limits on shielded actions start to apply.</li>
+<li>The Network Sustainability Mechanism (NSM) starts to apply.</li>
+<li>60% of transaction fees are removed from circulation.</li>
+</ul>
+<p>ZIP 2008 is also deployed with NU7.</p>
+<p>NU7 has no new transaction format. From NU7 activation, version 4 transactions are invalid, and version 5 and version 6 transactions stay valid. Sprout transfers can be represented only by version 4 transactions. Thus the funds that remained in the Sprout pool became unspendable <a class="ref" href="#zip-2003">[zip-2003]</a>.</p>
+<p>With these changes, the ZEC supply cap does not increase. Funds that are issued from the NSM Value Balance have one of these two origins:</p>
+<ul>
+<li>An equal amount that was previously removed from circulation.</li>
+<li>Funds that miners did not claim before ZIP 236 <a class="ref" href="#zip-0236">[zip-0236]</a>.</li>
+</ul>
+<p>The NSM Value Balance is public consensus state. With the NSM Value Balance, there is no new data at the transaction level.</p>
+</section>
+
+<section id="motivation">
+<h2>Motivation</h2>
+<p>NU7 is deliberately limited to changes that have strong support from these groups:</p>
+<ul>
+<li>Coinholders.</li>
+<li>Developers.</li>
+<li>Major ecosystem organizations.</li>
+</ul>
+<p>These changes can be deployed without another migration of the transaction format. With faster blocks, the confirmation latency decreases. Because of the higher block frequency, the costs of validation and of shielded synchronization can increase. These costs are limited by the action limits in ZIP 218.</p>
+</section>
+
+<section id="specification">
+<h2>Specification</h2>
+
+<section id="nu7-consensus-changes">
+<h3>NU7 consensus changes</h3>
+<p>The primary sources of information about the consensus protocol changes of NU7 are these documents:</p>
+<ul>
+<li>The Zcash Protocol Specification <a class="ref" href="#protocol">[protocol]</a>.</li>
+<li>ZIP 200: Network Upgrade Mechanism <a class="ref" href="#zip-0200">[zip-0200]</a>.</li>
+<li>ZIP 207: Funding Streams (Revision 2) <a class="ref" href="#zip-0207">[zip-0207]</a>.</li>
+<li>ZIP 214: Consensus rules for a Zcash Development Fund (Revision 3) <a class="ref" href="#zip-0214">[zip-0214]</a>.</li>
+<li>ZIP 218: 25-second Block Target Spacing <a class="ref" href="#zip-0218">[zip-0218]</a>.</li>
+<li>ZIP 235: Remove 60% of Transaction Fees From Circulation <a class="ref" href="#zip-0235">[zip-0235]</a>.</li>
+<li>ZIP 237: Network Sustainability Mechanism: Halving-Preserving Issuance <a class="ref" href="#zip-0237">[zip-0237]</a>.</li>
+<li>ZIP 2003: Disallow version 4 transactions <a class="ref" href="#zip-2003">[zip-2003]</a>.</li>
+<li>ZIP 2008: Update to <code>FS_FPF_ZCG_H3</code> address list <a class="ref" href="#zip-2008">[zip-2008]</a>.</li>
+</ul>
+<p>The mechanisms for the network handshake and for peer management in ZIP 201 also apply to this network upgrade <a class="ref" href="#zip-0201">[zip-0201]</a>.</p>
+<p>All of the consensus changes that are specified in the ZIPs in the list above are deployed with NU7. These changes include Revision 2 of ZIP 207 and Revision 3 of ZIP 214. ZIP 233 and ZIP 234 are not deployed with NU7 <a class="ref" href="#zip-0233">[zip-0233]</a> <a class="ref" href="#zip-0234">[zip-0234]</a>.</p>
+<p>ZIP 218 contains a change for Testnet at the Testnet NU7 activation height. With this change, the minimum-difficulty threshold of ZIP 208 changes from six to 18 target block spacings. With the 25-second target block spacing, a block time <span class="kw" data-bcp14="must" tabindex="0">must</span> be more than 450 seconds after the previous block's time to qualify for minimum difficulty. This change has no effect on Mainnet <a class="ref" href="#zip-0208">[zip-0208]</a>.</p>
+<p>For NU7 only, a requirement in ZIP 200 <a class="ref" href="#zip-0200">[zip-0200]</a> did not apply. This requirement is that ACTIVATION_HEIGHT <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be greater than DEPRECATION_HEIGHT in the last implementation version without support for the network upgrade. The recommendation to let approximately three months pass after the first implementation release with support for the network upgrade also did not apply. This exception has no effect on the scheduling requirements for other network upgrades.</p>
+<p>Thus it was possible that operators of unsupported implementations stayed online at activation and followed a pre-NU7 consensus branch. It was necessary to give operators an explicit warning in the deployment communications: upgrade before activation.</p>
+</section>
+
+<section id="nu7-network-constants">
+<h3>NU7 network constants</h3>
+<p>These network upgrade constants are defined for NU7 <a class="ref" href="#zip-0200">[zip-0200]</a>:</p>
+<dl>
+<dt>CONSENSUS_BRANCH_ID</dt>
+<dd><code>0x77190AD9</code></dd>
+<dt>ACTIVATION_HEIGHT (NU7)</dt>
+<dd>Testnet: 4465026</dd>
+<dd>Mainnet: 3543405</dd>
+</dl>
+<p>Each ACTIVATION_HEIGHT (NU7) <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be a multiple of 3. This is a requirement of Revision 3 of ZIP 214 <a class="ref" href="#zip-0214">[zip-0214]</a>. The Mainnet activation height <span class="kw" data-bcp14="MUST" tabindex="0">must</span> also satisfy the address-list constraint in ZIP 2008 <a class="ref" href="#zip-2008">[zip-2008]</a>. With this constraint, the new funding recipient is selected before the stream ends.</p>
+<dl>
+<dt>NSM_REISSUANCE_HEIGHT</dt>
+<dd>Testnet: 7305222</dd>
+<dd>Mainnet: 8939664</dd>
+</dl>
+<p>Each NSM_REISSUANCE_HEIGHT is the value that is calculated in ZIP 237 <a class="ref" href="#zip-0237">[zip-0237]</a> for the applicable network.</p>
+<p>The Testnet ACTIVATION_HEIGHT (NU7) is \(A = 4{,}465{,}026\). This height is between the second and the third pre-NU7 Testnet halvings (2,796,000 and 4,476,000). Thus the ZIP 218 third halving is at \(H_3 = 13{,}428{,}000 - 2A = 4{,}497{,}948\). The Testnet reissuance height is \(H_3 + 2{,}807{,}274 = 16{,}235{,}274 - 2A = 7{,}305{,}222\).</p>
+<p>The Mainnet ACTIVATION_HEIGHT (NU7) is \(A = 3{,}543{,}405\). This height is between the second and the third pre-NU7 Mainnet halvings (2,726,400 and 4,406,400). Thus the ZIP 218 third halving is at \(H_3 = 13{,}219{,}200 - 2A = 6{,}132{,}390\). The Mainnet reissuance height is \(H_3 + 2{,}807{,}274 = 16{,}026{,}474 - 2A = 8{,}939{,}664\).</p>
+<dl>
+<dt>MIN_NETWORK_PROTOCOL_VERSION (NU7)</dt>
+<dd>Testnet: 170180</dd>
+<dd>Mainnet: 170190</dd>
+</dl>
+<p>For each network, nodes compatible with NU7 activation on that network <span class="kw" data-bcp14="MUST" tabindex="0">must</span> advertise a network protocol version equal to or greater than the applicable MIN_NETWORK_PROTOCOL_VERSION.</p>
+</section>
+
+<section id="backward-compatibility">
+<h3>Backward compatibility</h3>
+<p>Before NU7 activation on a network, NU7 nodes and pre-NU7 nodes were able to connect to each other. NU7 nodes preferred other NU7 nodes. Thus pre-NU7 nodes were gradually disconnected in the period before activation.</p>
+<p>From NU7 activation, NU7 nodes disconnect peers that advertise a lower network protocol version. Also, blocks that are produced under the pre-NU7 consensus rules <span class="kw" data-bcp14="may" tabindex="0">can</span> be rejected because of one or more of these new items:</p>
+<ul>
+<li>The target block spacing.</li>
+<li>The subsidy calculation.</li>
+<li>The action limits.</li>
+<li>The fee allocation.</li>
+<li>The transaction-version rule.</li>
+</ul>
+<p>The prohibition of version 4 transactions applies to all version 4 transactions. This prohibition also applies to transparent-only transactions and Sapling transactions, in addition to Sprout transfers. It was necessary for wallets and transaction services to do these two things:</p>
+<ul>
+<li>Stop the creation of version 4 transactions for inclusion after activation.</li>
+<li>Clearly report pending transactions that became invalid.</li>
+</ul>
+<p>Where possible, users can create non-Sprout transactions again in a supported format. A version 4 transaction cannot become valid if it is only signed again. The same activation checks are necessary for saved transactions and offline-signed transactions. For Sprout transactions, there is no supported replacement format after activation.</p>
+<p>The structure of version 5 and version 6 transactions stays the same. But this does not mean that a transaction is valid across NU7 activation. The reason is that the signatures of a transaction commit to a consensus branch ID.</p>
+</section>
+</section>
+
+<section id="rationale">
+<h2>Rationale</h2>
+
+<section id="coinholder-and-community-polling">
+<h3>Coinholder and Community polling</h3>
+<p>The August and September 2026 NU7 polls had five questions about the scope:</p>
+<ul>
+<li>If halvings are to be kept, or if issuance is to be smoothed.</li>
+<li>When NSM reissuance <span class="kw" data-bcp14="should" tabindex="0">is to</span> start.</li>
+<li>When version 4 transactions <span class="kw" data-bcp14="should" tabindex="0">are to</span> be disabled.</li>
+<li>If ZIP 218 is to be deployed.</li>
+<li>If NU7 is to be released promptly, with only the features that are ready by the September 30 deadline.</li>
+</ul>
+<p>The complete questions and response options are in the poll announcement <a class="ref" href="#nu7-poll-questions">[nu7-poll-questions]</a>.</p>
+<p>The coinholder and community poll results are available in <a class="ref" href="#nu7-poll-results">[nu7-poll-results]</a>.</p>
+<p>In the polls, there was no shared majority position on when NSM reissuance <span class="kw" data-bcp14="should" tabindex="0">is to</span> start. For NU7, the start is the post-third-halving crossover of reference NSM issuance and the scheduled block subsidy. This crossover is calculated from the assigned NU7 activation height, as specified in ZIP 237 <a class="ref" href="#zip-0237">[zip-0237]</a>.</p>
+</section>
+
+<section id="rationale-for-no-new-transaction-format">
+<h3>Rationale for no new transaction format</h3>
+<p>Version 6 was introduced in NU6.3 <a class="ref" href="#zip-0229">[zip-0229]</a>. NU7 is the network upgrade immediately after this introduction. Without a new format in NU7, the disruption to parsers and wallets is limited.</p>
+<p>The fee contribution is a consensus calculation at the block level. Thus a new field is not necessary in ordinary transactions or in coinbase transactions.</p>
+</section>
+</section>
+
+<section id="open-issues">
+<h2>Open issues</h2>
+<ul>
+<li>Add reference implementations and test vectors for the NSM Value Balance.</li>
+</ul>
+</section>
+
+<section id="references" class="verbatim">
+<h2>References</h2>
+<dl class="refs">
+<dt id="BCP14">[BCP14]</dt>
+<dd><a href="https://www.rfc-editor.org/info/bcp14">Information on BCP 14 — "RFC 2119: Key words for use in RFCs to Indicate Requirement Levels" and "RFC 8174: Ambiguity of Uppercase vs Lowercase in RFC 2119 Key Words"</a></dd>
+<dt id="protocol">[protocol]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf">Zcash Protocol Specification, Version 2026.8.0 [NU6.3] or later</a></dd>
+<dt id="protocol-networks">[protocol-networks]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#networks">Zcash Protocol Specification, Version 2026.8.0 [NU6.3]. Section 3.12: Mainnet and Testnet</a></dd>
+<dt id="zip-0200">[zip-0200]</dt>
+<dd><a href="zip-0200.html">ZIP 200: Network Upgrade Mechanism</a></dd>
+<dt id="zip-0201">[zip-0201]</dt>
+<dd><a href="zip-0201.html">ZIP 201: Network Peer Management for Overwinter</a></dd>
+<dt id="zip-0207">[zip-0207]</dt>
+<dd><a href="zip-0207.html">ZIP 207: Funding Streams</a></dd>
+<dt id="zip-0208">[zip-0208]</dt>
+<dd><a href="zip-0208.html">ZIP 208: Shorter Block Target Spacing</a></dd>
+<dt id="zip-0214">[zip-0214]</dt>
+<dd><a href="zip-0214.html">ZIP 214: Consensus rules for a Zcash Development Fund</a></dd>
+<dt id="zip-0218">[zip-0218]</dt>
+<dd><a href="zip-0218.html">ZIP 218: 25-second Block Target Spacing</a></dd>
+<dt id="zip-0229">[zip-0229]</dt>
+<dd><a href="zip-0229.html">ZIP 229: Version 6 Transaction Format</a></dd>
+<dt id="zip-0233">[zip-0233]</dt>
+<dd><a href="zip-0233.html">ZIP 233: Network Sustainability Mechanism: Removing Funds From Circulation</a></dd>
+<dt id="zip-0234">[zip-0234]</dt>
+<dd><a href="zip-0234.html">ZIP 234: Network Sustainability Mechanism: Issuance Smoothing</a></dd>
+<dt id="zip-0235">[zip-0235]</dt>
+<dd><a href="zip-0235.html">ZIP 235: Remove 60% of Transaction Fees From Circulation</a></dd>
+<dt id="zip-0236">[zip-0236]</dt>
+<dd><a href="zip-0236.html">ZIP 236: Blocks should balance exactly</a></dd>
+<dt id="zip-0237">[zip-0237]</dt>
+<dd><a href="zip-0237.html">ZIP 237: Network Sustainability Mechanism: Halving-Preserving Issuance</a></dd>
+<dt id="zip-2003">[zip-2003]</dt>
+<dd><a href="zip-2003.html">ZIP 2003: Disallow version 4 transactions</a></dd>
+<dt id="zip-2008">[zip-2008]</dt>
+<dd><a href="zip-2008.html">ZIP 2008: Update to <code>FS_FPF_ZCG_H3</code> address list</a></dd>
+<dt id="nu7-poll-questions">[nu7-poll-questions]</dt>
+<dd><a href="https://forum.zcashcommunity.com/t/nu7-coinholder-vote/56912">NU7 Coinholder Vote: poll questions and scope</a></dd>
+<dt id="nu7-poll-results">[nu7-poll-results]</dt>
+<dd><a href="https://forum.zcashcommunity.com/t/nu7-sentiment-polls-results/57590">NU7 Sentiment Polls Results</a></dd>
+</dl>
+</section>
+</main>
+</body>
+</html>

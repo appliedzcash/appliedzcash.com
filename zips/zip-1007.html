@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="ste-source" content="zips/zip-1007.rst@c41951cc43">
+<title>ZIP 1007: Enforce Development Fund Commitments with a Legal Charter (STE)</title>
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<header class="site-head"><a href="../index.html">Zcash in Simplified Technical English</a></header>
+<main>
+<p class="ste-note">This page is the Simplified Technical English version of ZIP 1007. The <a href="https://zips.z.cash/zip-1007">source ZIP</a> is the normative text. Read the <a href="../rules.html">writing rules</a> to understand the marked words.</p>
+
+<h1>ZIP 1007: Enforce Development Fund Commitments with a Legal Charter</h1>
+
+<pre>ZIP: 1007
+Title: Enforce Development Fund Commitments with a Legal Charter
+Owners: @lex-node (zcash forums)
+@mistfpga (zcash forums) &lt;steve@mistfpga.net&gt;
+Status: Obsolete
+Category: Consensus Process
+Created: 2019-08-24
+License: CC BY-SA 4.0 &lt;https://creativecommons.org/licenses/by-sa/4.0/&gt;
+Discussions-To: &lt;https://forum.zcashcommunity.com/t/dev-fund-supplemental-proposal-enforce-devfund-commitments-with-legal-charter/34709&gt;</pre>
+
+<section id="terminology">
+<h2>Terminology</h2>
+<p>On this page, STE words are in the place of the BCP 14 key words of the source. Refer to the <a href="../rules.html#keywords">key word table</a>.</p>
+<p>For clarity, this ZIP contains a definition of this term:</p>
+<dl>
+<dt>Covenant</dt>
+<dd>A legally binding agreement. In this agreement, a specific aspect of the development of the Zcash protocol, of adoption, or of both, is scheduled and agreed.</dd>
+</dl>
+</section>
+
+<section id="abstract">
+<h2>Abstract</h2>
+<p>This ZIP is a supplemental proposal. Its purpose is to make sure that the selection of features and the work are community-driven.</p>
+<p>We hope that this ZIP will be compatible with a number of other ZIPs, and that it can be put into them.</p>
+</section>
+
+<section id="out-of-scope-for-this-proposal">
+<h2>Out of Scope for this Proposal</h2>
+<ul>
+<li>This ZIP does not address these items of any particular Development Funding Proposal:
+<ul>
+<li>The merits.</li>
+<li>The motivations.</li>
+<li>The terms.</li>
+</ul>
+</li>
+<li>Requirements and implementation.</li>
+</ul>
+</section>
+
+<section id="motivation-and-requirements">
+<h2>Motivation and Requirements</h2>
+<p>This ZIP is supplemental to any Development Funding Proposal that puts conditions, or claims to put conditions, on these items:</p>
+<ul>
+<li>How the Electric Coin Company (ECC) and the Zcash Foundation (ZF) use development funds.</li>
+<li>How the ECC and the ZF do other related off-chain actions, for example requirements and Covenants.</li>
+</ul>
+<p>For example, ZIP 1006 <a class="ref" href="#zip-1006">[zip-1006]</a> contains this text:</p>
+<blockquote class="verbatim"><p>“[f]unds accruing to the Zcash Development Fund MUST be used only for ... technical work directly connected to the various software implementations of the Zcash protocol.”</p></blockquote>
+<p>But after development funding is approved and implemented through a network upgrade, this item will not exist: an enforcement mechanism to make sure that the ZF and the ECC obey this requirement.</p>
+<p>The aim of this ZIP is to supply such an enforcement mechanism. If this ZIP is adopted, the ECC, the ZF or both (as applicable) <span class="kw" data-bcp14="MUST" tabindex="0">must</span> make a legal agreement that contains this right: ZEC holders have the right to enforce the performance of any Covenants by the ECC or the ZF.</p>
+<p>In this ZIP, the name of this legal agreement is the “DevFund Charter”, or the “Charter” for short. But the legal agreement <span class="kw" data-bcp14="MAY" tabindex="0">can</span> also have a different style of name. Examples are:</p>
+<ul>
+<li>A Constitution.</li>
+<li>Bylaws.</li>
+<li>A Fund Governance Agreement.</li>
+<li>Other names.</li>
+</ul>
+<p>On this page, a “ZEC threshold” is one of these shares of ZEC:</p>
+<ul>
+<li>A plurality of ZEC.</li>
+<li>A majority of ZEC.</li>
+<li>A supermajority of ZEC.</li>
+</ul>
+<p><span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> the DevFund Charter is used for the benefit of all ZEC users. But the DevFund Charter <span class="kw" data-bcp14="MAY" tabindex="0">can</span> include this condition: an enforcement action is possible only with the support of the holders of a ZEC threshold.</p>
+<p>In the calculation of the necessary ZEC threshold, <span class="kw" data-bcp14="SHOULD" tabindex="0">we recommend that</span> the ZEC of these holders is excluded from the denominator:</p>
+<ul>
+<li>The ZF.</li>
+<li>The ECC.</li>
+<li>The officers of the ZF and the ECC.</li>
+<li>The directors of the ZF and the ECC.</li>
+<li>The employees of the ZF and the ECC.</li>
+<li>The affiliates of the ZF and the ECC.</li>
+</ul>
+<p class="note">Note from the ZIP Editors: In a vote, a “plurality” is the option that got more votes than any other single option. But it is not clear how this meaning applies to “a plurality of ZEC”.</p>
+<p class="note">Note from the ZIP Editors, continued: Other cryptocurrencies have experience with stake-weighted voting. Consider this threshold for an enforcement action: votes from a simple majority (50%), or more, of all <em>issued</em> ZEC. From this experience, this threshold seems to be an extremely high bar.</p>
+<p>Consider a quorum of representatives from a number of groups that are specified in the DevFund Charter. The number of representatives is not yet decided. This quorum <span class="kw" data-bcp14="MAY" tabindex="0">can</span> state that the support of the assigned representatives of each group is necessary for an enforcement action.</p>
+<p><span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> ZEC balance is one such mechanism. But with this mechanism, a 66% majority or an 85% supermajority is necessary. (These numbers have no binding effect. They are open for discussion.)</p>
+<p>This recommendation is an assumption: <span class="kw" data-bcp14="SHOULD" tabindex="0">we recommend that</span> these parties identify their vote or signal:</p>
+<ul>
+<li>The Electric Coin Company.</li>
+<li>The Zcash Foundation.</li>
+<li>A party with a direct conflict of interest.</li>
+</ul>
+<p>Such a vote or signal <span class="kw" data-bcp14="MAY" tabindex="0">can</span> be rejected from the vote.</p>
+<p>Legal enforcement <span class="kw" data-bcp14="MAY" tabindex="0">can</span> occur in one of these:</p>
+<ul>
+<li>A court of law.</li>
+<li>Non-binding mediation.</li>
+<li>Binding arbitration.</li>
+</ul>
+<p>The DevFund Charter <span class="kw" data-bcp14="MAY" tabindex="0">can</span> also contain rights for other constituencies of the Zcash community. Examples are specified miners, or the “Third Entity” of ZIP 1006 <a class="ref" href="#zip-1006">[zip-1006]</a>.</p>
+</section>
+
+<section id="rationale">
+<h2>Rationale</h2>
+<p>ZEC holders do not have specific legal rights against the ECC or the ZF. But ZEC holders <span class="kw" data-bcp14="MAY" tabindex="0">can</span> want to put a condition on renewed on-chain development funding. The condition is that the ECC or the ZF agrees to use the development funds in specified ways. For these reasons, <span class="kw" data-bcp14="should" tabindex="0">we recommend that</span> ZEC holders have the legal right to enforce the compliance of the ECC or the ZF with those agreements.</p>
+</section>
+
+<section id="specification">
+<h2>Specification</h2>
+<ul>
+<li>
+<p>Two requirements apply if all these conditions are true:</p>
+<ul>
+<li>A Development Funding Proposal has sufficient community support.</li>
+<li>That proposal has a requirement for specified Covenants from the ECC or the ZF.</li>
+<li>There is also sufficient community support to use this enforcement mechanism for that proposal.</li>
+</ul>
+<p>In that case, one or more attorneys <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be engaged to write a draft of a Charter that contains those Covenants.</p>
+<p>In that case also, the Charter <span class="kw" data-bcp14="MUST" tabindex="0">must</span> become legally effective and binding when the other aspects of the Development Funding Proposal are implemented on-chain. (An example: a network upgrade is necessary to implement the Development Funding Proposal. Then the Charter becomes effective and binding at the activation of the corresponding network upgrade.)</p>
+</li>
+<li>
+<p><span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend</span> this amendment to each pending Development Funding Proposal: a specific description of any Covenants that are necessary for these parties to agree to as part of that proposal:</p>
+<ul>
+<li>The ECC.</li>
+<li>The ZF.</li>
+<li>Any other applicable person or entity.</li>
+</ul>
+</li>
+</ul>
+</section>
+
+<section id="open-issues">
+<h2>Open Issues</h2>
+<ul>
+<li>The ZEC threshold that is necessary to approve an enforcement action against the ECC or the ZF.</li>
+<li>The logistics and the technical implementation of the Charter, for example on-chain signaling or voting for enforcement.</li>
+<li>The remedies under the Charter, for example “specific performance”. (With specific performance, a court orders the ZF or the ECC to obey a Covenant.)</li>
+<li>The discontinuation or the decrease of development funding. (This <span class="kw" data-bcp14="MAY" tabindex="0">can</span> occur through Covenants of this type: the ZF or the ECC will prepare a network upgrade to stop or decrease development funding if holders of the necessary ZEC threshold request it.)</li>
+<li>Other items.</li>
+</ul>
+</section>
+
+<section id="raised-concerns">
+<h2>Raised Concerns</h2>
+<ul>
+<li>
+<p class="verbatim">“Code is Law; This is Just Law!”</p>
+<ul>
+<li>Objection: To depend on off-chain legal mechanisms is contrary to the cypherpunk ethos, to the mission or ethos of Zcash, or to both.</li>
+<li>Answer: This is a values judgment. Some people <span class="kw" data-bcp14="may" tabindex="0">possibly</span> have this opinion for good reasons. But also <span class="kw" data-bcp14="should" tabindex="0">consider</span> these points:
+<ul>
+<li>The principle <span class="verbatim">“don’t trust, verify”</span> is also a cypherpunk principle.</li>
+<li>Some requirements are off-chain. Thus at this time, a code-based solution is not possible.</li>
+</ul>
+Thus a legal enforcement mechanism <span class="kw" data-bcp14="may" tabindex="0">can</span> be better than no enforcement mechanism, although it is not perfect.</li>
+</ul>
+</li>
+<li>
+<p class="verbatim">“Social Coordination Impracticality/Risk”</p>
+<ul>
+<li>Objection: ZEC holders put a high value on anonymity. But for the legal enforcement of breached Covenants, social coordination will be necessary. (People <span class="kw" data-bcp14="must" tabindex="0">must</span> agree to enforce the action. Someone <span class="kw" data-bcp14="must" tabindex="0">must</span> actually get a lawyer and go to court.) Thus this mechanism will not be valuable to ZEC holders. ZEC holders can compromise their anonymity because of it. Thus the mechanism can be worse than useless.</li>
+<li>Answer: <span class="kw" data-bcp14="should" tabindex="0">We recommend that</span> the community discusses a further question: in practice, how can ZEC holders securely coordinate to bring an enforcement action against the ECC and the ZF? (This applies if an enforcement action becomes necessary.) Also, <span class="kw" data-bcp14="should" tabindex="0">consider</span> this point: with the clear terms of a Charter, legal enforcement is possible. Because of this possibility alone, the ECC and the ZF <span class="kw" data-bcp14="may" tabindex="0">possibly</span> decide not to violate Covenants. Thus, paradoxically, a Charter <span class="kw" data-bcp14="may" tabindex="0">can</span> also be the reason that legal action never becomes necessary.
+<p>Also, some jurisdictions have the “class action” legal structure. With this structure, the community of ZEC holders <span class="kw" data-bcp14="may" tabindex="0">possibly</span> can find a ‘champion’ in the form of a class-action attorney. Then it is not necessary for ZEC holders to become personally involved or to ‘out themselves’ as ZEC holders. (One willing ZEC holder as class representative is the exception.)</p></li>
+</ul>
+</li>
+<li>
+<p class="verbatim">“This Will Just Waste Funding On Lawyers”</p>
+<ul>
+<li>Objection: This Charter will be novel and bespoke. Lawyers <span class="kw" data-bcp14="may" tabindex="0">possibly</span> charge high fees to write a draft of it and to give assurances that it is enforceable. This is a waste of money. Otherwise, this money can be spent on Zcash development.</li>
+<li>Answer: This is a valid concern. The Zcash community <span class="kw" data-bcp14="may" tabindex="0">possibly</span> can crowdsource an initial rough draft of the Charter. The draft can come from lawyers in the community. It can even come from non-lawyers who <span class="kw" data-bcp14="may" tabindex="0">possibly</span> agree to do research and try to write an initial draft. The primary task of the lawyers can be to issue-spot and to formalize the initial draft. The ECC and the ZF <span class="kw" data-bcp14="may" tabindex="0">possibly</span> have law firms on retainer that can do the work at favorable rates.
+<p>Lawyers <span class="kw" data-bcp14="may" tabindex="0">possibly</span> agree to work at discounted rates. The reason is the unique opportunity and the prestige of the development of this innovative governance mechanism for a block chain. Also, as a percentage of the total value at stake, any legal fees <span class="kw" data-bcp14="may" tabindex="0">possibly</span> are small. The value at stake <span class="kw" data-bcp14="may" tabindex="0">possibly</span> is considerable if a block reward of 5-20% for development funding is authorized.</p></li>
+</ul>
+</li>
+</ul>
+</section>
+
+<section id="references" class="verbatim">
+<h2>References</h2>
+<dl class="refs">
+<dt id="BCP14">[BCP14]</dt>
+<dd><a href="https://www.rfc-editor.org/info/bcp14">Information on BCP 14 — "RFC 2119: Key words for use in RFCs to Indicate Requirement Levels" and "RFC 8174: Ambiguity of Uppercase vs Lowercase in RFC 2119 Key Words"</a></dd>
+<dt id="zip-1006">[zip-1006]</dt>
+<dd><a href="zip-1006.html">ZIP 1006: Development Fund of 10% to a 2-of-3 Multisig with Community-Involved Third Entity</a></dd>
+</dl>
+</section>
+</main>
+</body>
+</html>

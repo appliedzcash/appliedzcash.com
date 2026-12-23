@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="ste-source" content="zips/zip-0256.md@c41951cc43">
+<title>ZIP 256: Deployment of Consensus Bug Fixes Between NU6.1 and NU6.2 (STE)</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.33/dist/katex.min.css" integrity="sha384-fgYS3VC1089n2J3rVcEbXDHlnDLQ9B2Y1hvpQ720q1NvxCduQqT4JoGc4u2QCnzE" crossorigin="anonymous">
+<link rel="stylesheet" href="../style.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.33/dist/katex.min.js" integrity="sha384-YPHNAPyrxGS8BNnA7Q4ommqra8WQPEjooVSLzFgwgs8OXJBvadbyvx4QpfiFurGr" crossorigin="anonymous"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.33/dist/contrib/auto-render.min.js" integrity="sha384-JKXHIJf8PKPyDFptuKZoUyMRQJAmQKj4B4xyOca62ebJhciMYGiDdq/9twUUWyZH" crossorigin="anonymous" onload="renderMathInElement(document.body);"></script>
+</head>
+<body>
+<header class="site-head"><a href="../index.html">Zcash in Simplified Technical English</a></header>
+<main>
+<p class="ste-note">This page is the Simplified Technical English version of ZIP 256. The <a href="https://zips.z.cash/zip-0256">source ZIP</a> is the normative text. Read the <a href="../rules.html">writing rules</a> to understand the marked words.</p>
+
+<h1>ZIP 256: Deployment of Consensus Bug Fixes Between NU6.1 and NU6.2</h1>
+
+<pre>ZIP: 256
+Title: Deployment of Consensus Bug Fixes Between NU6.1 and NU6.2
+Owners: Daira-Emma Hopwood &lt;daira@jacaranda.org&gt;
+Status: Final
+Category: Consensus / Network
+Created: 2026-06-09
+License: MIT
+Discussions-To: &lt;https://github.com/zcash/zips/issues/1294&gt;</pre>
+
+<section id="terminology">
+<h2>Terminology</h2>
+<p>On this page, STE words are in the place of the BCP 14 key words of the source. Refer to the <a href="../rules.html#keywords">key word table</a>.</p>
+<p>The term "network upgrade" in this document has the meaning in ZIP 200 <a class="ref" href="#zip-0200">[zip-0200]</a>.</p>
+<p>The character § is the mark for a section of the Zcash Protocol Specification <a class="ref" href="#protocol">[protocol]</a>.</p>
+<p>The terms "Mainnet" and "Testnet" have the meaning in § 3.12 ‘Mainnet and Testnet’ <a class="ref" href="#protocol-networks">[protocol-networks]</a>.</p>
+</section>
+
+<section id="abstract">
+<h2>Abstract</h2>
+<p>This ZIP is a retrospective record of the deployment and the specification of several bug fixes. These fixes are for consensus bugs and denial-of-service bugs. The fixes were applied to the Zcash node implementations after the activation of NU6.1 <a class="ref" href="#zip-0255">[zip-0255]</a>. This period of fixes ends before the Orchard Temporary Vulnerability Mitigation and the NU6.2 network upgrade, and it does not include them. The Orchard Temporary Vulnerability Mitigation and NU6.2 are in ZIP 257 <a class="ref" href="#zip-0257">[zip-0257]</a>.</p>
+</section>
+
+<section id="motivation">
+<h2>Motivation</h2>
+<p>Between the activation of NU6.1 and the activation of NU6.2, several consensus enforcement bugs and denial-of-service vulnerabilities were reported and mitigated. These bugs and vulnerabilities were in the zcashd and zebra full node implementations. In this period, the number of vulnerability reports increased suddenly. The cause of this increase was the widespread use of capable AI models for vulnerability discovery and mitigation.</p>
+<p>The fixes for these vulnerabilities were deployed in zcashd releases v6.12.0 to v6.12.4 inclusive. They were also deployed in zebra releases v4.2.0 to v4.5.1 inclusive.</p>
+<p>This ZIP contains a record of these items:</p>
+<ul>
+<li>The nature of these fixes.</li>
+<li>The releases that contain each fix.</li>
+<li>The specification changes and clarifications that relate to the fixes.</li>
+</ul>
+<p>The purpose is that the behaviour of the network across this period is fully documented.</p>
+</section>
+
+<section id="specification">
+<h2>Specification</h2>
+
+<section id="consensusrulechanges">
+<h3>Consensus rule changes</h3>
+<p>The changes in this ZIP include the constricting consensus rule changes in this section. The related <a href="#consensuschangesinthezcashprotocolspecification">consensus changes in the Zcash Protocol Specification</a> are in that section.</p>
+
+<section id="orchardidentityrk">
+<h4>Orchard identity rk</h4>
+<p>An Orchard action with \(\mathtt{rk}\) that encodes the zero point on the Pallas curve caused a panic during proof verification. Now zcashd and zebra both reject \(\mathtt{rk}\) that encodes \(\mathcal{O}_{\mathbb{P}}\). This change is a constricting consensus rule change. The reason is that, in the earlier specification, an \(\mathtt{rk}\) that encodes the zero point was valid.</p>
+<p>zcashd enforces this rule from v6.12.1. zebra enforces it from v4.3.1. The rule is also in the <code>orchard</code> crate from version 0.13.0 <a class="ref" href="#ZODL-v6.12.1-fixes">[ZODL-v6.12.1-fixes]</a>.</p>
+</section>
+
+<section id="changestochainvaluebalanceaccountingruleszip209">
+<h4>Changes to chain value balance accounting rules (ZIP 209)</h4>
+<p>The integer-overflow and value-range hardening for zcashd v6.12.1 is described below. As a result of this hardening, this change was made to ZIP 209.</p>
+<p>In the Specification section of ZIP 209, replace this text:</p>
+<blockquote>
+<p>This rule applies to these balances:</p>
+<ul>
+<li>The "Sprout chain value pool balance".</li>
+<li>The "Sapling chain value pool balance".</li>
+<li>The "Orchard chain value pool balance".</li>
+</ul>
+<p>The acceptance of a block results in a new block chain. If one or more of these balances becomes negative in that block chain, then all nodes <span class="kw" data-bcp14="MUST" tabindex="0">must</span> reject the block as invalid.</p>
+</blockquote>
+<p>Use this text in its place:</p>
+<blockquote>
+<p>This rule applies to these balances:</p>
+<ul>
+<li>The Sprout chain value pool balance.</li>
+<li>The Sapling chain value pool balance.</li>
+<li>The Orchard chain value pool balance.</li>
+<li>The transparent chain value pool balance.</li>
+<li>The deferred development fund chain value pool balance.</li>
+</ul>
+<p>The acceptance of a block results in a new block chain. If one or more of these balances becomes negative in that block chain, then all nodes <span class="kw" data-bcp14="MUST" tabindex="0">must</span> reject the block as invalid.</p>
+<p>The sum of these chain value pool balances is the total supply (calculated with no possibility of overflow). The acceptance of a block results in a new block chain. If this sum becomes greater than \(\mathsf{MAX\_MONEY}\) zatoshis in that block chain, then all nodes <span class="kw" data-bcp14="MUST" tabindex="0">must</span> reject the block as invalid.</p>
+</blockquote>
+<p>The non-negativity rule for the deferred development pool balance was already implemented for NU6 <a class="ref" href="#zcashd-lockbox-PR">[zcashd-lockbox-PR]</a> <a class="ref" href="#zebra-lockbox-PR">[zebra-lockbox-PR]</a>.</p>
+<p>Two rules were implemented in zcashd v6.12.1 <a class="ref" href="#zcashd-v6.12.1-PR">[zcashd-v6.12.1-PR]</a>: the non-negativity rule for the transparent balance, and the rule on the total supply. These rules were a response to these weaknesses in the chain value pool balance accounting of zcashd <a class="ref" href="#ZODL-v6.12.1-fixes">[ZODL-v6.12.1-fixes]</a>:</p>
+<dl>
+<dt>Chain value pool balance-tracking reset.</dt>
+<dd>
+<p>With a duplicate block header, it was possible to reset the chain value pool balance-tracking fields silently. After such a reset, ZIP 209 <a class="ref" href="#zip-0209">[zip-0209]</a> turnstile enforcement was effectively disabled. This effect applied to the versions of zcashd from v6.0.0 before v6.12.1. (With v6.0.0, it first became possible to trigger the bug on Mainnet.) With a variation of the attack, it was possible to make corrupted per-block chain value pool deltas persistent.</p>
+<p>From v6.12.1, zcashd has these fixes:</p>
+<ul>
+<li>zcashd does the pool-value initialization after the duplicate-data check.</li>
+<li>zcashd adds a chain-supply checkpoint at NU6.1 activation. This checkpoint includes all value pools.</li>
+<li>On startup, zcashd calculates the shielded chain value pool deltas again from block data. These deltas are the deltas after the checkpoint.</li>
+</ul>
+</dd>
+<dt>Chain value pool balance hardening.</dt>
+<dd>This hardening is a complement to the fixes above. From v6.12.1, zcashd has a stricter implementation of turnstile and lockbox accounting. This implementation applies overflow and underflow checks more rigorously. With these checks, local reasoning about the correctness of the accounting arithmetic is easier.</dd>
+</dl>
+<p>One intended effect of the chain value pool balance hardening was the enforcement of the stricter consensus rules above in zcashd. Zebra already used checked arithmetic consistently before this change. Zebra represented each chain value pool balance as an amount with a minimum of zero and a maximum of \(\mathsf{MAX\_MONEY}\). Zebra also limited each intermediate value to its correct range.</p>
+</section>
+</section>
+
+<section id="consensuschangesinthezcashprotocolspecification">
+<h3>Consensus changes in the Zcash Protocol Specification</h3>
+<p>This section includes only consensus changes. Other <a href="#clarificationstothezcashprotocolspecification">clarifications to the Zcash Protocol Specification</a> are in a later section.</p>
+
+<section id="rk-relatedchanges">
+<h4>rk-related changes</h4>
+<p>In § 4.6 ‘Action descriptions’, add this consensus rule:</p>
+<blockquote>
+<ul>
+<li>\(\mathsf{rk}\) <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> be the zero point \(\mathcal{O}_{\mathbb{P}}\).</li>
+</ul>
+</blockquote>
+<p>In the same section, change this non-normative note:</p>
+<blockquote>
+<ul>
+<li>\(\mathsf{cv}\) and \(\mathsf{rk}\) can be the zero point \(\mathcal{O}_{\mathbb{P}}\). \(\mathsf{epk}\) cannot be \(\mathcal{O}_{\mathbb{P}}\).</li>
+</ul>
+</blockquote>
+<p>The changed note is:</p>
+<blockquote>
+<ul>
+<li>\(\mathsf{cv}\) can be the zero point \(\mathcal{O}_{\mathbb{P}}\). \(\mathsf{rk}\) and \(\mathsf{epk}\) cannot be \(\mathcal{O}_{\mathbb{P}}\).</li>
+</ul>
+</blockquote>
+<p>Add this non-normative note:</p>
+<blockquote>
+<ul>
+<li>
+<p>zcashd from v6.12.1 and zebra from v4.3.1 enforced the restriction \(\mathsf{rk} \neq \mathcal{O}_{\mathbb{P}}\) as a "soft fork", with no specific activation height [ZIP-256].</p>
+<p>The restriction was introduced in response to a panic during proof verification in both zcashd and zebra. The cause of the panic was \(\mathtt{rk}\) that encodes the zero point. The bug was in the conversion of the \(\mathsf{rk}\) Pallas curve point to the circuit public inputs for that point.</p>
+<p>The underlying circuit implementation supported \(\mathsf{rk} = \mathcal{O}_{\mathbb{P}}\) at that time, and it supports this case now. The representation of this case is the coordinates \((0, 0)\). With correct handling, this case is harmless. But under these conditions, the exclusion of the case was the simpler and safer response.</p>
+</li>
+</ul>
+</blockquote>
+<p>Also, add a note to § 4.18.4 ‘Action Statement (Orchard)’. In the note, explain that the case \(\mathsf{rk} = \mathcal{O}_{\mathbb{P}}\) does not occur because of the consensus rule above.</p>
+</section>
+
+<section id="zip209-relatedchanges">
+<h4>ZIP 209-related changes</h4>
+<p>In § 4.17 ‘Chain Value Pool Balances’ <a class="ref" href="#protocol-chainvalue">[protocol-chainvalue]</a>, make the changes that agree with the changes to ZIP 209. These changes are equivalent to the changes above. Their full text is not in this ZIP.</p>
+</section>
+</section>
+
+<section id="additionalconsensusnodeimplementationconformancefixes">
+<h3>Additional consensus node implementation conformance fixes</h3>
+<p>With each of these fixes, an implementation enforces a rule that is already in the protocol specification. Thus zcashd and zebra agree again with the specification and with each other.</p>
+<p>There is no consensus rule change for these implementation flaws. <a href="#clarificationstothezcashprotocolspecification">Clarifications to the Zcash Protocol Specification</a> for two of these flaws are in that section below.</p>
+<dl>
+<dt>Sprout transaction verification.</dt>
+<dd>zcashd had a flaw in its verification of Sprout proofs on block connection. Because of this flaw, it was possible that zcashd accepted invalid Sprout transactions. This flaw was fixed in zcashd v6.12.0 <a class="ref" href="#zcashd-v6.12.0-PR">[zcashd-v6.12.0-PR]</a> <a class="ref" href="#ZODL-v6.12.0-fixes">[ZODL-v6.12.0-fixes]</a>.</dd>
+<dt><a id="invalidephemeralkey">Orchard invalid \(\mathtt{ephemeralKey}\).</a></dt>
+<dd>
+<p>This flaw applied to an Orchard action with an \(\mathtt{ephemeralKey}\) that encodes the zero point. The flaw also applied when the \(\mathtt{ephemeralKey}\) is any other 32-byte string that does not encode a valid Pallas curve point. zcashd accepted such an action, but zebra rejected it. This rejection is mandatory in § 4.6 <a class="ref" href="#protocol-actiondesc">[protocol-actiondesc]</a>. Thus this difference was a potential consensus split.</p>
+<p>Now zcashd accepts an \(\mathtt{ephemeralKey}\) only if it is the encoding of a valid non-zero Pallas point. zcashd v6.12.1 had a partial fix <a class="ref" href="#ZODL-v6.12.1-fixes">[ZODL-v6.12.1-fixes]</a>. (With this fix, zcashd rejected the encoding of the zero Pallas point.) In v6.12.2, the fix was extended to all invalid encodings <a class="ref" href="#zcashd-v6.12.2-PR">[zcashd-v6.12.2-PR]</a>.</p>
+</dd>
+<dt>Sapling v4 \(\mathtt{valueBalanceSapling}\) normalization.</dt>
+<dd>
+<p>The v4 transaction deserializer accepted a transaction that had no Spend descriptions and no Output descriptions, but had a \(\mathtt{valueBalanceSapling}\) that encoded a non-zero value. During deserialization, the value was normalized to zero. The consensus check for this case <span class="kw" data-bcp14="should" tabindex="0">had to</span> reject the transaction. But the check was applied to the normalized zero, and thus the rejection never occurred.</p>
+<p>zebra rejected the encoding at deserialization. This rejection is mandatory in § 7.1.2 <a class="ref" href="#protocol-txnconsensus">[protocol-txnconsensus]</a>. Thus the malformed encoding was sufficient to cause a consensus split. Now zcashd rejects the encoding at deserialization, the same as zebra. This flaw was fixed in zcashd v6.12.2 <a class="ref" href="#zcashd-v6.12.2-PR">[zcashd-v6.12.2-PR]</a>.</p>
+</dd>
+<dt>NU5-onward block-body poisoning.</dt>
+<dd>
+<p>In NU5 and later, the commitment to the authorizing data of v5 transactions is in the \(\mathtt{hashBlockCommitments}\) field of the header (through \(\mathtt{hashAuthDataRoot}\)). This commitment is not in \(\mathtt{hashMerkleRoot}\). A rejection because of the block body was possible before the auth-commitment check. As a result, it was possible that zcashd marked an honest header as invalid permanently.</p>
+<p>Now, on the active-tip path, zcashd checks \(\mathtt{hashBlockCommitments}\) before each body-mutable check. zcashd also treats the sidechain case as body-replaceable. With this change, the class of vulnerabilities is closed. The class includes these trigger paths:</p>
+<ul>
+<li><code>bad-blk-sigops</code></li>
+<li><code>bad-cb-length</code></li>
+<li><code>bad-blk-length</code></li>
+</ul>
+<p>The initial fix was in zcashd v6.12.2 <a class="ref" href="#zcashd-v6.12.2-PR">[zcashd-v6.12.2-PR]</a>. The class was closed structurally in v6.12.4 <a class="ref" href="#zcashd-v6.12.4-PR">[zcashd-v6.12.4-PR]</a> <a class="ref" href="#GHSA-ghc3-g8w4-whf9">[GHSA-ghc3-g8w4-whf9]</a>.</p>
+</dd>
+<dt>P2SH input sigop count.</dt>
+<dd>The P2SH input signature-operation count of zebra did not match zcashd. This count was corrected to restore agreement. This flaw was fixed in zebra v4.5.1 <a class="ref" href="#Zebra-v4.5.1-changelog">[Zebra-v4.5.1-changelog]</a>.</dd>
+<dt>Input ordering.</dt>
+<dd>For transactions that spend a mix of chain outputs and mempool outputs, zebra did not keep the order of inputs in <code>spent_outputs</code>. Thus during validation, it was possible that zebra matched an input against the wrong spent output. This flaw was fixed in zebra v4.2.0 <a class="ref" href="#Zebra-v4.2.0-changelog">[Zebra-v4.2.0-changelog]</a>.</dd>
+<dt>Other zebra validity fixes.</dt>
+<dd>
+<p>zebra had these validity flaws:</p>
+<ul>
+<li>zebra accepted coinbase transactions that contained Sapling spends.</li>
+<li>zebra did not validate transparent input/output alignment before script verification.</li>
+<li>It was possible for zebra to treat a v5 transaction as verified only on the basis of its mined transaction ID.</li>
+</ul>
+<p>These flaws were corrected in zebra v4.4.0 <a class="ref" href="#Zebra-v4.4.0-changelog">[Zebra-v4.4.0-changelog]</a>.</p>
+</dd>
+</dl>
+</section>
+
+<section id="denial-of-serviceandnode-crashhardening">
+<h3>Denial-of-service and node-crash hardening</h3>
+<p>Because of the issues that follow, remotely triggered crashes or unbounded resource use were possible. These issues have an effect on node liveness. But the set of valid blocks and transactions stays the same.</p>
+
+<section id="zcashd">
+<h4>Zcashd</h4>
+<dl>
+<dt>Coinbase shielded value-balance crash.</dt>
+<dd>If a coinbase transaction had a positive Sapling or Orchard value balance, the chain-supply accounting became different from the pool balances in <code>ConnectBlock</code>. The result was a node abort, and a crash loop on restart. This issue was fixed in zcashd v6.12.4 <a class="ref" href="#GHSA-ghc3-g8w4-whf9">[GHSA-ghc3-g8w4-whf9]</a>.</dd>
+<dt>Out-of-range pool-value delta.</dt>
+<dd>This issue applied to a block with an aggregate per-pool value delta out of the monetary range. For such a block, the sending peer stayed unbanned. Also, zcashd wrote the body to disk again on each replay. This issue was fixed in zcashd v6.12.4 <a class="ref" href="#GHSA-ghc3-g8w4-whf9">[GHSA-ghc3-g8w4-whf9]</a>.</dd>
+<dt>Use-after-free in <code>ConnectBlock</code>.</dt>
+<dd>CVE-2024-52911 is a use-after-free in the script verification path that zcashd inherited from Bitcoin Core <a class="ref" href="#CVE-2024-52911">[CVE-2024-52911]</a>. This issue was fixed in zcashd v6.12.3.</dd>
+<dt>Integer-overflow and value-range hardening.</dt>
+<dd>The accumulation of chain value pool balances was hardened against undefined behaviour from signed integer overflow. Now zcashd catches value range exceptions as consensus rejections. This issue was fixed in zcashd v6.12.1 <a class="ref" href="#ZODL-v6.12.1-fixes">[ZODL-v6.12.1-fixes]</a>.</dd>
+</dl>
+</section>
+
+<section id="zebra">
+<h4>Zebra</h4>
+<dl>
+<dt>Unbounded preallocation and duplicate-delivery DoS.</dt>
+<dd>
+<p>The fix for this issue has these changes:</p>
+<ul>
+<li>Caps on <code>Vec::with_capacity</code> reservations that depend on counts from peers.</li>
+<li>Caps on <code>block::Hash</code> and <code>CountedHeader</code> allocation.</li>
+<li>The removal of rejected block hashes from <code>SentHashes</code>. Thus honest re-deliveries are not short-circuited.</li>
+</ul>
+<p>This issue was fixed in zebra v4.5.0 <a class="ref" href="#Zebra-v4.5.0-changelog">[Zebra-v4.5.0-changelog]</a>.</p>
+</dd>
+</dl>
+</section>
+</section>
+
+<section id="clarificationstothezcashprotocolspecification">
+<h3>Clarifications to the Zcash Protocol Specification</h3>
+<p>The consensus rules stay the same with these clarifications.</p>
+
+<section id="§7.1.2‘transactionconsensusrules’">
+<h4>§ 7.1.2 ‘Transaction Consensus Rules’</h4>
+<p>This clarification applies to this rule:</p>
+<blockquote>
+<p>If \(\mathsf{effectiveVersion} = 4\) and there are no Spend descriptions or Output descriptions, then \(\mathtt{valueBalanceSapling}\) <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be \(0\).</p>
+</blockquote>
+<p>For this rule, add this note:</p>
+<blockquote>
+<p>zcashd before v6.12.1 had an incorrect implementation of a rule. This rule is for a v4 transaction with no Spend descriptions and no Output descriptions. For this transaction, \(\mathtt{valueBalanceSapling} = 0\) is necessary.</p>
+<p>When no Spend or Output descriptions were present, zcashd normalized the value to \(0\) incorrectly. As a result, the failure case for this rule was never reached.</p>
+<p>For clarification, \(\mathtt{valueBalanceSapling}\) refers to the value as encoded in the transaction. This value is not normalized in this way. \(\mathtt{valueBalanceSapling}\) does not refer to \(\mathsf{v}^{\textit{SaplingPoolBalance}}\).</p>
+</blockquote>
+</section>
+
+<section id="varioussections">
+<h4>Various sections</h4>
+<p>In § 7.5, add a non-normative note about the <a href="#invalidephemeralkey">invalid \(\mathsf{ephemeralKey}\) issue</a>. In the note, give the versions of zcashd that had this issue.</p>
+<p>At each other location where Pallas curve points are decoded, add cross-references to § 5.4.9.6 ‘Pallas and Vesta’. In that section, include implementation notes on validation. Also, at each location where points on other elliptic curves are decoded, add cross-references to the applicable sections.</p>
+</section>
+</section>
+
+<section id="deployment">
+<h3>Deployment</h3>
+<p>These fixes were enforced immediately on upgrade, in each release below. None of the fixes depended on a block height or on the activation of a network upgrade.</p>
+<table>
+<tr><th>Release</th><th>Date</th><th>Fixes</th></tr>
+<tr><td>zcashd v6.12.0</td><td>2026-03-27</td><td>Sprout transaction verification</td></tr>
+<tr><td>zcashd v6.12.1</td><td>2026-04-17</td><td>Orchard zero \(\mathtt{rk}\) / \(\mathtt{ephemeralKey}\); chain value-pool accounting; integer-overflow / value-range hardening</td></tr>
+<tr><td>zcashd v6.12.2</td><td>2026-05-06</td><td>Sapling <code>valueBalanceSapling</code> normalization; strengthened \(\mathtt{ephemeralKey}\) check; block-body poisoning (initial)</td></tr>
+<tr><td>zcashd v6.12.3</td><td>2026-05-07</td><td>CVE-2024-52911 use-after-free</td></tr>
+<tr><td>zcashd v6.12.4</td><td>2026-06-01</td><td>block-body poisoning (structural); coinbase value-balance crash; out-of-range pool-value delta</td></tr>
+<tr><td>zebra v4.2.0</td><td>2026-03-12</td><td>input-ordering validity fix</td></tr>
+<tr><td>zebra v4.3.1</td><td>2026-04-17</td><td>Orchard zero \(\mathtt{rk}\) / \(\mathtt{ephemeralKey}\)</td></tr>
+<tr><td>zebra v4.4.0</td><td>2026-05-01</td><td>coinbase Sapling spend; transparent input/output alignment; v5-verification</td></tr>
+<tr><td>zebra v4.5.0</td><td>2026-05-28</td><td>preallocation / duplicate-delivery DoS</td></tr>
+<tr><td>zebra v4.5.1</td><td>2026-05-29</td><td>P2SH input sigop count</td></tr>
+</table>
+</section>
+
+<section id="backwardcompatibility">
+<h3>Backward compatibility</h3>
+<p>Most of these fixes are tighter validity checks or node hardening. With them, the nodes reject inputs that were already invalid under the specification. But before the fixes, one or both full node implementations accepted (or mishandled) these inputs. Honest blocks and transactions stay valid. Thus upgraded nodes do not diverge from each other.</p>
+<p>In some cases, one implementation accepted a malformed encoding before the fix. In these cases, with the fix, that implementation agrees with the other implementation again. (Examples are the Sapling \(\mathtt{valueBalanceSapling}\) case and the Orchard \(\mathtt{ephemeralKey}\) case. In these cases, the rejection of the applicable encodings was already mandatory in the specification.)</p>
+<p>The exclusion of Orchard \(\mathsf{rk}\) = \(\mathcal{O}_{\mathbb{P}}\) is a soft fork. With this exclusion, some transactions are removed from the valid set, and no transactions are added to it. Thus it cannot cause an upgraded node to reject a block that conforming miners produce.</p>
+<p>\(\mathsf{rk}\) is the spend authorization validating key, randomized by \(\alpha\). When \(\alpha\) is generated uniformly at random as specified, \(\mathsf{rk}\) = \(\mathcal{O}_{\mathbb{P}}\) occurs only with negligible probability. Thus in practice, this exclusion has no effect on honest transactions.</p>
+<p>The changes to chain value balance accounting have an effect on consensus only if there is another violation of the intended consensus security properties.</p>
+<p>The denial-of-service hardening changes have no effect on block validity or transaction validity.</p>
+</section>
+</section>
+
+<section id="references" class="verbatim">
+<h2>References</h2>
+<dl class="refs">
+<dt id="BCP14">[BCP14]</dt>
+<dd><a href="https://www.rfc-editor.org/info/bcp14">Information on BCP 14 — "RFC 2119: Key words for use in RFCs to Indicate Requirement Levels" and "RFC 8174: Ambiguity of Uppercase vs Lowercase in RFC 2119 Key Words"</a></dd>
+<dt id="protocol">[protocol]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf">Zcash Protocol Specification, Version 2025.6.3 or later</a></dd>
+<dt id="protocol-networks">[protocol-networks]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#networks">Zcash Protocol Specification, Version 2025.6.3 [NU6.1]. Section 3.12: Mainnet and Testnet</a></dd>
+<dt id="protocol-txnconsensus">[protocol-txnconsensus]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#txnconsensus">Zcash Protocol Specification, Version 2025.6.3 [NU6.1]. Section 7.1.2: Transaction Consensus Rules</a></dd>
+<dt id="protocol-actiondesc">[protocol-actiondesc]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#actiondesc">Zcash Protocol Specification, Version 2025.6.3 [NU6.1]. Section 4.6: Action Descriptions</a></dd>
+<dt id="protocol-chainvalue">[protocol-chainvalue]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#chainvaluepoolbalances">Zcash Protocol Specification, Version 2025.6.3 [NU6.1]. Section 4.17: Chain Value Pool Balances</a></dd>
+<dt id="protocol-actionencodingandconsensus">[protocol-actionencodingandconsensus]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#actionencodingandconsensus">Zcash Protocol Specification, Version 2025.6.3 [NU6.1]. Section 7.5: Action Description Encoding and Consensus</a></dd>
+<dt id="zip-0200">[zip-0200]</dt>
+<dd><a href="zip-0200.html">ZIP 200: Network Upgrade Mechanism</a></dd>
+<dt id="zip-0201">[zip-0201]</dt>
+<dd><a href="zip-0201.html">ZIP 201: Network Peer Management for Overwinter</a></dd>
+<dt id="zip-0209">[zip-0209]</dt>
+<dd><a href="zip-0209.html">ZIP 209: Prohibit Out-of-Range Chain Value Pool Balances</a></dd>
+<dt id="zip-0255">[zip-0255]</dt>
+<dd><a href="zip-0255.html">ZIP 255: Deployment of the NU6.1 Network Upgrade</a></dd>
+<dt id="zip-0257">[zip-0257]</dt>
+<dd><a href="zip-0257.html">ZIP 257: Deployment of the Orchard Temporary Vulnerability Mitigation and NU6.2 Network Upgrade</a></dd>
+<dt id="GHSA-ghc3-g8w4-whf9">[GHSA-ghc3-g8w4-whf9]</dt>
+<dd><a href="https://github.com/zcash/zcash/security/advisories/GHSA-ghc3-g8w4-whf9">Urgent Zcash hotfixes v6.12.4 &amp; v6.20.0 (zcashd, affected v5.0.0–v6.13.0)</a></dd>
+<dt id="zcashd-v6.12.0-PR">[zcashd-v6.12.0-PR]</dt>
+<dd><a href="https://github.com/zcash/zcash/pull/7133">zcashd v6.12.0 post-release merge (zcash/zcash#7133)</a></dd>
+<dt id="zcashd-v6.12.1-PR">[zcashd-v6.12.1-PR]</dt>
+<dd><a href="https://github.com/zcash/zcash/pull/7141">zcashd v6.12.1 post-release merge (zcash/zcash#7141)</a></dd>
+<dt id="zcashd-v6.12.2-PR">[zcashd-v6.12.2-PR]</dt>
+<dd><a href="https://github.com/zcash/zcash/pull/7157">Hotfix v6.12.2 (zcash/zcash#7157)</a></dd>
+<dt id="zcashd-v6.12.4-PR">[zcashd-v6.12.4-PR]</dt>
+<dd><a href="https://github.com/zcash/zcash/pull/7174">Zcashd release v6.20.0, which published the v6.12.4 security fixes (zcash/zcash#7174)</a></dd>
+<dt id="zcashd-lockbox-PR">[zcashd-lockbox-PR]</dt>
+<dd><a href="https://github.com/zcash/zcash/pull/6912">Add lockbox funding streams and chain lockbox value pool tracking for NU6 (zcash/zcash#6912)</a></dd>
+<dt id="Zebra-v4.2.0-changelog">[Zebra-v4.2.0-changelog]</dt>
+<dd><a href="https://github.com/ZcashFoundation/zebra/blob/main/CHANGELOG.md#zebra-420---2026-03-12">Zebra CHANGELOG — Zebra 4.2.0 (2026-03-12)</a></dd>
+<dt id="Zebra-v4.4.0-changelog">[Zebra-v4.4.0-changelog]</dt>
+<dd><a href="https://github.com/ZcashFoundation/zebra/blob/main/CHANGELOG.md#zebra-440---2026-05-01">Zebra CHANGELOG — Zebra 4.4.0 (2026-05-01)</a></dd>
+<dt id="Zebra-v4.5.0-changelog">[Zebra-v4.5.0-changelog]</dt>
+<dd><a href="https://github.com/ZcashFoundation/zebra/blob/main/CHANGELOG.md#zebra-450---2026-05-28">Zebra CHANGELOG — Zebra 4.5.0 (2026-05-28)</a></dd>
+<dt id="Zebra-v4.5.1-changelog">[Zebra-v4.5.1-changelog]</dt>
+<dd><a href="https://github.com/ZcashFoundation/zebra/blob/main/CHANGELOG.md#zebra-451---2026-05-29">Zebra CHANGELOG — Zebra 4.5.1 (2026-05-29)</a></dd>
+<dt id="zebra-lockbox-PR">[zebra-lockbox-PR]</dt>
+<dd><a href="https://github.com/ZcashFoundation/zebra/pull/8729">Track the balance of the deferred chain value pool (ZcashFoundation/zebra#8729)</a></dd>
+<dt id="ZODL-v6.12.1-fixes">[ZODL-v6.12.1-fixes]</dt>
+<dd><a href="https://zodl.com/zcashd-zebra-april-2026-disclosure/">Several Zcash Vulnerabilities Successfully Remediated (Zcash Open Development Lab, 2026-04-17; zcashd v6.12.1, zebra v4.3.1)</a></dd>
+<dt id="ZODL-v6.12.0-fixes">[ZODL-v6.12.0-fixes]</dt>
+<dd><a href="https://zodl.com/zcashd-sprout-verification-vulnerability/">Zcash Vulnerability Successfully Remediated (Zcash Open Development Lab, 2026-03-31; zcashd v6.12.0)</a></dd>
+<dt id="CVE-2024-52911">[CVE-2024-52911]</dt>
+<dd><a href="https://bitcoincore.org/en/2026/05/05/disclose-cve-2024-52911/">Bitcoin Core disclosure of CVE-2024-52911</a></dd>
+</dl>
+</section>
+</main>
+</body>
+</html>

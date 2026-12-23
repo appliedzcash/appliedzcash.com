@@ -1,0 +1,1107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="ste-source" content="zips/zip-0204.rst@c41951cc43">
+<title>ZIP 204: Zcash P2P Network Protocol (STE)</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.33/dist/katex.min.css" integrity="sha384-fgYS3VC1089n2J3rVcEbXDHlnDLQ9B2Y1hvpQ720q1NvxCduQqT4JoGc4u2QCnzE" crossorigin="anonymous">
+<link rel="stylesheet" href="../style.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.33/dist/katex.min.js" integrity="sha384-YPHNAPyrxGS8BNnA7Q4ommqra8WQPEjooVSLzFgwgs8OXJBvadbyvx4QpfiFurGr" crossorigin="anonymous"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.33/dist/contrib/auto-render.min.js" integrity="sha384-JKXHIJf8PKPyDFptuKZoUyMRQJAmQKj4B4xyOca62ebJhciMYGiDdq/9twUUWyZH" crossorigin="anonymous" onload="renderMathInElement(document.body);"></script>
+</head>
+<body>
+<header class="site-head"><a href="../index.html">Zcash in Simplified Technical English</a></header>
+<main>
+<p class="ste-note">This page is the Simplified Technical English version of ZIP 204. The <a href="https://zips.z.cash/zip-0204">source ZIP</a> is the normative text. Read the <a href="../rules.html">writing rules</a> to understand the marked words.</p>
+
+<h1>ZIP 204: Zcash P2P Network Protocol</h1>
+
+<pre>ZIP: 204
+Title: Zcash P2P Network Protocol
+Owners: Daira-Emma Hopwood &lt;daira@jacaranda.org&gt;
+        Kris Nuttycombe &lt;kris@nutty.land&gt;
+Status: Draft
+Category: Network
+Created: 2026-02-05
+License: MIT
+Discussions-To: &lt;https://github.com/zcash/zips/issues/352&gt;</pre>
+
+<section id="terminology">
+<h2>Terminology</h2>
+<p>On this page, STE words are in the place of the BCP 14 key words of the source. Refer to the <a href="../rules.html#keywords">key word table</a>.</p>
+<p>The definitions of the terms "Mainnet" and "Testnet" are in section 3.12 of the Zcash Protocol Specification. <a class="ref" href="#protocol-networks">[protocol-networks]</a></p>
+<p>The definition of the term "network upgrade" is in ZIP 200. <a class="ref" href="#zip-0200">[zip-0200]</a></p>
+<p>In this document, the definition of the term "block chain" is in section 3.3 of the Zcash Protocol Specification. <a class="ref" href="#protocol-blockchain">[protocol-blockchain]</a></p>
+<dl>
+<dt>peer</dt>
+<dd>A network node that participates in the Zcash P2P protocol. To participate, the node keeps one or more TCP connections to other peers and exchanges protocol messages.</dd>
+<dt>connection</dt>
+<dd>A TCP session between two peers. The peers exchange P2P messages through this session.</dd>
+<dt>inbound connection</dt>
+<dd>A connection that the remote peer started.</dd>
+<dt>outbound connection</dt>
+<dd>A connection that the local node started.</dd>
+<dt>protocol version</dt>
+<dd>A 32-bit integer. It is the identifier of the set of protocol features that a node supports. A higher value means support for more recent features.</dd>
+</dl>
+</section>
+
+<section id="abstract">
+<h2>Abstract</h2>
+<p>This ZIP contains the specification of the Zcash peer-to-peer network protocol. The specification includes:</p>
+<ul>
+<li>connection setup</li>
+<li>message framing</li>
+<li>message types</li>
+<li>relay behavior.</li>
+</ul>
+<p>The intent is that this ZIP is sufficient for an implementor to build a conformant Zcash network peer.</p>
+</section>
+
+<section id="motivation">
+<h2>Motivation</h2>
+<p>At this time, no one document contains the specification of the full Zcash P2P network protocol. Documentation of the Bitcoin protocol is available. But the Zcash protocol became different from the Bitcoin protocol in several important ways:</p>
+<ul>
+<li>The network magic bytes are different.</li>
+<li>The protocol version numbers have an independent numbering scheme.</li>
+<li>The inventory types include <code>MSG_WTX</code> <a class="ref" href="#zip-0239">[zip-0239]</a>.</li>
+<li>Protocol versioning and peer management depend on network upgrade activation <a class="ref" href="#zip-0200">[zip-0200]</a> <a class="ref" href="#zip-0201">[zip-0201]</a>.</li>
+</ul>
+<p>In this ZIP, the protocol specification is in one normative reference. Thus independent implementations and protocol analysis become possible.</p>
+<p>The encoding of transactions and blocks is not specified in this ZIP. For those encodings, refer to the Zcash Protocol Specification <a class="ref" href="#protocol-txnencoding">[protocol-txnencoding]</a> <a class="ref" href="#protocol-blockencoding">[protocol-blockencoding]</a>.</p>
+</section>
+
+<section id="specification">
+<h2>Specification</h2>
+
+<section id="network-parameters">
+<h3>Network Parameters</h3>
+
+<section id="magic-bytes">
+<h4>Magic Bytes</h4>
+<p>Each Zcash network is identified by a 4-byte magic value. This value is at the start of each protocol message. A node <span class="kw" data-bcp14="MUST" tabindex="0">must</span> reject a message if its magic bytes do not match the expected network.</p>
+<table>
+<tr><th>Network</th><th>Magic Bytes (hex)</th></tr>
+<tr><td>Mainnet</td><td><code>24 e9 27 64</code></td></tr>
+<tr><td>Testnet</td><td><code>fa 1a f9 bf</code></td></tr>
+<tr><td>Regtest</td><td><code>aa e8 3f 5f</code></td></tr>
+</table>
+</section>
+
+<section id="default-ports">
+<h4>Default Ports</h4>
+<table>
+<tr><th>Network</th><th>Default Port</th></tr>
+<tr><td>Mainnet</td><td>8233</td></tr>
+<tr><td>Testnet</td><td>18233</td></tr>
+<tr><td>Regtest</td><td>18344</td></tr>
+</table>
+</section>
+
+<section id="dns-seeds">
+<h4>DNS Seeds</h4>
+<p>The DNS seed hostnames that follow are used for initial peer discovery.</p>
+<p><strong>Mainnet:</strong></p>
+<ul>
+<li><code>dnsseed.z.cash</code></li>
+<li><code>dnsseed.str4d.xyz</code></li>
+<li><code>mainnet.seeder.zfnd.org</code></li>
+<li><code>mainnet.is.yolo.money</code></li>
+</ul>
+<p><strong>Testnet:</strong></p>
+<ul>
+<li><code>dnsseed.testnet.z.cash</code></li>
+<li><code>testnet.seeder.zfnd.org</code></li>
+<li><code>testnet.is.yolo.money</code></li>
+</ul>
+<p>On Regtest, DNS seeds and hardcoded seed nodes are not used.</p>
+</section>
+</section>
+
+<section id="peer-discovery">
+<h3>Peer Discovery</h3>
+<p>A node finds peers through the mechanisms that follow:</p>
+<ol>
+<li><strong>DNS seeding.</strong> When a node starts, it queries the DNS seed hostnames in the list above for A and AAAA records. The zcashd implementation does this only if the address manager is empty, or if fewer than 2 outbound connections are established in 11 seconds. The Zebra implementation always does DNS lookups when it starts. Together with these lookups, it consults a persistent address cache.</li>
+<li><strong>Hardcoded seed nodes.</strong> If DNS seeding fails or is not sufficient, the node <span class="kw" data-bcp14="MAY" tabindex="0">can</span> use a compiled-in list of seed node addresses as an alternative. In the zcashd implementation, these hardcoded addresses <span class="kw" data-bcp14="may" tabindex="0">can</span> be found in the chain parameters for the applicable network. DNS seeding is preferred to hardcoded seed nodes.</li>
+<li><strong>Address relay.</strong> Connected peers exchange address information with <code>addr</code> and <code>getaddr</code> messages (refer to <a href="#addr">addr</a> and <a href="#getaddr">getaddr</a>). This mechanism operates independently of the mechanisms above.</li>
+</ol>
+</section>
+
+<section id="connection-handling">
+<h3>Connection Handling</h3>
+
+<section id="transport">
+<h4>Transport</h4>
+<p>Unencrypted TCP is used for all connections. The protocol has no transport-layer encryption or authentication.</p>
+</section>
+
+<section id="connection-limits">
+<h4>Connection Limits</h4>
+<p>The specific connection limits are implementation-defined.</p>
+<p>The default of the zcashd implementation is a maximum of 125 peer connections (<code>DEFAULT_MAX_PEER_CONNECTIONS</code>). A maximum of 8 of these connections are outbound connections (<code>MAX_OUTBOUND_CONNECTIONS</code>).</p>
+<p>The Zebra implementation calculates its limits from a configurable initial target size (the default is 25). It applies multipliers to get an outbound limit of 75 and an inbound limit of 125.</p>
+</section>
+
+<section id="timeouts">
+<h4>Timeouts</h4>
+<p><span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> a node disconnects a peer if it receives no message from that peer in a reasonable timeout period. For this purpose, the zcashd implementation uses 1200 seconds (20 minutes, <code>TIMEOUT_INTERVAL</code>). The Zebra implementation uses a 20-second request timeout (<code>REQUEST_TIMEOUT</code>).</p>
+<p>Automatic <code>ping</code> messages are sent periodically (refer to <a href="#ping">ping</a>). Their purpose is to keep connections alive and to measure latency.</p>
+<p>Additional timeout rules:</p>
+<ul>
+<li><span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> a node closes the connection if a peer does not send a <code>version</code> message in a reasonable time after connection establishment. The zcashd implementation uses 60 seconds. The Zebra implementation uses 3 seconds (<code>HANDSHAKE_TIMEOUT</code>).</li>
+<li><span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> a node closes the connection if a peer does not respond to a <code>ping</code> with a corresponding <code>pong</code> in a reasonable time. The zcashd implementation uses 1200 seconds (20 minutes). The Zebra implementation uses 20 seconds (<code>REQUEST_TIMEOUT</code>).</li>
+</ul>
+<p>The specific timeout values are implementation-defined.</p>
+</section>
+</section>
+
+<section id="message-framing">
+<h3>Message Framing</h3>
+<p>Each protocol message has a 24-byte header and then a variable-length payload.</p>
+
+<section id="message-header">
+<h4>Message Header</h4>
+<table>
+<tr><th>Offset</th><th>Size</th><th>Field</th><th>Description</th></tr>
+<tr><td>0</td><td>4</td><td><code>magic</code></td><td>The network magic bytes (refer to <a href="#magic-bytes">Magic Bytes</a>).</td></tr>
+<tr><td>4</td><td>12</td><td><code>command</code></td><td>An ASCII command string, with NUL padding to 12 bytes.</td></tr>
+<tr><td>16</td><td>4</td><td><code>length</code></td><td>The payload size in bytes (<code>uint32</code>, little-endian).</td></tr>
+<tr><td>20</td><td>4</td><td><code>checksum</code></td><td>The first 4 bytes of <code>SHA-256d(payload)</code>.</td></tr>
+</table>
+<p>The total header size is 24 bytes.</p>
+</section>
+
+<section id="command-string-validation">
+<h4>Command String Validation</h4>
+<p>Up to the first NUL byte (<code>0x00</code>), the <code>command</code> field <span class="kw" data-bcp14="MUST" tabindex="0">must</span> contain only printable ASCII characters. These characters are the bytes in the range <code>0x20</code> to <code>0x7E</code> inclusive. After the first NUL byte, all remaining bytes <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be <code>0x00</code>. If a message does not agree with these constraints, it <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be ignored.</p>
+<p>At this time, the command strings that follow are used on the Zcash network:</p>
+<p class="verbatim"><code>version</code>, <code>verack</code>, <code>ping</code>, <code>pong</code>, <code>reject</code>, <code>addr</code>, <code>addrv2</code>, <code>getaddr</code>, <code>inv</code>, <code>getdata</code>, <code>notfound</code>, <code>getblocks</code>, <code>getheaders</code>, <code>headers</code>, <code>block</code>, <code>tx</code>, <code>mempool</code>, <code>filterload</code>, <code>filteradd</code>, <code>filterclear</code>, <code>alert</code>.</p>
+</section>
+
+<section id="maximum-message-size">
+<h4>Maximum Message Size</h4>
+<p>The maximum payload size is 2,097,152 bytes (2 MiB). A node <span class="kw" data-bcp14="MUST" tabindex="0">must</span> reject each message that has a <code>length</code> field greater than this limit.</p>
+</section>
+
+<section id="checksum-verification">
+<h4>Checksum Verification</h4>
+<p>The <code>checksum</code> field contains the first 4 bytes of the double-SHA-256 hash of the payload:</p>
+<p><code>checksum = SHA-256(SHA-256(payload))[0..4]</code></p>
+<p>A node <span class="kw" data-bcp14="MUST" tabindex="0">must</span> verify the checksum after it receives the full payload. The node <span class="kw" data-bcp14="MUST" tabindex="0">must</span> reject the message if the checksum does not match.</p>
+</section>
+</section>
+
+<section id="data-types-and-encoding">
+<h3>Data Types and Encoding</h3>
+<p>All multi-byte integer types are encoded in little-endian byte order, unless a different order is specified. The integer types that are used in this specification (<code>uint8</code>, <code>uint16</code>, <code>int32</code>, <code>uint32</code>, <code>int64</code>, <code>uint64</code>) have their conventional meanings.</p>
+
+<section id="compactsize">
+<h4>CompactSize</h4>
+<p class="note">Note: The CompactSize encoding is used in the Zcash Protocol Specification (section 7), but it has no formal definition there. It is defined here for completeness.</p>
+<p>CompactSize is a variable-length encoding of unsigned integers. It is used for lengths and counts:</p>
+<table>
+<tr><th>Value Range</th><th>Encoding Size</th><th>Format</th></tr>
+<tr><td>0 to 252</td><td>1 byte</td><td>One byte that contains the value directly.</td></tr>
+<tr><td>253 to 0xFFFF</td><td>3 bytes</td><td><code>0xFD</code>, then the value as <code>uint16</code>.</td></tr>
+<tr><td>0x10000 to 0xFFFFFFFF</td><td>5 bytes</td><td><code>0xFE</code>, then the value as <code>uint32</code>.</td></tr>
+<tr><td>0x100000000 to 0xFFFFFFFFFFFFFFFF</td><td>9 bytes</td><td><code>0xFF</code>, then the value as <code>uint64</code>.</td></tr>
+</table>
+<p>Encodings <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be canonical: for each value, the shortest possible encoding <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be used. A node <span class="kw" data-bcp14="MUST" tabindex="0">must</span> reject messages that contain non-canonical CompactSize encodings.</p>
+</section>
+
+<section id="strings">
+<h4>Strings</h4>
+<p>Character strings are encoded as a CompactSize length prefix, then that number of bytes of string data. There is no NUL terminator.</p>
+</section>
+
+<section id="network-address-cservice">
+<h4 class="verbatim">Network Address (<code>CService</code>)</h4>
+<p>This structure is a network address without associated metadata. It is inherited from the Bitcoin protocol:</p>
+<table>
+<tr><th>Size</th><th>Field</th><th>Description</th></tr>
+<tr><td>16</td><td><code>ip</code></td><td>An IPv6 address (or, for IPv4 peers, an IPv4-mapped IPv6 address <a class="ref" href="#rfc4291">[rfc4291]</a>).</td></tr>
+<tr><td>2</td><td><code>port</code></td><td>The TCP port number (big-endian, that is, network byte order).</td></tr>
+</table>
+<p>IPv4 addresses are represented as IPv4-mapped IPv6 addresses. The definition is in RFC 4291 section 2.5.5.2 <a class="ref" href="#rfc4291">[rfc4291]</a>: the first 12 bytes are <code>00 00 00 00 00 00 00 00 00 00 FF FF</code>, and the 4-byte IPv4 address follows them.</p>
+</section>
+
+<section id="peer-address-caddress">
+<h4 class="verbatim">Peer Address (<code>CAddress</code>)</h4>
+<p>This structure is a network address with associated metadata. It is used in <code>version</code> messages, <code>addr</code> messages and other messages:</p>
+<table>
+<tr><th>Size</th><th>Field</th><th>Description</th></tr>
+<tr><td>8</td><td><code>services</code></td><td>A bitfield of service flags (<code>uint64</code>, little-endian).</td></tr>
+<tr><td>16</td><td><code>ip</code></td><td>An IPv6 address (or an IPv4-mapped IPv6 address).</td></tr>
+<tr><td>2</td><td><code>port</code></td><td>The TCP port number (big-endian).</td></tr>
+</table>
+<p>A <code>uint32</code> timestamp field is before the encoding when the two conditions that follow are true:</p>
+<ul>
+<li>The negotiated protocol version is ≥ 31402 (<code>CADDR_TIME_VERSION</code>). Refer to <a href="#protocol-version-negotiation">Protocol Version Negotiation</a>.</li>
+<li>The address is in a context other than a <code>version</code> message.</li>
+</ul>
+<table>
+<tr><th>Size</th><th>Field</th><th>Description</th></tr>
+<tr><td>4</td><td><code>time</code></td><td>The Unix-epoch UTC time in seconds when the node was last seen (<code>uint32</code>, little-endian).</td></tr>
+<tr><td>8</td><td><code>services</code></td><td>A bitfield of service flags (<code>uint64</code>, little-endian).</td></tr>
+<tr><td>16</td><td><code>ip</code></td><td>An IPv6 address (or an IPv4-mapped IPv6 address).</td></tr>
+<tr><td>2</td><td><code>port</code></td><td>The TCP port number (big-endian).</td></tr>
+</table>
+</section>
+</section>
+
+<section id="service-flags">
+<h3>Service Flags</h3>
+<p>Service flags are advertised in the <code>services</code> field of <code>version</code> messages and <code>CAddress</code> structures. In the table below, bit \(k\) is the bit that has the numeric weight \(2^k\). That is, the <code>services</code> field has the corresponding flag set if and only if <code>services &amp; (1 &lt;&lt; k) != 0</code>.</p>
+<table>
+<tr><th>Name</th><th>Bit</th><th>Description</th></tr>
+<tr><td><code>NODE_NETWORK</code></td><td>0</td><td>The node can serve the complete block chain.</td></tr>
+<tr><td><code>NODE_BLOOM</code></td><td>2</td><td>The node supports Bloom-filtered connections (BIP 37 <a class="ref" href="#bip-0037">[bip-0037]</a>). In the past, Zcash nodes supported this by default and did not advertise the bit. As of protocol version 170004 (<code>NO_BLOOM_VERSION</code>), they do not.</td></tr>
+</table>
+<p>Bits 24–31 are reserved for temporary experiments.</p>
+</section>
+
+<section id="inventory-vectors">
+<h3>Inventory Vectors</h3>
+<p>Objects (transactions and blocks) are identified by inventory vectors for relay. The format depends on the type:</p>
+<table>
+<tr><th>Type</th><th>Code</th><th>Entry Size</th><th>Description</th></tr>
+<tr><td><code>MSG_TX</code></td><td>1</td><td>36 bytes</td><td>A transaction that is identified by its txid. The entry is a 4-byte type code + a 32-byte txid.</td></tr>
+<tr><td><code>MSG_BLOCK</code></td><td>2</td><td>36 bytes</td><td>A block that is identified by its block hash. The entry is a 4-byte type code + a 32-byte block hash.</td></tr>
+<tr><td><code>MSG_FILTERED_BLOCK</code></td><td>3</td><td>36 bytes</td><td>A filtered block (<code>getdata</code> only). The entry is a 4-byte type code + a 32-byte block hash.</td></tr>
+<tr><td><code>MSG_WTX</code></td><td>5</td><td>68 bytes</td><td>A transaction that is identified by its wtxid. The entry is a 4-byte type code + a 32-byte txid + a 32-byte authorizing data commitment (<code>auth_digest</code>). A negotiated protocol version ≥ 170014 (<code>CINV_WTX_VERSION</code>) is necessary. Refer to ZIP 239 <a class="ref" href="#zip-0239">[zip-0239]</a>.</td></tr>
+</table>
+<p>Because <code>MSG_TX</code> and <code>MSG_WTX</code> entries have different sizes (36 and 68 bytes respectively), they <span class="kw" data-bcp14="may" tabindex="0">can</span> be mixed in one <code>inv</code> or <code>getdata</code> message. Thus the total message size is not determined by the entry count only. It <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be determined by the parsing of each entry individually.</p>
+<p>A node <span class="kw" data-bcp14="MUST" tabindex="0">must</span> reject inventory vectors with unrecognized type codes. A node <span class="kw" data-bcp14="MUST" tabindex="0">must</span> reject <code>MSG_WTX</code> inventory vectors if the negotiated protocol version is less than 170014.</p>
+</section>
+
+<section id="connection-handshake">
+<h3>Connection Handshake</h3>
+<p>Peers do a version handshake immediately after they establish a TCP connection.</p>
+
+<section id="handshake-sequence">
+<h4>Handshake Sequence</h4>
+<ol>
+<li>The initiating (outbound) peer sends a <code>version</code> message.</li>
+<li>The receiving (inbound) peer sends its own <code>version</code> message.</li>
+<li>When a peer receives a valid <code>version</code> message, it responds with a <code>verack</code> message. Each peer does this.</li>
+<li>The negotiated protocol version is <code>min(local_version, remote_version)</code>.</li>
+</ol>
+<p>Before a peer receives the <code>version</code> message of the remote peer, it <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> send a message other than <code>version</code>. After a peer sends its <code>version</code> and before it receives the <code>verack</code> of the remote peer, it <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> send a message other than <code>verack</code>.</p>
+<p>If validation of the <code>version</code> message that a node received from a peer fails, the node <span class="kw" data-bcp14="MUST" tabindex="0">must</span> disconnect the peer. Refer to <a href="#version-validation">Version Validation</a> below for more details.</p>
+</section>
+
+<section id="protocol-version-negotiation">
+<h4>Protocol Version Negotiation</h4>
+<p>Each peer advertises its own protocol version in its <code>version</code> message. The definition of the <em>negotiated protocol version</em> for the connection is:</p>
+<p><code>negotiated_version = min(local_version, remote_version)</code></p>
+<p>Before the handshake is complete, messages are serialized with the initial protocol version 209 (<code>INIT_PROTO_VERSION</code>). After the <code>version</code> messages and the <code>verack</code> messages are exchanged, the negotiated protocol version is used on that connection. It is used for all later interpretation of protocol features and message semantics. In particular, the answers to these questions depend on the negotiated protocol version:</p>
+<ul>
+<li>Do <code>CAddress</code> structures include a <code>time</code> field (version ≥ 31402)?</li>
+<li>Can <code>MSG_WTX</code> inventory vectors be used (version ≥ 170014)?</li>
+<li>Are <code>addrv2</code> messages supported (refer to <a href="#addrv2">addrv2</a>)?</li>
+<li>Does the peer comply with the minimum version requirements for the current network epoch (refer to <a href="#network-upgrade-epoch-enforcement">Network Upgrade Epoch Enforcement</a>)?</li>
+</ul>
+<p class="note">Note: In this document, "the protocol version" is the negotiated protocol version, unless a different meaning is specified. The <em>advertised</em> protocol version of a node is the version that the node includes in its <code>version</code> message.</p>
+</section>
+
+<section id="version-message">
+<h4>Version Message</h4>
+<p>The payload of the <code>version</code> message has the format that follows:</p>
+<table>
+<tr><th>Offset</th><th>Size</th><th>Field</th><th>Description</th></tr>
+<tr><td>0</td><td>4</td><td><code>version</code></td><td>The protocol version (<code>int32</code>).</td></tr>
+<tr><td>4</td><td>8</td><td><code>services</code></td><td>A bitfield of service flags (<code>uint64</code>).</td></tr>
+<tr><td>12</td><td>8</td><td><code>timestamp</code></td><td>The Unix-epoch UTC time in seconds (<code>int64</code>).</td></tr>
+<tr><td>20</td><td>26</td><td><code>addr_recv</code></td><td>The address of the receiving node (<code>CAddress</code> without the <code>time</code> field).</td></tr>
+<tr><td>46</td><td>26</td><td><code>addr_from</code></td><td>The address of the sending node (<code>CAddress</code> without the <code>time</code> field).</td></tr>
+<tr><td>72</td><td>8</td><td><code>nonce</code></td><td>A random nonce for self-connection detection (<code>uint64</code>).</td></tr>
+<tr><td>80</td><td>varies</td><td><code>user_agent</code></td><td>The user agent string (with a CompactSize prefix, a maximum of 256 bytes).</td></tr>
+<tr><td>varies</td><td>4</td><td><code>start_height</code></td><td>The best block height that the sender knows (<code>int32</code>).</td></tr>
+<tr><td>varies</td><td>1</td><td><code>relay</code> (optional)</td><td>The value is true if the sender wants transaction relay (<code>uint8</code>; 0 for false, nonzero for true).</td></tr>
+</table>
+<p>The <code>addr_recv</code> and <code>addr_from</code> fields have the <code>CAddress</code> encoding <em>without</em> the <code>time</code> field. This does not depend on the protocol version that the peers negotiate.</p>
+<p>The <code>nonce</code> field is used for self-connection detection. If a node receives a <code>version</code> message that contains its own nonce, it <span class="kw" data-bcp14="MUST" tabindex="0">must</span> close the connection.</p>
+<p>The <code>user_agent</code> string <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> be longer than 256 bytes. <span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> a node disconnects peers that send a longer user agent.</p>
+<p>The <code>relay</code> field is optional. If it is not present, its value <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be interpreted as true. <span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> a node rejects a <code>version</code> message if the <code>relay</code> field is present with a value other than 0 or 1. <span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> nodes create <code>version</code> messages with this field present.</p>
+</section>
+
+<section id="version-validation">
+<h4>Version Validation</h4>
+<p>A receiving node <span class="kw" data-bcp14="MUST" tabindex="0">must</span> validate the <code>version</code> message as follows:</p>
+<ul>
+<li>The <code>version</code> field <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be a minimum of 170002 (<code>MIN_PEER_PROTO_VERSION</code>).</li>
+<li>On Testnet, the <code>version</code> field <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be a minimum of 170040 (<code>MIN_TESTNET_PEER_PROTO_VERSION</code>).</li>
+<li>The <code>version</code> field <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be a minimum of the protocol version that is associated with the current network epoch (refer to <a href="#network-upgrade-peer-management">Network Upgrade Peer Management</a>).</li>
+<li>The <code>nonce</code> <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> be equal to the nonce of the local node (self-connection detection).</li>
+<li>A peer <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> send more than one <code>version</code> message for each connection. Duplicate <code>version</code> messages cause a misbehavior penalty.</li>
+</ul>
+<p>If one or more of these checks fail, the node <span class="kw" data-bcp14="MUST" tabindex="0">must</span> disconnect the peer. For version-related failures, <span class="kw" data-bcp14="SHOULD" tabindex="0">we recommend that</span> a <code>reject</code> message with code <code>REJECT_OBSOLETE</code> (<code>0x11</code>) is sent before the disconnection.</p>
+</section>
+</section>
+
+<section id="protocol-versioning">
+<h3>Protocol Versioning</h3>
+<p>Protocol versions are 32-bit integers. The versions that follow are important:</p>
+<table>
+<tr><th>Version</th><th>Constant</th><th>Significance</th></tr>
+<tr><td>209</td><td><code>INIT_PROTO_VERSION</code></td><td>The initial protocol version. It is used as the serialization version before the <code>version</code>/<code>verack</code> handshake is complete.</td></tr>
+<tr><td>31402</td><td><code>CADDR_TIME_VERSION</code></td><td>With this version, the <code>time</code> field is added to <code>CAddress</code> in <code>addr</code> messages. This version also has an effect on the encoding of the <code>addr_from</code> field in <code>version</code> messages.</td></tr>
+<tr><td>60000</td><td><code>BIP0031_VERSION</code></td><td><code>ping</code> messages include a <code>uint64</code> nonce, and a <code>pong</code> response is expected. For protocol versions ≤ 60000, <code>ping</code> has an empty payload.</td></tr>
+<tr><td>170002</td><td><code>MIN_PEER_PROTO_VERSION</code></td><td>The minimum protocol version for Mainnet peers.</td></tr>
+<tr><td>170004</td><td><code>NO_BLOOM_VERSION</code></td><td>Bloom filter commands (<code>filterload</code>, <code>filteradd</code>, <code>filterclear</code>) are disabled unless the node advertises <code>NODE_BLOOM</code>.</td></tr>
+<tr><td>170014</td><td><code>CINV_WTX_VERSION</code></td><td>With this version, the <code>MSG_WTX</code> inventory type is added for v5 transaction relay. Refer to ZIP 239 <a class="ref" href="#zip-0239">[zip-0239]</a>.</td></tr>
+<tr><td>170040</td><td><code>MIN_TESTNET_PEER_PROTO_VERSION</code></td><td>The minimum protocol version for Testnet peers.</td></tr>
+<tr><td>170160</td><td><code>PROTOCOL_VERSION</code></td><td>The current protocol version.</td></tr>
+</table>
+
+<section id="network-upgrade-epoch-enforcement">
+<h4>Network Upgrade Epoch Enforcement</h4>
+<p>Each network upgrade has a minimum protocol version. At network upgrade activation (as defined in ZIP 200 <a class="ref" href="#zip-0200">[zip-0200]</a>), a node <span class="kw" data-bcp14="MUST" tabindex="0">must</span> disconnect each peer whose negotiated protocol version is less than the protocol version associated with the current epoch. <span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> the node sends a <code>reject</code> message with code <code>REJECT_OBSOLETE</code> (<code>0x11</code>) before it disconnects the peer.</p>
+<p>The protocol versions that follow are associated with network upgrades on Mainnet:</p>
+<table>
+<tr><th>Network Upgrade</th><th>Protocol Version</th><th>Activation Height</th></tr>
+<tr><td>Sprout</td><td>170002</td><td>(always active)</td></tr>
+<tr><td>Overwinter</td><td>170005</td><td>347,500</td></tr>
+<tr><td>Sapling</td><td>170007</td><td>419,200</td></tr>
+<tr><td>Blossom</td><td>170009</td><td>653,600</td></tr>
+<tr><td>Heartwood</td><td>170011</td><td>903,000</td></tr>
+<tr><td>Canopy</td><td>170013</td><td>1,046,400</td></tr>
+<tr><td>NU5</td><td>170100</td><td>1,687,104</td></tr>
+<tr><td>NU6</td><td>170120</td><td>2,726,400</td></tr>
+<tr><td>NU6.1</td><td>170140</td><td>3,146,400</td></tr>
+<tr><td>NU6.2</td><td>170150</td><td>3,364,600</td></tr>
+<tr><td>NU6.3</td><td>170160</td><td>3,428,143</td></tr>
+</table>
+<p>The protocol versions that follow are associated with network upgrades on Testnet:</p>
+<table>
+<tr><th>Network Upgrade</th><th>Protocol Version</th><th>Activation Height</th></tr>
+<tr><td>Sprout</td><td>170002</td><td>(always active)</td></tr>
+<tr><td>Overwinter</td><td>170003</td><td>207,500</td></tr>
+<tr><td>Sapling</td><td>170007</td><td>280,000</td></tr>
+<tr><td>Blossom</td><td>170008</td><td>584,000</td></tr>
+<tr><td>Heartwood</td><td>170010</td><td>903,800</td></tr>
+<tr><td>Canopy</td><td>170012</td><td>1,028,500</td></tr>
+<tr><td>NU5</td><td>170050</td><td>1,842,420</td></tr>
+<tr><td>NU6</td><td>170110</td><td>2,976,000</td></tr>
+<tr><td>NU6.1</td><td>170130</td><td>3,536,500</td></tr>
+<tr><td>NU6.2</td><td>170150</td><td>4,052,000</td></tr>
+<tr><td>NU6.3</td><td>170160</td><td>4,134,000</td></tr>
+</table>
+<div class="note">
+<p>Note: For these network upgrades, the Testnet protocol version is different from the Mainnet protocol version:</p>
+<ul>
+<li>Overwinter</li>
+<li>Blossom</li>
+<li>Heartwood</li>
+<li>Canopy</li>
+<li>NU5</li>
+<li>NU6</li>
+<li>NU6.1.</li>
+</ul>
+<p>For these network upgrades, the two protocol versions are equal:</p>
+<ul>
+<li>Sapling</li>
+<li>NU6.2</li>
+<li>NU6.3.</li>
+</ul>
+<p>For NU6.2 and NU6.3, the equal values are a result of the ad hoc assignment that was used through NU6.3. A rule was adopted to prevent such equal values from NU7 onward. For that rule, refer to <a href="#assigning-protocol-versions-to-network-upgrades">Assigning Protocol Versions to Network Upgrades</a>.</p>
+</div>
+</section>
+
+<section id="assigning-protocol-versions-to-network-upgrades">
+<h4>Assigning Protocol Versions to Network Upgrades</h4>
+<p>When a new network upgrade is defined, a protocol version is assigned to it for each network where it will activate. The <em>Mainnet protocol version</em> of a network upgrade is its value in the Mainnet table above. The <em>Testnet protocol version</em> of a network upgrade is its value in the Testnet table above. The Testnet protocol version is used on Regtest. The invariants that follow <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be true for these assignments:</p>
+<ol>
+<li><strong>Zcash range.</strong> Each assigned protocol version has the form <code>170000 + n</code> with <code>0 ≤ n ≤ 999</code>. With the leading <code>170</code>, Zcash protocol versions are distinguishable from those of Bitcoin Core. The <code>version</code> message format is inherited from Bitcoin Core. When this range is almost fully used, it will be necessary to specify a successor scheme.</li>
+<li><strong>Per-network monotonicity.</strong> For a given network, the protocol version assigned to a network upgrade <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be strictly greater than each previous protocol version assigned to that network. Because of this invariant, a node can reject peers that did not upgrade (refer to <a href="#network-upgrade-epoch-enforcement">Network Upgrade Epoch Enforcement</a>).</li>
+</ol>
+<p>Through NU6.3, protocol versions were assigned manually, and no one rule applies to them. In particular, the Testnet and Mainnet protocol versions of NU6.2 are equal, and those of NU6.3 are equal (<code>170150</code> and <code>170160</code> respectively). Thus a network cannot be identified from those values alone.</p>
+<p>From NU7 onward, protocol versions <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be assigned by the procedure that follows. With this procedure, the invariants above stay true. In addition, it is certain that no protocol version is ever assigned to more than one (network, upgrade) pair:</p>
+<blockquote>
+<p>Let <code>M</code> be the Mainnet protocol version of the immediately previous network upgrade. Let <code>base</code> be the smallest value of the form <code>170000 + 20·k</code> that is strictly greater than <code>M</code>. Then the Testnet protocol version of the new network upgrade is <code>base</code>, and its Mainnet protocol version is <code>base + 10</code>.</p>
+</blockquote>
+<p>Equivalently, from NU7 onward, Testnet protocol versions are congruent to 0 modulo 20, and Mainnet protocol versions are congruent to 10 modulo 20. Thus the two are never equal.</p>
+<p>For example, at NU7, the previous Mainnet protocol version is the <code>170160</code> of NU6.3. The smallest <code>170000 + 20·k</code> that is strictly greater than <code>170160</code> is <code>170180</code>. Thus NU7 is assigned Testnet protocol version <code>170180</code> and Mainnet protocol version <code>170190</code>. The network upgrade after NU7 is then assigned <code>170200</code> (Testnet) and <code>170210</code> (Mainnet).</p>
+</section>
+</section>
+
+<section id="message-types">
+<h3>Message Types</h3>
+<p>This section contains the definition of each protocol message. For each message, these items are specified:</p>
+<ul>
+<li>the command string</li>
+<li>the direction</li>
+<li>the payload format</li>
+<li>the semantics.</li>
+</ul>
+
+<section id="control-messages">
+<h4>Control Messages</h4>
+
+<section id="version">
+<h5><code>version</code></h5>
+<dl>
+<dt>Command</dt>
+<dd><code>version</code></dd>
+<dt>Direction</dt>
+<dd>Both (each side sends this message during the handshake)</dd>
+<dt>Payload</dt>
+<dd>Refer to <a href="#version-message">Version Message</a>.</dd>
+</dl>
+<p>This message is the start of the connection handshake. The details of this message are specified in <a href="#connection-handshake">Connection Handshake</a>.</p>
+</section>
+
+<section id="verack">
+<h5><code>verack</code></h5>
+<dl>
+<dt>Command</dt>
+<dd><code>verack</code></dd>
+<dt>Direction</dt>
+<dd>Both</dd>
+<dt>Payload</dt>
+<dd>Empty (0 bytes).</dd>
+</dl>
+<p>This message is an acknowledgment of the receipt of a <code>version</code> message. After the peers exchange <code>version</code> and <code>verack</code> messages, the connection is considered established.</p>
+</section>
+
+<section id="ping">
+<h5><code>ping</code></h5>
+<dl>
+<dt>Command</dt>
+<dd><code>ping</code></dd>
+<dt>Direction</dt>
+<dd>Both</dd>
+<dt>Payload</dt>
+<dd>
+<table>
+<tr><th>Size</th><th>Field</th><th>Description</th></tr>
+<tr><td>8</td><td><code>nonce</code></td><td>A random value (<code>uint64</code>).</td></tr>
+</table>
+</dd>
+</dl>
+<p>This message is sent periodically to measure latency and to detect dead connections. The zcashd implementation sends <code>ping</code> messages at intervals of 120 seconds (<code>PING_INTERVAL</code>). The Zebra implementation uses a 59-second heartbeat interval (<code>HEARTBEAT_INTERVAL</code>). The receiving node <span class="kw" data-bcp14="MUST" tabindex="0">must</span> respond with a <code>pong</code> message that contains the same nonce.</p>
+<div class="note">
+<p>Note: In the past (BIP 31 <a class="ref" href="#bip-0031">[bip-0031]</a>), <code>ping</code> messages had an empty payload for protocol versions ≤ 60000 (<code>BIP0031_VERSION</code>).</p>
+<p>The minimum Zcash peer protocol version is 170002 (<code>MIN_PEER_PROTO_VERSION</code>). This value is much higher than this threshold. Thus all conformant Zcash peers use the format that has the nonce. The empty-payload variant will never occur on the Zcash network.</p>
+</div>
+</section>
+
+<section id="pong">
+<h5><code>pong</code></h5>
+<dl>
+<dt>Command</dt>
+<dd><code>pong</code></dd>
+<dt>Direction</dt>
+<dd>Both</dd>
+<dt>Payload</dt>
+<dd>
+<table>
+<tr><th>Size</th><th>Field</th><th>Description</th></tr>
+<tr><td>8</td><td><code>nonce</code></td><td>The nonce from the corresponding <code>ping</code> message (<code>uint64</code>).</td></tr>
+</table>
+</dd>
+</dl>
+<p>This message is sent in response to a <code>ping</code>. The <code>nonce</code> <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be equal to the <code>nonce</code> from the <code>ping</code> that this <code>pong</code> is the response to.</p>
+</section>
+
+<section id="reject">
+<h5><code>reject</code></h5>
+<dl>
+<dt>Command</dt>
+<dd><code>reject</code></dd>
+<dt>Direction</dt>
+<dd>Both</dd>
+<dt>Payload</dt>
+<dd>
+<table>
+<tr><th>Size</th><th>Field</th><th>Description</th></tr>
+<tr><td>varies</td><td><code>message</code></td><td>The command string of the rejected message (a string with a CompactSize prefix).</td></tr>
+<tr><td>1</td><td><code>ccode</code></td><td>The reject code (<code>uint8</code>). Refer to <a href="#reject-codes">Reject Codes</a>.</td></tr>
+<tr><td>varies</td><td><code>reason</code></td><td>A human-readable rejection reason (a string with a CompactSize prefix).</td></tr>
+<tr><td>0 or 32</td><td><code>data</code></td><td>Optional. For <code>tx</code> and <code>block</code> rejections, the 32-byte hash of the rejected object.</td></tr>
+</table>
+</dd>
+</dl>
+<p>This message is a notification to the peer of a rejected message. This message is informational. After the receipt of a <code>reject</code> message, no specific action by the receiving node is necessary.</p>
+</section>
+
+<section id="alert">
+<h5><code>alert</code></h5>
+<dl>
+<dt>Command</dt>
+<dd><code>alert</code></dd>
+<dt>Direction</dt>
+<dd>Both</dd>
+<dt>Payload</dt>
+<dd>
+<table>
+<tr><th>Size</th><th>Field</th><th>Description</th></tr>
+<tr><td>varies</td><td><code>payload</code></td><td>The serialized alert data (a byte vector with a CompactSize prefix).</td></tr>
+<tr><td>varies</td><td><code>signature</code></td><td>An ECDSA signature over the payload (a byte vector with a CompactSize prefix).</td></tr>
+</table>
+<p>The serialized alert data contains:</p>
+<table>
+<tr><th>Size</th><th>Field</th><th>Description</th></tr>
+<tr><td>4</td><td><code>version</code></td><td>The alert format version (<code>int32</code>).</td></tr>
+<tr><td>8</td><td><code>relay_until</code></td><td>A timestamp (<code>int64</code>). After this time, <span class="kw" data-bcp14="should" tabindex="0">we recommend that</span> nodes stop the relay.</td></tr>
+<tr><td>8</td><td><code>expiration</code></td><td>A timestamp (<code>int64</code>). After this time, the alert is not in effect.</td></tr>
+<tr><td>4</td><td><code>id</code></td><td>A unique alert identifier (<code>int32</code>).</td></tr>
+<tr><td>4</td><td><code>cancel</code></td><td>The ID of a previous alert to cancel (<code>int32</code>).</td></tr>
+<tr><td>varies</td><td><code>set_cancel</code></td><td>A set of alert IDs to cancel (a vector of <code>int32</code> with a CompactSize prefix).</td></tr>
+<tr><td>4</td><td><code>min_ver</code></td><td>The minimum applicable client version (<code>int32</code>).</td></tr>
+<tr><td>4</td><td><code>max_ver</code></td><td>The maximum applicable client version (<code>int32</code>).</td></tr>
+<tr><td>varies</td><td><code>set_sub_ver</code></td><td>A set of applicable user agent substrings (a vector of strings with a CompactSize prefix).</td></tr>
+<tr><td>4</td><td><code>priority</code></td><td>The alert priority (<code>int32</code>).</td></tr>
+<tr><td>varies</td><td><code>comment</code></td><td>A comment for operators (a string with a CompactSize prefix, a maximum of 65536 bytes).</td></tr>
+<tr><td>varies</td><td><code>status_bar</code></td><td>A status bar message (a string with a CompactSize prefix, a maximum of 256 bytes).</td></tr>
+<tr><td>varies</td><td><code>rpc_error</code></td><td>An RPC error message (a string with a CompactSize prefix, a maximum of 256 bytes).</td></tr>
+</table>
+</dd>
+</dl>
+<p>The <code>alert</code> message is deprecated. It is documented here for completeness, because it stays part of the zcashd implementation. But its removal was proposed <a class="ref" href="#zcashd-remove-alert">[zcashd-remove-alert]</a>. Implementations <span class="kw" data-bcp14="MAY" tabindex="0">can</span> omit support for it. If a node supports <code>alert</code> messages, <span class="kw" data-bcp14="SHOULD" tabindex="0">we recommend that</span> it validates the alert signature before it processes or relays alerts. This validation is against the alert public key of the network.</p>
+</section>
+</section>
+
+<section id="address-messages">
+<h4>Address Messages</h4>
+
+<section id="addr">
+<h5><code>addr</code></h5>
+<dl>
+<dt>Command</dt>
+<dd><code>addr</code></dd>
+<dt>Direction</dt>
+<dd>Both</dd>
+<dt>Payload</dt>
+<dd>
+<table>
+<tr><th>Size</th><th>Field</th><th>Description</th></tr>
+<tr><td>varies</td><td><code>count</code></td><td>The number of addresses (CompactSize).</td></tr>
+<tr><td>varies</td><td><code>addr_list</code></td><td>A list of <code>CAddress</code> entries (with the <code>time</code> field).</td></tr>
+</table>
+</dd>
+</dl>
+<p>The <code>count</code> <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> be greater than 1000. If a node receives an <code>addr</code> message with more than 1000 entries, <span class="kw" data-bcp14="SHOULD" tabindex="0">we recommend that</span> it assigns a 20-point misbehavior penalty to the sending peer.</p>
+</section>
+
+<section id="getaddr">
+<h5><code>getaddr</code></h5>
+<dl>
+<dt>Command</dt>
+<dd><code>getaddr</code></dd>
+<dt>Direction</dt>
+<dd>Both (but usually sent only to inbound peers)</dd>
+<dt>Payload</dt>
+<dd>Empty (0 bytes).</dd>
+</dl>
+<p>This message is a request for peer addresses from the remote node. The remote node responds with one or more <code>addr</code> messages. <span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> a node sends <code>getaddr</code> only one time for each connection. To prevent address-based fingerprinting attacks, <span class="kw" data-bcp14="SHOULD" tabindex="0">we recommend that</span> a node processes <code>getaddr</code> only from inbound peers.</p>
+</section>
+
+<section id="addrv2">
+<h5><code>addrv2</code></h5>
+<dl>
+<dt>Command</dt>
+<dd><code>addrv2</code></dd>
+<dt>Direction</dt>
+<dd>Both</dd>
+<dt>Payload</dt>
+<dd>
+<table>
+<tr><th>Size</th><th>Field</th><th>Description</th></tr>
+<tr><td>varies</td><td><code>count</code></td><td>The number of addresses (CompactSize).</td></tr>
+<tr><td>varies</td><td><code>addr_list</code></td><td>A list of address entries in <code>addrv2</code> format (refer to the text below).</td></tr>
+</table>
+</dd>
+</dl>
+<p>Each address entry has the format that follows:</p>
+<table>
+<tr><th>Size</th><th>Field</th><th>Description</th></tr>
+<tr><td>4</td><td><code>time</code></td><td>The Unix-epoch UTC time in seconds when the node was last seen (<code>uint32</code>, little-endian).</td></tr>
+<tr><td>varies</td><td><code>services</code></td><td>The service bits (a <code>uint64</code> in CompactSize encoding).</td></tr>
+<tr><td>1</td><td><code>networkID</code></td><td>The network identifier (<code>uint8</code>).</td></tr>
+<tr><td>varies</td><td><code>sizeAddr</code></td><td>The length of <code>addr</code> in bytes (CompactSize).</td></tr>
+<tr><td>varies</td><td><code>addr</code></td><td>The network address (<code>sizeAddr</code> bytes). The interpretation depends on <code>networkID</code>.</td></tr>
+<tr><td>2</td><td><code>port</code></td><td>The network port (<code>uint16</code>, big-endian). The value <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be 0 if the port is not applicable to the network.</td></tr>
+</table>
+<p>The <code>count</code> <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> be greater than 1000. A node <span class="kw" data-bcp14="MUST" tabindex="0">must</span> reject messages that have more than 1000 addresses.</p>
+<p>The <code>addr</code> field <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> be longer than 512 bytes. A node <span class="kw" data-bcp14="MUST" tabindex="0">must</span> reject messages that have a longer <code>addr</code> field. This rule does not depend on the network ID.</p>
+<p>The <code>services</code> field is encoded as a CompactSize. This is different from the fixed 8-byte <code>uint64</code> encoding that is used in <code>addr</code> messages. As a result, the common case (few service bits) is more compact.</p>
+<p>The network IDs that follow are defined:</p>
+<table>
+<tr><th>Network ID</th><th>Name</th><th>Address Size</th><th>Description</th></tr>
+<tr><td><code>0x01</code></td><td><code>IPV4</code></td><td>4 bytes</td><td>An IPv4 address.</td></tr>
+<tr><td><code>0x02</code></td><td><code>IPV6</code></td><td>16 bytes</td><td>An IPv6 address.</td></tr>
+<tr><td><code>0x04</code></td><td><code>TORV3</code></td><td>32 bytes</td><td>A Tor v3 onion service address (an Ed25519 public key).</td></tr>
+<tr><td><code>0x05</code></td><td><code>I2P</code></td><td>32 bytes</td><td>An I2P overlay network address (a SHA-256 hash).</td></tr>
+<tr><td><code>0x06</code></td><td><code>CJDNS</code></td><td>16 bytes</td><td>A Cjdns overlay network address (IPv6 in <code>fc00::/8</code>).</td></tr>
+</table>
+<p>Network ID <code>0x03</code> is reserved. It was assigned to Tor v2 in BIP 155 <a class="ref" href="#bip-0155">[bip-0155]</a>. But Tor v2 addresses are not supported now, and they <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> be used.</p>
+<p>A node <span class="kw" data-bcp14="MUST" tabindex="0">must</span> reject an address if its length is not equal to the expected length for the given network ID. A node <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> gossip addresses with unrecognized network IDs.</p>
+<p><code>IPV4</code> and <code>IPV6</code> addresses are encoded in network byte order (big-endian). A <code>TORV3</code> address is the 32-byte Ed25519 master public key of the onion service. An <code>I2P</code> address is the decoded 32-byte SHA-256 hash. <code>CJDNS</code> addresses are 16-byte IPv6 addresses in the <code>fc00::/8</code> range, and they are encoded in network byte order.</p>
+<p><strong>Deployment:</strong> In BIP 155 <a class="ref" href="#bip-0155">[bip-0155]</a>, a <code>sendaddrv2</code> handshake message is used. Zcash is different: <code>addrv2</code> support is signaled through protocol version negotiation, as specified in ZIP 155 <a class="ref" href="#zip-0155">[zip-0155]</a>. The deployment version is not yet assigned. For the status of this assignment, refer to ZIP 155.</p>
+<p>A node <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> send <code>addrv2</code> messages on connections where the negotiated protocol version is below the deployment threshold. A node that supports <code>addrv2</code> <span class="kw" data-bcp14="MAY" tabindex="0">can</span> still send <code>addr</code> messages on any connection.</p>
+<p>The full specification of the <code>addrv2</code> message is in ZIP 155 <a class="ref" href="#zip-0155">[zip-0155]</a>. That specification includes the details of network address encoding.</p>
+</section>
+</section>
+
+<section id="inventory-messages">
+<h4>Inventory Messages</h4>
+
+<section id="inv">
+<h5><code>inv</code></h5>
+<dl>
+<dt>Command</dt>
+<dd><code>inv</code></dd>
+<dt>Direction</dt>
+<dd>Both</dd>
+<dt>Payload</dt>
+<dd>
+<table>
+<tr><th>Size</th><th>Field</th><th>Description</th></tr>
+<tr><td>varies</td><td><code>count</code></td><td>The number of inventory vectors (CompactSize).</td></tr>
+<tr><td>varies</td><td><code>inventory</code></td><td>A list of inventory vectors (refer to <a href="#inventory-vectors">Inventory Vectors</a>).</td></tr>
+</table>
+</dd>
+</dl>
+<p>This message is an announcement of one or more objects (transactions or blocks) that the sender has available. The <code>count</code> <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> be greater than 50,000. If a node receives an <code>inv</code> message that has more than 50,000 entries, <span class="kw" data-bcp14="SHOULD" tabindex="0">we recommend that</span> it assigns a misbehavior penalty of 20 points.</p>
+</section>
+
+<section id="getdata">
+<h5><code>getdata</code></h5>
+<dl>
+<dt>Command</dt>
+<dd><code>getdata</code></dd>
+<dt>Direction</dt>
+<dd>Both</dd>
+<dt>Payload</dt>
+<dd>
+<table>
+<tr><th>Size</th><th>Field</th><th>Description</th></tr>
+<tr><td>varies</td><td><code>count</code></td><td>The number of inventory vectors (CompactSize).</td></tr>
+<tr><td>varies</td><td><code>inventory</code></td><td>A list of inventory vectors (refer to <a href="#inventory-vectors">Inventory Vectors</a>).</td></tr>
+</table>
+</dd>
+</dl>
+<p>This message is a request for one or more objects from the remote peer. The <code>count</code> <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> be greater than 50,000. If a node receives a <code>getdata</code> message that has more than 50,000 entries, it <span class="kw" data-bcp14="MUST" tabindex="0">must</span> assign a misbehavior penalty of 20 points.</p>
+<p>If the requested object is not available, <span class="kw" data-bcp14="SHOULD" tabindex="0">we recommend that</span> the receiving node responds with a <code>notfound</code> message.</p>
+</section>
+
+<section id="notfound">
+<h5><code>notfound</code></h5>
+<dl>
+<dt>Command</dt>
+<dd><code>notfound</code></dd>
+<dt>Direction</dt>
+<dd>Both</dd>
+<dt>Payload</dt>
+<dd>
+<table>
+<tr><th>Size</th><th>Field</th><th>Description</th></tr>
+<tr><td>varies</td><td><code>count</code></td><td>The number of inventory vectors (CompactSize).</td></tr>
+<tr><td>varies</td><td><code>inventory</code></td><td>A list of the inventory vectors that are the identifiers of the objects that were not found.</td></tr>
+</table>
+</dd>
+</dl>
+<p>This message is sent in response to a <code>getdata</code> message, for objects that the node does not have.</p>
+</section>
+</section>
+
+<section id="block-messages">
+<h4>Block Messages</h4>
+
+<section id="getblocks">
+<h5><code>getblocks</code></h5>
+<dl>
+<dt>Command</dt>
+<dd><code>getblocks</code></dd>
+<dt>Direction</dt>
+<dd>Both</dd>
+<dt>Payload</dt>
+<dd>
+<table>
+<tr><th>Size</th><th>Field</th><th>Description</th></tr>
+<tr><td>4</td><td><code>version</code></td><td>The protocol version (<code>uint32</code>).</td></tr>
+<tr><td>varies</td><td><code>block_locator_count</code></td><td>The number of block locator hashes (CompactSize).</td></tr>
+<tr><td>varies</td><td><code>block_locator_hashes</code></td><td>The block locator hashes (each 32 bytes), from the highest height to the lowest height.</td></tr>
+<tr><td>32</td><td><code>hash_stop</code></td><td>The hash of the last desired block, or all zeros to request as many blocks as possible.</td></tr>
+</table>
+</dd>
+</dl>
+<p>This message is a request for an <code>inv</code> message that contains block hashes. The block hashes start after the first block locator hash that is found in the best chain of the responder. They continue up to and including <code>hash_stop</code>, or to 500 blocks. The limit that comes first applies. A node <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> return more than 500 blocks.</p>
+</section>
+
+<section id="getheaders">
+<h5><code>getheaders</code></h5>
+<dl>
+<dt>Command</dt>
+<dd><code>getheaders</code></dd>
+<dt>Direction</dt>
+<dd>Both</dd>
+<dt>Payload</dt>
+<dd>
+<table>
+<tr><th>Size</th><th>Field</th><th>Description</th></tr>
+<tr><td>4</td><td><code>version</code></td><td>The protocol version (<code>uint32</code>).</td></tr>
+<tr><td>varies</td><td><code>block_locator_count</code></td><td>The number of block locator hashes (CompactSize).</td></tr>
+<tr><td>varies</td><td><code>block_locator_hashes</code></td><td>The block locator hashes (each 32 bytes), from the highest height to the lowest height.</td></tr>
+<tr><td>32</td><td><code>hash_stop</code></td><td>The hash of the last desired header, or all zeros to request as many headers as possible.</td></tr>
+</table>
+</dd>
+</dl>
+<p>This message is a request for a <code>headers</code> message that contains block headers. The block headers start after the first block locator hash that is found in the best chain of the responder. They continue up to and including <code>hash_stop</code>, or to 160 headers. The limit that comes first applies. A node <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> return more than 160 headers (<code>MAX_HEADERS_RESULTS</code>).</p>
+</section>
+
+<section id="headers">
+<h5><code>headers</code></h5>
+<dl>
+<dt>Command</dt>
+<dd><code>headers</code></dd>
+<dt>Direction</dt>
+<dd>Both</dd>
+<dt>Payload</dt>
+<dd>
+<table>
+<tr><th>Size</th><th>Field</th><th>Description</th></tr>
+<tr><td>varies</td><td><code>count</code></td><td>The number of headers (CompactSize).</td></tr>
+<tr><td>varies</td><td><code>headers</code></td><td>The block headers. After each header, there is a transaction count field (CompactSize, always 0 in <code>headers</code> messages).</td></tr>
+</table>
+</dd>
+</dl>
+<p>The <code>count</code> <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> be greater than 160. The headers <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be a contiguous chain (the <code>hashPrevBlock</code> of each header <span class="kw" data-bcp14="must" tabindex="0">must</span> be equal to the hash of the previous header). If a node receives non-contiguous headers, <span class="kw" data-bcp14="SHOULD" tabindex="0">we recommend that</span> it assigns a misbehavior penalty of 20 points.</p>
+<p>For the encoding of block headers, refer to the Zcash Protocol Specification <a class="ref" href="#protocol-blockheader">[protocol-blockheader]</a>.</p>
+</section>
+
+<section id="block">
+<h5><code>block</code></h5>
+<dl>
+<dt>Command</dt>
+<dd><code>block</code></dd>
+<dt>Direction</dt>
+<dd>Both</dd>
+<dt>Payload</dt>
+<dd>One serialized block.</dd>
+</dl>
+<p>This message is sent in response to a <code>getdata</code> request for a <code>MSG_BLOCK</code> inventory entry. For the encoding of blocks, refer to the Zcash Protocol Specification <a class="ref" href="#protocol-blockencoding">[protocol-blockencoding]</a>.</p>
+</section>
+</section>
+
+<section id="transaction-messages">
+<h4>Transaction Messages</h4>
+
+<section id="tx">
+<h5><code>tx</code></h5>
+<dl>
+<dt>Command</dt>
+<dd><code>tx</code></dd>
+<dt>Direction</dt>
+<dd>Both</dd>
+<dt>Payload</dt>
+<dd>One serialized transaction.</dd>
+</dl>
+<p>This message is sent in response to a <code>getdata</code> request for a <code>MSG_TX</code> or <code>MSG_WTX</code> inventory entry. For the encoding of transactions, refer to the Zcash Protocol Specification <a class="ref" href="#protocol-txnencoding">[protocol-txnencoding]</a>.</p>
+</section>
+</section>
+
+<section id="bloom-filter-messages">
+<h4>Bloom Filter Messages</h4>
+<p>BIP 37 <a class="ref" href="#bip-0037">[bip-0037]</a> Bloom filtering is implemented with these messages. As of protocol version 170004, a node <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> send Bloom filter commands to a peer that does not advertise <code>NODE_BLOOM</code> in its service flags. <span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> the sending of Bloom filter commands to a peer that does not advertise <code>NODE_BLOOM</code> causes a misbehavior penalty of 100 points (immediate ban).</p>
+
+<section id="filterload">
+<h5><code>filterload</code></h5>
+<dl>
+<dt>Command</dt>
+<dd><code>filterload</code></dd>
+<dt>Direction</dt>
+<dd>Both</dd>
+<dt>Payload</dt>
+<dd>A serialized Bloom filter, as defined in BIP 37 <a class="ref" href="#bip-0037">[bip-0037]</a>.</dd>
+</dl>
+<p>With this message, a Bloom filter is set on the connection. After a filter is set, the peer will relay only the transactions that match the filter.</p>
+</section>
+
+<section id="filteradd">
+<h5><code>filteradd</code></h5>
+<dl>
+<dt>Command</dt>
+<dd><code>filteradd</code></dd>
+<dt>Direction</dt>
+<dd>Both</dd>
+<dt>Payload</dt>
+<dd>
+<table>
+<tr><th>Size</th><th>Field</th><th>Description</th></tr>
+<tr><td>varies</td><td><code>data</code></td><td>The element to add to the Bloom filter (with a CompactSize prefix, a maximum of 520 bytes).</td></tr>
+</table>
+</dd>
+</dl>
+<p>With this message, an element is added to the existing Bloom filter. The data <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> be larger than 520 bytes. If a node receives data larger than 520 bytes, <span class="kw" data-bcp14="SHOULD" tabindex="0">we recommend that</span> it assigns a misbehavior penalty of 100 points.</p>
+</section>
+
+<section id="filterclear">
+<h5><code>filterclear</code></h5>
+<dl>
+<dt>Command</dt>
+<dd><code>filterclear</code></dd>
+<dt>Direction</dt>
+<dd>Both</dd>
+<dt>Payload</dt>
+<dd>Empty (0 bytes).</dd>
+</dl>
+<p>With this message, the Bloom filter is removed from the connection. Transaction relay starts again in the usual manner.</p>
+</section>
+</section>
+
+<section id="memory-pool">
+<h4>Memory Pool</h4>
+
+<section id="mempool">
+<h5><code>mempool</code></h5>
+<dl>
+<dt>Command</dt>
+<dd><code>mempool</code></dd>
+<dt>Direction</dt>
+<dd>Both</dd>
+<dt>Payload</dt>
+<dd>Empty (0 bytes).</dd>
+</dl>
+<p>This message is a request for the contents of the transaction memory pool of the peer. The peer responds with one or more <code>inv</code> messages that contain a list of the transactions in its mempool.</p>
+</section>
+</section>
+</section>
+
+<section id="block-relay">
+<h3>Block Relay</h3>
+
+<section id="headers-first-synchronization">
+<h4>Headers-First Synchronization</h4>
+<p>Nodes <span class="kw" data-bcp14="MAY" tabindex="0">can</span> synchronize the block chain with a headers-first approach. The Zebra implementation uses headers-first synchronization. zcashd does not <a class="ref" href="#zcashd-6292">[zcashd-6292]</a>.</p>
+<ol>
+<li>The synchronizing node sends a <code>getheaders</code> message with a block locator.</li>
+<li>The remote peer responds with a <code>headers</code> message that contains a maximum of 160 headers.</li>
+<li>The synchronizing node validates the headers. It requests full blocks through <code>getdata</code> with <code>MSG_BLOCK</code> inventory entries.</li>
+<li>Steps 1–3 are done again until the node is synchronized with the network.</li>
+</ol>
+</section>
+
+<section id="block-download-parameters">
+<h4>Block Download Parameters</h4>
+<dl>
+<dt>Download window</dt>
+<dd><span class="kw" data-bcp14="SHOULD NOT" tabindex="0">We recommend that</span> a node does not request blocks more than 1024 blocks ahead of its current validated tip (<code>BLOCK_DOWNLOAD_WINDOW</code>).</dd>
+<dt>Per-peer limit</dt>
+<dd><span class="kw" data-bcp14="SHOULD NOT" tabindex="0">We recommend that</span> a node does not have more than 16 blocks in transit from one peer at the same time (<code>MAX_BLOCKS_IN_TRANSIT_PER_PEER</code>).</dd>
+<dt>Stalling timeout</dt>
+<dd>If a peer does not deliver a requested block in 2 seconds (<code>BLOCK_STALLING_TIMEOUT</code>), the node <span class="kw" data-bcp14="MAY" tabindex="0">can</span> request the block from an alternative peer. This applies only if other peers that have the same block are available.</dd>
+<dt>Maximum headers per response</dt>
+<dd>160 (<code>MAX_HEADERS_RESULTS</code>).</dd>
+</dl>
+</section>
+
+<section id="block-announcement">
+<h4>Block Announcement</h4>
+<p>Blocks are announced immediately through <code>inv</code> messages. The trickling delay that applies to transactions does not apply to blocks.</p>
+</section>
+</section>
+
+<section id="transaction-relay">
+<h3>Transaction Relay</h3>
+
+<section id="inventory-based-relay">
+<h4>Inventory-Based Relay</h4>
+<p>Transaction relay is done with an inventory-based protocol:</p>
+<ol>
+<li>A node that has a new transaction sends an <code>inv</code> message to its peers.</li>
+<li>Peers that want the transaction respond with a <code>getdata</code> message.</li>
+<li>The originating node sends the transaction in a <code>tx</code> message.</li>
+</ol>
+<p>Transactions with version ≤ 4 <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be announced with <code>MSG_TX</code> inventory vectors. Transactions with version ≥ 5 <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be announced with <code>MSG_WTX</code> inventory vectors. <span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> the use of the incorrect inventory type for a transaction version causes a misbehavior penalty. Refer to ZIP 239 <a class="ref" href="#zip-0239">[zip-0239]</a>.</p>
+</section>
+
+<section id="trickling">
+<h4>Trickling</h4>
+<p>To impede network topology inference, <span class="kw" data-bcp14="SHOULD NOT" tabindex="0">we recommend that</span> transaction inventory is not sent immediately. <span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> it is "trickled" at random intervals instead. The specific trickling parameters are implementation-defined. The zcashd implementation uses the values that follow:</p>
+<ul>
+<li>The average broadcast interval is 5 seconds (<code>INVENTORY_BROADCAST_INTERVAL</code>).</li>
+<li>For outbound peers, the effective interval in seconds is divided by 2 and rounded down (2 seconds on average).</li>
+<li>A maximum of 35 inventory entries (<code>INVENTORY_BROADCAST_MAX</code>) are sent for each trickle interval.</li>
+<li>Broadcast times have a Poisson distribution that has its center on the broadcast interval.</li>
+</ul>
+<p>The Zebra implementation uses a 7-second gossip delay (<code>PEER_GOSSIP_DELAY</code>).</p>
+</section>
+
+<section id="transaction-expiry">
+<h4>Transaction Expiry</h4>
+<p><span class="kw" data-bcp14="SHOULD NOT" tabindex="0">We recommend that</span> a node does not relay a transaction that will expire within 3 blocks of its view of the current chain tip (<code>TX_EXPIRING_SOON_THRESHOLD</code>).</p>
+</section>
+
+<section id="orphan-transactions">
+<h4>Orphan Transactions</h4>
+<p>An orphan transaction is a transaction that refers to inputs from unknown parent transactions.</p>
+<ul>
+<li><span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> a node stores a maximum of 100 orphan transactions (<code>DEFAULT_MAX_ORPHAN_TRANSACTIONS</code>).</li>
+<li>Orphan transactions expire and are removed after 1200 seconds (20 minutes, <code>ORPHAN_TX_EXPIRE_TIME</code>).</li>
+<li>Only fully transparent transactions are eligible for orphan storage.</li>
+<li>When the orphan pool is full, the oldest orphan transactions are evicted.</li>
+</ul>
+</section>
+
+<section id="relay-fee">
+<h4>Relay Fee</h4>
+<p>A minimum relay fee applies to transactions. The zcashd implementation and the Zebra implementation both use a base rate of 100 zatoshis per 1000 bytes (<code>DEFAULT_MIN_RELAY_TX_FEE</code>). But the zcashd implementation applies additional logic for low-fee transactions and free transactions <a class="ref" href="#zcashd-relay-fee">[zcashd-relay-fee]</a>. <span class="kw" data-bcp14="SHOULD NOT" tabindex="0">We recommend that</span> a node does not relay transactions that have fees below its minimum relay fee threshold.</p>
+</section>
+</section>
+
+<section id="address-relay">
+<h3>Address Relay</h3>
+<p>With address relay, nodes can find peers through the propagation of <code>CAddress</code> records through the network.</p>
+
+<section id="rate-limiting">
+<h4>Rate Limiting</h4>
+<p><span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> address records are subject to rate limiting, to prevent address flooding. The specific rate-limiting mechanism is implementation-defined. The zcashd-specific rate-limiting mechanism is based on a token-bucket algorithm:</p>
+<ul>
+<li>Rate: 0.1 address records per second for each peer (<code>MAX_ADDR_RATE_PER_SECOND</code>).</li>
+<li>Bucket capacity: 1000 (<code>MAX_ADDR_PROCESSING_TOKEN_BUCKET</code>). The bucket is replenished at 0.1 tokens per second.</li>
+<li>When a <code>getaddr</code> response is received, 1000 tokens (<code>MAX_ADDR_TO_SEND</code>) are added to the bucket. These tokens are exempt from the soft limit.</li>
+<li>Address rate limiting does not apply to whitelisted peers.</li>
+</ul>
+</section>
+
+<section id="address-broadcasting">
+<h4>Address Broadcasting</h4>
+<p>The specific broadcast intervals are implementation-defined. The zcashd implementation uses the values that follow:</p>
+<ul>
+<li>Addresses are broadcast to peers at an average interval of 30 seconds (<code>AVG_ADDRESS_BROADCAST_INTERVAL</code>).</li>
+<li>The address of the node itself is broadcast at intervals of approximately 9.6 hours (<code>AVG_LOCAL_ADDRESS_BROADCAST_INTERVAL = 24 * 24 * 60 = 34560</code> seconds).</li>
+</ul>
+</section>
+</section>
+
+<section id="misbehavior-and-banning">
+<h3>Misbehavior and Banning</h3>
+<p><span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> nodes track misbehavior scores for each connected peer. The zcashd implementation bans a peer when the cumulative score of the peer is equal to or greater than 100 (<code>DEFAULT_BANSCORE_THRESHOLD</code>). These bans have a duration of 24 hours (<code>DEFAULT_MISBEHAVING_BANTIME</code>).</p>
+<p>The Zebra implementation also uses a threshold of 100 (<code>MAX_PEER_MISBEHAVIOR_SCORE</code>), but its bans continue indefinitely. The ban threshold and the ban duration are implementation-defined.</p>
+<p>Whitelisted peers accumulate misbehavior scores, but they are exempt from bans.</p>
+<p>The table that follows contains the misbehavior penalties that are assigned for specific protocol violations:</p>
+<table>
+<tr><th>Points</th><th>Violation</th></tr>
+<tr><td>1</td><td>A duplicate <code>version</code> message.</td></tr>
+<tr><td>1</td><td>A message that was received before the <code>version</code> handshake.</td></tr>
+<tr><td>1</td><td>A duplicate <code>verack</code> message.</td></tr>
+<tr><td>10</td><td>An alert processing failure.</td></tr>
+<tr><td>20</td><td>An <code>addr</code> message with more than 1000 entries.</td></tr>
+<tr><td>20</td><td>An <code>inv</code> message with more than 50,000 entries.</td></tr>
+<tr><td>20</td><td>A <code>getdata</code> message with more than 50,000 entries.</td></tr>
+<tr><td>20</td><td>A <code>headers</code> message with more than 160 entries.</td></tr>
+<tr><td>20</td><td>A non-contiguous headers sequence.</td></tr>
+<tr><td>50</td><td>An action that causes a send buffer overflow.</td></tr>
+<tr><td>100</td><td>Bloom filter commands without <code>NODE_BLOOM</code> support.</td></tr>
+<tr><td>100</td><td>Invalid Bloom filter parameters.</td></tr>
+<tr><td>100</td><td><code>filteradd</code> data larger than 520 bytes.</td></tr>
+<tr><td>100</td><td>The use of <code>MSG_TX</code> to announce a v5 transaction, or of <code>MSG_WTX</code> to announce a v4-or-earlier transaction (refer to ZIP 239 <a class="ref" href="#zip-0239">[zip-0239]</a>).</td></tr>
+<tr><td>varies</td><td>A validation failure of a transaction, a block or a header. The penalty depends on the severity of the validation error.</td></tr>
+</table>
+</section>
+
+<section id="network-upgrade-peer-management">
+<h3>Network Upgrade Peer Management</h3>
+<p>Network upgrade peer management is specified in ZIP 201 <a class="ref" href="#zip-0201">[zip-0201]</a>. This section is a summary of the important behaviors.</p>
+
+<section id="pre-activation">
+<h4>Pre-Activation</h4>
+<p>In the 1728-block window (<code>NETWORK_UPGRADE_PEER_PREFERENCE_BLOCK_PERIOD</code>) before the activation height of a network upgrade, <span class="kw" data-bcp14="SHOULD" tabindex="0">we recommend that</span> a node connects preferentially to these peers: the peers that advertise a protocol version at or above the version that is necessary for that network upgrade. This period is approximately 1.5 days at the post-Blossom block interval.</p>
+</section>
+
+<section id="post-activation">
+<h4>Post-Activation</h4>
+<p>After a network upgrade activates, a node <span class="kw" data-bcp14="MUST" tabindex="0">must</span> disconnect each peer whose negotiated protocol version is below the version necessary for the active epoch. <span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> the node sends a <code>reject</code> message with code <code>REJECT_OBSOLETE</code> (<code>0x11</code>) before it disconnects the peer.</p>
+</section>
+</section>
+</section>
+
+<section id="reject-codes">
+<h2>Reject Codes</h2>
+<table>
+<tr><th>Code</th><th>Constant</th><th>Description</th></tr>
+<tr><td><code>0x01</code></td><td><code>REJECT_MALFORMED</code></td><td>It was not possible to decode the message.</td></tr>
+<tr><td><code>0x10</code></td><td><code>REJECT_INVALID</code></td><td>The message was invalid (for example, a block or a transaction that fails validation).</td></tr>
+<tr><td><code>0x11</code></td><td><code>REJECT_OBSOLETE</code></td><td>The message has an obsolete protocol version.</td></tr>
+<tr><td><code>0x12</code></td><td><code>REJECT_DUPLICATE</code></td><td>The message is a duplicate of a message that was received before.</td></tr>
+<tr><td><code>0x40</code></td><td><code>REJECT_NONSTANDARD</code></td><td>The transaction is valid but not standard.</td></tr>
+<tr><td><code>0x41</code></td><td><code>REJECT_DUST</code></td><td>One or more transaction outputs are below the dust threshold.</td></tr>
+<tr><td><code>0x42</code></td><td><code>REJECT_INSUFFICIENTFEE</code></td><td>The transaction fee is not sufficient.</td></tr>
+<tr><td><code>0x43</code></td><td><code>REJECT_CHECKPOINT</code></td><td>The block is in conflict with a checkpoint.</td></tr>
+</table>
+</section>
+
+<section id="formal-model">
+<h2>Formal Model</h2>
+<p>A TLA+ formal specification of the connection lifecycle that is described in this ZIP is available at <a class="ref" href="#formal-model-ref">[formal-model]</a>. The model includes these phases:</p>
+<ul>
+<li>handshake</li>
+<li>keepalive</li>
+<li>block synchronization</li>
+<li>disconnection.</li>
+</ul>
+<p>Two properties are verified with the model:</p>
+<ul>
+<li>Liveness: in the end, all peers are at the same block height.</li>
+<li>Safety: the message size bounds are true in all reachable states.</li>
+</ul>
+</section>
+
+<section id="references" class="verbatim">
+<h2>References</h2>
+<dl class="refs">
+<dt id="BCP14">[BCP14]</dt>
+<dd><a href="https://www.rfc-editor.org/info/bcp14">Information on BCP 14 — "RFC 2119: Key words for use in RFCs to Indicate Requirement Levels" and "RFC 8174: Ambiguity of Uppercase vs Lowercase in RFC 2119 Key Words"</a></dd>
+<dt id="rfc4291">[rfc4291]</dt>
+<dd><a href="https://www.rfc-editor.org/rfc/rfc4291.html#section-2.5.5.2">RFC 4291: IP Version 6 Addressing Architecture, Section 2.5.5.2</a></dd>
+<dt id="protocol-networks">[protocol-networks]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#networks">Zcash Protocol Specification, Version 2024.5.1 [NU6]. Section 3.12: Mainnet and Testnet</a></dd>
+<dt id="protocol-blockchain">[protocol-blockchain]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#blockchain">Zcash Protocol Specification, Version 2024.5.1 [NU6]. Section 3.3: The Block Chain</a></dd>
+<dt id="protocol-txnencoding">[protocol-txnencoding]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#txnencoding">Zcash Protocol Specification, Version 2024.5.1 [NU6]. Section 7.1: Transaction Encoding and Consensus</a></dd>
+<dt id="protocol-blockencoding">[protocol-blockencoding]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#blockencoding">Zcash Protocol Specification, Version 2024.5.1 [NU6]. Section 7.6: Block Encoding</a></dd>
+<dt id="protocol-blockheader">[protocol-blockheader]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#blockheader">Zcash Protocol Specification, Version 2024.5.1 [NU6]. Section 7.5: Block Header Encoding</a></dd>
+<dt id="zip-0155">[zip-0155]</dt>
+<dd><a href="zip-0155.html">ZIP 155: addrv2 message</a></dd>
+<dt id="zip-0200">[zip-0200]</dt>
+<dd><a href="zip-0200.html">ZIP 200: Network Upgrade Mechanism</a></dd>
+<dt id="zip-0201">[zip-0201]</dt>
+<dd><a href="zip-0201.html">ZIP 201: Network Peer Management for Overwinter</a></dd>
+<dt id="zip-0225">[zip-0225]</dt>
+<dd><a href="zip-0225.html">ZIP 225: Version 5 Transaction Format</a></dd>
+<dt id="zip-0239">[zip-0239]</dt>
+<dd><a href="zip-0239.html">ZIP 239: Relay of Version 5 Transactions</a></dd>
+<dt id="zip-0244">[zip-0244]</dt>
+<dd><a href="zip-0244.html">ZIP 244: Transaction Identifier Non-Malleability</a></dd>
+<dt id="bip-0031">[bip-0031]</dt>
+<dd><a href="https://github.com/bitcoin/bips/blob/master/bip-0031.mediawiki">BIP 31: Pong Message</a></dd>
+<dt id="bip-0037">[bip-0037]</dt>
+<dd><a href="https://github.com/bitcoin/bips/blob/master/bip-0037.mediawiki">BIP 37: Connection Bloom filtering</a></dd>
+<dt id="bip-0111">[bip-0111]</dt>
+<dd><a href="https://github.com/bitcoin/bips/blob/master/bip-0111.mediawiki">BIP 111: NODE_BLOOM service bit</a></dd>
+<dt id="bip-0130">[bip-0130]</dt>
+<dd><a href="https://github.com/bitcoin/bips/blob/master/bip-0130.mediawiki">BIP 130: sendheaders message</a></dd>
+<dt id="bip-0155">[bip-0155]</dt>
+<dd><a href="https://github.com/bitcoin/bips/blob/master/bip-0155.mediawiki">BIP 155: addrv2 message</a></dd>
+<dt id="zcashd-6292">[zcashd-6292]</dt>
+<dd><a href="https://github.com/zcash/zcash/issues/6292">zcashd issue 6292: zcashd does not use headers-first sync</a></dd>
+<dt id="zcashd-relay-fee">[zcashd-relay-fee]</dt>
+<dd><a href="https://github.com/zcash/zcash/blob/cfcfcd93b06d2ee897f1d24eb62692c9e9e0e66d/src/policy/policy.h#L65-L77">zcashd relay fee policy (policy.h)</a></dd>
+<dt id="zcashd-remove-alert">[zcashd-remove-alert]</dt>
+<dd><a href="https://github.com/zcash/zcash/pull/7039">zcashd PR 7039: Remove alert handling</a></dd>
+<dt id="bitcoin-protocol">[bitcoin-protocol]</dt>
+<dd><a href="https://developer.bitcoin.org/reference/p2p_networking.html">Bitcoin Developer Reference: P2P Network</a></dd>
+<dt id="formal-model-ref">[formal-model]</dt>
+<dd><a href="https://github.com/oxarbitrage/zcash-p2p-spec">Zcash P2P Protocol TLA+ Specification</a></dd>
+</dl>
+</section>
+</main>
+</body>
+</html>

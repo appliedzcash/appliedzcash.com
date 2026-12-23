@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="ste-source" content="zips/zip-1016.md@c41951cc43">
+<title>ZIP 1016: Community and Coinholder Funding Model (STE)</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.33/dist/katex.min.css" integrity="sha384-fgYS3VC1089n2J3rVcEbXDHlnDLQ9B2Y1hvpQ720q1NvxCduQqT4JoGc4u2QCnzE" crossorigin="anonymous">
+<link rel="stylesheet" href="../style.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.33/dist/katex.min.js" integrity="sha384-YPHNAPyrxGS8BNnA7Q4ommqra8WQPEjooVSLzFgwgs8OXJBvadbyvx4QpfiFurGr" crossorigin="anonymous"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.33/dist/contrib/auto-render.min.js" integrity="sha384-JKXHIJf8PKPyDFptuKZoUyMRQJAmQKj4B4xyOca62ebJhciMYGiDdq/9twUUWyZH" crossorigin="anonymous" onload="renderMathInElement(document.body);"></script>
+</head>
+<body>
+<header class="site-head"><a href="../index.html">Zcash in Simplified Technical English</a></header>
+<main>
+<p class="ste-note">This page is the Simplified Technical English version of ZIP 1016. The <a href="https://zips.z.cash/zip-1016">source ZIP</a> is the normative text. Read the <a href="../rules.html">writing rules</a> to understand the marked words.</p>
+
+<h1>ZIP 1016: Community and Coinholder Funding Model</h1>
+
+<pre>ZIP: 1016
+Title: Community and Coinholder Funding Model
+Owners: Josh Swihart &lt;josh@electriccoin.co&gt;
+Credits: Daira-Emma Hopwood
+         Kris Nuttycombe
+         Jack Grigg
+         Tatyana Peacemonger
+         Alex Bornstein
+         Jason McGee
+Status: Active
+Category: Consensus Process
+Created: 2025-02-19
+License: MIT
+Pull-Request: &lt;https://github.com/zcash/zips/pull/989&gt;
+              &lt;https://github.com/zcash/zips/pull/994&gt;</pre>
+
+<section id="terminology">
+<h2>Terminology</h2>
+<p>On this page, STE words are in the place of the BCP 14 key words of the source. Refer to the <a href="../rules.html#keywords">key word table</a>.</p>
+<p>In this document, the terms "Mainnet" and "Testnet" have the definitions in the Zcash protocol specification <a class="ref" href="#protocol-networks">[protocol-networks]</a>.</p>
+<p>In this document, these terms have the meanings that are described in ZIP 1014 <a class="ref" href="#zip-1014">[zip-1014]</a>:</p>
+<ul>
+<li>"Electric Coin Company" (or "ECC")</li>
+<li>"Bootstrap Project" (or "BP")</li>
+<li>"Zcash Foundation" (or "ZF").</li>
+</ul>
+<p>In this document, these terms have the definitions in ZIP 1015 <a class="ref" href="#zip-1015">[zip-1015]</a>:</p>
+<ul>
+<li>"Zcash Community Grants" (or "ZCG")</li>
+<li>"ZCG Committee"</li>
+<li>"Financial Privacy Foundation" (or "FPF")</li>
+<li>"Deferred Dev Fund Lockbox".</li>
+</ul>
+<p>"Shielded Labs" is the Association with that name. This Association is registered in the Swiss canton of Zug. Its Unique Identifier is CHE-243.302.798.</p>
+<p>Protocol-defined Ecosystem Funding is the name for funds from sources that have their definition in the Zcash Protocol. These funds are for the development of the Zcash ecosystem. At the time of writing, Protocol-defined Ecosystem Funding is allocated from a part of the block rewards. The allocation is through Funding Streams <a class="ref" href="#zip-0207">[zip-0207]</a> and Lockbox Funding Streams <a class="ref" href="#zip-2001">[zip-2001]</a>.</p>
+<p>“ZEC” is the native currency of Zcash on Mainnet.</p>
+</section>
+
+<section id="abstract">
+<h2>Abstract</h2>
+<p>This ZIP contains an outline of a funding model. In this model, the community and the coinholders have different voices. With these voices, they decide what grants, if any, are given to support Zcash development and community efforts.</p>
+<p>In this model:</p>
+<ul>
+<li>8% of the block rewards will be allocated to the ZCG for grants by and for the Zcash Community.</li>
+<li>12% of the block rewards will go to a fund. Coinholders control this fund through their decisions. The Deferred Dev Fund Lockbox is the seed of this fund.</li>
+</ul>
+<p>The Coinholder-Controlled Fund <span class="kw" data-bcp14="may" tabindex="0">can</span> be used to distribute larger grants to ecosystem participants, or it can stay at rest.</p>
+<p>This model is active until the 3rd halving. This period is long enough to decide if the model <span class="kw" data-bcp14="should" tabindex="0">is to</span> be changed, or specified for a longer period.</p>
+</section>
+
+<section id="motivation">
+<h2>Motivation</h2>
+<p>If no action is taken, then from November 2025 funds from block subsidies will not be directed to Zcash Community Grants <a class="ref" href="#zip-1015-zcg">[zip-1015-zcg]</a>. Also, from that time, these funds will not be directed to the Deferred Dev Fund Lockbox. This lockbox was established by ZIP 2001 <a class="ref" href="#zip-2001">[zip-2001]</a>.</p>
+<p>If the block subsidies stop, there will be a risk of a gap in the funding of Zcash development organisations. This funding comes through ZCG grants, or through possible future disbursements from the Deferred Dev Fund Lockbox.</p>
+<p>The goals of this ZIP are as follows:</p>
+<ul>
+<li>To decentralize decision-making.</li>
+<li>To make stakeholders accountable for outcomes.</li>
+<li>To be dynamic enough to let changes occur.</li>
+<li>To make decision-making clear.</li>
+</ul>
+<p>The immediate effects of this ZIP are as follows:</p>
+<ul>
+<li>The voice of coinholders increases.</li>
+<li>Confusion about governance decreases to a minimum.</li>
+<li>Decision-making becomes simpler.</li>
+</ul>
+</section>
+
+<section id="requirements">
+<h2>Requirements</h2>
+<ul>
+<li>There is a clearly defined process for the evaluation of grant proposals and for community feedback on them. This process has public agreement.</li>
+<li>Funds are held in a multisig. The multisig is resistant to the compromise of the keys of some of the parties, up to a given threshold.</li>
+<li>If a single party does not cooperate or loses its keys, no Protocol-defined Ecosystem Funding becomes locked with no possible recovery.</li>
+<li>During the period of this ZIP, the block rewards are distributed as described in the <a href="#abstract">Abstract</a> above.</li>
+<li>The funds from the 8% funding stream will be usable immediately on activation of this ZIP.</li>
+<li>The funds in the Deferred Dev Fund Lockbox will be usable immediately on activation of this ZIP.</li>
+<li>Each use of Deferred Dev Fund Lockbox funds is consistent with the purpose that is specified in <a class="ref" href="#zip-1015-lockbox">[zip-1015-lockbox]</a>: <span class="verbatim">"funding grants to ecosystem participants"</span>.</li>
+</ul>
+</section>
+
+<section id="non-requirements">
+<h2>Non-requirements</h2>
+<ul>
+<li>Changes to the ZCG or to its governance <span class="kw" data-bcp14="may" tabindex="0">can</span> be desirable. An example is an expansion of the ZCG to include more members. But such changes are specifically outside the scope of this ZIP.</li>
+<li>Changes to Zcash protocol governance are outside the scope of this ZIP. Specifically, the governance of what changes are made to consensus node implementations is outside the scope of this ZIP.</li>
+</ul>
+</section>
+
+<section id="specification">
+<h2>Specification</h2>
+<p>Under this ZIP, two groups have power: the community (through ZCG) and the coinholders. Each group can independently decide what, if anything, <span class="kw" data-bcp14="should" tabindex="0">is to</span> be funded through development fund grants.</p>
+<p>The funding streams in the sections below will be defined in a new revision of ZIP 214 <a class="ref" href="#zip-0214">[zip-0214]</a>.</p>
+
+<section id="zcashcommunitygrants">
+<h3>Zcash Community Grants</h3>
+<p>A funding stream will be established for Zcash Community Grants. This funding stream consists of 8% of the block subsidy. It is subject to all of the same rules that are specified at this time in ZIP 1015 <a class="ref" href="#zip-1015-zcg">[zip-1015-zcg]</a>.</p>
+<p>On Mainnet, this funding stream starts on expiry of the existing <code>FS_FPF_ZCG</code> funding stream <a class="ref" href="#zip-1015-funding-streams">[zip-1015-funding-streams]</a>. With the pre-NU7 target block spacing, it continues for a further 1,260,000 blocks (approximately 3 years). It ends at block height 4406400, the third halving of Zcash.</p>
+<p>If NU7 is activated before that height, the stream is extended by ZIP 214 Revision 3 <a class="ref" href="#zip-0214">[zip-0214]</a>. The stream then ends at the revised third-halving height \(A + 3(4406400 - A)\). In this expression, \(A\) is the Mainnet NU7 activation height. The number 3 is the target block spacing ratio that is specified in ZIP 218 <a class="ref" href="#zip-0218">[zip-0218]</a>.</p>
+</section>
+
+<section id="coinholder-controlledfund">
+<h3>Coinholder-Controlled Fund</h3>
+<p>A new Coinholder-Controlled Fund is formed from a pool of multisig-controlled funds. The existing contents of the ZIP 1015 Deferred Dev Fund Lockbox <a class="ref" href="#zip-1015-lockbox">[zip-1015-lockbox]</a> are the seed of this pool. A funding stream that consists of 12% of the block subsidy is added to the pool. The time period of this funding stream is the same as the time period of the Zcash Community Grants stream.</p>
+<p>The mechanisms for the creation and management of this fund are described in the Deferred Dev Fund Lockbox Disbursement proposal <a class="ref" href="#zip-271">[zip-271]</a>. In this ZIP, the value of the \(\mathsf{stream\_value}\) parameter of that proposal is 12%. The value of the original \(\mathsf{stream\_end\_height}\) parameter is Mainnet block height 4406400.</p>
+<p>If NU7 is activated before that height, the end height of both streams is adjusted to the revised third halving. This adjustment is in ZIP 214 Revision 3 <a class="ref" href="#zip-0214">[zip-0214]</a>.</p>
+
+<section id="requirementsonuseofthecoinholder-controlledfund">
+<h4>Requirements on use of the Coinholder-Controlled Fund</h4>
+<p>The Key-Holder Organizations <span class="kw" data-bcp14="SHALL" tabindex="0">must</span> be bound by a legal agreement to use funds in the Coinholder-Controlled Fund only according to the specifications in this ZIP. In this agreement, these specifications <span class="kw" data-bcp14="SHALL" tabindex="0">must</span> be expressed in suitable legal language. In particular, all the requirements in ZIP 1015 <a class="ref" href="#zip-1015-lockbox">[zip-1015-lockbox]</a> on the use of Deferred Dev Fund Lockbox funds <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be followed for the Coinholder-Controlled Fund.</p>
+<p>The Key-Holder Organizations administer the Coinholder-Controlled Fund together. They do this according to the decisions of coinholder voting. The community decides the model for this voting. This model is specified in another ZIP [TBD].</p>
+</section>
+
+<section id="disbursementprocess">
+<h4>Disbursement process</h4>
+<ol>
+<li>Anyone can send a grant application through a process that the Key-Holder Organizations agree on.</li>
+<li>Coinholders will vote on grant applications every three months. Grant applications <span class="kw" data-bcp14="must" tabindex="0">must</span> be sent for community review 30 days before coinholder voting.</li>
+<li>This step is for a grant application that is not <a href="#vetoprocess">vetoed</a> and is put to a coinholder vote under the agreed process. Coinholders will be asked to vote on that application.</li>
+<li>If the vote passes, then (subject to the <a href="#vetoprocess">Veto process</a>) <span class="kw" data-bcp14="SHOULD" tabindex="0">we recommend that</span> the Key-Holder Organizations sign a disbursement transaction from the Coinholder-Controlled Fund as each grant payment is scheduled.</li>
+</ol>
+<p>For the approval of a grant proposal, a coinholder vote <span class="kw" data-bcp14="MUST" tabindex="0">must</span> have these two properties:</p>
+<ul>
+<li>A minimum of 420,000 ZEC (2% of the total eventual supply) is voted.</li>
+<li>A simple majority is cast in favor.</li>
+</ul>
+<p>After approval, the grants are paid to the recipient according to the terms of the grant proposal.</p>
+<p>If two or more grant proposals that are sent are in competition with one another, a single winner will be selected. For this selection, there will be a separate coinholder vote for each proposal. Of the approved proposals, the winner is the proposal with the highest total ZEC value committed in support. When the Key-Holder Organizations organize coinholder votes, it is their responsibility to decide if proposals are in competition with one another.</p>
+<p>Each coinholder vote is independent. This is also true when two or more grants are in competition. Coins that are used in one vote can also be used in a different vote. This approach is necessary to prevent vote-splitting scenarios. In such a scenario, it is possible that an option is selected with only a plurality (not a majority) of coinholder support.</p>
+<p>When coinholders decide about the funding of a grant, <span class="kw" data-bcp14="SHOULD" tabindex="0">we recommend that</span> they consider the same factors as the ZCG Committee. (These factors are described in points 2, 3, and 4 of <a class="ref" href="#zip-1015-zcg">[zip-1015-zcg]</a>.)</p>
+<p>In these cases, <span class="kw" data-bcp14="SHOULD" tabindex="0">we recommend that</span> the Key-Holder Organizations hold additional coinholder votes to decide if funding <span class="kw" data-bcp14="should" tabindex="0">is to</span> continue:</p>
+<ul>
+<li>A contentious issue occurs in connection with a grant (for example, milestones that are not met).</li>
+<li>Periodically, for grants of indefinite duration.</li>
+</ul>
+<p>Coinholders do not have an obligation to fund any grants. They <span class="kw" data-bcp14="MAY" tabindex="0">can</span> leave the funds at rest.</p>
+<p>All organizations and individuals can vote their coins.</p>
+</section>
+
+<section id="vetoprocess">
+<h4>Veto process</h4>
+<p>A grant is vetoed if:</p>
+<ul>
+<li>a Key-Holder Organization declares that the funding of the grant is a violation of one or more of its legal or reporting obligations; or</li>
+<li>two or more Key-Holder Organizations declare a principled objection to the grant. The basis of the objection is possible harm to Zcash users, or that the grant is against the values of the Zcash community.</li>
+</ul>
+<p>If a grant is vetoed after its approval in a coinholder vote, then payments for it <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be stopped. This situation is expected to be unusual. It is expected to occur only in these cases:</p>
+<ul>
+<li>New negative information becomes known.</li>
+<li>There is a change in the law.</li>
+<li>There are unexpected legal proceedings.</li>
+</ul>
+<p>If coinholders reject a proposal, the Key-Holder Organizations cannot veto this rejection.</p>
+<p>Vetoes are intended for exceptional cases. <span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> each veto is accompanied by a thorough rationale.</p>
+</section>
+</section>
+
+<section id="administrativeobligationsandconstraints">
+<h3>Administrative obligations and constraints</h3>
+<p>ZIP 1015 has provisions with obligations and constraints that relate to the previous <code>FS_FPF_ZCG</code> funding stream. These provisions apply to these parties:</p>
+<ul>
+<li>Bootstrap Project</li>
+<li>Electric Coin Company</li>
+<li>Zcash Foundation</li>
+<li>Financial Privacy Foundation</li>
+<li>the ZCG Committee</li>
+<li>grant recipients.</li>
+</ul>
+<p>All of these provisions <span class="kw" data-bcp14="SHALL" tabindex="0">must</span> continue in effect for Zcash Community Grants.</p>
+<p>These obligations and constraints will be extended to all Key-Holder Organizations, for the Coinholder-Controlled Fund.</p>
+<p>The provisions after the first paragraph of the section "Zcash Community Grants (ZCG)" also apply to the administration of the Coinholder-Controlled Fund by the Key-Holder Organizations. In this administration, coinholder voting has the role of the ZCG Committee.</p>
+<p class="note">Note: Developers of Zcash consensus node implementations have no obligation to implement any particular ZIP. The only aim of a process specification such as this one is to show social consensus. Fundamentally, such a specification cannot have an effect on the autonomy of these persons:</p>
+<ul>
+<li>Developers of Zcash consensus node implementations. They can publish (or not publish) the implementations that they want to publish.</li>
+<li>Node operators. They can run (or not run) the implementations that they want to run.</li>
+</ul>
+</section>
+
+<section id="securityprecautions">
+<h3>Security precautions</h3>
+<p>The Key-Holder Organizations and the ZCG Committee <span class="kw" data-bcp14="MUST" tabindex="0">must</span> take applicable precautions to keep funds safe from theft or accidental loss.</p>
+<p>These events <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be reported to the Zcash community as quickly as possible, after the necessary mitigations are applied:</p>
+<ul>
+<li>Each theft or loss of funds.</li>
+<li>Each loss or compromise of key material.</li>
+</ul>
+</section>
+
+<section id="testnet-specificconsiderations">
+<h3>Testnet-specific considerations</h3>
+<p><span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> this process is rehearsed on Testnet. The purpose of these rehearsals is to test the mechanism and the process for coinholder voting. The threshold of 420,000 ZEC for Mainnet coinholder votes does not apply to these rehearsals.</p>
+</section>
+</section>
+
+<section id="openquestions">
+<h2>Open questions</h2>
+<ul>
+<li>Is 420,000 ZEC the correct threshold for coinholder votes?</li>
+</ul>
+</section>
+
+<section id="references" class="verbatim">
+<h2>References</h2>
+<dl class="refs">
+<dt id="BCP14">[BCP14]</dt>
+<dd><a href="https://www.rfc-editor.org/info/bcp14">Information on BCP 14 — "RFC 2119: Key words for use in RFCs to Indicate Requirement Levels" and "RFC 8174: Ambiguity of Uppercase vs Lowercase in RFC 2119 Key Words"</a></dd>
+<dt id="protocol">[protocol]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf">Zcash Protocol Specification, Version 2025.6.0 [NU6.1 proposal] or later</a></dd>
+<dt id="protocol-networks">[protocol-networks]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#networks">Zcash Protocol Specification, Version 2025.6.0 [NU6.1 proposal]. Section 3.12: Mainnet and Testnet</a></dd>
+<dt id="zip-0207">[zip-0207]</dt>
+<dd><a href="zip-0207.html">ZIP 207: Funding Streams</a></dd>
+<dt id="zip-0214">[zip-0214]</dt>
+<dd><a href="zip-0214.html">ZIP 214: Consensus rules for a Zcash Development Fund</a></dd>
+<dt id="zip-0218">[zip-0218]</dt>
+<dd><a href="zip-0218.html">ZIP 218: 25-second Block Target Spacing</a></dd>
+<dt id="zip-1014">[zip-1014]</dt>
+<dd><a href="zip-1014.html">ZIP 1014: Establishing a Dev Fund for ECC, ZF, and Major Grants</a></dd>
+<dt id="zip-1015">[zip-1015]</dt>
+<dd><a href="zip-1015.html">ZIP 1015: Block Subsidy Allocation for Non-Direct Development Funding</a></dd>
+<dt id="zip-1015-lockbox">[zip-1015-lockbox]</dt>
+<dd><a href="zip-1015.html#lockbox">ZIP 1015: Block Subsidy Allocation for Non-Direct Development Funding — Lockbox</a></dd>
+<dt id="zip-1015-zcg">[zip-1015-zcg]</dt>
+<dd><a href="zip-1015.html#zcash-community-grants-zcg">ZIP 1015: Block Subsidy Allocation for Non-Direct Development Funding — Zcash Community Grants</a></dd>
+<dt id="zip-1015-funding-streams">[zip-1015-funding-streams]</dt>
+<dd><a href="zip-1015.html#funding-streams">ZIP 1015: Block Subsidy Allocation for Non-Direct Development Funding — Funding Streams</a></dd>
+<dt id="zip-271">[zip-271]</dt>
+<dd><a href="zip-0271.html">ZIP 271: Deferred Dev Fund Lockbox Disbursement</a></dd>
+<dt id="zip-2001">[zip-2001]</dt>
+<dd><a href="zip-2001.html">ZIP 2001: Lockbox Funding Streams</a></dd>
+</dl>
+</section>
+</main>
+</body>
+</html>

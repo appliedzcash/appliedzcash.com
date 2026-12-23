@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="ste-source" content="zips/zip-guide.rst@c41951cc43">
+<title>ZIP guide: {Something Short and To the Point} (STE)</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.33/dist/katex.min.css" integrity="sha384-fgYS3VC1089n2J3rVcEbXDHlnDLQ9B2Y1hvpQ720q1NvxCduQqT4JoGc4u2QCnzE" crossorigin="anonymous">
+<link rel="stylesheet" href="../style.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.33/dist/katex.min.js" integrity="sha384-YPHNAPyrxGS8BNnA7Q4ommqra8WQPEjooVSLzFgwgs8OXJBvadbyvx4QpfiFurGr" crossorigin="anonymous"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.33/dist/contrib/auto-render.min.js" integrity="sha384-JKXHIJf8PKPyDFptuKZoUyMRQJAmQKj4B4xyOca62ebJhciMYGiDdq/9twUUWyZH" crossorigin="anonymous" onload="renderMathInElement(document.body);"></script>
+</head>
+<body>
+<header class="site-head"><a href="../index.html">Zcash in Simplified Technical English</a></header>
+<main>
+<p class="ste-note">This page is the Simplified Technical English version of the ZIP guide. The <a href="https://zips.z.cash/zip-guide">source document</a> is the normative text. Read the <a href="../rules.html">writing rules</a> to understand the marked words.</p>
+
+<h1>ZIP guide: {Something Short and To the Point}</h1>
+
+<pre>ZIP: Unassigned {numbers are assigned by ZIP editors}
+Title: {Something Short and To the Point}
+Owners: First Owner &lt;email&gt;
+        ...
+Credits: First Credited
+         ...
+Status: Draft
+Category: {Consensus | Standards Track | Network | RPC | Wallet | Informational | Process}
+Created: yyyy-mm-dd
+License: {usually MIT}
+Pull-Request: &lt;https://github.com/zcash/zips/pull/253&gt;</pre>
+
+<section id="don-t-panic">
+<h2>Don't Panic</h2>
+<p>If this is the first time that you write a ZIP, the structure and the format <span class="kw" data-bcp14="may" tabindex="0">can</span> look difficult. But their only purpose is to agree with common-sense practice and some technical conventions. You can start with a simple first ZIP draft where the ideas are clear, even if it does not fully agree with this format. Later, the community and the ZIP Editors will help you to find the answers and to put the ZIP draft into the correct form.</p>
+<p>{Delete this section.}</p>
+</section>
+
+<section id="terminology">
+<h2>Terminology</h2>
+<p>On this page, STE words are in the place of the BCP 14 key words of the source. Refer to the <a href="../rules.html#keywords">key word table</a>.</p>
+<p>{Change the paragraph that follows. Make it agree with the key words that you use in the ZIP.}</p>
+<p class="verbatim">The key words "MUST", "REQUIRED", "MUST NOT", "SHOULD", and "MAY" in this document are to be interpreted as described in BCP 14 <a class="ref" href="#BCP14">[BCP14]</a> when, and only when, they appear in all capitals.</p>
+<p>{Do not write again the definitions that are in other ZIPs. As an alternative, use text such as this:}</p>
+<p class="verbatim">The terms "Mainnet" and "Testnet" in this document are to be interpreted as defined in the Zcash protocol specification <a class="ref" href="#protocol-networks">[protocol-networks]</a>.</p>
+<p class="verbatim">The term "full validator" in this document is to be interpreted as defined in the Zcash protocol specification <a class="ref" href="#protocol-blockchain">[protocol-blockchain]</a>.</p>
+<p class="verbatim">The terms below are to be interpreted as follows:</p>
+<dl class="verbatim">
+<dt>{Term to be defined}</dt>
+<dd>{Definition.}</dd>
+<dt>{Another term}</dt>
+<dd>{Definition.}</dd>
+</dl>
+</section>
+
+<section id="abstract">
+<h2>Abstract</h2>
+<p>{Describe the function of the ZIP. Usually, this description is a few paragraphs long.</p>
+<p><span class="kw" data-bcp14="should" tabindex="0">We recommend that</span> the Abstract contains only a summary of the ZIP. <span class="kw" data-bcp14="should" tabindex="0">We recommend that</span> the ZIP stays complete without the Abstract.</p>
+<p>Use links where they are applicable, for example <a class="ref" href="#protocol">[protocol]</a> <a class="ref" href="#protocol-introduction">[protocol-introduction]</a>.}</p>
+</section>
+
+<section id="motivation">
+<h2>Motivation</h2>
+<p>{Why is the ZIP necessary?</p>
+<p>This section is one of the most important sections of the ZIP. <span class="kw" data-bcp14="should" tabindex="0">We recommend that</span> this section is detailed and complete. <span class="kw" data-bcp14="shouldn't" tabindex="0">We recommend that</span> it does not include any part of the specification itself. Do not put conformance requirements in this section.</p>
+<p>Explain these items:</p>
+<ul>
+<li>The conditions at this time.</li>
+<li>Why it is necessary to make these conditions better.</li>
+<li>If applicable, the history of the changes in this area.</li>
+</ul>
+<p>Then describe <em>at a high level</em> why the proposed solution is an answer to the issues that are seen. It is not a problem if the text here is partly the same as the Abstract. But here you can give much more detail.}</p>
+</section>
+
+<section id="requirements">
+<h2>Requirements</h2>
+<p>{Describe the design constraints on the solution, or the goals for the solution. Usually, there is one paragraph for each constraint or goal. Again, do not specify anything here. This section is primarily for use as a consistency check. The check is that the specified content agrees with the requirements.}</p>
+</section>
+
+<section id="non-requirements">
+<h2>Non-requirements</h2>
+<p>{This section is fully optional. If it is present, it contains a description of the issues that the ZIP is <em>not</em> an attempt to address. Without this section, a person can think that these issues are addressed in the ZIP. Or a person can think that <span class="kw" data-bcp14="should" tabindex="0">it is correct to</span> address them in the ZIP.}</p>
+</section>
+
+<section id="specification">
+<h2>Specification</h2>
+<p>{Replace all of this section.}</p>
+<p>The Specification section contains a description of the changes that <span class="kw" data-bcp14="should" tabindex="0">are proposed</span>. The description is in precise language and has conformance key words. <span class="kw" data-bcp14="should" tabindex="0">We recommend that</span> this section contains each item that is <em>necessary to implement the ZIP</em>. For a Process ZIP, <span class="kw" data-bcp14="should" tabindex="0">we recommend that</span> this section also contains each item that is necessary to follow its process.</p>
+<p>Do not specify too much! Also, do not specify too little. Specification is difficult. Do not be afraid to ask for help.</p>
+<p>You can copy from other ZIPs that have similar contents. Examples of such contents are definitions of RPC calls, definitions of consensus rules, and other items.</p>
+<p>Where applicable, the differences between the Zcash Mainnet and Testnet <a class="ref" href="#protocol-networks">[protocol-networks]</a> <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be taken into account in ZIPs. It <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be possible to deploy a consensus ZIP on Mainnet and also on Testnet.</p>
+<p>Unless the specification is very simple, it will be necessary for you to divide it into parts below subheadings.</p>
+
+<section id="example-subheading">
+<h3>Example subheading</h3>
+<p>We encourage you to write open questions and TODOs. This applies at least while the status of the ZIP is Draft.</p>
+
+<section id="open-questions">
+<h4>Open questions</h4>
+<ul class="verbatim">
+<li>What happens if a full validator can't parse the fandangle as a doohicky?</li>
+</ul>
+<p class="verbatim">TODO: define byte encoding for the Jabberwock.</p>
+</section>
+</section>
+
+<section id="comparison-of-zips-to-rfcs">
+<h3>Comparison of ZIPs to RFCs</h3>
+<p>As RFCs are, ZIPs are precise technical documents. <span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> a ZIP contains sufficient implementation information to implement a part of a Zcash-related protocol or to follow a Zcash-related process <a class="ref" href="#zip-0000">[zip-0000]</a>.</p>
+<p>ZIPs are different from RFCs in these ways:</p>
+<ul>
+<li>Many ZIPs, but not all ZIPs, are "living documents". They are updated in place when the applicable areas of the protocol or process change. For a change in an area that is described in a published ZIP, a new ZIP is not <em>always</em> necessary. This is different from the RFC process. But a new ZIP is an option if the size of the change is a sufficient reason for it.</li>
+<li>The expected structure of a ZIP has more constraints than the structure of an RFC. For example, the Specification section <span class="kw" data-bcp14="REQUIRED" tabindex="0">must</span> be present, and all of the conformance requirements <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be in that section. The ZIP Editors will help you to make sure that each item is in the correct section.</li>
+<li><span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> security considerations are spread through all of the text, in the places where they are most applicable.</li>
+</ul>
+</section>
+
+<section id="using-mathematical-notation">
+<h3>Using mathematical notation</h3>
+<p>You can use embedded \(\LaTeX\) in ZIPs, for example \(x + y\). We encourage you to use it. The syntax for inline math is "<code>$latex code$</code>" in Markdown and in reStructuredText. In reStructuredText, this syntax is a non-standard extension. You cannot use this syntax in tables in reStructuredText. In that case, use "<code>:math:`latex code`</code>" as an alternative.</p>
+<p>KaTeX <a class="ref" href="#katex">[katex]</a> will be used for the rendered HTML. KaTeX supports only a subset of \(\LaTeX\). Thus it will be necessary for you to examine the rendering and to make sure that it is as you intended.</p>
+<p>In general, <span class="kw" data-bcp14="SHOULD" tabindex="0">we recommend that</span> you follow the conventions in the Zcash protocol specification. If this is difficult for you, do not worry too much about it in the first ZIP drafts. The ZIP Editors will find each inconsistency when they do the review.</p>
+</section>
+
+<section id="notes-and-warnings">
+<h3>Notes and warnings</h3>
+<div class="note">
+<p>Note: For an aside from the main text, you can use "<code>.. note::</code>" in reStructuredText or "<code>&lt;div class="note"&gt;&lt;/div&gt;</code>" in Markdown. (For Markdown, a blank line after it is necessary.)</p>
+<p>The rendering of notes is colourful and <span class="kw" data-bcp14="may" tabindex="0">can</span> cause a distraction. Thus <span class="kw" data-bcp14="should" tabindex="0">we recommend that</span> you use notes only for important points.</p>
+</div>
+<div class="note">
+<p>Warning: For warnings, you can use "<code>.. warning::</code>" in reStructuredText, or "<code>&lt;div class="warning"&gt;&lt;/div&gt;</code>" in Markdown. (For Markdown, a blank line after it is necessary.)</p>
+<p><span class="kw" data-bcp14="should" tabindex="0">We recommend that</span> you use very few warnings. An example is a warning that a full specification, or a part of it, <span class="kw" data-bcp14="may" tabindex="0">can</span> be inapplicable. A different example is a warning that the full specification, or the part, can cause important interoperability problems or security problems. In most cases, a <span class="verbatim">"MUST"</span> or <span class="verbatim">"SHOULD"</span> conformance requirement is more applicable.</p>
+</div>
+<p>At this time, in Markdown, a note or a warning can be only one paragraph.</p>
+</section>
+
+<section id="valid-markup">
+<h3>Valid markup</h3>
+<p>This check is optional before you publish a pull request. But to find if a document is valid reStructuredText or Markdown, first install <code>docutils</code> and <code>rst2html5</code>, and build <code>MultiMarkdown-6</code>. For example, on Debian-based distributions:</p>
+<pre>sudo apt install python3-pip perl sed cmake
+pip3 install 'docutils==0.21.2' 'rst2html5==2.0.1'
+git clone -b develop https://github.com/Electric-Coin-Company/MultiMarkdown-6
+cd MultiMarkdown-6
+make release
+cd build
+make
+sudo make install</pre>
+<p>Then, when <code>draft-myzip.rst</code> or <code>draft-myzip.md</code> is in the root directory of a clone of this repository, run:</p>
+<pre>make draft-myzip.html</pre>
+<p>As an alternative, run only "<code>make</code>". Then look at <code>draft-myzip.html</code> in a web browser.</p>
+</section>
+
+<section id="citations-and-references">
+<h3>Citations and references</h3>
+<p><span class="kw" data-bcp14="should" tabindex="0">Give</span> each reference a short name, for example "snark" <a class="ref" href="#snark">[snark]</a>. The syntax to cite that reference is "<code>[#snark]_</code>" in reStructuredText, or "<code>[^snark]</code>" in Markdown.</p>
+<p>In reStructuredText, <span class="kw" data-bcp14="should" tabindex="0">write</span> the entry for that reference in the <a href="#references">References</a> section in this form:</p>
+<pre>.. [#snark] `The Hunting of the Snark &lt;https://www.gutenberg.org/files/29888/29888-h/29888-h.htm&gt;`_. Lewis Carroll, with illustrations by Henry Holiday. MacMillan and Co. London. March 29, 1876.</pre>
+<p>In Markdown, <span class="kw" data-bcp14="should" tabindex="0">write</span> the entry in this form:</p>
+<pre>[^snark] [The Hunting of the Snark](https://www.gutenberg.org/files/29888/29888-h/29888-h.htm). Lewis Carroll, with illustrations by Henry Holiday. MacMillan and Co. London. March 29, 1876.</pre>
+<p>Note that each entry <span class="kw" data-bcp14="must" tabindex="0">must</span> be on one line. This applies even if the line becomes very long. In Markdown, there <span class="kw" data-bcp14="must" tabindex="0">must</span> be a blank line between entries.</p>
+<p>At this time, in the rendering of a Markdown ZIP, the references are put in the order of their first use. In the rendering of a reStructuredText ZIP, the references stay in the same order as in the References section.</p>
+<p>To make a link to a different section of the same ZIP, use "<code>`Section title`_</code>" in reStructuredText, or "<code>[Section title]</code>" in Markdown.</p>
+</section>
+
+<section id="citing-the-zcash-protocol-specification">
+<h3>Citing the Zcash protocol specification</h3>
+<p>For a reference to the Zcash protocol specification, it is better to make the link to a section anchor. Give that reference the name <code>[#protocol-&lt;anchor&gt;]</code>. Then it is more likely that the link will stay valid if the section numbers change or if content is moved. In most PDF viewers, you can click a section heading to show the anchors in the protocol specification. <span class="kw" data-bcp14="should" tabindex="0">We recommend that</span> references to specific sections have a version. This applies although the target of the link will be the most recent stable version.</p>
+<p>Do not include the "<code>https://zips.z.cash/</code>" part of URLs to ZIPs or to the protocol specification.</p>
+</section>
+</section>
+
+<section id="reference-implementation">
+<h2>Reference implementation</h2>
+<p>{This section is fully optional. If it is present, it usually contains links to zcashd or zebrad pull requests.}</p>
+</section>
+
+<section id="source-errata">
+<h2>Source errata</h2>
+<ul>
+<li>Line 155: <code class="erratum">\$latex code\$</code> has a backslash before each dollar sign. The backslashes are escape characters in the source document only. The syntax that an author writes is <code>$latex code$</code>.</li>
+</ul>
+</section>
+
+<section id="references" class="verbatim">
+<h2>References</h2>
+<dl class="refs">
+<dt id="BCP14">[BCP14]</dt>
+<dd><a href="https://www.rfc-editor.org/info/bcp14">Information on BCP 14 — "RFC 2119: Key words for use in RFCs to Indicate Requirement Levels" and "RFC 8174: Ambiguity of Uppercase vs Lowercase in RFC 2119 Key Words"</a></dd>
+<dt id="protocol">[protocol]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf">Zcash Protocol Specification, Version 2022.3.8 or later</a></dd>
+<dt id="protocol-introduction">[protocol-introduction]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#introduction">Zcash Protocol Specification, Version 2022.3.8. Section 1: Introduction</a></dd>
+<dt id="protocol-blockchain">[protocol-blockchain]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#blockchain">Zcash Protocol Specification, Version 2022.3.8. Section 3.3: The Block Chain</a></dd>
+<dt id="protocol-networks">[protocol-networks]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#networks">Zcash Protocol Specification, Version 2022.3.8. Section 3.12: Mainnet and Testnet</a></dd>
+<dt id="katex">[katex]</dt>
+<dd><a href="https://katex.org/">KaTeX - The fastest math typesetting library for the web</a></dd>
+<dt id="zip-0000">[zip-0000]</dt>
+<dd><a href="zip-0000.html">ZIP 0: ZIP Process</a></dd>
+<dt id="snark">[snark]</dt>
+<dd><a href="https://www.gutenberg.org/files/29888/29888-h/29888-h.htm">The Hunting of the Snark</a>. Lewis Carroll, with illustrations by Henry Holiday. MacMillan and Co. London. March 29, 1876.</dd>
+</dl>
+</section>
+</main>
+</body>
+</html>

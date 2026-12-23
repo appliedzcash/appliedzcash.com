@@ -1,0 +1,713 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="ste-source" content="zips/zip-0032.rst@c41951cc43">
+<title>ZIP 32: Shielded Hierarchical Deterministic Wallets (STE)</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.33/dist/katex.min.css" integrity="sha384-fgYS3VC1089n2J3rVcEbXDHlnDLQ9B2Y1hvpQ720q1NvxCduQqT4JoGc4u2QCnzE" crossorigin="anonymous">
+<link rel="stylesheet" href="../style.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.33/dist/katex.min.js" integrity="sha384-YPHNAPyrxGS8BNnA7Q4ommqra8WQPEjooVSLzFgwgs8OXJBvadbyvx4QpfiFurGr" crossorigin="anonymous"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.33/dist/contrib/auto-render.min.js" integrity="sha384-JKXHIJf8PKPyDFptuKZoUyMRQJAmQKj4B4xyOca62ebJhciMYGiDdq/9twUUWyZH" crossorigin="anonymous" onload="renderMathInElement(document.body);"></script>
+</head>
+<body>
+<header class="site-head"><a href="../index.html">Zcash in Simplified Technical English</a></header>
+<main>
+<p class="ste-note">This page is the Simplified Technical English version of ZIP 32. The <a href="https://zips.z.cash/zip-0032">source ZIP</a> is the normative text. Read the <a href="../rules.html">writing rules</a> to understand the marked words.</p>
+
+<h1>ZIP 32: Shielded Hierarchical Deterministic Wallets</h1>
+
+<pre>ZIP: 32
+Title: Shielded Hierarchical Deterministic Wallets
+Owners: Jack Grigg &lt;thestr4d@gmail.com&gt;
+        Daira-Emma Hopwood &lt;daira@jacaranda.org&gt;
+Credits: Sean Bowe
+         Kris Nuttycombe
+         Ying Tong Lai
+         Pieter Wuille
+         Marek Palatinus
+         Pavol Rusnak
+Status: Final
+Category: Standards / Wallet
+Created: 2018-05-22
+License: MIT</pre>
+
+<section id="terminology">
+<h2>Terminology</h2>
+<p>On this page, STE words are in the place of the BCP 14 key words of the source. Refer to the <a href="../rules.html#keywords">key word table</a>.</p>
+<p>"Jubjub" is the elliptic curve that is defined in <a class="ref" href="#protocol-jubjub">[protocol-jubjub]</a>.</p>
+<p>A "cryptovalue" is a high-entropy value that is used in a cryptographic protocol. A cryptovalue is not necessarily a key.</p>
+<p>A "chain code" is a cryptovalue. A chain code is necessary, together with a spending key, to derive the descendant keys and addresses of that key.</p>
+<p>The terms "Testnet" and "Mainnet" have the meanings that are given in section 3.12 of the Zcash Protocol Specification <a class="ref" href="#protocol-networks">[protocol-networks]</a>.</p>
+</section>
+
+<section id="abstract">
+<h2>Abstract</h2>
+<p>This ZIP contains the definition of a mechanism to extend hierarchical deterministic wallets, as described in BIP 32 <a class="ref" href="#bip-0032">[bip-0032]</a>. With this mechanism, these wallets can support the shielded addresses of Zcash.</p>
+<p>The initial parts of the specification contain the definitions of systems for the derivation of a tree of key components from a single seed. The systems are (mostly) equivalent, but independent. There is one system for each of these shielded pools (the pools have different internal key structures):</p>
+<ul>
+<li>Sapling</li>
+<li>Orchard</li>
+</ul>
+<p>Previous versions of this document also contained the definition of a similar derivation system for the Sprout shielded pool. That system was removed because it was never used. It is unlikely that it will be used, because <code>zcashd</code> no longer generates Sprout addresses. (<code>Zebra</code> and the mobile SDKs never generated Sprout addresses.)</p>
+<p>The last part contains a description of the use of these trees in the context of existing BIP 44 <a class="ref" href="#bip-0044">[bip-0044]</a> wallets.</p>
+<p>Some Zcash wallets use BIP 32 and BIP 44 for transparent Zcash addresses. This specification is a complement to that use. The intention is not to deprecate that use (although the use of transparent addresses has privacy risks).</p>
+</section>
+
+<section id="motivation">
+<h2>Motivation</h2>
+<p>BIP 32 <a class="ref" href="#bip-0032">[bip-0032]</a> is the standard mechanism for the deterministic generation of keys and addresses. Wallets for Bitcoin and its derivatives use this mechanism (this includes the transparent addresses of Zcash <a class="ref" href="#slip-0044">[slip-0044]</a>). Deterministic generation has several advantages over random generation:</p>
+<ul>
+<li>It is sufficient for wallets to store a single seed (this is particularly useful for hardware wallets).</li>
+<li>A one-time backup of the seed can be used to recover funds from all future addresses. The backup is usually stored as a BIP 39 mnemonic <a class="ref" href="#bip-0039">[bip-0039]</a> or as SLIP 39 shares <a class="ref" href="#slip-0039">[slip-0039]</a>.</li>
+<li>Keys are arranged into a tree of chains. Thus wallets can represent "accounts" or other high-level structures.</li>
+<li>Viewing authority or spending authority can be delegated independently for sub-trees. The master seed is not compromised by this delegation.</li>
+</ul>
+<p>At this time, there is no equivalent mechanism for the shielded addresses of Zcash. This is of particular concern for hardware wallets. All devices that are marketed at this time store only a seed internally. These devices trained their users to make a backup of only that seed. With the Sapling network upgrade, it becomes feasible to use hardware wallets with shielded addresses. Thus a standard mechanism to derive shielded addresses is desirable.</p>
+</section>
+
+<section id="conventions">
+<h2>Conventions</h2>
+<p>The Zcash protocol specification <a class="ref" href="#protocol">[protocol]</a> contains the definitions of most of the notation and functions used in this ZIP. For convenience, these definitions are also given here:</p>
+<ul>
+<li>\(\mathsf{truncate}_k(S)\) is the sequence formed from the first \(k\) elements of \(S\).</li>
+<li>\(a\,||\,b\) is the concatenation of the sequence \(a\) and then the sequence \(b\).</li>
+<li>\([k] P\) is the scalar multiplication of the elliptic curve point \(P\) by the scalar \(k\).</li>
+<li>\(\mathsf{LEOS2IP}_\ell(S)\) is the integer in the range \(\{ 0\,..\, 2^\ell - 1 \}\) that is represented in little-endian order by the byte sequence \(S\) of length \(\ell/8\).</li>
+<li>\(\mathsf{I2LEBSP}_\ell(k)\) is the representation of \(k\) as a sequence of \(\ell\) bits in little-endian order.</li>
+<li>\(\mathsf{LEBS2OSP}_\ell(B)\) has this definition when \(\ell\) is a multiple of \(8\): convert each group of 8 bits in \(B\) to a byte value, with the least significant bit first. Then concatenate the bytes that result, in the same order as the groups.</li>
+<li>\(\mathsf{repr}_\mathbb{J}(P)\) is the representation of the Jubjub elliptic curve point \(P\) as a bit sequence. Its definition is in <a class="ref" href="#protocol-jubjub">[protocol-jubjub]</a>.</li>
+<li>\(\mathsf{BLAKE2b}\textsf{-}\mathsf{256}(p, x)\) is unkeyed BLAKE2b-256 in sequential mode, with:
+<ul>
+<li>an output digest length of 32 bytes;</li>
+<li>the 16-byte personalization string \(p\);</li>
+<li>the input \(x\).</li>
+</ul></li>
+<li>\(\mathsf{BLAKE2b}\textsf{-}\mathsf{512}(p, x)\) is unkeyed BLAKE2b-512 in sequential mode, with:
+<ul>
+<li>an output digest length of 64 bytes;</li>
+<li>the 16-byte personalization string \(p\);</li>
+<li>the input \(x\).</li>
+</ul></li>
+<li>\(\mathsf{PRF^{expand}}(\mathsf{sk}, t) :=\) \(\mathsf{BLAKE2b}\textsf{-}\mathsf{512}(\texttt{“Zcash\_ExpandSeed”},\) \(\mathsf{sk}\,||\,t)\).</li>
+<li>\(r_\mathbb{J}\) is the order of the Jubjub large prime subgroup.</li>
+<li>\(r_\mathbb{P}\) is the order of the Pallas curve.</li>
+<li>\(\mathsf{ToScalar^{Sapling}}(x) :=\) \(\mathsf{LEOS2IP}_{512}(x) \pmod{r_\mathbb{J}}\).</li>
+<li>\(\mathsf{ToScalar^{Orchard}}(x) :=\) \(\mathsf{LEOS2IP}_{512}(x) \pmod{r_\mathbb{P}}\).</li>
+<li>The result of \(\mathsf{DiversifyHash^{Sapling}}(d)\) for a diversifier \(d\) is a base point on the Jubjub elliptic curve, or \(\bot\) if the diversifier is invalid. Its instantiation is in <a class="ref" href="#protocol-concretediversifyhash">[protocol-concretediversifyhash]</a>.</li>
+</ul>
+<p>This algorithm, standardized in <a class="ref" href="#NIST-SP-800-38G">[NIST-SP-800-38G]</a>, is used:</p>
+<ul>
+<li>\(\mathsf{FF1}\textsf{-}\mathsf{AES256.Encrypt}(key, tweak, x)\) is the FF1 encryption algorithm with AES and a 256-bit \(key\). The parameters are:
+<ul>
+<li>\(radix = 2\),</li>
+<li>\(minlen = 88\),</li>
+<li>\(maxlen = 88\).</li>
+</ul>
+It is used only with the empty string \(\texttt{“”}\) as the \(tweak\). \(x\) is a sequence of 88 bits, and the output is also a sequence of 88 bits.</li>
+</ul>
+<p>We also define this conversion function:</p>
+<ul>
+<li>\(\mathsf{I2LEOSP}_\ell(k)\) is the byte sequence \(S\) of length \(\ell/8\) that is the little-endian representation of the integer \(k\) in the range \(\{ 0\,..\, 2^\ell - 1 \}\). It is the reverse operation of \(\mathsf{LEOS2IP}_\ell(S)\).</li>
+</ul>
+<p><span class="kw" data-bcp14="should" tabindex="0">We recommend that</span> implementors remember that this ZIP is consistently little-endian (as the Sapling and Orchard specifications are). BIP 32 is the opposite.</p>
+<p>We adapt the path notation of BIP 32 <a class="ref" href="#bip-0032">[bip-0032]</a> to describe shielded HD paths. As in BIP 44 <a class="ref" href="#bip-0044">[bip-0044]</a>, we use prime marks \(\textsf{(}\kern0.1em{}'\textsf{)}\) to indicate hardened derivation (\(\!i' = i + 2^{31}\)):</p>
+<ul>
+<li>\(\mathsf{CKDfvk}(\mathsf{CKDfvk}(\mathsf{CKDfvk}(m_\mathsf{Sapling}, a), b), c)\) is written as \(m_\mathsf{Sapling} / a / b / c\).</li>
+</ul>
+<p class="note">Note: At this time, such a notation is not defined for the result of <a href="#hardened-only-child-key-derivation">Hardened-only child key derivation</a> with non-zero \(\mathsf{lead}\) or non-empty \(\mathsf{tag}\) or both.</p>
+</section>
+
+<section id="specification-wallet-seeds">
+<h2>Specification: Wallet seeds</h2>
+<p>In several of the key derivation algorithms specified in this ZIP, a master key is derived from a seed byte sequence. The length of any such seed byte sequence <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be a minimum of 32 bytes and a maximum of 252 bytes.</p>
+<p>The method to generate such a seed byte sequence for Zcash purposes <span class="kw" data-bcp14="MUST" tabindex="0">must</span> make sure that it has a minimum of 256 bits of entropy. This requirement also applies to any mnemonic or input randomness that is used to get the seed byte sequence. Refer to ZIP 315 <a class="ref" href="#zip-0315-wallet-seeds">[zip-0315-wallet-seeds]</a> for more guidance.</p>
+
+<section id="rationale-for-the-256-bit-entropy-requirement">
+<h3>Rationale for the 256-bit entropy requirement</h3>
+<details>
+<summary class="verbatim">Click to show/hide</summary>
+<p>Throughout the cryptographic design of Zcash, the length of cryptovalues is consistently 256 bits or near 256 bits. The target security level for the protocol against classical cryptanalytic attacks is \(2^{125}\). That is, <span class="kw" data-bcp14="should" tabindex="0">we expect that</span> any such attack takes a minimum of \(2^{125}\) operations, as explained in <a class="ref" href="#zcash-security">[zcash-security]</a>. But this does not imply that 128-bit keys or seeds are sufficient.</p>
+<p>There are good reasons for the apparent difference between the security target and the key length. With this key length:</p>
+<ul>
+<li>The resistance to attacks that use parallel hardware <a class="ref" href="#Bernstein2005">[Bernstein2005]</a> in the multi-user setting <a class="ref" href="#Zaverucha2012">[Zaverucha2012]</a> is better.</li>
+<li>Small entropy losses in the key derivation process are taken into account.</li>
+<li>The analysis of the protocol against quantum attacks is simpler for unknown addresses <a class="ref" href="#zcash-security">[zcash-security]</a>. It is also simpler in the context of a future post-quantum recovery protocol <a class="ref" href="#zip-2005">[zip-2005]</a>.</li>
+</ul>
+<p>In particular, consider the hierarchical key derivation method described in this ZIP. If the seed or mnemonic has entropy less than 256 bits, it is a weak link in the derivation of <em>all</em> keys of that wallet.</p>
+<p><span class="kw" data-bcp14="should" tabindex="0">Remember</span> that an adversary can search for uses of lower-entropy mnemonics across multiple wallets at the same time. The adversary can collect a large set of target addresses (transparent or shielded) or viewing keys or both. Then the adversary can do a brute-force search over mnemonics in a lower-entropy subspace. In this search, the adversary efficiently examines if the first few addresses or viewing keys generated from each mnemonic match any of the targets.</p>
+</details>
+</section>
+</section>
+
+<section id="specification-sapling-key-derivation">
+<h2>Specification: Sapling key derivation</h2>
+
+<section id="sapling-extended-keys">
+<h3>Sapling extended keys</h3>
+<p>BIP 32 contains the definition of a method to derive a number of child keys from a parent key. The private keys and the public keys are both extended with a 32-byte chain code. The purpose is to prevent child keys that depend only on the parent key itself. In the same way, we extend Sapling keys with a chain code here. But the concepts of "private" keys and "public" keys in BIP 32 do not map cleanly to the key components of Sapling. We use this approach:</p>
+<ul>
+<li>We derive child Sapling expanded spending keys, and not Sapling spending keys. Thus we can implement both the hardened derivation mode and the non-hardened derivation mode. (The non-hardened derivation mode is incompatible with Sapling spending keys.)</li>
+<li>We do not derive Sapling public keys directly, because that prevents the use of diversified addresses. Instead of these keys, we derive Sapling full viewing keys. Payment addresses can be generated from Sapling full viewing keys. Thus the trust semantics of BIP 32 stay the same: a person with access to a BIP 32 extended public key can view all transactions that involve that address. This is also possible with a Sapling full viewing key.</li>
+</ul>
+<p>We represent a Sapling extended spending key as \((\mathsf{ask, nsk, ovk, dk, c})\). In this representation:</p>
+<ul>
+<li>\((\mathsf{ask, nsk, ovk})\) is the normal Sapling expanded spending key;</li>
+<li>\(\mathsf{dk}\) is a diversifier key;</li>
+<li>\(\mathsf{c}\) is the chain code.</li>
+</ul>
+<p>We represent a Sapling extended full viewing key as \((\mathsf{ak, nk, ovk, dk, c})\). In this representation:</p>
+<ul>
+<li>\((\mathsf{ak, nk, ovk})\) is the normal Sapling full viewing key;</li>
+<li>\(\mathsf{dk}\) is the same diversifier key as above;</li>
+<li>\(\mathsf{c}\) is the chain code.</li>
+</ul>
+</section>
+
+<section id="sapling-helper-functions">
+<h3>Sapling helper functions</h3>
+<p>Define:</p>
+<ul>
+<li>\(\mathsf{EncodeExtSKParts}(\mathsf{ask, nsk, ovk, dk}) :=\) \(\mathsf{I2LEOSP}_{256}(\mathsf{ask})\) \(||\,\mathsf{I2LEOSP}_{256}(\mathsf{nsk})\) \(||\,\mathsf{ovk}\) \(||\,\mathsf{dk}\)</li>
+<li>\(\mathsf{EncodeExtFVKParts}(\mathsf{ak, nk, ovk, dk}) :=\) \(\mathsf{LEBS2OSP}_{256}(\mathsf{repr}_\mathbb{J}(\mathsf{ak}))\) \(||\,\mathsf{LEBS2OSP}_{256}(\mathsf{repr}_\mathbb{J}(\mathsf{nk}))\) \(||\,\mathsf{ovk}\) \(||\,\mathsf{dk}\)</li>
+</ul>
+</section>
+
+<section id="sapling-master-key-generation">
+<h3>Sapling master key generation</h3>
+<p>Let \(S\) be a seed byte sequence that agrees with the requirements in <a href="#specification-wallet-seeds">Specification: Wallet seeds</a>.</p>
+<ol class="procedure">
+<li>Calculate \(I = \mathsf{BLAKE2b}\textsf{-}\mathsf{512}(\texttt{“ZcashIP32Sapling”}, S)\).</li>
+<li>Split \(I\) into two 32-byte sequences, \(I_L\) and \(I_R\).</li>
+<li>Use \(I_L\) as the master spending key \(\mathsf{sk}_m\), and \(I_R\) as the master chain code \(\mathsf{c}_m\).</li>
+<li>Calculate \(\mathsf{ask}_m\), \(\mathsf{nsk}_m\), and \(\mathsf{ovk}_m\) with the standard Sapling derivation <a class="ref" href="#protocol-saplingkeycomponents">[protocol-saplingkeycomponents]</a>:
+<ul>
+<li>\(\mathsf{ask}_m = \mathsf{ToScalar^{Sapling}}(\mathsf{PRF^{expand}}(\mathsf{sk}_m, [\mathtt{0x00}]))\)</li>
+<li>\(\mathsf{nsk}_m = \mathsf{ToScalar^{Sapling}}(\mathsf{PRF^{expand}}(\mathsf{sk}_m, [\mathtt{0x01}]))\)</li>
+<li>\(\mathsf{ovk}_m = \mathsf{truncate}_{32}(\mathsf{PRF^{expand}}(\mathsf{sk}_m, [\mathtt{0x02}]))\).</li>
+</ul></li>
+<li>Calculate \(\mathsf{dk}_m\) in a similar way:
+<ul>
+<li>\(\mathsf{dk}_m = \mathsf{truncate}_{32}(\mathsf{PRF^{expand}}(\mathsf{sk}_m, [\mathtt{0x10}]))\).</li>
+</ul></li>
+<li>Return \((\mathsf{ask}_m, \mathsf{nsk}_m, \mathsf{ovk}_m, \mathsf{dk}_m, \mathsf{c}_m)\) as the master extended spending key \(m_\mathsf{Sapling}\).</li>
+</ol>
+<p class="note">Note: The master extended key is invalid if \(\mathsf{ask}_m\) is \(0\). It is also invalid if the related \(\mathsf{ivk}\), derived as specified in <a class="ref" href="#protocol-saplingkeycomponents">[protocol-saplingkeycomponents]</a>, is \(0\).</p>
+</section>
+
+<section id="sapling-child-key-derivation">
+<h3>Sapling child key derivation</h3>
+<p>The inputs to the derivation of a child extended key are a parent extended key and an index \(i\). As in BIP 32, the derivation method depends on the type of key that is derived. The method also depends on the type of derivation: hardened or non-hardened.</p>
+
+<section id="deriving-a-child-extended-spending-key">
+<h4>Deriving a child extended spending key</h4>
+<p>\(\mathsf{CKDsk}((\mathsf{ask}_{par}, \mathsf{nsk}_{par}, \mathsf{ovk}_{par}, \mathsf{dk}_{par}, \mathsf{c}_{par}), i)\) \(\rightarrow (\mathsf{ask}_i, \mathsf{nsk}_i, \mathsf{ovk}_i, \mathsf{dk}_i, \mathsf{c}_i)\) :</p>
+<ol class="procedure">
+<li>Examine if \(i \geq 2^{31}\) (if the child is a hardened key).
+<ul>
+<li>If this is true (hardened child): let \(I = \mathsf{PRF^{expand}}(\mathsf{c}_{par}, [\mathtt{0x11}]\) \(||\,\mathsf{EncodeExtSKParts}(\mathsf{ask}_{par}, \mathsf{nsk}_{par}, \mathsf{ovk}_{par}, \mathsf{dk}_{par})\) \(||\,\mathsf{I2LEOSP}_{32}(i))\).</li>
+<li>If this is not true (normal child): let \(I = \mathsf{PRF^{expand}}(\mathsf{c}_{par}, [\mathtt{0x12}]\) \(||\,\mathsf{EncodeExtFVKParts}(\mathsf{ak}_{par}, \mathsf{nk}_{par}, \mathsf{ovk}_{par}, \mathsf{dk}_{par})\) \(||\,\mathsf{I2LEOSP}_{32}(i))\). Here, \((\mathsf{nk}_{par}, \mathsf{ak}_{par}, \mathsf{ovk}_{par})\) is the full viewing key derived from \((\mathsf{ask}_{par}, \mathsf{nsk}_{par}, \mathsf{ovk}_{par})\) as described in <a class="ref" href="#protocol-saplingkeycomponents">[protocol-saplingkeycomponents]</a>.</li>
+</ul></li>
+<li>Split \(I\) into two 32-byte sequences, \(I_L\) and \(I_R\).</li>
+<li>Let \(I_\mathsf{ask} = \mathsf{ToScalar^{Sapling}}(\mathsf{PRF^{expand}}(I_L, [\mathtt{0x13}]))\).</li>
+<li>Let \(I_\mathsf{nsk} = \mathsf{ToScalar^{Sapling}}(\mathsf{PRF^{expand}}(I_L, [\mathtt{0x14}]))\).</li>
+<li>Return:
+<ul>
+<li>\(\mathsf{ask}_i = (I_\mathsf{ask} + \mathsf{ask}_{par}) \pmod{r_\mathbb{J}}\)</li>
+<li>\(\mathsf{nsk}_i = (I_\mathsf{nsk} + \mathsf{nsk}_{par}) \pmod{r_\mathbb{J}}\)</li>
+<li>\(\mathsf{ovk}_i = \mathsf{truncate}_{32}(\mathsf{PRF^{expand}}(I_L, [\mathtt{0x15}]\) \(||\,\mathsf{ovk}_{par}))\)</li>
+<li>\(\mathsf{dk}_i  = \mathsf{truncate}_{32}(\mathsf{PRF^{expand}}(I_L, [\mathtt{0x16}]\) \(||\,\mathsf{dk}_{par}))\)</li>
+<li>\(\mathsf{c}_i   = I_R\).</li>
+</ul></li>
+</ol>
+<p class="note">Note: The child extended key is invalid if \(\mathsf{ask}_i\) is \(0\). It is also invalid if the related \(\mathsf{ivk}\), derived as specified in <a class="ref" href="#protocol-saplingkeycomponents">[protocol-saplingkeycomponents]</a>, is \(0\).</p>
+</section>
+
+<section id="deriving-a-child-extended-full-viewing-key">
+<h4>Deriving a child extended full viewing key</h4>
+<p>Let \(\mathcal{G}^\mathsf{Sapling}\) be as defined in <a class="ref" href="#protocol-concretespendauthsig">[protocol-concretespendauthsig]</a>. Let \(\mathcal{H}^\mathsf{Sapling}\) be as defined in <a class="ref" href="#protocol-saplingkeycomponents">[protocol-saplingkeycomponents]</a>.</p>
+<p>\(\mathsf{CKDfvk}((\mathsf{ak}_{par}, \mathsf{nk}_{par}, \mathsf{ovk}_{par}, \mathsf{dk}_{par}, \mathsf{c}_{par}), i)\) \(\rightarrow (\mathsf{ak}_{i}, \mathsf{nk}_{i}, \mathsf{ovk}_{i}, \mathsf{dk}_{i}, \mathsf{c}_{i})\) :</p>
+<ol class="procedure">
+<li>Examine if \(i \geq 2^{31}\) (if the child is a hardened key).
+<ul>
+<li>If this is true (hardened child): return failure.</li>
+<li>If this is not true (normal child): let \(I = \mathsf{PRF^{expand}}(\mathsf{c}_{par}, [\mathtt{0x12}]\) \(||\,\mathsf{EncodeExtFVKParts}(\mathsf{ak}_{par}, \mathsf{nk}_{par}, \mathsf{ovk}_{par}, \mathsf{dk}_{par})\) \(||\,\mathsf{I2LEOSP}_{32}(i))\).</li>
+</ul></li>
+<li>Split \(I\) into two 32-byte sequences, \(I_L\) and \(I_R\).</li>
+<li>Let \(I_\mathsf{ask} = \mathsf{ToScalar^{Sapling}}(\mathsf{PRF^{expand}}(I_L, [\mathtt{0x13}]))\).</li>
+<li>Let \(I_\mathsf{nsk} = \mathsf{ToScalar^{Sapling}}(\mathsf{PRF^{expand}}(I_L, [\mathtt{0x14}]))\).</li>
+<li>Return:
+<ul>
+<li>\(\mathsf{ak}_i  = [I_\mathsf{ask}]\,\mathcal{G}^\mathsf{Sapling} + \mathsf{ak}_{par}\)</li>
+<li>\(\mathsf{nk}_i  = [I_\mathsf{nsk}]\,\mathcal{H}^\mathsf{Sapling} + \mathsf{nk}_{par}\)</li>
+<li>\(\mathsf{ovk}_i = \mathsf{truncate}_{32}(\mathsf{PRF^{expand}}(I_L, [\mathtt{0x15}]\) \(||\,\mathsf{ovk}_{par}))\)</li>
+<li>\(\mathsf{dk}_i  = \mathsf{truncate}_{32}(\mathsf{PRF^{expand}}(I_L, [\mathtt{0x16}]\) \(||\,\mathsf{dk}_{par}))\)</li>
+<li>\(\mathsf{c}_i   = I_R\).</li>
+</ul></li>
+</ol>
+<p class="note">Note: The child extended key is invalid if \(\mathsf{ak}_i\) is the zero point of Jubjub. It is also invalid if the related \(\mathsf{ivk}\), derived as specified in <a class="ref" href="#protocol-saplingkeycomponents">[protocol-saplingkeycomponents]</a>, is \(0\).</p>
+</section>
+</section>
+
+<section id="sapling-internal-key-derivation">
+<h3>Sapling internal key derivation</h3>
+<p>The results of the derivation mechanisms above are external addresses that are satisfactory to give to senders. We also want to make one more address, derived from a given external address. Wallets use this address for internal operations such as change and auto-shielding.</p>
+<p>With BIP 44, it is possible to derive a stream of external and internal addresses in the same hierarchical derivation tree <a class="ref" href="#bip-0044">[bip-0044]</a>. Here it is different. For any external full viewing key, it is only necessary that we can derive a single internal full viewing key. This internal full viewing key has viewing authority for internal transfers only. It is also necessary that we can derive the related internal spending key if we have the external spending key.</p>
+
+<section id="deriving-a-sapling-internal-spending-key">
+<h4>Deriving a Sapling internal spending key</h4>
+<p>Let \((\mathsf{ask}, \mathsf{nsk}, \mathsf{ovk}, \mathsf{dk})\) be the external spending key.</p>
+<ol class="procedure">
+<li>Derive the related \(\mathsf{ak}\) and \(\mathsf{nk}\) as specified in <a class="ref" href="#protocol-saplingkeycomponents">[protocol-saplingkeycomponents]</a>.</li>
+<li>Let \(I = \textsf{BLAKE2b-256}(\texttt{“Zcash\_SaplingInt”}, \mathsf{EncodeExtFVKParts}(\mathsf{ak}, \mathsf{nk}, \mathsf{ovk}, \mathsf{dk}))\).</li>
+<li>Let \(I_\mathsf{nsk} = \mathsf{ToScalar^{Sapling}}(\mathsf{PRF^{expand}}(I, [\mathtt{0x17}]))\).</li>
+<li>Let \(R = \mathsf{PRF^{expand}}(I, [\mathtt{0x18}])\).</li>
+<li>Let \(\mathsf{nsk_{internal}} = (I_\mathsf{nsk} + \mathsf{nsk}) \pmod{r_\mathbb{J}}\).</li>
+<li>Split \(R\) into two 32-byte sequences, \(\mathsf{dk_{internal}}\) and \(\mathsf{ovk_{internal}}\).</li>
+<li>Return the internal spending key as \((\mathsf{ask}, \mathsf{nsk_{internal}}, \mathsf{ovk_{internal}}, \mathsf{dk_{internal}})\).</li>
+</ol>
+<p class="note">Note: The child extended key is invalid if \(\mathsf{ak}\) is the zero point of Jubjub. It is also invalid if the related \(\mathsf{ivk}\), derived as specified in <a class="ref" href="#protocol-saplingkeycomponents">[protocol-saplingkeycomponents]</a>, is \(0\).</p>
+</section>
+
+<section id="deriving-a-sapling-internal-full-viewing-key">
+<h4>Deriving a Sapling internal full viewing key</h4>
+<p>Let \(\mathcal{H}^\mathsf{Sapling}\) be as defined in <a class="ref" href="#protocol-saplingkeycomponents">[protocol-saplingkeycomponents]</a>.</p>
+<p>Let \((\mathsf{ak}, \mathsf{nk}, \mathsf{ovk}, \mathsf{dk})\) be the external full viewing key.</p>
+<ol class="procedure">
+<li>Let \(I = \textsf{BLAKE2b-256}(\texttt{“Zcash\_SaplingInt”}, \mathsf{EncodeExtFVKParts}(\mathsf{ak}, \mathsf{nk}, \mathsf{ovk}, \mathsf{dk}))\).</li>
+<li>Let \(I_\mathsf{nsk} = \mathsf{ToScalar^{Sapling}}(\mathsf{PRF^{expand}}(I, [\mathtt{0x17}]))\).</li>
+<li>Let \(R = \mathsf{PRF^{expand}}(I, [\mathtt{0x18}])\).</li>
+<li>Let \(\mathsf{nk_{internal}} = [I_\mathsf{nsk}] \mathcal{H}^\mathsf{Sapling} + \mathsf{nk}\).</li>
+<li>Split \(R\) into two 32-byte sequences, \(\mathsf{dk_{internal}}\) and \(\mathsf{ovk_{internal}}\).</li>
+<li>Return the internal full viewing key as \((\mathsf{ak}, \mathsf{nk_{internal}}, \mathsf{ovk_{internal}}, \mathsf{dk_{internal}})\).</li>
+</ol>
+<p>In this design, we use the same technique as non-hardened derivation. The result is a full viewing key that has the same spend authority (the private key related to \(\mathsf{ak}\)) as the original key. But this full viewing key has viewing authority only for internal transfers.</p>
+<p>The values of \(I\), \(I_\mathsf{nsk}\), and \(R\) are the same in two derivations: that of a full viewing key, and that of the related spending key. These two derivations are shown in the diagram that follows:</p>
+<figure>
+<img src="zip-0032-sapling-internal-key-derivation.png" alt="Diagram of Sapling internal key derivation" width="900" style="max-width: 100%; height: auto;">
+<figcaption>Diagram of Sapling internal key derivation</figcaption>
+</figure>
+<p>(For simplicity, the proof authorizing key is not shown.)</p>
+<p>This method to derive internal keys is applied to external keys that are children of the Account level. It was implemented in <code>zcashd</code> as part of the support for ZIP 316 <a class="ref" href="#zip-0316">[zip-0316]</a>.</p>
+<p class="note">Note: The internal extended key is invalid if \(\mathsf{ak}\) is the zero point of Jubjub. It is also invalid if the related \(\mathsf{ivk_{internal}}\) is \(0\). This \(\mathsf{ivk_{internal}}\) is derived from the internal full viewing key as specified in <a class="ref" href="#protocol-saplingkeycomponents">[protocol-saplingkeycomponents]</a>.</p>
+</section>
+</section>
+
+<section id="sapling-diversifier-derivation">
+<h3>Sapling diversifier derivation</h3>
+<p>The 88-bit diversifiers for a Sapling extended key are derived from its diversifier key \(\mathsf{dk}\). We make the sequence of diversifiers pseudorandom, and uncorrelated to the sequence of any other account. The purpose is to prevent a leak, from the diversifier, of the number of diversified addresses already generated for an account. To get the maximum possible diversifier range with no repetitions caused by the birthday bound, we use FF1-AES256 as a Pseudo-Random Permutation, as follows:</p>
+<ul>
+<li>Let \(j\) be the index of the diversifier to derive, in the range \(0\,..\, 2^{88} - 1\).</li>
+<li>\(d_j = \mathsf{FF1}\textsf{-}\mathsf{AES256.Encrypt}(\mathsf{dk}, \texttt{“”}, \mathsf{I2LEBSP}_{88}(j))\).</li>
+</ul>
+<p>A diversifier \(d_j\) is valid if \(\mathsf{DiversifyHash^{Sapling}}(d_j) \neq \bot\). For a given \(\mathsf{dk}\), approximately half of the possible values of \(j\) result in valid diversifiers.</p>
+<p>By definition, the default diversifier for a Sapling extended key is \(d_j\), where \(j\) is the smallest nonnegative integer that results in a valid diversifier.</p>
+</section>
+</section>
+
+<section id="specification-hardened-only-key-derivation">
+<h2>Specification: Hardened-only key derivation</h2>
+<p>The derivation mechanism for Sapling addresses specified above has significant complexity, to support non-hardened derivation. In the several years since the deployment of Sapling, we saw no use cases for non-hardened derivation. For that reason, we now have a general hardened-only derivation process. This process stays compatible with the semantics of existing derivation paths. Thus it is possible to derive the same path across multiple contexts.</p>
+<p>The functions defined in this section are intended for internal use by context-specific mechanisms in later sections. They are not intended for direct use.</p>
+
+<section id="instantiation">
+<h3>Instantiation</h3>
+<p>Let \(\mathsf{Context}\) be the context where the hardened-only key derivation process is instantiated (for example, a shielded protocol). We define two context-specific constants:</p>
+<ul>
+<li>\(\mathsf{Context.MKGDomain}\) is a sequence of 16 bytes. It is used as a domain separator during master key generation. <span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> it is disjoint from other domain separators used with BLAKE2b in Zcash protocols.</li>
+<li>\(\mathsf{Context.CKDDomain}\) is a byte value. It is used as a domain separator during child key derivation. <span class="kw" data-bcp14="should" tabindex="0">We recommend that</span> this value is tracked as part of the global set of domains defined for \(\mathsf{PRF^{expand}}\).</li>
+</ul>
+</section>
+
+<section id="hardened-only-master-key-generation">
+<h3>Hardened-only master key generation</h3>
+<p>Let \(\mathsf{IKM}\) be a byte sequence of input key material. \(\mathsf{IKM}\) <span class="kw" data-bcp14="MUST" tabindex="0">must</span> have an unambiguous encoding within the given context. <span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> \(\mathsf{IKM}\) contains a minimum of 256 bits of entropy. <span class="kw" data-bcp14="RECOMMENDED" tabindex="0">We recommend that</span> the encoding is prefix-free. If multiple fields are encoded, length fields <span class="kw" data-bcp14="may" tabindex="0">can</span> be necessary for a prefix-free encoding.</p>
+<p>\(\mathsf{MKGh}^\mathsf{Context}(\mathsf{IKM}) \rightarrow (\mathsf{sk}_m, \mathsf{c}_m)\) :</p>
+<ol class="procedure">
+<li>Calculate \(I = \mathsf{BLAKE2b}\textsf{-}\mathsf{512}(\mathsf{Context.MKGDomain}, \mathsf{IKM})\).</li>
+<li>Split \(I\) into two 32-byte sequences, \(I_L\) and \(I_R\).</li>
+<li>Use \(I_L\) as the master secret key \(\mathsf{sk}_m\).</li>
+<li>Use \(I_R\) as the master chain code \(\mathsf{c}_m\).</li>
+<li>Return \((\mathsf{sk}_m, \mathsf{c}_m)\).</li>
+</ol>
+</section>
+
+<section id="hardened-only-child-key-derivation">
+<h3>Hardened-only child key derivation</h3>
+<p>The function for child key derivation defined here has the integer child index \(i\) as an input. It also has two other inputs: a lead byte \(\mathsf{lead}\) (used for domain separation) and a byte sequence \(\mathsf{tag}\). The output for each triple \((i, \mathsf{lead}, \mathsf{tag})\) is independent.</p>
+<p>\(\mathsf{CKDh}^\mathsf{Context}((\mathsf{sk}_{par}, \mathsf{c}_{par}), i, \mathsf{lead}, \mathsf{tag})\) \(\rightarrow (\mathsf{sk}_{child}, \mathsf{c}_{child})\) :</p>
+<ol class="procedure">
+<li>If \(i &lt; 2^{31}\) (non-hardened child index): return failure.</li>
+<li>Let \(\mathsf{lead\_enc} = \begin{cases} \,[\,],&amp;\!\!\textsf{if } \mathsf{lead} = 0 \textsf{ and } \mathsf{tag} = [\,] \\ \,[\mathsf{lead}],&amp;\!\!\textsf{otherwise.}\end{cases}\)</li>
+<li>Let \(I = \mathsf{PRF^{expand}}(\mathsf{c}_{par}, [\mathsf{Context.CKDDomain}]\,||\,\mathsf{sk}_{par}\,||\,\mathsf{I2LEOSP}_{32}(i)\,||\,\mathsf{lead\_enc}\,||\,\mathsf{tag})\).</li>
+<li>Split \(I\) into two 32-byte sequences, \(I_L\) and \(I_R\).</li>
+<li>Return \((I_L, I_R)\).</li>
+</ol>
+<p class="note">Note: In the input to \(\mathsf{PRF^{expand}}\), the encoding of the case \(\mathsf{lead} = 0\) and \(\mathsf{tag} = [\,]\) is compatible with the \(\mathsf{CKDh}\) definition in previous versions of this specification. (Those versions are from before the addition of \(\mathsf{lead}\) and \(\mathsf{tag}\).)</p>
+</section>
+</section>
+
+<section id="specification-orchard-key-derivation">
+<h2>Specification: Orchard key derivation</h2>
+<p>We support only hardened key derivation for Orchard. We instantiate the hardened key generation process with these constants:</p>
+<ul>
+<li>\(\mathsf{Orchard.MKGDomain} = \texttt{“ZcashIP32Orchard”}\)</li>
+<li>\(\mathsf{Orchard.CKDDomain} = \mathtt{0x81}\)</li>
+</ul>
+
+<section id="orchard-extended-keys">
+<h3>Orchard extended keys</h3>
+<p>We represent an Orchard extended spending key as \((\mathsf{sk, c})\). In this representation, \(\mathsf{sk}\) is the normal Orchard spending key (opaque 32 bytes), and \(\mathsf{c}\) is the chain code.</p>
+</section>
+
+<section id="orchard-master-key-generation">
+<h3>Orchard master key generation</h3>
+<p>Let \(S\) be a seed byte sequence that agrees with the requirements in <a href="#specification-wallet-seeds">Specification: Wallet seeds</a>.</p>
+<ol class="procedure">
+<li>Return \(\mathsf{MKGh}^\mathsf{Orchard}(S)\) as the master extended spending key \(m_\mathsf{Orchard}\).</li>
+</ol>
+</section>
+
+<section id="orchard-child-key-derivation">
+<h3>Orchard child key derivation</h3>
+<p>\(\mathsf{CKDsk}((\mathsf{sk}_{par}, \mathsf{c}_{par}), i)\) \(\rightarrow (\mathsf{sk}_{i}, \mathsf{c}_i)\) :</p>
+<ol class="procedure">
+<li>Return \(\mathsf{CKDh}^\mathsf{Orchard}((\mathsf{sk}_{par}, \mathsf{c}_{par}), i, 0, [\,])\)</li>
+</ol>
+<p class="note">Note: With small probability, the external FVK from the child spending key that results <span class="kw" data-bcp14="may" tabindex="0">can</span> be invalid, as specified in <a class="ref" href="#protocol-orchardkeycomponents">[protocol-orchardkeycomponents]</a>. With small probability, the related internal FVK, derived as specified in the next section, <span class="kw" data-bcp14="may" tabindex="0">can</span> also be invalid.</p>
+</section>
+
+<section id="orchard-internal-key-derivation">
+<h3>Orchard internal key derivation</h3>
+<p>As for Sapling, we want to make one more address for a given external address. Wallets use this address for internal operations such as change and auto-shielding. That is, for any external full viewing key, it is necessary that we can derive a single internal full viewing key. This internal full viewing key has viewing authority for internal transfers only. It is also necessary that we can derive the related internal spending key if we have the external spending key.</p>
+<p>Let \(\mathsf{ask}\) be the spend authorizing key, if it is available. Let \((\mathsf{ak}, \mathsf{nk}, \mathsf{rivk})\) be the related external full viewing key. We get this key as specified in <a class="ref" href="#protocol-orchardkeycomponents">[protocol-orchardkeycomponents]</a>.</p>
+<p>Define \(\mathsf{DeriveInternalFVK^{Orchard}}(\mathsf{ak}, \mathsf{nk}, \mathsf{rivk})\) as follows:</p>
+<ol class="procedure">
+<li>Let \(K = \mathsf{I2LEBSP}_{256}(\mathsf{rivk})\).</li>
+<li>Let \(\mathsf{rivk_{internal}} = \mathsf{ToScalar^{Orchard}}\big(\mathsf{PRF}^{\mathsf{expand}}_{K}\big([\mathtt{0x83}] \,||\, \mathsf{I2LEOSP_{256}}(\mathsf{ak}) \,||\, \mathsf{I2LEOSP_{256}}(\mathsf{nk})\kern-0.1em\big)\kern-0.15em\big)\).</li>
+<li>Return \((\mathsf{ak}, \mathsf{nk}, \mathsf{rivk_{internal}})\).</li>
+</ol>
+<p>When \(\mathsf{DeriveInternalFVK^{Orchard}}\) is applied to the external full viewing key, the result is the internal full viewing key. The related expanded internal spending key is \((\mathsf{ask}, \mathsf{nk}, \mathsf{rivk_{internal}})\).</p>
+<p>This internal key derivation procedure is different from <a href="#sapling-internal-key-derivation">Sapling internal key derivation</a>: we do not base it on non-hardened derivation. Non-hardened derivation is not defined for Orchard. To get the separation of viewing authority that we want, we change only the \(\mathsf{rivk_{internal}}\) field, relative to the external full viewing key. As a result, the derived \(\mathsf{dk_{internal}}\), \(\mathsf{ivk_{internal}}\) and \(\mathsf{ovk_{internal}}\) fields are different. This is specified in <a class="ref" href="#protocol-orchardkeycomponents">[protocol-orchardkeycomponents]</a> and shown in the diagram that follows:</p>
+<figure>
+<img src="zip-0032-orchard-internal-key-derivation.png" alt="Diagram of Orchard internal key derivation, also showing derivation from the parent extended spending key" width="720" style="max-width: 100%; height: auto;">
+<figcaption>Diagram of Orchard internal key derivation. The derivation from the parent extended spending key is also shown.</figcaption>
+</figure>
+<p class="hanging-indent">\(\ast\,\) The derivations of \(\mathsf{ask}\) and \(\mathsf{rivk}\) shown in the diagram are not the only possibility. For more detail, refer to § 4.2.3 <span class="verbatim">‘Orchard Key Components’</span> in the protocol specification <a class="ref" href="#protocol-orchardkeycomponents">[protocol-orchardkeycomponents]</a>. But if \(\mathsf{ask}\), \(\mathsf{ak}\), \(\mathsf{nk}\), \(\mathsf{rivk}\), and \(\mathsf{rivk_{internal}}\) are not generated as in the diagram, recovery of the notes that result <span class="kw" data-bcp14="may" tabindex="0">can</span> be impossible. This applies to recovery as specified in ZIP 2005 <a class="ref" href="#zip-2005">[zip-2005]</a>, if attacks that use quantum computers become practical.</p>
+<p>This method to derive internal keys is applied to external keys that are children of the Account level. It was implemented in <code>zcashd</code> as part of the support for ZIP 316 <a class="ref" href="#zip-0316">[zip-0316]</a>.</p>
+<p class="note">Note: The FVK that results <span class="kw" data-bcp14="may" tabindex="0">can</span> be invalid, as specified in <a class="ref" href="#protocol-orchardkeycomponents">[protocol-orchardkeycomponents]</a>.</p>
+</section>
+
+<section id="orchard-diversifier-and-ovk-derivation">
+<h3>Orchard diversifier and OVK derivation</h3>
+<p>As for Sapling, we define a mechanism for the deterministic derivation of a sequence of diversifiers. We do this with no leak of the number of diversified addresses already generated for an account. For Orchard, we derive a diversifier key directly from the full viewing key, and not as part of the extended spending key. This is different from Sapling. Thus, with the full viewing key, it is possible to find the position of a diversifier in the sequence. This agrees with the capabilities of a Sapling extended full viewing key, but the key structure is simpler.</p>
+<p>Let \(\mathsf{DeriveDkAndOvk^{Orchard}}\) be as defined in <a class="ref" href="#protocol-orchardkeycomponents">[protocol-orchardkeycomponents]</a>.</p>
+<p>Given an Orchard full viewing key \((\mathsf{ak}, \mathsf{nk}, \mathsf{rivk})\) (this key <span class="kw" data-bcp14="may" tabindex="0">can</span> be external or internal):</p>
+<ul>
+<li>\((\mathsf{dk}, \mathsf{ovk}) = \mathsf{DeriveDkAndOvk^{Orchard}}(\mathsf{rivk}, \mathsf{ak}, \mathsf{nk})\).</li>
+<li>Let \(j\) be the index of the diversifier to derive, in the range \(0\,..\, 2^{88} - 1\).</li>
+<li>\(\mathsf{d}_j = \mathsf{FF1}\textsf{-}\mathsf{AES256.Encrypt}\big(\mathsf{dk}, \texttt{“”}, \mathsf{I2LEBSP}_{88}(j)\kern-0.1em\big)\).</li>
+</ul>
+<p class="note">Note: All Orchard diversifiers are valid (this is different from Sapling). Thus all possible values of \(j\) result in valid diversifiers.</p>
+<p>By definition, the default diversifier for \((\mathsf{ak}, \mathsf{nk}, \mathsf{rivk})\) is \(\mathsf{d}_0\).</p>
+<p>There is no mechanism to derive different Outgoing Viewing Keys (\(\!\mathsf{ovk}\)) for each diversified address. The reason is that payments are sent from accounts (with external or internal scope), and not from specific diversified addresses <a class="ref" href="#zip-0316-usage-of-outgoing-viewing-keys">[zip-0316-usage-of-outgoing-viewing-keys]</a>.</p>
+</section>
+</section>
+
+<section id="specification-registered-key-derivation">
+<h2>Specification: Registered key derivation</h2>
+<p>Some application protocols are defined by a ZIP. For such a protocol, it is sometimes necessary to define an HD subtree that does not collide with keys derived for other protocols. This applies as far as it is possible to make sure of it with the ZIP process <a class="ref" href="#zip-0000">[zip-0000]</a>.</p>
+<p>Within this subtree, the application protocol <span class="kw" data-bcp14="may" tabindex="0">can</span> have derivation paths related to the paths used for existing key material. An example is the derivation of an account-level key. The instantiation of the hardened key generation process that follows <span class="kw" data-bcp14="may" tabindex="0">can</span> be used for this purpose.</p>
+<p><span class="kw" data-bcp14="RECOMMENDED" tabindex="0">We strongly recommend that</span> implementors make sure that the documentation of these items in the related ZIP is substantially complete:</p>
+<ul>
+<li>the context string or strings;</li>
+<li>the usage of the key tree of the application protocol;</li>
+<li>the derivation paths of the key tree of the application protocol.</li>
+</ul>
+<p><span class="kw" data-bcp14="RECOMMENDED" tabindex="0">We strongly recommend that</span> implementors do this before public deployment of software or hardware that uses this mechanism. Later updates and corrections are possible in the ZIP process.</p>
+<p>Let \(\mathsf{ContextString}\) be a globally-unique non-empty sequence of a maximum of 252 bytes. This sequence is the identifier of the intended context.</p>
+<p>We instantiate the hardened key generation process with these constants:</p>
+<ul>
+<li>\(\mathsf{Registered.MKGDomain} = \texttt{“ZIPRegistered\_KD”}\)</li>
+<li>\(\mathsf{Registered.CKDDomain} = \mathtt{0xAC}\)</li>
+</ul>
+
+<section id="registered-subtree-root-key-generation">
+<h3>Registered subtree root key generation</h3>
+<p>Let \(S\) be a seed byte sequence that agrees with the requirements in <a href="#specification-wallet-seeds">Specification: Wallet seeds</a>.</p>
+<p>We get the registered subtree root as follows:</p>
+<p>\(\mathsf{RegKD}(\mathsf{ContextString}, \mathsf{S}, \mathsf{ZipNumber})\) \(\rightarrow (\mathsf{sk}_{subtree}, \mathsf{c}_{subtree})\) :</p>
+<ol class="procedure">
+<li>Let \((\mathsf{sk}_{m}, \mathsf{c}_{m}) = \mathsf{MKGh}^\mathsf{Registered}([\mathsf{length}(\mathsf{ContextString})]\,||\,\mathsf{ContextString}\,||\,[\mathsf{length}(S)]\,||\,S)\).</li>
+<li>Return \(\mathsf{CKDh}^\mathsf{Registered}((\mathsf{sk}_{m}, \mathsf{c}_{m}), \mathsf{ZipNumber} + 2^{31}, 0, [\,])\).</li>
+</ol>
+<p class="note">Note: The intermediate key \((\mathsf{sk}_{m}, \mathsf{c}_{m})\) is sufficient to derive the subtree root for application protocols defined in <em>any</em> ZIP with the same \(\mathsf{ContextString}\) and seed. This scope of grant is potentially dangerous, because it is not possible to know the future protocols that will use this mechanism. Thus <span class="kw" data-bcp14="SHOULD NOT" tabindex="0">we recommend that</span> \((\mathsf{sk}_{m}, \mathsf{c}_{m})\) is not used or stored directly without careful consideration of the security consequences.</p>
+</section>
+
+<section id="registered-child-key-derivation">
+<h3>Registered child key derivation</h3>
+<p>The function for child key derivation defined here has the integer child index \(i\) as an input. It also has a byte sequence \(\mathsf{tag}\) as an input. The child key for each pair \((i, \mathsf{tag})\) is different. If an explicit tag is not necessary, \(\mathsf{tag}\) is set to the empty byte sequence.</p>
+<p class="note">Note: The tag <span class="kw" data-bcp14="MUST" tabindex="0">must</span> have an unambiguous encoding within the given context. <span class="kw" data-bcp14="RECOMMENDED" tabindex="0">We recommend that</span> the encoding is prefix-free. If multiple fields are encoded, length fields <span class="kw" data-bcp14="may" tabindex="0">can</span> be necessary for a prefix-free encoding.</p>
+<p>\(\mathsf{CKDreg}((\mathsf{sk}_{par}, \mathsf{c}_{par}), i, \mathsf{tag})\) \(\rightarrow (\mathsf{sk}_{child}, \mathsf{c}_{child})\) :</p>
+<ol class="procedure">
+<li>Return \(\mathsf{CKDh}^\mathsf{Registered}((\mathsf{sk}_{par}, \mathsf{c}_{par}), i, 0, \mathsf{tag})\).</li>
+</ol>
+</section>
+
+<section id="full-width-child-cryptovalue-derivation">
+<h3>Full-width child cryptovalue derivation</h3>
+<p>It is possible that a 64-byte cryptovalue is necessary for the application protocol (for example, to prevent an entropy bottleneck in its later operations). In that case, a process similar to <a href="#registered-child-key-derivation">Registered child key derivation</a> above can be used to get such a cryptovalue at a given child index. As before, a tag is optional. The same considerations about the encoding of the \(\mathsf{tag}\) apply as above.</p>
+<p>\(\mathsf{derive\_child\_cryptovalue}((\mathsf{sk}_{par}, \mathsf{c}_{par}), i, \mathsf{tag})\) \(\rightarrow \mathsf{K}_{child}\) :</p>
+<ol class="procedure">
+<li>Let \((I_L, I_R) = \mathsf{CKDh}^\mathsf{Registered}((\mathsf{sk}_{par}, \mathsf{c}_{par}), i, 1, \mathsf{tag})\).</li>
+<li>Return \(I_L\,||\,I_R\).</li>
+</ol>
+<p>To prevent doubt: the output of \(\mathsf{derive\_child\_cryptovalue}\) <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> be supplied as input to any key derivation function defined in ZIP 32. In particular, it <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> be reinterpreted directly or indirectly as an input to \(\mathsf{CKDh}\).</p>
+</section>
+</section>
+
+<section id="specification-ad-hoc-key-derivation-deprecated">
+<h2>Specification: Ad-hoc key derivation (deprecated)</h2>
+<p>For compatibility with existing deployments, we also define a mechanism to derive ad-hoc key trees. These key trees are for private use by applications, without ecosystem coordination. In previous iterations of this ZIP, the name of this mechanism was "arbitrary key derivation". But that term caused confusion about the applicability of the mechanism.</p>
+<p>There is no guarantee of non-collision between different application protocols. There is also no method to tie these key trees to well-defined specification or documentation processes. Thus <span class="kw" data-bcp14="NOT RECOMMENDED" tabindex="0">we recommend that</span> this mechanism is not used for new protocols.</p>
+<p>Let \(\mathsf{ContextString}\) be a globally-unique non-empty sequence of a maximum of 252 bytes. This sequence is the identifier of the intended context.</p>
+<p>We instantiate the hardened key derivation process with these constants:</p>
+<ul>
+<li>\(\mathsf{Adhoc.MKGDomain} = \texttt{“ZcashArbitraryKD”}\)</li>
+<li>\(\mathsf{Adhoc.CKDDomain} = \mathtt{0xAB}\)</li>
+</ul>
+
+<section id="ad-hoc-master-key-generation-deprecated">
+<h3>Ad-hoc master key generation (deprecated)</h3>
+<p>Let \(S\) be a seed byte sequence that agrees with the requirements in <a href="#specification-wallet-seeds">Specification: Wallet seeds</a>.</p>
+<p>The master extended ad-hoc key is:</p>
+<p>\(m_\mathsf{Adhoc} = \mathsf{MKGh}^\mathsf{Adhoc}([\mathsf{length}(\mathsf{ContextString})]\,||\,\mathsf{ContextString}\,||\,[\mathsf{length}(S)]\,||\,S)\).</p>
+</section>
+
+<section id="ad-hoc-child-key-derivation-deprecated">
+<h3>Ad-hoc child key derivation (deprecated)</h3>
+<p>\(\mathsf{CKDarb}((\mathsf{sk}_{par}, \mathsf{c}_{par}), i)\) \(\rightarrow (\mathsf{sk}_i, \mathsf{c}_i)\) :</p>
+<ol class="procedure">
+<li>Return \(\mathsf{CKDh}^\mathsf{Adhoc}((\mathsf{sk}_{par}, \mathsf{c}_{par}), i, 0, [\,])\).</li>
+</ol>
+<p class="note">Note: A previous iteration of this ZIP contained a suggestion for the case where \(i\) is the last element of an HD path (that is, no extension of this path is used). The suggestion was to use the concatenation \(\mathsf{sk}_i\,||\,\mathsf{c}_i\) as a 64-bit key. <span class="kw" data-bcp14="NOT RECOMMENDED" tabindex="0">We recommend that</span> this is not done.</p>
+<p class="note">The reason is a restriction: a given node in the key tree <span class="kw" data-bcp14="must" tabindex="0">must not</span> be used both in this way and to derive more child keys. It is difficult to define safe APIs that enforce this restriction. For new application protocols, <a href="#full-width-child-cryptovalue-derivation">Full-width child cryptovalue derivation</a> is a safe method to get the same functionality.</p>
+</section>
+</section>
+
+<section id="specification-wallet-usage">
+<h2>Specification: Wallet usage</h2>
+<p>All existing HD wallets that support Zcash use BIP 44 <a class="ref" href="#bip-0044">[bip-0044]</a> to organize their derived keys. To agree more easily with existing user experiences, we broadly follow the design of BIP 44 here. But we changed the design where it makes sense to use the features of shielded addresses.</p>
+
+<section id="key-path-levels">
+<h3>Key path levels</h3>
+<p>Sapling and Orchard key paths have these three path levels at the top. Hardened derivation is used for all three:</p>
+<ul>
+<li>\(purpose\): a constant set to \(32'\) (or \(\mathtt{0x80000020}\)), in agreement with the BIP 43 recommendation. It is an indication that the subtree of this node is used according to this specification.</li>
+<li>\(coin\_type\): a constant that is the identifier of the cryptocurrency. The keys of this subtree are used with this cryptocurrency. For compatibility with existing BIP 44 implementations, we use the same constants as defined in SLIP 44 <a class="ref" href="#slip-0044">[slip-0044]</a>. Note: in agreement with that document, all cryptocurrency testnets share \(coin\_type\) index \(1\).</li>
+<li>\(account\): accounts are numbered from index \(0\), in a sequentially increasing manner. The definition is the same as in BIP 44 <a class="ref" href="#bip-0044">[bip-0044]</a>.</li>
+</ul>
+<p>None of the shielded key paths have a \(change\) path level, and this is different from BIP 44. The use of change addresses in Bitcoin is a (failed) attempt to increase the difficulty to track users on the transaction graph. The method of this attempt is the segregation of external address usage and internal address usage. Shielded addresses are never publicly visible in transactions. Thus the return of change to the originating address is indistinguishable from the use of a change address.</p>
+</section>
+
+<section id="sapling-key-path">
+<h3>Sapling key path</h3>
+<p>Sapling has a mechanism for the efficient creation of diversified payment addresses that have the same spending authority. A group of such addresses has the same full viewing key and the same incoming viewing key. Thus the creation of as many unlinkable addresses as necessary does not increase the cost to scan the block chain for applicable transactions.</p>
+<p>The key path levels above include an account identifier. In all user interfaces, this identifier is represented as a "bucket of funds" under the control of a single spending authority. Thus wallets that implement Sapling ZIP 32 derivation <span class="kw" data-bcp14="MUST" tabindex="0">must</span> support this path for any account in the range \(\{ 0\,..\, 2^{31} - 1 \}\):</p>
+<ul>
+<li>\(m_\mathsf{Sapling} / purpose' / coin\_type' / account'\).</li>
+</ul>
+<p>Also, wallets <span class="kw" data-bcp14="MUST" tabindex="0">must</span> support the generation of the default payment address for any account that they support. (The default payment address is the address related to the default diversifier as defined above.) Wallets <span class="kw" data-bcp14="MAY" tabindex="0">can</span> also support the generation of a stream of payment addresses for a given account. This is for wallets that want to keep the user experience where each recipient gets a unique address.</p>
+<p class="note">Note: A given account can have a maximum of approximately \(2^{87}\) payment addresses. The reason is that each diversifier has a chance of approximately 50% to be invalid.</p>
+<p>In some conditions, it is necessary for a wallet to derive independent spend authorities within a single account. In that case, the wallet <span class="kw" data-bcp14="MAY" tabindex="0">can</span> also support a non-hardened \(address\_index\) path level as in <a class="ref" href="#bip-0044">[bip-0044]</a>:</p>
+<ul>
+<li>\(m_\mathsf{Sapling} / purpose' / coin\_type' / account' / address\_index\).</li>
+</ul>
+<p><code>zcashd</code> (version 4.6.0 and later) uses this to derive "legacy" Sapling addresses from a mnemonic seed phrase under account \(\mathtt{0x7FFFFFFF}\). For these addresses, <code>zcashd</code> uses hardened derivation for \(address\_index\).</p>
+</section>
+
+<section id="orchard-key-path">
+<h3>Orchard key path</h3>
+<p>Diversified addresses that have the same spending authority are possible in Orchard (as in Sapling). A group of such addresses has the same full viewing key and the same incoming viewing key. Thus the creation of as many unlinkable addresses as necessary does not increase the cost to scan the block chain for applicable transactions.</p>
+<p>The key path levels above include an account identifier. In all user interfaces, this identifier is represented as a "bucket of funds" under the control of a single spending authority. Thus wallets that implement Orchard ZIP 32 derivation <span class="kw" data-bcp14="MUST" tabindex="0">must</span> support this path for any account in the range \(\{ 0\,..\, 2^{31} - 1 \}\):</p>
+<ul>
+<li>\(m_\mathsf{Orchard} / purpose' / coin\_type' / account'\).</li>
+</ul>
+<p>Also, wallets <span class="kw" data-bcp14="MUST" tabindex="0">must</span> support the generation of the default payment address for any account that they support. (The default payment address is the address related to the default diversifier for Orchard.) Wallets <span class="kw" data-bcp14="MAY" tabindex="0">can</span> also support the generation of a stream of diversified payment addresses for a given account. This is for wallets that want to let users give a unique address to each recipient.</p>
+<p class="note">Note: A given account can have a maximum of \(2^{88}\) payment addresses (all Orchard diversifiers are valid; this is different from Sapling).</p>
+</section>
+</section>
+
+<section id="specification-fingerprints-and-tags">
+<h2>Specification: Fingerprints and Tags</h2>
+
+<section id="sapling-full-viewing-key-fingerprints-and-tags">
+<h3>Sapling Full Viewing Key Fingerprints and Tags</h3>
+<p>A "Sapling full viewing key fingerprint" of a full viewing key with raw encoding \(\mathit{FVK}\) (as specified in <a class="ref" href="#protocol-saplingfullviewingkeyencoding">[protocol-saplingfullviewingkeyencoding]</a>) is:</p>
+<ul>
+<li>\(\mathsf{BLAKE2b}\textsf{-}\mathsf{256}(\texttt{“ZcashSaplingFVFP”}, \mathit{FVK})\).</li>
+</ul>
+<p>It <span class="kw" data-bcp14="MAY" tabindex="0">can</span> be used to uniquely identify a particular Sapling full viewing key.</p>
+<p>A "Sapling full viewing key tag" is the first 4 bytes of the related Sapling full viewing key fingerprint. Its intended purpose is to optimize the performance of key lookups. It <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> be assumed to be a unique identifier of a particular key.</p>
+</section>
+
+<section id="orchard-full-viewing-key-fingerprints-and-tags">
+<h3>Orchard Full Viewing Key Fingerprints and Tags</h3>
+<p>An "Orchard full viewing key fingerprint" of a full viewing key with raw encoding \(\mathit{FVK}\) (as specified in <a class="ref" href="#protocol-orchardfullviewingkeyencoding">[protocol-orchardfullviewingkeyencoding]</a>) is:</p>
+<ul>
+<li>\(\mathsf{BLAKE2b}\textsf{-}\mathsf{256}(\texttt{“ZcashOrchardFVFP”}, \mathit{FVK})\).</li>
+</ul>
+<p>It <span class="kw" data-bcp14="MAY" tabindex="0">can</span> be used to uniquely identify a particular Orchard full viewing key.</p>
+<p>An "Orchard full viewing key tag" is the first 4 bytes of the related Orchard full viewing key fingerprint. Its intended purpose is to optimize the performance of key lookups. It <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> be assumed to be a unique identifier of a particular key.</p>
+</section>
+
+<section id="seed-fingerprints">
+<h3>Seed Fingerprints</h3>
+<p>A "seed fingerprint" for the master seed \(S\) of a hierarchical deterministic wallet is:</p>
+<ul>
+<li>\(\mathsf{BLAKE2b}\textsf{-}\mathsf{256}(\texttt{“Zcash\_HD\_Seed\_FP”},\) \([\mathsf{length}(S)]\,||\,S)\).</li>
+</ul>
+<p>It <span class="kw" data-bcp14="MAY" tabindex="0">can</span> be used to uniquely identify a particular hierarchical deterministic wallet.</p>
+<p>The string encoding of a seed fingerprint is Bech32m with the Human-Readable Part <code>zip32seedfp</code>, and with the fingerprint bytes as the data.</p>
+<p>No related short tag is defined.</p>
+<p class="note">Note: A previous version of this specification did not have the length byte as a prefix of the seed. The current specification agrees with the implementation in <code>zcashd</code>.</p>
+</section>
+</section>
+
+<section id="specification-key-encodings">
+<h2>Specification: Key Encodings</h2>
+<p>The encodings that follow are analogous to the <code>xprv</code> and <code>xpub</code> encodings defined in BIP 32 for transparent keys and addresses. Each key type has a raw representation and a Bech32 <a class="ref" href="#bip-0173">[bip-0173]</a> encoding.</p>
+
+<section id="sapling-extended-spending-keys">
+<h3>Sapling extended spending keys</h3>
+<p>Let a Sapling extended spending key \((\mathsf{ask, nsk, ovk, dk, c})\) be at depth \(depth\), with parent full viewing key tag \(parent\_fvk\_tag\) and child number \(i\). This key is represented as a byte sequence:</p>
+<ul>
+<li>\(\mathsf{I2LEOSP}_{8}(depth)\) \(||\,parent\_fvk\_tag\) \(||\,\mathsf{I2LEOSP}_{32}(i)\) \(||\,\mathsf{c}\) \(||\,\mathsf{EncodeExtSKParts}(\mathsf{ask, nsk, ovk, dk})\).</li>
+</ul>
+<p>For the master extended spending key, \(depth\) is \(0\), \(parent\_fvk\_tag\) is 4 zero bytes, and \(i\) is \(0\).</p>
+<p>In the Bech32 encoding, the Human-Readable Part is <code>secret-extended-key-main</code> for the production network, or <code>secret-extended-key-test</code> for the test network.</p>
+</section>
+
+<section id="sapling-extended-full-viewing-keys">
+<h3>Sapling extended full viewing keys</h3>
+<p>Let a Sapling extended full viewing key \((\mathsf{ak, nk, ovk, dk, c})\) be at depth \(depth\), with parent full viewing key tag \(parent\_fvk\_tag\) and child number \(i\). This key is represented as a byte sequence:</p>
+<ul>
+<li>\(\mathsf{I2LEOSP}_{8}(depth)\) \(||\,parent\_fvk\_tag\) \(||\,\mathsf{I2LEOSP}_{32}(i)\) \(||\,\mathsf{c}\) \(||\,\mathsf{EncodeExtFVKParts}(\mathsf{ak, nk, ovk, dk})\).</li>
+</ul>
+<p>For the master extended full viewing key, \(depth\) is \(0\), \(parent\_fvk\_tag\) is 4 zero bytes, and \(i\) is \(0\).</p>
+<p>In the Bech32 encoding, the Human-Readable Part is <code>zxviews</code> for the production network, or <code>zxviewtestsapling</code> for the test network.</p>
+</section>
+
+<section id="orchard-extended-spending-keys">
+<h3>Orchard extended spending keys</h3>
+<p>Let an Orchard extended spending key \((\mathsf{sk, c})\) be at depth \(depth\), with parent full viewing key tag \(parent\_fvk\_tag\) and child number \(i\). This key is represented as a byte sequence:</p>
+<ul>
+<li>\(\mathsf{I2LEOSP}_{8}(depth)\,||\,parent\_fvk\_tag\,||\,\mathsf{I2LEOSP}_{32}(i)\,||\,\mathsf{c}\,||\,\mathsf{sk}\).</li>
+</ul>
+<p>For the master extended spending key, \(depth\) is \(0\), \(parent\_fvk\_tag\) is 4 zero bytes, and \(i\) is \(0\).</p>
+<p>In the Bech32 encoding, the Human-Readable Part is <code>secret-orchard-extsk-main</code> for Mainnet, or <code>secret-orchard-extsk-test</code> for Testnet.</p>
+<p>We define this encoding for completeness. But this encoding includes the capability to derive child spending keys. Thus we expect that most wallets expose only the regular Orchard spending key encoding to users <a class="ref" href="#protocol-orchardspendingkeyencoding">[protocol-orchardspendingkeyencoding]</a>.</p>
+</section>
+</section>
+
+<section id="values-reserved-due-to-previous-specification-for-sprout">
+<h2>Values reserved due to previous specification for Sprout</h2>
+<p>The values that follow were previously used in the specification of hierarchical derivation for Sprout. Thus <span class="kw" data-bcp14="SHOULD NOT" tabindex="0">we recommend that</span> they are not used in future Zcash-related specifications:</p>
+<ul>
+<li>the \(\mathsf{BLAKE2b}\textsf{-}\mathsf{512}\) personalization \(\texttt{“ZcashIP32\_Sprout”}\), previously specified for derivation of the master key of the Sprout tree;</li>
+<li>the \(\mathsf{BLAKE2b}\textsf{-}\mathsf{256}\) personalization \(\texttt{“Zcash\_Sprout\_AFP”}\), previously specified for generation of Sprout address fingerprints;</li>
+<li>the \(\mathsf{PRF^{expand}}\) prefix \(\mathtt{0x80}\), previously specified for Sprout child key derivation;</li>
+<li>the Bech32 Human-Readable Parts <code>zxsprout</code> and <code>zxtestsprout</code>, previously specified for Sprout extended spending keys on Mainnet and Testnet respectively.</li>
+</ul>
+</section>
+
+<section id="test-vectors">
+<h2>Test Vectors</h2>
+<p>Test vectors are available at <a href="https://github.com/zcash/zcash-test-vectors">https://github.com/zcash/zcash-test-vectors</a>. For each format, they are in these files:</p>
+<ul>
+<li><code>sapling_zip32</code></li>
+<li><code>sapling_zip32_hard</code></li>
+<li><code>orchard_zip32</code></li>
+<li><code>zip_0032_registered</code></li>
+<li><code>zip_0032_arbitrary</code></li>
+</ul>
+</section>
+
+<section id="reference-implementation">
+<h2>Reference Implementation</h2>
+<ul>
+<li><a href="https://github.com/zcash-hackworks/zip32">https://github.com/zcash-hackworks/zip32</a></li>
+<li><a href="https://github.com/zcash/librustzcash/pull/29">https://github.com/zcash/librustzcash/pull/29</a></li>
+<li><a href="https://github.com/zcash/zcash/pull/3447">https://github.com/zcash/zcash/pull/3447</a></li>
+<li><a href="https://github.com/zcash/zcash/pull/3492">https://github.com/zcash/zcash/pull/3492</a></li>
+</ul>
+</section>
+
+<section id="references" class="verbatim">
+<h2>References</h2>
+<dl class="refs">
+<dt id="BCP14">[BCP14]</dt>
+<dd><a href="https://www.rfc-editor.org/info/bcp14">Information on BCP 14 — "RFC 2119: Key words for use in RFCs to Indicate Requirement Levels" and "RFC 8174: Ambiguity of Uppercase vs Lowercase in RFC 2119 Key Words"</a></dd>
+<dt id="bip-0032">[bip-0032]</dt>
+<dd><a href="https://github.com/bitcoin/bips/blob/master/bip-0032.mediawiki">BIP 32: Hierarchical Deterministic Wallets</a></dd>
+<dt id="bip-0039">[bip-0039]</dt>
+<dd><a href="https://github.com/bitcoin/bips/blob/master/bip-0039.mediawiki">BIP 39: Mnemonic code for generating deterministic keys</a></dd>
+<dt id="slip-0039">[slip-0039]</dt>
+<dd><a href="https://github.com/satoshilabs/slips/blob/master/slip-0039.md">SLIP 39: Shamir's Secret-Sharing for Mnemonic Codes</a></dd>
+<dt id="bip-0043">[bip-0043]</dt>
+<dd><a href="https://github.com/bitcoin/bips/blob/master/bip-0043.mediawiki">BIP 43: Purpose Field for Deterministic Wallets</a></dd>
+<dt id="bip-0044">[bip-0044]</dt>
+<dd><a href="https://github.com/bitcoin/bips/blob/master/bip-0044.mediawiki">BIP 44: Multi-Account Hierarchy for Deterministic Wallets</a></dd>
+<dt id="slip-0044">[slip-0044]</dt>
+<dd><a href="https://github.com/satoshilabs/slips/blob/master/slip-0044.md">SLIP 44: Registered coin types for BIP-0044</a></dd>
+<dt id="bip-0173">[bip-0173]</dt>
+<dd><a href="https://github.com/bitcoin/bips/blob/master/bip-0173.mediawiki">BIP 173: Base32 address format for native v0-16 witness outputs</a></dd>
+<dt id="protocol">[protocol]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf">Zcash Protocol Specification, Version 2022.2.19 or later [NU5 proposal]</a></dd>
+<dt id="protocol-networks">[protocol-networks]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#networks">Zcash Protocol Specification, Version 2022.2.19. Section 3.12: Mainnet and Testnet</a></dd>
+<dt id="protocol-saplingkeycomponents">[protocol-saplingkeycomponents]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#saplingkeycomponents">Zcash Protocol Specification, Version 2022.2.19. Section 4.2.2: Sapling Key Components</a></dd>
+<dt id="protocol-orchardkeycomponents">[protocol-orchardkeycomponents]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#orchardkeycomponents">Zcash Protocol Specification, Version 2022.2.19. Section 4.2.3: Orchard Key Components</a></dd>
+<dt id="protocol-concretediversifyhash">[protocol-concretediversifyhash]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#concretediversifyhash">Zcash Protocol Specification, Version 2022.2.19. Section 5.4.1.6: DiversifyHash^Sapling and DiversifyHash^Orchard Hash Functions</a></dd>
+<dt id="protocol-concretespendauthsig">[protocol-concretespendauthsig]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#concretespendauthsig">Zcash Protocol Specification, Version 2022.2.19. Section 5.4.6.1: Spend Authorization Signature</a></dd>
+<dt id="protocol-jubjub">[protocol-jubjub]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#jubjub">Zcash Protocol Specification, Version 2022.2.19. Section 5.4.9.3: Jubjub</a></dd>
+<dt id="protocol-sproutpaymentaddrencoding">[protocol-sproutpaymentaddrencoding]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#sproutpaymentaddrencoding">Zcash Protocol Specification, Version 2022.2.19. Section 5.6.2.1: Sprout Payment Addresses</a></dd>
+<dt id="protocol-sproutspendingkeyencoding">[protocol-sproutspendingkeyencoding]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#sproutspendingkeyencoding">Zcash Protocol Specification, Version 2022.2.19. Section 5.6.2.3: Sprout Spending Keys</a></dd>
+<dt id="protocol-saplingfullviewingkeyencoding">[protocol-saplingfullviewingkeyencoding]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#saplingfullviewingkeyencoding">Zcash Protocol Specification, Version 2022.2.19. Section 5.6.3.3: Sapling Full Viewing Keys</a></dd>
+<dt id="protocol-saplingspendingkeyencoding">[protocol-saplingspendingkeyencoding]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#saplingspendingkeyencoding">Zcash Protocol Specification, Version 2022.2.19. Section 5.6.3.4: Sapling Spending Keys</a></dd>
+<dt id="protocol-orchardfullviewingkeyencoding">[protocol-orchardfullviewingkeyencoding]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#orchardfullviewingkeyencoding">Zcash Protocol Specification, Version 2022.2.19. Section 5.6.4.4: Orchard Raw Full Viewing Keys</a></dd>
+<dt id="protocol-orchardspendingkeyencoding">[protocol-orchardspendingkeyencoding]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#orchardspendingkeyencoding">Zcash Protocol Specification, Version 2022.2.19. Section 5.6.4.5: Orchard Spending Keys</a></dd>
+<dt id="NIST-SP-800-38G">[NIST-SP-800-38G]</dt>
+<dd><a href="https://dx.doi.org/10.6028/NIST.SP.800-38G">NIST Special Publication 800-38G — Recommendation for Block Cipher Modes of Operation: Methods for Format-Preserving Encryption</a></dd>
+<dt id="zcash-security">[zcash-security]</dt>
+<dd><a href="https://www.youtube.com/watch?v=f6UToqiIdeY">Understanding the Security of Zcash. Presentation by Daira-Emma Hopwood at Zcon3</a> (<a href="https://raw.githubusercontent.com/daira/zcash-security/main/zcash-security.pdf">slides</a>).</dd>
+<dt id="Bernstein2005">[Bernstein2005]</dt>
+<dd><a href="https://cr.yp.to/papers.html#bruteforce">Understanding brute force. Daniel Bernstein, 2005.</a></dd>
+<dt id="Zaverucha2012">[Zaverucha2012]</dt>
+<dd><a href="https://eprint.iacr.org/2012/159">Hybrid Encryption in the Multi-User Setting. Gregory M. Zaverucha, 2012.</a></dd>
+<dt id="zip-0000">[zip-0000]</dt>
+<dd><a href="zip-0000.html">ZIP 0: ZIP Process</a></dd>
+<dt id="zip-0315-wallet-seeds">[zip-0315-wallet-seeds]</dt>
+<dd><a href="zip-0315.html#wallet-seeds">ZIP 315: Best Practices for Wallet Implementations — Specification: Wallet seeds</a></dd>
+<dt id="zip-0316">[zip-0316]</dt>
+<dd><a href="zip-0316.html">ZIP 316: Unified Addresses and Unified Viewing Keys</a></dd>
+<dt id="zip-0316-usage-of-outgoing-viewing-keys">[zip-0316-usage-of-outgoing-viewing-keys]</dt>
+<dd><a href="zip-0316.html#usage-of-outgoing-viewing-keys">ZIP 316: Unified Addresses and Unified Viewing Keys — Usage of Outgoing Viewing Keys</a></dd>
+<dt id="zip-2005">[zip-2005]</dt>
+<dd><a href="zip-2005.html">ZIP 2005: Orchard Quantum Recoverability</a></dd>
+</dl>
+</section>
+</main>
+</body>
+</html>

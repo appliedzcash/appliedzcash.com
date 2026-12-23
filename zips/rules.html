@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Writing rules (STE)</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="site-head"><a href="index.html">Zcash in Simplified Technical English</a></header>
+<main>
+<h1>Writing rules</h1>
+
+<p>These rules apply to each page on this site. The source of the rules is ASD-STE100, Simplified Technical English (STE). A checker program, <code>check.py</code>, examines each page against the rules that a program can measure.</p>
+
+<section id="meaning">
+<h2>1. Meaning</h2>
+<ul>
+<li>The STE text has the same requirements as the source text.</li>
+<li>Each requirement in the source has one equivalent statement in the STE text.</li>
+<li>If the meaning of a requirement can change in a rewrite, keep the structure of the source sentence.</li>
+<li>The source text is the normative text. Each page has a link to its source.</li>
+<li>Some source sentences are about the typography of the source. For these sentences, write "in the source document".</li>
+<li>Click the circled "i" icon in the text to open a "Context" panel at the side of the page. The panel contains explanation from outside the source. This text is informative only. Each panel has a link to its origin. The source text is correct when a panel and the source disagree.</li>
+</ul>
+</section>
+
+<section id="verbatim">
+<h2>2. Content that stays the same</h2>
+<p>Copy these items from the source with no changes:</p>
+<ul>
+<li>Mathematical expressions.</li>
+<li>Code, field names, constants, test vectors and command lines.</li>
+<li>The header block of a ZIP.</li>
+<li>Document titles and section headings. Thus links to a section stay correct.</li>
+<li>Names of persons, products, network upgrades and algorithms.</li>
+<li>Text that a ZIP quotes from a different document, for example a change to the text of the protocol specification.</li>
+<li>The reference list. The titles of other documents stay as their authors wrote them. Their punctuation stays the same also.</li>
+<li>Numbers, units and table values.</li>
+</ul>
+</section>
+
+<section id="words">
+<h2>3. Words</h2>
+<ul>
+<li>Use the approved words of the STE dictionary, with their approved meaning and part of speech.</li>
+<li>Use technical names for the objects of the Zcash domain. Examples are transaction, block, note, nullifier, mempool and consensus rule.</li>
+<li>Use technical verbs for the operations of the Zcash domain. Examples are mine, hash, sign, encrypt, decrypt, encode, decode, serialize, parse, validate, activate, spend and shield.</li>
+<li>Use one term for one concept. The term to use is in the <a href="#terms">term list</a>.</li>
+<li>Use a maximum of three nouns in a noun cluster. A technical name is one noun.</li>
+<li>Write each word in full. Write "do not", "for example" and "that is".</li>
+</ul>
+
+<h3 id="replace">Replacement words</h3>
+<p>The checker rejects the words in the left column.</p>
+<table class="verbatim">
+<tr><th>Source word</th><th>STE word</th></tr>
+<tr><td>allow, enable, permit</td><td>let</td></tr>
+<tr><td>ensure, guarantee that</td><td>make sure</td></tr>
+<tr><td>perform, carry out</td><td>do</td></tr>
+<tr><td>provide</td><td>give, supply</td></tr>
+<tr><td>require, need (verb)</td><td>must, necessary</td></tr>
+<tr><td>obtain, acquire</td><td>get</td></tr>
+<tr><td>utilize</td><td>use</td></tr>
+<tr><td>whether</td><td>if</td></tr>
+<tr><td>which (relative pronoun)</td><td>that</td></tr>
+<tr><td>however</td><td>but</td></tr>
+<tr><td>therefore, hence</td><td>thus</td></tr>
+<tr><td>prior to</td><td>before</td></tr>
+<tr><td>in order to</td><td>to</td></tr>
+<tr><td>e.g., i.e., etc.</td><td>for example, that is, and other items</td></tr>
+<tr><td>might, could, would</td><td>can, or a statement in the simple present tense</td></tr>
+</table>
+</section>
+
+<section id="sentences">
+<h2>4. Sentences</h2>
+<ul>
+<li>A sentence has a maximum of 25 words.</li>
+<li>A step in a procedure has a maximum of 20 words. Write each step as a command.</li>
+<li>A sentence has one topic.</li>
+<li>A paragraph has a maximum of 6 sentences.</li>
+<li>Give an action verb only to an actor. An actor is a person, or software that operates: a user, a sender, a miner, a node, a wallet, a verifier, an implementation.</li>
+<li>A document, a rule, a field, a value, a feature and a network upgrade are things. For a thing, use a state verb (be, have, contain, include, apply to, depend on), or the passive voice, or name the actor. Example: write "A sender can set an expiry height", and <span class="verbatim">"The rule lets a transaction set an expiry height"</span> is incorrect.</li>
+<li>Use the active voice when the sentence has an actor.</li>
+<li>Use the simple present tense for a rule or a fact. Use the simple past tense for a completed event. Use the simple future tense for a future event.</li>
+<li>Use a vertical list for three or more parallel items.</li>
+<li>Use an article (the, a, an) or a demonstrative adjective (this, these) before a noun.</li>
+</ul>
+<p>The checker counts words as follows. A mathematical expression is one word. A code item is one word. A sentence ends at a colon. Text in parentheses is a different sentence.</p>
+</section>
+
+<section id="keywords">
+<h2>5. BCP 14 key words</h2>
+<p>The key words of BCP 14 are in the source documents. Only some of these words are approved in STE. The STE replacements are in this table.</p>
+<table>
+<tr><th>Source key word</th><th>STE text</th></tr>
+<tr><td>MUST, SHALL, REQUIRED</td><td>must</td></tr>
+<tr><td>MUST NOT, SHALL NOT</td><td>must not</td></tr>
+<tr><td>SHOULD, RECOMMENDED</td><td>we recommend that …</td></tr>
+<tr><td>SHOULD NOT, NOT RECOMMENDED</td><td>we recommend that … not …</td></tr>
+<tr><td>MAY</td><td>can</td></tr>
+<tr><td>OPTIONAL</td><td>optional</td></tr>
+</table>
+<ul>
+<li>"We" is the group of authors of the source document.</li>
+<li>Each replacement has a mark. Put the pointer on a marked word to see the source key word. Example: a node <span class="kw" data-bcp14="MAY" tabindex="0">can</span> remove the transaction.</li>
+<li>For a source key word in capital letters, the writer always uses the table.</li>
+<li>In some older documents, three of the key words are in small letters. For these words, the writer gives the meaning of the sentence in STE. The source word is in the mark. A <span class="verbatim">"should"</span> in small letters becomes "we recommend that" or a command. The word <span class="verbatim">"must"</span> is too strong for it.</li>
+<li>On a page that has marks, a link to this section is in the place of the BCP 14 paragraph of the source.</li>
+</ul>
+</section>
+
+<section id="terms">
+<h2>6. Term list</h2>
+<p>The writers add terms to this list as they write more STE versions.</p>
+<table>
+<tr><th>Term to use</th><th>Source words</th></tr>
+<tr><td>expiry height</td><td>expiration time, expiration block height, expiry</td></tr>
+<tr><td>block height</td><td>blockheight, height of the block</td></tr>
+<tr><td>transaction</td><td>tx, txn</td></tr>
+<tr><td>target block spacing</td><td>block target spacing, target spacing, target block time</td></tr>
+<tr><td>network upgrade</td><td>upgrade, hard fork (when it means a planned upgrade)</td></tr>
+<tr><td>activation height</td><td>activation block height, activation blockheight</td></tr>
+<tr><td>implementation</td><td>software, client (when it means node or wallet software)</td></tr>
+<tr><td>conventional transaction fee</td><td>conventional fee, standard transaction fee</td></tr>
+<tr><td>unpaid action</td><td>unpaid logical action</td></tr>
+<tr><td>adversary</td><td>attacker</td></tr>
+<tr><td>block chain</td><td>blockchain</td></tr>
+<tr><td>treestate</td><td>tree state</td></tr>
+<tr><td>pull request</td><td>PR</td></tr>
+<tr><td>ZIP draft</td><td>draft, proposal (when it means a ZIP that has no number)</td></tr>
+<tr><td>Owners</td><td>ZIP Owners, authors (when it means the current owners of a ZIP)</td></tr>
+<tr><td>ZIP Editors</td><td>Editors</td></tr>
+<tr><td>calculate</td><td>compute</td></tr>
+<tr><td>select</td><td>pick, choose</td></tr>
+<tr><td>increase, decrease</td><td>raise, reduce, cut</td></tr>
+<tr><td>change</td><td>modify, alter</td></tr>
+<tr><td>send</td><td>submit</td></tr>
+<tr><td>refer to</td><td>see</td></tr>
+<tr><td>a maximum of, a minimum of</td><td>up to, at least (for quantities)</td></tr>
+<tr><td>usually</td><td>normally, typically</td></tr>
+<tr><td>have an effect on</td><td>affect, impact</td></tr>
+<tr><td>start</td><td>begin, commence</td></tr>
+<tr><td>at this time</td><td>currently</td></tr>
+<tr><td>later</td><td>subsequent</td></tr>
+<tr><td>previous</td><td>preceding</td></tr>
+<tr><td>approximately</td><td>roughly, about</td></tr>
+<tr><td>applicable</td><td>appropriate, relevant</td></tr>
+<tr><td>different</td><td>distinct (when the meaning stays the same)</td></tr>
+<tr><td>keep</td><td>retain, maintain</td></tr>
+<tr><td>greater than</td><td>exceed</td></tr>
+<tr><td>this ZIP</td><td>this proposal (for a ZIP that has a number)</td></tr>
+<tr><td>create (a transaction)</td><td>construct</td></tr>
+<tr><td>inbound connection</td><td>incoming connection</td></tr>
+</table>
+</section>
+
+<section id="limits">
+<h2>7. Limits of this version</h2>
+<ul>
+<li>The checker measures sentence length, paragraph length, verb forms, the replacement words and action verbs on things.</li>
+<li>The checker compares mathematical expressions, code and key word counts with the source.</li>
+<li>The authors of this site applied the STE dictionary from knowledge of the standard. A check against the licensed word list of ASD-STE100 is a later step.</li>
+</ul>
+</section>
+</main>
+</body>
+</html>

@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="ste-source" content="zips/zip-0258.md@c41951cc43">
+<title>ZIP 258: Deployment of the NU6.3 Network Upgrade (STE)</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.33/dist/katex.min.css" integrity="sha384-fgYS3VC1089n2J3rVcEbXDHlnDLQ9B2Y1hvpQ720q1NvxCduQqT4JoGc4u2QCnzE" crossorigin="anonymous">
+<link rel="stylesheet" href="../style.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.33/dist/katex.min.js" integrity="sha384-YPHNAPyrxGS8BNnA7Q4ommqra8WQPEjooVSLzFgwgs8OXJBvadbyvx4QpfiFurGr" crossorigin="anonymous"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.33/dist/contrib/auto-render.min.js" integrity="sha384-JKXHIJf8PKPyDFptuKZoUyMRQJAmQKj4B4xyOca62ebJhciMYGiDdq/9twUUWyZH" crossorigin="anonymous" onload="renderMathInElement(document.body);"></script>
+</head>
+<body>
+<header class="site-head"><a href="../index.html">Zcash in Simplified Technical English</a></header>
+<main>
+<p class="ste-note">This page is the Simplified Technical English version of ZIP 258. The <a href="https://zips.z.cash/zip-0258">source ZIP</a> is the normative text. Read the <a href="../rules.html">writing rules</a> to understand the marked words.</p>
+
+<h1>ZIP 258: Deployment of the NU6.3 Network Upgrade</h1>
+
+<pre>ZIP: 258
+Title: Deployment of the NU6.3 Network Upgrade
+Owners: Daira-Emma Hopwood &lt;daira@jacaranda.org&gt;
+Status: Final
+Category: Consensus / Network
+Created: 2026-06-19
+License: MIT
+Discussions-To: &lt;https://github.com/zcash/zips/issues/1304&gt;</pre>
+
+<section id="terminology">
+<h2>Terminology</h2>
+<p>On this page, STE words are in the place of the BCP 14 key words of the source. Refer to the <a href="../rules.html#keywords">key word table</a>.</p>
+<p>The term "network upgrade" has the same meaning as in ZIP 200 <a class="ref" href="#zip-0200">[zip-0200]</a>.</p>
+<p>The character § is the mark for a reference to a section of the Zcash Protocol Specification <a class="ref" href="#protocol">[protocol]</a>.</p>
+<p>The terms "Mainnet" and "Testnet" have the same meanings as in § 3.12 ‘Mainnet and Testnet’ <a class="ref" href="#protocol-networks">[protocol-networks]</a>.</p>
+<p>These terms have the same meanings as in ZIP 229 <a class="ref" href="#zip-0229">[zip-0229]</a>:</p>
+<ul>
+<li>"Orchard protocol"</li>
+<li>"<em>Orchard pool</em>"</li>
+<li>"<em>Ironwood pool</em>"</li>
+<li>"<em>Orchard-pool</em> Action"</li>
+<li>"version 6 transaction"</li>
+</ul>
+</section>
+
+<section id="abstract">
+<h2>Abstract</h2>
+<p>This ZIP is the specification for the deployment of the NU6.3 network upgrade. NU6.3 has a new shielded pool, the Ironwood shielded pool.</p>
+<p>The specification of the consensus changes for NU6.3 is in these documents:</p>
+<ul>
+<li>The version 6 transaction format <a class="ref" href="#zip-0229">[zip-0229]</a>.</li>
+<li>The Orchard Action circuit update <a class="ref" href="#zip-2006">[zip-2006]</a>.</li>
+<li>ZIP 2005 <a class="ref" href="#zip-2005">[zip-2005]</a>.</li>
+<li>This ZIP.</li>
+</ul>
+<p>This ZIP contains the values of the activation parameters. It also contains the consensus rules that apply from NU6.3 activation, for all transaction versions.</p>
+</section>
+
+<section id="specification">
+<h2>Specification</h2>
+
+<section id="nu6.3deployment">
+<h3>NU6.3 deployment</h3>
+<p>The primary sources of information about the changes to the consensus protocol in NU6.3 are:</p>
+<ul>
+<li><span class="verbatim">The Zcash Protocol Specification</span> <a class="ref" href="#protocol">[protocol]</a></li>
+<li><span class="verbatim">ZIP 200: Network Upgrade Mechanism</span> <a class="ref" href="#zip-0200">[zip-0200]</a></li>
+<li><span class="verbatim">ZIP 229: Version 6 Transaction Format</span> <a class="ref" href="#zip-0229">[zip-0229]</a></li>
+<li><span class="verbatim">ZIP 2005: Ironwood Quantum Recoverability</span> <a class="ref" href="#zip-2005">[zip-2005]</a></li>
+<li><span class="verbatim">ZIP 2006: Restricting Transfers into the Orchard Pool</span> <a class="ref" href="#zip-2006">[zip-2006]</a></li>
+<li><span class="verbatim">ZIP 209: ...</span> <a class="ref" href="#zip-0209">[zip-0209]</a> (updated)</li>
+<li><span class="verbatim">ZIP 213: ...</span> <a class="ref" href="#zip-0213">[zip-0213]</a> (updated)</li>
+</ul>
+<p>The wallet considerations are in these documents:</p>
+<ul>
+<li><span class="verbatim">ZIP 318: Orchard to Ironwood Migration</span> <a class="ref" href="#zip-0318">[zip-0318]</a></li>
+<li><span class="verbatim">ZIP 326: NU6.3 Consequences for Wallets</span> <a class="ref" href="#zip-0326">[zip-0326]</a></li>
+<li><span class="verbatim">ZIP 317: Proportional Fee Mechanism</span> <a class="ref" href="zip-0317.html">[zip-0317]</a> (updated)</li>
+</ul>
+<p>The mechanisms for the network handshake and for peer management in ZIP 201 <a class="ref" href="#zip-0201">[zip-0201]</a> also apply to this network upgrade.</p>
+<p>The network upgrade constants <a class="ref" href="#zip-0200">[zip-0200]</a> for the NU6.3 network upgrade have these values:</p>
+<dl>
+<dt>CONSENSUS_BRANCH_ID</dt>
+<dd>0x37A5165B</dd>
+<dt>ACTIVATION_HEIGHT (NU6.3)</dt>
+<dd>Testnet: 4134000<br>Mainnet: 3428143</dd>
+<dt>MIN_NETWORK_PROTOCOL_VERSION (NU6.3)</dt>
+<dd>Testnet: 170160<br>Mainnet: 170160</dd>
+</dl>
+<p>The assignment of these values is as described in ZIP 204 <a class="ref" href="#zip-0204">[zip-0204]</a>.</p>
+<p class="note">Note: For NU6.3, the Testnet protocol version and the Mainnet protocol version are the same. They were also the same for NU6.2. NU6.3 is the last network upgrade that can have the same protocol version for Testnet and Mainnet. Because of the assignment rule in ZIP 204, the two protocol versions are different from NU7 onward.</p>
+<p>For each network (Testnet and Mainnet), this requirement applies to the nodes compatible with NU6.3 activation on that network. These nodes <span class="kw" data-bcp14="MUST" tabindex="0">must</span> advertise a network protocol version equal to or greater than the MIN_NETWORK_PROTOCOL_VERSION (NU6.3) for that activation.</p>
+</section>
+
+<section id="consensusrulesfromnu6.3activation">
+<h3>Consensus rules from NU6.3 activation</h3>
+<p>These consensus rules apply to each transaction in a block that is mined at a height equal to or greater than the NU6.3 ACTIVATION_HEIGHT. The rules apply to all transaction versions.</p>
+<p>With these rules, after NU6.3:</p>
+<ul>
+<li>Value in the <em>Orchard pool</em> can be spent, but no value can be added to it.</li>
+<li>Cross-address transfers in the <em>Orchard pool</em> are disabled.</li>
+</ul>
+<p>The purpose of these rules is that the destination of newly created shielded value is the <em>Ironwood pool</em>.</p>
+<ul>
+<li><p>A coinbase transaction <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> contain any <em>Orchard-pool</em> Actions. That is, its Orchard component <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be empty.</p></li>
+<li><p>Every <em>Orchard-pool</em> Action <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be created with cross-address transfers disabled. (That is, the value of the <code>enableCrossAddress</code> bit is 0.)</p>
+<p>This restriction is enforced by the Action circuit verifying key. The verifying key is selected by consensus branch <a class="ref" href="#zip-2006">[zip-2006]</a>. Thus, after NU6.3 activation, the restriction applies to <em>Orchard-pool</em> Actions in version 5 transactions and in version 6 transactions.</p></li>
+<li><p>No new value <span class="kw" data-bcp14="may" tabindex="0">can</span> be added to the <em>Orchard pool</em>. For every transaction, \(\mathsf{v}^{\textit{OrchardPoolBalance}} \geq 0\). (Thus the encoded <code>valueBalanceOrchard</code> is nonnegative.)</p>
+<p>Value <span class="kw" data-bcp14="may" tabindex="0">can</span> still be transferred out of the <em>Orchard pool</em>. This includes transfers across the turnstile into the <em>Ironwood pool</em>.</p></li>
+</ul>
+</section>
+
+<section id="changestozip209">
+<h3>Changes to ZIP 209</h3>
+<p>ZIP 209 <a class="ref" href="#zip-0209">[zip-0209]</a> is extended with an Ironwood chain value pool balance. As for the other shielded pool balances, the extended ZIP 209 has these requirements for the Ironwood chain value pool balance:</p>
+<ul>
+<li>The balance does not become negative.</li>
+<li>The sum of all chain value pool balances is not greater than \(\mathsf{MAX\_MONEY}\) zatoshis.</li>
+</ul>
+<p>These changes are relative to the changes in ZIP 256 <a class="ref" href="#zip-0256">[zip-0256]</a>.</p>
+<p>In the Terminology section of ZIP 209, after this paragraph:</p>
+<blockquote>
+<p><span class="verbatim">The "Orchard chain value pool balance" for a given block chain is the negation of the sum of all</span> <code>valueBalanceOrchard</code> <span class="verbatim">fields for transactions in the block chain. (Before NU5 has activated, the Orchard chain value pool balance is zero.)</span></p>
+</blockquote>
+<p>add this paragraph:</p>
+<blockquote>
+<p><span class="verbatim">The "Ironwood chain value pool balance" for a given block chain is the negation of the sum of all</span> <code>valueBalanceIronwood</code> <span class="verbatim">fields for transactions in the block chain. (Before NU6.3 has activated, the Ironwood chain value pool balance is zero.)</span></p>
+</blockquote>
+<p>In the Specification section of ZIP 209, replace this text:</p>
+<blockquote>
+<p><span class="verbatim">If any of the Sprout chain value pool balance, Sapling chain value pool balance, Orchard chain value pool balance, transparent chain value pool balance, or deferred development fund chain value pool balance would become negative in the block chain created as a result of accepting a block, then all nodes</span> <span class="kw" data-bcp14="MUST" tabindex="0">must</span> <span class="verbatim">reject the block as invalid.</span></p>
+</blockquote>
+<p>Put this text in its place:</p>
+<blockquote>
+<p><span class="verbatim">If the chain value pool balance for any of the <em>Sprout</em>, <em>Sapling</em>, <em>Orchard</em>, <em>Ironwood</em>, <em>transparent</em>, or <em>deferred development fund pools</em> would become negative in the block chain created as a result of accepting a block, then all nodes</span> <span class="kw" data-bcp14="MUST" tabindex="0">must</span> <span class="verbatim">reject the block as invalid.</span></p>
+</blockquote>
+<p class="note">Note: The paragraph immediately after this text contains a limit on the sum of "these chain value pool balances". In that paragraph, this reference <span class="kw" data-bcp14="should" tabindex="0">includes</span> the Ironwood chain value pool balance.</p>
+</section>
+
+<section id="changestotheprotocolspecification">
+<h3>Changes to the Protocol Specification</h3>
+<p>Changes that correspond to the <a href="#changestozip209">ZIP 209 changes above</a> are necessary in § 4.17 ‘Chain Value Pool Balances’ <a class="ref" href="#protocol-chainvalue">[protocol-chainvalue]</a>. With these changes, § 4.17 contains the definition of an Ironwood chain value pool balance. This balance is in addition to the balances for these existing pools:</p>
+<ul>
+<li>The <em>Sprout pool</em></li>
+<li>The <em>Sapling pool</em></li>
+<li>The <em>Orchard pool</em></li>
+</ul>
+<p>These changes are equivalent to the changes above. They are not given in full here.</p>
+<p>Many changes are necessary in all parts of the specification. These changes have two purposes:</p>
+<ul>
+<li>To make a clear distinction between pools and protocols. (Some of these changes were done before, in version 2026.6.4.)</li>
+<li>To add the <em>Ironwood pool</em> as another use of the Orchard protocol.</li>
+</ul>
+<p>These changes are also not given in full here.</p>
+<p>These consensus rules are added. Each rule is the <em>Ironwood-pool</em> equivalent of an existing <em>Orchard-pool</em> rule (or <em>Sapling-pool</em> rule):</p>
+<ul>
+<li>The <em>Ironwood-pool</em> Action transfers of a transaction <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be consistent with its <code>valueBalanceIronwood</code> value. (This is as for <code>valueBalanceOrchard</code>.)</li>
+<li>When the <code>anchorIronwood</code> field exists, it <span class="kw" data-bcp14="MUST" tabindex="0">must</span> refer to the final <em>Ironwood-pool</em> treestate of some earlier block. (This is as for <code>anchorOrchard</code>.) The field exists when there are any <em>Ironwood-pool</em> Action descriptions.</li>
+<li>A block <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> include <em>Ironwood-pool</em> note commitments if, as a result, the <em>Ironwood-pool</em> note commitment tree has more leaf nodes than its capacity. The capacity is \(2^{\mathsf{MerkleDepth}^{\mathsf{Orchard}}}\) leaf nodes. (This is as for the <em>Orchard pool</em>.)</li>
+<li>Each <em>Ironwood-pool</em> output of a coinbase transaction that is decrypted to a note plaintext <span class="kw" data-bcp14="MUST" tabindex="0">must</span> have the note plaintext lead byte <code>0x03</code>. (In the equivalent rule for the <em>Sapling pool</em> and the <em>Orchard pool</em>, the necessary value is <code>0x02</code>.)</li>
+</ul>
+</section>
+
+<section id="changestozip221">
+<h3>Changes to ZIP 221</h3>
+<p>The history tree is a commitment to the chain history <a class="ref" href="#zip-0221">[zip-0221]</a>. Ironwood metadata is added to this tree in exactly the same way that Orchard metadata was added at NU5. The calculation and the aggregation of the new fields are the same as for the equivalent <code>...Orchard...</code> fields.</p>
+<p>In the "Tree Node specification" section of ZIP 221, after field 14 <code>nOrchardTxCount</code>, add this text:</p>
+<blockquote>
+<ol start="15">
+<li><p><span class="verbatim">[NU6.3 onward]</span> <code>hashEarliestIronwoodRoot</code></p>
+<dl>
+<dt>Leaf node</dt>
+<dd><span class="verbatim">Calculated as the note commitment root of the final Ironwood treestate (similar to</span> <code>hashEarliestOrchardRoot</code><span class="verbatim">).</span></dd>
+<dt>Internal or root node</dt>
+<dd><span class="verbatim">Inherited from the left child.</span></dd>
+</dl>
+<p><span class="verbatim">Serialized as</span> <code>char[32]</code><span class="verbatim">.</span></p></li>
+<li><p><span class="verbatim">[NU6.3 onward]</span> <code>hashLatestIronwoodRoot</code></p>
+<dl>
+<dt>Leaf node</dt>
+<dd><span class="verbatim">Calculated as the note commitment root of the final Ironwood treestate (similar to</span> <code>hashLatestOrchardRoot</code><span class="verbatim">).</span></dd>
+<dt>Internal or root node</dt>
+<dd><span class="verbatim">Inherited from the right child.</span></dd>
+</dl>
+<p><span class="verbatim">Serialized as</span> <code>char[32]</code><span class="verbatim">.</span></p></li>
+<li><p><span class="verbatim">[NU6.3 onward]</span> <code>nIronwoodTxCount</code></p>
+<dl>
+<dt>Leaf node</dt>
+<dd><span class="verbatim">The number of transactions in the leaf block where</span> <code>vActionsIronwood</code> <span class="verbatim">is non-empty.</span></dd>
+<dt>Internal or root node</dt>
+<dd><span class="verbatim">The sum of the</span> <code>nIronwoodTxCount</code> <span class="verbatim">field of both children.</span></dd>
+</dl>
+<p><span class="verbatim">Serialized as</span> <code>CompactSize uint</code><span class="verbatim">.</span></p></li>
+</ol>
+</blockquote>
+<p>Replace this text:</p>
+<blockquote class="verbatim">
+<p>The fields marked "[NU5 onward]" are omitted before NU5 activation <a class="ref" href="#zip-0252">[zip-0252]</a>.</p>
+<p>Each node, when serialized, is between 147 and 171 bytes long (between 212 and 244 bytes after NU5 activation). [...]</p>
+</blockquote>
+<p>Put this text in its place:</p>
+<blockquote class="verbatim">
+<p>The fields marked "[NU5 onward]" are omitted before NU5 activation <a class="ref" href="#zip-0252">[zip-0252]</a>. The fields marked "[NU6.3 onward]" are omitted before NU6.3 activation.</p>
+<p>Each node, when serialized, is between 147 and 171 bytes long (between 212 and 244 bytes after NU5 activation, and between 277 and 317 bytes after NU6.3 activation). [...]</p>
+</blockquote>
+<p>These items of the pseudocode are extended:</p>
+<ul>
+<li>The node structure.</li>
+<li>The <code>serialize</code> function.</li>
+<li>The <code>make_leaf</code> function.</li>
+<li>The <code>make_parent</code> function.</li>
+</ul>
+<p>The new fields in these items are:</p>
+<ul>
+<li><code>hashEarliestIronwoodRoot</code></li>
+<li><code>hashLatestIronwoodRoot</code></li>
+<li><code>nIronwoodTxCount</code></li>
+</ul>
+<p>The extension is the same as the addition of the "# NU5 only" Orchard fields. The new fields are present if and only if NU6.3 is active. In internal nodes, each root is inherited from the left child or the right child, as in the field descriptions above. In internal nodes, the count is the sum of the counts of the children.</p>
+<p><code>hashChainHistoryRoot</code> is still the BLAKE2b-256 digest of the serialized root node. At NU6.3, the added node fields are the only cause of a change to its value. The <code>hashBlockCommitments</code> header field <a class="ref" href="#zip-0244">[zip-0244]</a> has no other changes.</p>
+</section>
+
+<section id="zip2005activation">
+<h3>ZIP 2005 activation</h3>
+<p>ZIP 2005 <a class="ref" href="#zip-2005">[zip-2005]</a> is activated at NU6.3 on each network. The <em>Ironwood pool</em> is created at NU6.3 activation. From that point onward, the format of every <em>Ironwood-pool</em> output note is the quantum-recoverable note plaintext format of ZIP 2005. This format has the lead byte <code>0x03</code>.</p>
+</section>
+
+<section id="implementationsupport">
+<h3>Implementation support</h3>
+<p>The proposal is that <code>zcashd</code> does not implement the consensus changes for NU6.3. Thus the expectation is that <code>zebra</code> is the only full-validator implementation that can follow the consensus Zcash block chain from NU6.3 activation onward.</p>
+</section>
+</section>
+
+<section id="backwardcompatibility">
+<h2>Backward compatibility</h2>
+<p>On each network, before the activation of the network upgrade, NU6.3 nodes and pre-NU6.3 nodes are compatible. They can connect to each other. But NU6.3 nodes prefer connections to other NU6.3 nodes. Thus pre-NU6.3 nodes are gradually disconnected in the period before activation.</p>
+<p>After the network upgrade, pre-NU6.3 nodes can still accept the numerically larger protocol version of NU6.3 as valid. But NU6.3 nodes always disconnect peers that use lower protocol versions.</p>
+</section>
+
+<section id="references" class="verbatim">
+<h2>References</h2>
+<dl class="refs">
+<dt id="BCP14">[BCP14]</dt>
+<dd><a href="https://www.rfc-editor.org/info/bcp14">Information on BCP 14 — "RFC 2119: Key words for use in RFCs to Indicate Requirement Levels" and "RFC 8174: Ambiguity of Uppercase vs Lowercase in RFC 2119 Key Words"</a></dd>
+<dt id="protocol">[protocol]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf">Zcash Protocol Specification, Version 2026.8.0 [NU6.3] or later</a></dd>
+<dt id="protocol-networks">[protocol-networks]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#networks">Zcash Protocol Specification, Version 2026.8.0 [NU6.3]. Section 3.12: Mainnet and Testnet</a></dd>
+<dt id="protocol-chainvalue">[protocol-chainvalue]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#chainvaluepoolbalances">Zcash Protocol Specification, Version 2026.8.0 [NU6.3] or later. Section 4.17: Chain Value Pool Balances</a></dd>
+<dt id="zip-0200">[zip-0200]</dt>
+<dd><a href="zip-0200.html">ZIP 200: Network Upgrade Mechanism</a></dd>
+<dt id="zip-0201">[zip-0201]</dt>
+<dd><a href="zip-0201.html">ZIP 201: Network Peer Management for Overwinter</a></dd>
+<dt id="zip-0204">[zip-0204]</dt>
+<dd><a href="zip-0204.html">ZIP 204: Zcash P2P Network Protocol</a></dd>
+<dt id="zip-0209">[zip-0209]</dt>
+<dd><a href="zip-0209.html">ZIP 209: Prohibit Out-of-Range Chain Value Pool Balances</a></dd>
+<dt id="zip-0213">[zip-0213]</dt>
+<dd><a href="zip-0213.html">ZIP 213: Shielded Coinbase</a></dd>
+<dt id="zip-0221">[zip-0221]</dt>
+<dd><a href="zip-0221.html">ZIP 221: FlyClient - Consensus-Layer Changes</a></dd>
+<dt id="zip-0229">[zip-0229]</dt>
+<dd><a href="zip-0229.html">ZIP 229: Version 6 Transaction Format</a></dd>
+<dt id="zip-0244">[zip-0244]</dt>
+<dd><a href="zip-0244.html">ZIP 244: Transaction Identifier Non-Malleability</a></dd>
+<dt id="zip-0252">[zip-0252]</dt>
+<dd><a href="zip-0252.html">ZIP 252: Deployment of the NU5 Network Upgrade</a></dd>
+<dt id="zip-0256">[zip-0256]</dt>
+<dd><a href="zip-0256.html">ZIP 256: Deployment of Consensus Bug Fixes Between NU6.1 and NU6.2</a></dd>
+<dt id="zip-0318">[zip-0318]</dt>
+<dd><a href="zip-0318.html">ZIP 318: Orchard to Ironwood Migration</a></dd>
+<dt id="zip-0326">[zip-0326]</dt>
+<dd><a href="zip-0326.html">ZIP 326: NU6.3 Consequences for Wallets</a></dd>
+<dt id="zip-2005">[zip-2005]</dt>
+<dd><a href="zip-2005.html">ZIP 2005: Ironwood Quantum Recoverability</a></dd>
+<dt id="zip-2006">[zip-2006]</dt>
+<dd><a href="zip-2006.html">ZIP 2006: Restricting Transfers into the Orchard Pool</a></dd>
+</dl>
+</section>
+</main>
+</body>
+</html>

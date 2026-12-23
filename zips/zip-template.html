@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="ste-source" content="zips/zip-template.md@c41951cc43">
+<title>ZIP template: {Template for new ZIPs} (STE)</title>
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<header class="site-head"><a href="../index.html">Zcash in Simplified Technical English</a></header>
+<main>
+<p class="ste-note">This page is the Simplified Technical English version of the template for new ZIPs. The <a href="https://zips.z.cash/zip-template">source template</a> is the normative text. Read the <a href="../rules.html">writing rules</a> to understand the marked words.</p>
+
+<h1>ZIP template: {Template for new ZIPs}</h1>
+
+<pre>ZIP: Unassigned {numbers are assigned by ZIP editors}
+Title: {Template for new ZIPs}
+Owners: First Owner &lt;email&gt;
+        ...
+Credits: First Credited
+         ...
+Status: Draft
+Category: {Consensus | Standards Track | Network | RPC | Wallet | Informational | Process}
+Created: yyyy-mm-dd
+License: {usually MIT}
+Pull-Request: &lt;https://github.com/zcash/zips/pull/???&gt;</pre>
+
+<section id="terminology">
+<h2>Terminology</h2>
+<p>{Change the paragraph that follows to agree with the key words that are in the ZIP.}</p>
+<blockquote class="verbatim">
+<p>The key words "MUST", "REQUIRED", "MUST NOT", "SHOULD", and "MAY" in this document are to be interpreted as described in BCP 14 <a class="ref" href="#BCP14">[BCP14]</a> when, and only when, they appear in all capitals.</p>
+</blockquote>
+<p>The character § is the mark for a reference to a section of the Zcash Protocol Specification <a class="ref" href="#protocol">[protocol]</a>.</p>
+<p>The terms "Mainnet" and "Testnet" have the same meanings as in § 3.12 ‘Mainnet and Testnet’ <a class="ref" href="#protocol-networks">[protocol-networks]</a>.</p>
+<p>The term "full validator" in this document has the definition that is in § 3.3 ‘The Block Chain’ <a class="ref" href="#protocol-blockchain">[protocol-blockchain]</a>.</p>
+<p>The terms below have these meanings:</p>
+<dl class="verbatim">
+<dt>{Term to be defined}</dt>
+<dd>{Definition.}</dd>
+<dt>{Another term}</dt>
+<dd>{Definition.}</dd>
+</dl>
+</section>
+
+<section id="abstract">
+<h2>Abstract</h2>
+</section>
+
+<section id="motivation">
+<h2>Motivation</h2>
+</section>
+
+<section id="privacyimplications">
+<h2>Privacy Implications</h2>
+</section>
+
+<section id="requirements">
+<h2>Requirements</h2>
+</section>
+
+<section id="non-requirements">
+<h2>Non-requirements</h2>
+</section>
+
+<section id="specification">
+<h2>Specification</h2>
+<details>
+<summary class="verbatim">{details heading}</summary>
+<p class="verbatim">{ details body }</p>
+</details>
+<br>
+</section>
+
+<section id="rationale">
+<h2>Rationale</h2>
+</section>
+
+<section id="deployment">
+<h2>Deployment</h2>
+</section>
+
+<section id="referenceimplementation">
+<h2>Reference implementation</h2>
+</section>
+
+<section id="openissues">
+<h2>Open issues</h2>
+</section>
+
+<section id="source-errata">
+<h2>Source errata</h2>
+<p>The source has one typo in the label of a reference. This page has the repaired form.</p>
+<ul>
+<li>Line 84: <code class="erratum">[^protocol]:</code> is the label of the reference to Section 3.12. The reference on line 80 has the same label. The citation on line 23 is <code>[^protocol-networks]</code>, and no reference in the source has that label. On this page, the label of the reference to Section 3.12 is <code>[protocol-networks]</code>.</li>
+</ul>
+</section>
+
+<section id="references" class="verbatim">
+<h2>References</h2>
+<dl class="refs">
+<dt id="BCP14">[BCP14]</dt>
+<dd><a href="https://www.rfc-editor.org/info/bcp14">Information on BCP 14 — "RFC 2119: Key words for use in RFCs to Indicate Requirement Levels" and "RFC 8174: Ambiguity of Uppercase vs Lowercase in RFC 2119 Key Words"</a></dd>
+<dt id="protocol">[protocol]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf">Zcash Protocol Specification, Version 2025.6.3 [NU6.1] or later</a></dd>
+<dt id="protocol-blockchain">[protocol-blockchain]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#blockchain">Zcash Protocol Specification, Version 2025.6.3 [NU6.1]. Section 3.3: The Block Chain</a></dd>
+<dt id="protocol-networks">[protocol-networks]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#networks">Zcash Protocol Specification, Version 2025.6.3 [NU6.1]. Section 3.12: Mainnet and Testnet</a></dd>
+</dl>
+</section>
+</main>
+</body>
+</html>

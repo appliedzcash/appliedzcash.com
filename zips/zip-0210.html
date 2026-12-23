@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="ste-source" content="zips/zip-0210.rst@c41951cc43">
+<title>ZIP 210: Sapling Anchor Deduplication within Transactions (STE)</title>
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<header class="site-head"><a href="../index.html">Zcash in Simplified Technical English</a></header>
+<main>
+<p class="ste-note">This page is the Simplified Technical English version of ZIP 210. The <a href="https://zips.z.cash/zip-0210">source ZIP</a> is the normative text. Read the <a href="../rules.html">writing rules</a> to understand the marked words.</p>
+
+<h1>ZIP 210: Sapling Anchor Deduplication within Transactions</h1>
+
+<pre>ZIP: 210
+Title: Sapling Anchor Deduplication within Transactions
+Owners: Jack Grigg &lt;thestr4d@gmail.com&gt;
+Status: Withdrawn
+Category: Consensus
+Created: 2019-03-27
+License: MIT</pre>
+
+<section id="status">
+<h2>Status</h2>
+<p>This ZIP is withdrawn, because the ZIP 225 proposal for a version 5 transaction format includes a similar change <a class="ref" href="#zip-0225">[zip-0225]</a>.</p>
+</section>
+
+<section id="terminology">
+<h2>Terminology</h2>
+<p>On this page, STE words are in the place of the BCP 14 key words of the source. Refer to the <a href="../rules.html#keywords">key word table</a>.</p>
+<p>In this document, the term "network upgrade" has the meaning in ZIP 200 <a class="ref" href="#zip-0200">[zip-0200]</a>.</p>
+<p>In this document, the term "Sapling" has the meaning in ZIP 205 <a class="ref" href="#zip-0205">[zip-0205]</a>.</p>
+</section>
+
+<section id="abstract">
+<h2>Abstract</h2>
+<p>This ZIP contains a change to the transaction format. With this change, one Sapling anchor is used for all Sapling spends. As a result, a potential implementation fingerprint is removed. The size of Sapling transactions in the block chain also decreases.</p>
+</section>
+
+<section id="motivation">
+<h2>Motivation</h2>
+<p>The Sapling network upgrade <a class="ref" href="#zip-0205">[zip-0205]</a> has new shielded inputs (spends) and outputs. For each spend, the spender proves that the spent note exists. To do this, the spender includes the anchor of a Merkle tree that contains the commitment of the note. The spender also proves in zero knowledge that a path exists from the commitment to the anchor. This path is a witness.</p>
+<p>The valid anchors correspond to the state of the Sapling commitment tree after each block in the chain.</p>
+<p>A spender who selects an anchor leaks information about the note that the spender spends. That is, the note was created at or before the block height of the anchor. This leak is an unavoidable outcome of the Zcash design. It is also the least information that it is possible to leak about a spent note.</p>
+<p>But the Sapling v4 transaction format <a class="ref" href="#protocol-txnencoding">[protocol-txnencoding]</a> includes a separate anchor for each Sapling spend. Thus it is possible to leak more information by the use of different anchors for different notes. The anchor selection choices can also be used as a fingerprint to identify transactions that particular wallet implementations create. As a result, the privacy set decreases.</p>
+<p>In the new transaction format version, there is one Sapling anchor field instead of one field for each Sapling spend. Thus, in that version, it is not possible to create transactions with this fingerprint. The size of the transaction also decreases. The cost is 32 bytes for each transaction, instead of 32 bytes for each spend.</p>
+</section>
+
+<section id="specification">
+<h2>Specification</h2>
+<p>A new transaction format is defined. It is identical to the Sapling v4 transaction format except for two changes:</p>
+<ul>
+<li>The <code>anchor</code> field in <code>SpendDescription</code> is removed.</li>
+<li>A new field <code>saplingAnchor</code> is placed between <code>vShieldedOutput</code> and <code>vJoinSplit</code>, if and only if <code>vShieldedSpend</code> is not empty.</li>
+</ul>
+<p>Consensus rules that applied to individual <code>anchor</code> entries before this change <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be applied to <code>saplingAnchor</code>.</p>
+<p>TODO: If this is the only ZIP that has a change to the transaction format in a network upgrade, specify the full transaction format here. Otherwise, refer to the new transaction format when it is specified.</p>
+<p>Implementations that support older transaction formats <span class="kw" data-bcp14="MAY" tabindex="0">can</span> copy <code>saplingAnchor</code> into the in-memory representation of each spend during parsing, to reduce code duplication. These implementations <span class="kw" data-bcp14="MUST" tabindex="0">must</span> make sure that these in-memory anchors, one for each spend, are all identical before serialization.</p>
+</section>
+
+<section id="rationale">
+<h2>Rationale</h2>
+<p>The <code>saplingAnchor</code> field is after <code>vShieldedOutput</code>. This placement has two effects. A transaction can include the field conditionally. Thus space is saved when there are no Sapling spends. A parser can still parse the transaction unambiguously.</p>
+<p>When all Sapling spends must use the same anchor, a possible performance optimisation is removed. This optimisation is for some classes of wallets, particularly light wallets. In this optimisation, a wallet updates witnesses for older notes only periodically, instead of at each block. This optimisation is exactly the kind of behaviour that can be used as a fingerprint in the v4 transaction format. Our decision is to prevent this kind of behaviour with this ZIP.</p>
+</section>
+
+<section id="security-and-privacy-considerations">
+<h2>Security and Privacy Considerations</h2>
+<p>With this ZIP, a possible way to distinguish transactions by the implementation that created them is removed.</p>
+</section>
+
+<section id="reference-implementation">
+<h2>Reference Implementation</h2>
+<p>TBD</p>
+</section>
+
+<section id="references" class="verbatim">
+<h2>References</h2>
+<dl class="refs">
+<dt id="BCP14">[BCP14]</dt>
+<dd><a href="https://www.rfc-editor.org/info/bcp14">Information on BCP 14 — "RFC 2119: Key words for use in RFCs to Indicate Requirement Levels" and "RFC 8174: Ambiguity of Uppercase vs Lowercase in RFC 2119 Key Words"</a></dd>
+<dt id="protocol-txnencoding">[protocol-txnencoding]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#txnencoding">Zcash Protocol Specification, Version 2021.2.16. Section 7.1: Transaction Encoding and Consensus</a></dd>
+<dt id="zip-0200">[zip-0200]</dt>
+<dd><a href="zip-0200.html">ZIP 200: Network Upgrade Mechanism</a></dd>
+<dt id="zip-0205">[zip-0205]</dt>
+<dd><a href="zip-0205.html">ZIP 205: Deployment of the Sapling Network Upgrade</a></dd>
+<dt id="zip-0225">[zip-0225]</dt>
+<dd><a href="zip-0225.html">ZIP 225: Version 5 Transaction Format</a></dd>
+</dl>
+</section>
+</main>
+</body>
+</html>

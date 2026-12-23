@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="ste-source" content="zips/zip-1015.rst@c41951cc43">
+<title>ZIP 1015: Block Subsidy Allocation for Non-Direct Development Funding (STE)</title>
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<header class="site-head"><a href="../index.html">Zcash in Simplified Technical English</a></header>
+<main>
+<p class="ste-note">This page is the Simplified Technical English version of ZIP 1015. The <a href="https://zips.z.cash/zip-1015">source ZIP</a> is the normative text. Read the <a href="../rules.html">writing rules</a> to understand the marked words.</p>
+
+<h1>ZIP 1015: Block Subsidy Allocation for Non-Direct Development Funding</h1>
+
+<pre>ZIP: 1015
+Title: Block Subsidy Allocation for Non-Direct Development Funding
+Owners: Jason McGee &lt;aquietinvestor@gmail.com&gt;
+        @Peacemonger (Zcash Forum)
+        Kris Nuttycombe &lt;kris@nutty.land&gt;
+Credits: @GGuy (Zcash Forum)
+         Daira-Emma Hopwood
+         Jack Grigg
+         Skylar Saveland
+Status: Active
+Category: Consensus Process
+Created: 2024-08-26
+License: MIT
+Pull-Request: &lt;https://github.com/zcash/zips/pull/881&gt;</pre>
+
+<section id="terminology">
+<h2>Terminology</h2>
+<p>On this page, STE words are in the place of the BCP 14 key words of the source. Refer to the <a href="../rules.html#keywords">key word table</a>.</p>
+<dl>
+<dt>Zcash Community Advisory Panel (ZCAP)</dt>
+<dd>The panel of community members that the Zcash Foundation assembled. A description of the panel is at <a class="ref" href="#zcap">[zcap]</a>.</dd>
+<dt>Zcash Community Grants (ZCG)</dt>
+<dd>The committee that decides on the funding of grants for the Zcash ecosystem. This committee is selected by the Zcash Community Advisory Panel or a successor process. (An example of a successor process is a process that FPF sets up.)</dd>
+<dt>Financial Privacy Foundation (FPF)</dt>
+<dd>The non-profit foundation company limited by guarantee of that name. Its place of incorporation is the Cayman Islands.</dd>
+<dt>Autonomous Entities</dt>
+<dd>Groups that get operations, administrative and financial management support from FPF. These groups are:
+<ul>
+<li>Committees.</li>
+<li>DAOs.</li>
+<li>Teams.</li>
+<li>Other groups.</li>
+</ul></dd>
+</dl>
+</section>
+
+<section id="abstract">
+<h2>Abstract</h2>
+<p>In this ZIP, we propose to allocate a percentage of the Zcash block subsidy after the halving of November 2024. This percentage is split between Zcash Community Grants (ZCG) and an in-protocol "lockbox". The "lockbox" is a separate pool of issued funds that the protocol tracks. ZIP 2001: Lockbox Funding Streams <a class="ref" href="#zip-2001">[zip-2001]</a> contains a description of it.</p>
+<p>At this time, no disbursement mechanism is defined for this "lockbox". In a future ZIP, the Zcash community will have to decide on and specify a suitable decentralized mechanism for withdrawals from this lockbox. The purpose of this mechanism is to make these funds available to fund grants to ecosystem participants.</p>
+<p>The proposed lockbox is a solution to significant issues that were observed with ZIP 1014 <a class="ref" href="#zip-1014">[zip-1014]</a>. Examples of these issues are:</p>
+<ul>
+<li>Regulatory risks.</li>
+<li>Inefficiencies because organizations get funds instead of projects.</li>
+<li>Centralization.</li>
+</ul>
+<p>The exact disbursement mechanism for the lockbox funds is not decided at this time. A future ZIP will contain it. But the goal is to use a decentralized mechanism. The purpose of this mechanism is to make sure of community involvement, and to make sure that funding is efficient and project-specific.</p>
+<p>The intention of this approach is a possible improvement in these areas:</p>
+<ul>
+<li>Regulatory compliance.</li>
+<li>Fewer inefficiencies.</li>
+<li>More decentralization of the Zcash funding structure.</li>
+</ul>
+</section>
+
+<section id="motivation">
+<h2>Motivation</h2>
+<p>Under the pre-existing consensus rules, 100% of the block subsidies go to miners from the second Zcash halving in November 2024. Under these rules, no more funds go automatically to other entities.</p>
+<p>Thus, it is possible that the community does not take action to approve new funding that comes from the block subsidy. In that case, it will probably be necessary for the existing teams for these purposes to find other sources of funding:</p>
+<ul>
+<li>Development or outreach.</li>
+<li>Charitable, educational, or scientific purposes.</li>
+</ul>
+<p>If these teams do not get such funding, their ability to continue to serve the Zcash ecosystem will probably decrease. Thus we propose to set aside a portion of the block subsidy to fund development. This will help make sure that both existing teams and new contributors can get funding in the future.</p>
+<p>It is important to balance these two things:</p>
+<ul>
+<li>The incentives to secure the consensus protocol through mining.</li>
+<li>The funding of crucial charitable, educational, and scientific activities, for example research, development, and outreach.</li>
+</ul>
+<p>Also, it is necessary to continue to promote decentralization and the growth of independent development teams.</p>
+<p>For these reasons, the Zcash Community wants to set up a new Zcash Development Fund after the second halving in November 2024. The intent is to put in place a more decentralized mechanism for the allocation of development funds. The alternatives in this ZIP are intended to address the issues that follow:</p>
+<ol>
+<li><strong>Regulatory Risks</strong>: The current model includes direct funding of US-based organizations. With this funding, there is a possible risk of regulatory scrutiny from entities such as the SEC. This scrutiny is a legal risk to the Zcash ecosystem.</li>
+<li><strong>Funding Inefficiencies</strong>: In the current model, organizations get funds directly, instead of specific projects. Thus the development priorities of those organizations and the priorities of the community can possibly be different. Also, if organizations are certain to get funds whatever their performance, there is little incentive for them to achieve key performance indicators (KPIs). In that case, there is also little incentive for them to agree with community sentiment. In a possible future system, resources go directly to projects instead of organizations. Such a system <span class="kw" data-bcp14="may" tabindex="0">can</span> help to decrease inefficiencies and to bring development efforts closer to community priorities.</li>
+<li><strong>Centralization Concerns</strong>: In the current model, the decision-making power is in a few organizations. This is against the decentralized ethos of block chain technology. Traditional organizational structures with boards and executives have single points of failure. Also, with these structures, the community has less involvement in funding decisions.</li>
+<li><strong>Community Involvement</strong>: In the current system, the community has minimal formal input about the projects that are <span class="kw" data-bcp14="should" tabindex="0">best</span> to fund. Thus the funded projects and the community priorities are not in alignment.</li>
+<li><strong>Moving Towards a Non-Direct Funding Model</strong>: There is strong community support for a non-direct Dev Fund funding model. If funds go to a Deferred Dev Fund Lockbox, there is an incentive to develop a decentralized mechanism for the disbursement of the locked funds.</li>
+<li><strong>Limited Runway</strong>: ZCG does not have the financial runway that ECC/BP and ZF have. Thus, ongoing funding to ZCG will help make sure that the Zcash ecosystem has an active grants program.</li>
+<li><strong>Promoting Decentralization</strong>: If a portion of the Dev Fund goes to Zcash Community Grants, small teams continue to get funding to contribute to Zcash. Two other options have a disproportionate effect on grant recipients: to let the Dev Fund expire, or to put 100% into a lockbox. This hybrid approach promotes decentralization and the growth of independent development teams.</li>
+<li><strong>Mitigating Regulatory Risks</strong>: The Financial Privacy Foundation (FPF) is a non-profit organization that is incorporated and based in the Cayman Islands. This ZIP has less direct funding of US-based organizations. Thus the possible regulatory scrutiny and legal risks are less.</li>
+</ol>
+<p>The aim of this ZIP is to address these issues. Through this, the aim is to make sure of sustainable, efficient, and decentralized funding for essential Zcash ecosystem activities.</p>
+</section>
+
+<section id="requirements">
+<h2>Requirements</h2>
+<ol>
+<li><strong>In-Protocol Lockbox</strong>: The alternatives in this ZIP depend on the Lockbox Funding Streams proposal <a class="ref" href="#zip-2001">[zip-2001]</a>.</li>
+<li><strong>Regulatory Considerations</strong>: To keep regulatory risks to a minimum, <span class="kw" data-bcp14="should" tabindex="0">we recommend that</span> the allocation of funds does not include direct funding of specific organizations. To support the long-term sustainability of the funding model, <span class="kw" data-bcp14="should" tabindex="0">we recommend that</span> compliance with applicable laws and regulations is possible and encouraged in the design.</li>
+</ol>
+</section>
+
+<section id="non-requirements">
+<h2>Non-requirements</h2>
+<p>The considerations that follow are explicitly deferred to future ZIPs. This ZIP does not include them:</p>
+<ol>
+<li><strong>Disbursement Mechanism</strong>: The exact method to disburse the accumulated funds from the lockbox is not defined in this ZIP. The design, implementation, and governance of the disbursement mechanism will be in a future ZIP. This includes these specifics:
+<ul>
+<li>How funds will be allocated.</li>
+<li>The voting or decision-making process.</li>
+<li>The structure of the decentralized mechanism (such as a DAO).</li>
+</ul>
+</li>
+<li><strong>Regulatory Compliance Details</strong>: This ZIP contains an outline of a possible decrease in regulatory risks if direct funding of US-based organizations is avoided. But it does not contain details of specific regulatory compliance strategies. It will be necessary for future ZIPs to address how the disbursement mechanism complies with applicable laws and regulations.</li>
+<li><strong>Impact Assessment</strong>: A portion of the block subsidy is reallocated to the lockbox. The long-term effect of this reallocation on the Zcash ecosystem is not analyzed in this ZIP. This includes its effect on miners, developers, and the broader community. In later proposals, it will be necessary to evaluate the outcomes, and to make necessary adjustments from real-world feedback and data.</li>
+</ol>
+</section>
+
+<section id="specification">
+<h2>Specification</h2>
+
+<section id="development-funding-recipients">
+<h3>Development Funding Recipients</h3>
+
+<section id="lockbox">
+<h4>Lockbox</h4>
+<p>The "lockbox" is a pool of issued funds that the protocol tracks. ZIP 2001: Lockbox Funding Streams <a class="ref" href="#zip-2001">[zip-2001]</a> contains a description of it. At this time, no disbursement mechanism is defined for this "lockbox". In a future ZIP, the Zcash community will have to decide on and specify a suitable decentralized mechanism for withdrawals from this lockbox. The purpose of this mechanism is to make these funds available to fund grants to ecosystem participants.</p>
+</section>
+
+<section id="zcash-community-grants-zcg">
+<h4>Zcash Community Grants (ZCG)</h4>
+<p>The stream for ZCG is intended to fund independent teams that enter the Zcash ecosystem, to the extent that such teams are available and effective. The funds are for these teams to do major ongoing development (or other work) for the public good of the Zcash ecosystem.</p>
+<p>The ZCG Committee is given the discretion to allocate funds to major grants. The ZCG Committee also has the discretion to allocate funds to a diverse range of projects for the advancement of these aspects of Zcash:</p>
+<ul>
+<li>Usability.</li>
+<li>Security.</li>
+<li>Privacy.</li>
+<li>Adoption.</li>
+</ul>
+<p>These projects include:</p>
+<ul>
+<li>Community programs.</li>
+<li>Dedicated resources.</li>
+<li>Other projects of varying sizes.</li>
+</ul>
+<p>The Financial Privacy Foundation (FPF) <span class="kw" data-bcp14="SHALL" tabindex="0">must</span> receive and administer the funds. With the additional constraints that follow, FPF <span class="kw" data-bcp14="MUST" tabindex="0">must</span> disburse them for grants and expenses reasonably related to the administration of the ZCG program:</p>
+<ol>
+<li>
+<p>These funds <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be used only to issue Zcash Community Grants to one of these recipients:</p>
+<ul>
+<li>External parties that are independent of the FPF.</li>
+<li>Autonomous Entities that operate under the FPF umbrella.</li>
+</ul>
+<p>Also, these funds <span class="kw" data-bcp14="MAY" tabindex="0">can</span> be used for expenses reasonably related to the administration of Zcash Community Grants. FPF <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> use these funds for its internal operations, or for any direct expenses not related to the administration of Zcash Community Grants.</p>
+</li>
+<li>
+<p><span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> ZCG supports well-specified work that the grantee proposes, at reasonable market-rate costs. Grants can be of any duration, or they can continue with no duration limit. <span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> grants of indefinite duration are reviewed periodically for continuation of funding. (The schedule of these reviews is a schedule that the Zcash Community Grants Committee considers applicable for the value and complexity of the grant.)</p>
+</li>
+<li>
+<p><span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> priority goes to major grants that support teams with a substantial (current or prospective) continual existence, and set them up for long-term success. This priority is subject to the usual grant award considerations. Examples of these considerations are:</p>
+<ul>
+<li>Impact.</li>
+<li>Ability.</li>
+<li>Risks.</li>
+<li>Team.</li>
+<li>Cost-effectiveness.</li>
+</ul>
+<p><span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> priority goes to major grants that support ecosystem growth. Examples of ways to support ecosystem growth are:</p>
+<ul>
+<li>Mentorship.</li>
+<li>Coaching.</li>
+<li>Technical resources.</li>
+<li>The creation of entrepreneurial opportunities.</li>
+</ul>
+<p>If one proposal substantially duplicates the plans of another proposal, <span class="kw" data-bcp14="SHOULD" tabindex="0">we recommend that</span> priority goes to the originator of the plans.</p>
+</li>
+<li>
+<p><span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> the ZCG committee funds only projects that further the Zcash cryptocurrency and its ecosystem, within the limits of any applicable jurisdictional requirements. (This scope is more specific than to further financial privacy in general.)</p>
+</li>
+<li>
+<p>ZCG awards are subject to approval by a ZCG Committee that has five seats. The ZCG Committee <span class="kw" data-bcp14="SHALL" tabindex="0">must</span> be selected by the ZF’s Community Advisory Panel or a successor process. (An example of a successor process is a process that FPF sets up.) Elections <span class="kw" data-bcp14="SHALL" tabindex="0">must</span> be staggered to make sure that the Committee has continuity.</p>
+</li>
+<li>
+<p>The funding decisions of the ZCG Committee will be final. No approval from the FPF Board is necessary for them. But a decision is subject to veto if FPF judges that the decision violates one of these:</p>
+<ul>
+<li>Cayman law.</li>
+<li>The reporting requirements of the FPF, and its other (current or future) obligations under the Cayman Islands' Companies Act (2023 Revision) and Foundation Companies Law, 2017.</li>
+</ul>
+</li>
+<li>
+<p>ZCG Committee members <span class="kw" data-bcp14="SHALL" tabindex="0">must</span> have a one-year term. They <span class="kw" data-bcp14="MAY" tabindex="0">can</span> sit for reelection. The ZCG Committee is subject to the same conflict of interest policy as the FPF Board of Directors. That is, members <span class="kw" data-bcp14="MUST" tabindex="0">must</span> recuse themselves when they vote on a proposal and have a financial interest in it.</p>
+<p>For each of these organizations, a maximum of one person with an association with that organization can sit on the ZCG Committee:</p>
+<ul>
+<li>BP/ECC.</li>
+<li>ZF.</li>
+<li>FPF.</li>
+</ul>
+<p>Here, “association” means one of these relations:</p>
+<ul>
+<li>A financial interest.</li>
+<li>Full-time employment.</li>
+<li>To be an officer.</li>
+<li>To be a director.</li>
+<li>An immediate family relationship with any of the above.</li>
+</ul>
+</li>
+<li>
+<p>A portion of the ZCG Slice <span class="kw" data-bcp14="shall" tabindex="0">must</span> be allocated to a Discretionary Budget. The funds of this budget <span class="kw" data-bcp14="may" tabindex="0">can</span> be disbursed for expenses reasonably related to the administration of the ZCG program. The amount of funds allocated to the Discretionary Budget <span class="kw" data-bcp14="SHALL" tabindex="0">must</span> be decided by the ZF’s Community Advisory Panel or successor process. The ZCG Committee <span class="kw" data-bcp14="MUST" tabindex="0">must</span> approve each disbursement of funds from the Discretionary Budget.</p>
+<p>Examples of expenses related to the administration of the ZCG program are:</p>
+<ul>
+<li>Payment for operational management and administration services that support the purpose of the Zcash Community Grants program. These include administration services that FPF supplies.</li>
+<li>Payment to third party vendors for services related to domain name registration, or the design, website hosting and administration of websites for the ZCG Committee.</li>
+<li>Payment to independent consultants to develop requests for proposals that are consistent with the ZCG program.</li>
+<li>Payment to independent consultants for expert review of grant applications.</li>
+<li>Payment for sales and marketing services to promote the ZCG program.</li>
+<li>Payment to third party consultants to do activities that support the purpose of the ZCG program.</li>
+<li>Reimbursement to members of the ZCG Committee for reasonable travel expenses, including transportation, hotel and meals allowance.</li>
+</ul>
+</li>
+<li>
+<p>A portion of the Discretionary Budget <span class="kw" data-bcp14="MAY" tabindex="0">can</span> be allocated to give reasonable compensation to members of the ZCG Committee. The compensation of Committee members <span class="kw" data-bcp14="SHALL" tabindex="0">must</span> be limited to the hours that are necessary to do the work of their positions successfully. This compensation <span class="kw" data-bcp14="MUST" tabindex="0">must</span> also be consistent with the scope and responsibilities of their roles. The FPF <span class="kw" data-bcp14="SHALL" tabindex="0">must</span> administer the allocation and distribution of compensation to committee members. The compensation rate and hours for committee members <span class="kw" data-bcp14="SHALL" tabindex="0">must</span> be decided by the ZF’s Community Advisory Panel or successor process.</p>
+</li>
+<li>
+<p>The decisions of the ZCG Committee about the allocation and disbursement of funds from the Discretionary Budget will be final. No approval from the FPF Board is necessary for them. But a decision is subject to veto if the FPF judges that the decision violates one of these:</p>
+<ul>
+<li>Laws.</li>
+<li>FPF reporting requirements, and other (current or future) obligations under Cayman Islands law.</li>
+</ul>
+</li>
+</ol>
+<p>FPF <span class="kw" data-bcp14="SHALL" tabindex="0">must</span> have a contractual obligation to do these two things:</p>
+<ul>
+<li>Recognize the ZCG slice of the Dev Fund as a Restricted Fund donation under the constraints above (suitably formalized).</li>
+<li>Keep separate accounting of the balance and usage of this slice, under its Transparency and Accountability obligations that are defined below.</li>
+</ul>
+<p>ZCG <span class="kw" data-bcp14="SHALL" tabindex="0">must</span> try to define target metrics and key performance indicators. <span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> the ZCG Committee uses these in its funding decisions.</p>
+
+<section id="furthering-decentralization">
+<h5>Furthering Decentralization</h5>
+<p>FPF <span class="kw" data-bcp14="SHALL" tabindex="0">must</span> do periodic reviews of the items that follow, with consideration of the input and recommendations of the ZCG Committee:</p>
+<ul>
+<li>The organizational structure of the ZCG program and committee.</li>
+<li>The performance of the ZCG program and committee.</li>
+<li>The effectiveness of the ZCG program and committee.</li>
+</ul>
+<p>As part of these periodic reviews, FPF <span class="kw" data-bcp14="MUST" tabindex="0">must</span> commit to explore the possibility to change ZCG into an independent organization, if these conditions are true:</p>
+<ul>
+<li>It is economically viable.</li>
+<li>It is consistent with the interests of the Zcash ecosystem and prevailing community sentiment.</li>
+</ul>
+<p>In any transition toward independence, priority <span class="kw" data-bcp14="SHALL" tabindex="0">must</span> go to keeping or increasing the decentralization of the Zcash ecosystem. The newly formed independent organization <span class="kw" data-bcp14="MUST" tabindex="0">must</span> make sure that decision-making processes stay:</p>
+<ul>
+<li>Community-driven.</li>
+<li>Transparent.</li>
+<li>Responsive to the changing requirements of the Zcash community and ecosystem.</li>
+</ul>
+<p>To promote geographic decentralization, <span class="kw" data-bcp14="SHOULD" tabindex="0">we recommend that</span> the new organization keeps its domicile outside of the United States.</p>
+</section>
+
+<section id="transparency-and-accountability">
+<h5>Transparency and Accountability</h5>
+<p>FPF <span class="kw" data-bcp14="MUST" tabindex="0">must</span> accept the obligations of this section that follow, on behalf of ZCG:</p>
+<ul>
+<li>Publication of a ZCG Dashboard. The dashboard gives a snapshot of the current financials of ZCG and of the disbursements to grantees.</li>
+<li>Bi-weekly meeting minutes that record the decisions of the ZCG committee about grants.</li>
+<li>Quarterly reports. Each report gives details of future plans, of execution on previous plans, and of finances (balances, and spending by major categories).</li>
+<li>An annual detailed review of the performance and the future plans of the organization.</li>
+<li>An annual financial report (IRS Form 990, or substantially similar information).</li>
+</ul>
+<p>BP, ECC, ZF, FPF, ZCG and grant recipients <span class="kw" data-bcp14="MUST" tabindex="0">must</span> promptly disclose any security or privacy risks that <span class="kw" data-bcp14="may" tabindex="0">can</span> have an effect on users of Zcash. (Where applicable, they do this by responsible disclosure under confidence to the related developers.)</p>
+<p><span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> all substantial software that was developed with funds from the Dev Fund is released under an Open Source license. The definition of an Open Source license is from the Open Source Initiative <a class="ref" href="#osd">[osd]</a>. The preferred license is the MIT license.</p>
+</section>
+
+<section id="enforcement">
+<h5>Enforcement</h5>
+<p>FPF <span class="kw" data-bcp14="MUST" tabindex="0">must</span> make a contractual commitment with these terms:</p>
+<ul>
+<li>FPF fulfills these obligations on behalf of ZCG, and the prescribed use of funds.</li>
+<li>If a substantial violation is not promptly remedied, the result will be a modified version of Zcash node software. In this version, the Dev Fund slice of ZCG is removed and allocated to the Deferred Dev Fund lockbox.</li>
+</ul>
+</section>
+</section>
+</section>
+
+<section id="funding-streams">
+<h3>Funding Streams</h3>
+<ul>
+<li>12% of the block subsidy is distributed to the lockbox.</li>
+<li>8% of the block subsidy is distributed to the Financial Privacy Foundation (FPF). This portion is for the express use of the Zcash Community Grants Committee (ZCG), to fund independent teams in the Zcash ecosystem.</li>
+</ul>
+<p>From the activation of this ZIP, the complete set of funding streams for Mainnet is:</p>
+<table class="verbatim">
+<tr><th>Stream</th><th>Numerator</th><th>Denominator</th><th>Start height</th><th>End height</th></tr>
+<tr><td><code>FS_FPF_ZCG</code></td><td>8</td><td>100</td><td>2726400</td><td>3146400</td></tr>
+<tr><td><code>FS_DEFERRED</code></td><td>12</td><td>100</td><td>2726400</td><td>3146400</td></tr>
+</table>
+<p>The set of funding streams for Testnet is:</p>
+<table class="verbatim">
+<tr><th>Stream</th><th>Numerator</th><th>Denominator</th><th>Start height</th><th>End height</th></tr>
+<tr><td><code>FS_FPF_ZCG</code></td><td>8</td><td>100</td><td>2976000</td><td>3396000</td></tr>
+<tr><td><code>FS_DEFERRED</code></td><td>12</td><td>100</td><td>2976000</td><td>3396000</td></tr>
+</table>
+</section>
+</section>
+
+<section id="references" class="verbatim">
+<h2>References</h2>
+<dl class="refs">
+<dt id="BCP14">[BCP14]</dt>
+<dd><a href="https://www.rfc-editor.org/info/bcp14">Information on BCP 14 — "RFC 2119: Key words for use in RFCs to Indicate Requirement Levels" and "RFC 8174: Ambiguity of Uppercase vs Lowercase in RFC 2119 Key Words"</a></dd>
+<dt id="osd">[osd]</dt>
+<dd><a href="https://opensource.org/osd">The Open Source Definition</a></dd>
+<dt id="zip-1014">[zip-1014]</dt>
+<dd><a href="zip-1014.html">ZIP 1014: Dev Fund Proposal and Governance</a></dd>
+<dt id="zip-2001">[zip-2001]</dt>
+<dd><a href="zip-2001.html">ZIP 2001: Lockbox Funding Streams</a></dd>
+<dt id="zcap">[zcap]</dt>
+<dd><a href="https://zfnd.org/zcap/">Zcash Community Advisory Panel</a></dd>
+</dl>
+</section>
+</main>
+</body>
+</html>

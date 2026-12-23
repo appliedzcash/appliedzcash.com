@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="ste-source" content="zips/zip-1004.rst@c41951cc43">
+<title>ZIP 1004: Miner-Directed Dev Fund (STE)</title>
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<header class="site-head"><a href="../index.html">Zcash in Simplified Technical English</a></header>
+<main>
+<p class="ste-note">This page is the Simplified Technical English version of ZIP 1004. The <a href="https://zips.z.cash/zip-1004">source ZIP</a> is the normative text. Read the <a href="../rules.html">writing rules</a> to understand the marked words.</p>
+
+<h1>ZIP 1004: Miner-Directed Dev Fund</h1>
+
+<pre>ZIP: 1004
+Title: Miner-Directed Dev Fund
+Owners: Andrew Miller (@amiller on zcash forums)
+Status: Obsolete
+Category: Consensus Process
+Created: 2019-06-19
+License: public domain
+Discussions-To: &lt;https://forum.zcashcommunity.com/t/dev-fund-proposal-miner-directed-dev-fund-was-20-to-any-combination-of-ecc-zfnd-parity-or-burn/33864&gt;</pre>
+
+<section id="terminology">
+<h2>Terminology</h2>
+<p>On this page, STE words are in the place of the BCP 14 key words of the source. Refer to the <a href="../rules.html#keywords">key word table</a>.</p>
+<p>For clarity, this ZIP has these definitions:</p>
+<dl>
+<dt>2nd Halvening Period</dt>
+<dd>The period of 4 years from approximately October 2020 to approximately October 2024. During this period, a maximum of 5,250,000 ZEC is minted.</dd>
+<dt>DF%</dt>
+<dd>Dev Fund Percentage. This is the part of the newly minted ZEC in each block that is reserved for a development fund.</dd>
+<dt>MR%</dt>
+<dd>Miner Reward Percentage. This is the part of the newly minted ZEC in each block that is given to miners. Thus DF% + MR% = 100%.</dd>
+</dl>
+</section>
+
+<section id="abstract">
+<h2>Abstract</h2>
+<p>In this ZIP, a part (20%) of the newly minted coins in each block is reserved for the development fund. A fixed set of developer entities is eligible to receive these funds. The fund is miner-directed: the miner of each block can decide how to allocate these funds to eligible developers.</p>
+</section>
+
+<section id="out-of-scope-for-this-proposal">
+<h2>Out of Scope for this proposal</h2>
+<ul>
+<li>At this time, this ZIP does not contain a process to reach agreement on the fixed set of development entities. It also does not contain a process to change that set.</li>
+<li>
+<p>This ZIP does not contain a <span class="kw" data-bcp14="should" tabindex="0">recommended</span> process for miners to make a decision about how to direct the development fund. It also does not contain a <span class="kw" data-bcp14="should" tabindex="0">recommended</span> method for developers to ask miners to direct the fund.</p>
+<p>Other development fund proposals include specific processes for accountability and to support community decisions. These are examples of such processes:</p>
+<ul>
+<li>Monthly developer calls.</li>
+<li>Lists of planned features and goals.</li>
+<li>Other items.</li>
+</ul>
+<p>Each of these processes can also be compatible with this ZIP, in these ways:</p>
+<ul>
+<li>The process is a source of non-binding advice for miners.</li>
+<li>The process is a means to reach agreement on the defaults of implementations.</li>
+<li>The process is a guide for the selection of the fixed set of developers.</li>
+<li>Other ways are also possible.</li>
+</ul>
+</li>
+<li>This ZIP only contains a guideline for the 2nd Halvening Period.</li>
+</ul>
+</section>
+
+<section id="motivation">
+<h2>Motivation</h2>
+<p>The motivation for this ZIP is the same as for most development fund proposals. Newly minted coins can be used to employ developers who continue to improve Zcash. This use has a possible value to the Zcash community <a class="ref" href="#amiller-notes">[amiller-notes]</a>.</p>
+<p>This ZIP is different from most other development fund proposals: it has a fine-grained "opt-in" feature <a class="ref" href="#acityinohio-comment">[acityinohio-comment]</a>. It has this feature because miners can decide to give a small amount of development funding, or no development funding.</p>
+</section>
+
+<section id="requirements">
+<h2>Requirements</h2>
+<dl>
+<dt>Simplicity</dt>
+<dd>A design goal of this ZIP is that it is simple to define and implement. The design does not contain much process for on-chain or off-chain governance.</dd>
+<dt>Opt-in</dt>
+<dd>The proposed development fund is not mandatory, because miners can decide to allocate no funds at all to the developer entities.</dd>
+<dt>Incentive-compatible</dt>
+<dd>Miners cannot directly pay the development fund to themselves.</dd>
+</dl>
+</section>
+
+<section id="specification">
+<h2>Specification</h2>
+<p>During the 2nd Halvening Period, a fixed part (DF% = 20%) of the newly minted coins in each block is reserved for a Miner-Directed Dev Fund (MDDF). A hardcoded set of developer entities is eligible to receive funding from the MDDF. In the code, each entity is represented by its t-address or z-address public key. These are examples of these entities:</p>
+<ul>
+<li>Electric Coin Company.</li>
+<li>Zcash Foundation.</li>
+<li>Parity.</li>
+<li>Other entities.</li>
+</ul>
+<p>The fund is "miner-directed": the miner of each block selects how to allocate the MDDF coins among the developer entities. To do this, the miner simply creates outputs in the coinbase transaction. The DF% is a maximum. Miners can also "opt out": they mint a lower number of coins for the MDDF, or no coins at all.</p>
+<p>The scope of this ZIP is explicitly limited to the 2nd Halvening Period. After the end of this period, all of the block reward in each block is awarded to the miner. The upper limit on the rate of newly minted coins <span class="kw" data-bcp14="MUST" tabindex="0">must</span> stay the same as before this ZIP. That is, a maximum of 25 ZEC is minted for each 10 minutes during the 2nd Halvening Period.</p>
+<p>Implementations <span class="kw" data-bcp14="MAY" tabindex="0">can</span> define a default opt-in allocation. (An example is DF%/2 to the Electric Coin Company and DF%/2 to the Zcash Foundation.)</p>
+<p><span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> implementations have a configuration option to change the allocation. A change with this option has priority over any such default.</p>
+
+<section id="examples">
+<h3>Examples</h3>
+<p>These examples are illustrations of how miners can create the outputs of the coinbase transactions to allocate the MDDF to eligible developers.</p>
+<p>Assume that <code>Dev1</code> and <code>Dev2</code> are the hardcoded addresses of eligible developers. Assume that <code>Miner</code> is the address of the mining pool that mines this block.</p>
+<p>Assume that the total newly minted coins are 3.125 ZEC for each block during the 2nd Halvening Period. (This value includes the effect of the change to a 75-second target block spacing after the Blossom Network Upgrade <a class="ref" href="#zip-0208">[zip-0208]</a>.) Also assume that DF% = 20% and MR% = 80%.</p>
+<p class="verbatim"><strong>Example 1: Split equally between two developers</strong></p>
+<p>The transaction outputs of the coinbase transaction are these:</p>
+<ul>
+<li>2.5 ZEC to <code>Miner</code></li>
+<li>0.3125 ZEC to <code>Dev1</code></li>
+<li>0.3125 ZEC to <code>Dev2</code>.</li>
+</ul>
+<p class="verbatim"><strong>Example 2: Opt-out of the development fund</strong></p>
+<p>The transaction output of the coinbase transaction is this:</p>
+<ul>
+<li>2.5 ZEC to <code>Miner</code>.</li>
+</ul>
+</section>
+</section>
+
+<section id="issues-and-further-discussion">
+<h2>Issues and Further Discussion</h2>
+<p>People raised these objections and issues:</p>
+<ul>
+<li>
+<p>Miners <span class="kw" data-bcp14="may" tabindex="0">can</span> have bad incentives. Examples are these incentives:</p>
+<ul>
+<li>An incentive to block all development of Proof-of-Work alternatives. Examples of these alternatives are GPU-friendly variants or Proof-of-Stake.</li>
+<li>An incentive to extort more funds. An example is this demand: <span class="verbatim">"We’ll direct all 20% of the development fund to DeveloperX, but only if they promise to keep just 5% and pass 15% back to the mining pool.”</span></li>
+<li>An incentive to block the development fund because of greed.</li>
+</ul>
+</li>
+<li>This ZIP changes the terms of what some people <span class="kw" data-bcp14="may" tabindex="0">can</span> think of as a social contract. The issuance schedule ends when all 21 million ZEC are minted. With the original code in Zcash implementations, miners get a total of 90% of all minted coins by that end. With this ZIP, less reward is available to miners than with the original minting schedule.</li>
+<li>Several others suggested that a 20% development fund is a precedent for a permanent 20% development fund. An important example is the Blocktown Capital proposal <a class="ref" href="#blocktown-summary">[blocktown-summary]</a>. The scope of this ZIP is explicitly limited to the 2nd Halvening Period. Thus, if this ZIP alone is adopted and there are no more updates, the development fund ends in 2024.</li>
+</ul>
+</section>
+
+<section id="references" class="verbatim">
+<h2>References</h2>
+<dl class="refs">
+<dt id="BCP14">[BCP14]</dt>
+<dd><a href="https://www.rfc-editor.org/info/bcp14">Information on BCP 14 — "RFC 2119: Key words for use in RFCs to Indicate Requirement Levels" and "RFC 8174: Ambiguity of Uppercase vs Lowercase in RFC 2119 Key Words"</a></dd>
+<dt id="amiller-notes">[amiller-notes]</dt>
+<dd><a href="https://medium.com/@socrates1024/here-are-a-couple-of-points-on-framing-the-discussion-of-a-potential-new-dev-fund-in-zcash-c13bcbf4ed5b">Notes on reaching agreement about a potential Zcash development fund. Andrew Miller, June 3, 2019.</a></dd>
+<dt id="acityinohio-comment">[acityinohio-comment]</dt>
+<dd><a href="https://forum.zcashcommunity.com/t/the-future-of-zcash-in-the-year-2020/32372/267">Comment on a post “The future of Zcash in the year 2020” in the Zcash Community Forum. Josh Cincinnati, June 3, 2019.</a></dd>
+<dt id="blocktown-summary">[blocktown-summary]</dt>
+<dd><a href="https://medium.com/blocktown/executive-summary-blocktown-proposal-for-zcash-2020-network-upgrade-84ff20997502">Executive Summary: Blocktown Proposal for Zcash 2020 Network Upgrade. Blocktown Capital, August 15, 2019.</a></dd>
+<dt id="zip-0208">[zip-0208]</dt>
+<dd><a href="zip-0208.html">ZIP 208: Shorter Block Target Spacing</a></dd>
+</dl>
+</section>
+
+<section id="change-log">
+<h2>Change Log</h2>
+<dl>
+<dt>2019-06-19</dt>
+<dd>The first version was posted.</dd>
+<dt>2019-08-28</dt>
+<dd>
+<ul>
+<li>The text was changed to be more like a ZIP draft.</li>
+<li>The name was changed to Miner-Directed Dev Fund.</li>
+<li>The references to "Burn" were removed. Opt-out is now in terms of coins that are never minted.</li>
+</ul>
+</dd>
+<dt>2019-08-29</dt>
+<dd>
+<ul>
+<li>Informal feedback from before the ZIP draft was addressed.</li>
+<li>An example and the requirements were added.</li>
+<li>An incomplete sentence about default allocations was repaired.</li>
+</ul>
+</dd>
+<dt>2019-09-15</dt>
+<dd>The document was moved to GitHub.</dd>
+</dl>
+</section>
+</main>
+</body>
+</html>

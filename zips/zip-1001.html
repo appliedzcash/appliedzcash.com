@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="ste-source" content="zips/zip-1001.rst@c41951cc43">
+<title>ZIP 1001: Keep the Block Distribution as Initially Defined — 90% to Miners (STE)</title>
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<header class="site-head"><a href="../index.html">Zcash in Simplified Technical English</a></header>
+<main>
+<p class="ste-note">This page is the Simplified Technical English version of ZIP 1001. The <a href="https://zips.z.cash/zip-1001">source ZIP</a> is the normative text. Read the <a href="../rules.html">writing rules</a> to understand the marked words.</p>
+
+<h1>ZIP 1001: Keep the Block Distribution as Initially Defined — 90% to Miners</h1>
+
+<pre>ZIP: 1001
+Title: Keep the Block Distribution as Initially Defined — 90% to Miners
+Owners: mistfpga (zcash forums) &lt;steve@mistfpga.net&gt;
+Status: Obsolete
+Category: Consensus Process
+Created: 2019-08-01
+License: CC BY-SA 4.0 &lt;https://creativecommons.org/licenses/by-sa/4.0/&gt;
+Discussions-To: &lt;https://forum.zcashcommunity.com/t/zip-proposal-keep-the-block-distribution-as-initaly-defined-90-to-miners/33843&gt;</pre>
+
+<section id="terminology">
+<h2>Terminology</h2>
+<p>On this page, STE words are in the place of the BCP 14 key words of the source. Refer to the <a href="../rules.html#keywords">key word table</a>.</p>
+<p>For clarity, these are the definitions of terms in this ZIP:</p>
+<dl>
+<dt>Mining software</dt>
+<dd>In this ZIP, mining software is one of these:
+<ul>
+<li>Pool software.</li>
+<li>Local mining software.</li>
+<li>Staking software.</li>
+</ul>
+</dd>
+<dt>Mining</dt>
+<dd>Mining is the action of processing transactions. Thus mining includes proof of stake, if Zcash changes to proof of stake.</dd>
+<dt>Rewards</dt>
+<dd>Mining coins that are transferred with fees are rewards. Rewards are infinite.</dd>
+<dt>Distribution</dt>
+<dd>Coins that are generated with block generation are distribution. Distribution is finite.</dd>
+<dt>Block distribution</dt>
+<dd>Block distribution is the block reward minus transaction fees. Editor note: the term in the protocol specification is "block subsidy".</dd>
+<dt>Spirit</dt>
+<dd>Spirit is the intended result of this ZIP. <a class="ref" href="#spirit">[spirit]</a></dd>
+<dt>Initial promise</dt>
+<dd>Initial promise is non-neutral language that refers to the block distribution rules as they were first defined. <a class="ref" href="#funding">[funding]</a></dd>
+</dl>
+<p class="note" id="spirit">[spirit] This note applies to a contradiction between Spirit and a different part of this ZIP that it is necessary to address. If that contradiction is not addressed, Spirit is assumed to have priority over all.</p>
+</section>
+
+<section id="abstract">
+<h2>Abstract</h2>
+<p>The spirit of this ZIP is to make sure that the Founders’ Reward ends. The intention of this ZIP is not to stop protocol-based donations.</p>
+<p>This ZIP is simple and short.</p>
+<p>We hope that this ZIP will be compatible with a number of other ZIPs. We also hope that it can become a part of them.</p>
+</section>
+
+<section id="out-of-scope-for-this-proposal">
+<h2>Out of Scope for this Proposal</h2>
+<ul>
+<li>Governance on how to make decisions. This ZIP is not for use as a form of governance.</li>
+<li>Future funding.</li>
+<li>Other donations or revenue streams. This ZIP does not include them.</li>
+</ul>
+</section>
+
+<section id="motivation">
+<h2>Motivation</h2>
+<ul>
+<li>The Founders’ Reward is scheduled to end in 2020.</li>
+<li>To keep the initial promise to give 90% of the total block distribution to miners. Thus, after the first halving, miners will get 100% of the block distribution from the protocol.</li>
+</ul>
+</section>
+
+<section id="requirements">
+<h2>Requirements</h2>
+<ul>
+<li>The Founders’ Reward <span class="kw" data-bcp14="MUST" tabindex="0">must</span> end at the first halving in October 2020.</li>
+<li>With this ZIP, the Electric Coin Company can still get funding from other sources, or from donations.</li>
+</ul>
+</section>
+
+<section id="specification">
+<h2>Specification</h2>
+<ul>
+<li>The existing Founders’ Reward consensus rules <a class="ref" href="#spec-subsidies">[spec-subsidies]</a> <a class="ref" href="#spec-foundersreward">[spec-foundersreward]</a> <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be kept.</li>
+<li>Specifically, <code>FoundersReward(height)</code> <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be equal to <code>0</code> if <code>Halving(height) &gt;= 1</code>. (For clarity: after the halving occurs, the Founders’ Reward stops, as given in the rules of <a class="ref" href="#spec-subsidies">[spec-subsidies]</a> and <a class="ref" href="#spec-foundersreward">[spec-foundersreward]</a>.)</li>
+<li>The only purpose of this specification is to stop the Founders’ Reward. Its purpose is not to stop protocol-based donations.</li>
+<li>The enforcement of any type of mandatory donation, with any mechanism, is seen as a continuation of the Founders’ Reward.</li>
+</ul>
+</section>
+
+<section id="implications-to-other-users">
+<h2>Implications to other users</h2>
+<ul>
+<li>Block distribution payouts to Founders’ Reward addresses will stop at the first halving.</li>
+<li>It is necessary that pools and other software are ready for this change.</li>
+</ul>
+</section>
+
+<section id="technical-implementation">
+<h2>Technical implementation</h2>
+<p>With this ZIP, it is not necessary to change the current consensus implementations.</p>
+</section>
+
+<section id="references" class="verbatim">
+<h2>References</h2>
+<dl class="refs">
+<dt id="BCP14">[BCP14]</dt>
+<dd><a href="https://www.rfc-editor.org/info/bcp14">Information on BCP 14 — "RFC 2119: Key words for use in RFCs to Indicate Requirement Levels" and "RFC 8174: Ambiguity of Uppercase vs Lowercase in RFC 2119 Key Words"</a></dd>
+<dt id="funding">[funding]</dt>
+<dd><a href="https://electriccoin.co/blog/funding/">Zcash blog: Funding, Incentives, and Governance. February 1, 2016</a></dd>
+<dt id="spec-subsidies">[spec-subsidies]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#subsidies">Zcash Protocol Specification, Version 2019.0.8 exactly. Section 7.7: Calculation of Block Subsidy and Founders Reward</a></dd>
+<dt id="spec-foundersreward">[spec-foundersreward]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#foundersreward">Zcash Protocol Specification, Version 2019.0.8 exactly. Section 7.8: Payment of Founders’ Reward</a></dd>
+</dl>
+</section>
+</main>
+</body>
+</html>

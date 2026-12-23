@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="ste-source" content="zips/zip-1005.rst@c41951cc43">
+<title>ZIP 1005: Zcash Community Funding System (STE)</title>
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<header class="site-head"><a href="../index.html">Zcash in Simplified Technical English</a></header>
+<main>
+<p class="ste-note">This page is the Simplified Technical English version of ZIP 1005. The <a href="https://zips.z.cash/zip-1005">source ZIP</a> is the normative text. Read the <a href="../rules.html">writing rules</a> to understand the marked words.</p>
+
+<h1>ZIP 1005: Zcash Community Funding System</h1>
+
+<pre>ZIP: 1005
+Title: Zcash Community Funding System
+Owners: Dimitris Apostolou &lt;dimitris.apostolou@icloud.com&gt;
+Status: Obsolete
+Category: Consensus Process
+Created: 2019-06-23
+License: MIT
+Discussions-To: &lt;https://forum.zcashcommunity.com/t/zip-proposal-zcfs-zcash-community-funding-system/33898&gt;</pre>
+
+<section id="abstract">
+<h2>Abstract</h2>
+<p>This ZIP contains a proposal for a new funding mechanism, the Zcash Community Funding System (ZCFS).</p>
+</section>
+
+<section id="motivation">
+<h2>Motivation</h2>
+<p>The motivations for the ZCFS are:</p>
+<ul>
+<li>The end of the Founders’ Reward is scheduled for 2020.</li>
+<li>The Founders’ Reward caused significant friction in the Zcash community. Disagreement with the existence of the Founders’ Reward itself was the cause of forks.</li>
+<li>A more fair and decentralized funding mechanism is necessary.</li>
+</ul>
+</section>
+
+<section id="specification">
+<h2>Specification</h2>
+<p>This specification is a modification of the Monero Community Crowdfunding System (CCS). The specification is as follows:</p>
+<ol>
+<li>The Founders’ Reward ends in October 2020. This end date is in the current consensus rules.</li>
+<li>The ‘proposer’ is an individual, team or company (for-profit or non-profit) that has an idea to improve the Zcash ecosystem. Funds are necessary for this idea.</li>
+<li>The proposer creates a ZCFS proposal in a modified version of the existing <a href="https://www.zfnd.org/grants/">ZF Grants website</a>. The name of this modified version will be the ZCFS website. The ZF Grants website already has the basic infrastructure for this mechanism. Small changes to it are necessary for this specification. The ZF Grants website will stay in operation in its current form.</li>
+<li>At the activation of this ZIP, the Zcash Foundation becomes responsible for the ZCFS.</li>
+<li>The Zcash Foundation must make ZCFS proposals for its own funding. If the community decides not to fund it, the ownership of the ZCFS is transferred to the proposer. The community funds this proposer instead for that matter.
+<p class="note">Editor note: The meaning of "the proposer" here is unclear.</p></li>
+<li>After the creation of a ZCFS proposal, the community discusses the advantages and disadvantages of the proposal. The community also gives feedback and critique.</li>
+<li>The proposer changes the proposal (if necessary). The proposer uses the feedback and critique of the community for these changes.</li>
+<li>Repeat steps 6 and 7 as necessary.</li>
+<li>The Zcash Foundation (or the owner of the ZCFS at that time) determines that the community has loose consensus. After that, ZEC holders who want to donate start the funding.</li>
+<li>When the proposal is fully funded (this is not certain), the proposer starts the work, if the work is not already in progress.</li>
+<li>Milestones are completed. When a milestone is complete, funds are disbursed.</li>
+<li>After all milestones are complete, the proposal is locked. All information is kept for the future.</li>
+</ol>
+</section>
+
+<section id="rules-and-expectations">
+<h2>Rules and Expectations</h2>
+<p>The ZCFS is intentionally as informal as possible. Thus the system is flexible and is free from too much red tape. But there are some things that <span class="kw" data-bcp14="should" tabindex="0">we recommend that</span> you understand. Some things will be expected of you, as a proposer or as a donor. A recommended structure for a proposal also exists. With this structure, the probability that your project gets funds is at its maximum.</p>
+
+<section id="for-donors">
+<h3>For Donors</h3>
+<ol>
+<li>The Zcash Foundation (or the owner of the ZCFS at that time) holds the ZCFS in escrow. When you make a donation, you release funds to them. They disburse the funds when they think that the community agrees that a milestone is complete. They do not do the work to verify donors. The final decision for all disputes is theirs. But they do their best to follow the opinion of the community.</li>
+<li>A proposal can be overfunded or impossible to complete. Or a proposal can be in a different state where the donated money will not be disbursed to the proposer. In these events, the default is that the remaining ZEC will be put in the ZF Grants fund.</li>
+<li>Refunds are extremely rare. Donate with this knowledge.</li>
+<li>If the proposer disappears, this is not a problem. Someone else can continue from the last milestone of the proposer.</li>
+<li>The structure of milestones and payouts is different for each proposal. It depends on the wishes of the proposer. It is the responsibility of the donor to do due diligence about if they support the proposal in its entirety.</li>
+</ol>
+</section>
+
+<section id="for-proposers">
+<h3>For Proposers</h3>
+<ol>
+<li>It is not certain that your project will get past the community feedback stage. If it does, it is not certain that it will get funds.</li>
+<li>It is your responsibility to get support for your proposal during the feedback and funding stages. Do not expect others (especially the Zcash Foundation or other trusted members of the community) to do it for you. Others <span class="kw" data-bcp14="may" tabindex="0">can</span> share and support your proposal if they are excited about your project. But, at the end, this is only your responsibility.</li>
+<li>You are expected to give updates on the progress of your proposal to the community. For each completed milestone, <span class="kw" data-bcp14="should" tabindex="0">we recommend that</span> you put a written report into your ZCFS proposal. The report is an announcement of the completion of the milestone and of the work done. But, depending on the timeline of your project, it <span class="kw" data-bcp14="may" tabindex="0">can</span> be wise to update the community more often.</li>
+<li>All work <span class="kw" data-bcp14="must" tabindex="0">must</span> be licensed permissively at all stages of the proposal. Your work cannot have a restrictive license at any time (even while you work on it). If this problem is not corrected, your proposal will be terminated.</li>
+<li>In all circumstances, you <span class="kw" data-bcp14="may" tabindex="0">must not</span> include a donation address directly in your proposal. A donation address in the proposal is a way around the ZCFS. It can also be a cause of scams.</li>
+<li>You can start your work on the project before the proposal is fully funded. But funds are disbursed only on the completion of milestones, and only if the proposal is fully funded.</li>
+</ol>
+</section>
+</section>
+</main>
+</body>
+</html>

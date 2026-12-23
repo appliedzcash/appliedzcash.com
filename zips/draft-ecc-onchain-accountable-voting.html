@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="ste-source" content="zips/draft-ecc-onchain-accountable-voting.md@c41951cc43">
+<title>On-chain Accountable Voting (STE)</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.33/dist/katex.min.css" integrity="sha384-fgYS3VC1089n2J3rVcEbXDHlnDLQ9B2Y1hvpQ720q1NvxCduQqT4JoGc4u2QCnzE" crossorigin="anonymous">
+<link rel="stylesheet" href="../style.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.33/dist/katex.min.js" integrity="sha384-YPHNAPyrxGS8BNnA7Q4ommqra8WQPEjooVSLzFgwgs8OXJBvadbyvx4QpfiFurGr" crossorigin="anonymous"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.33/dist/contrib/auto-render.min.js" integrity="sha384-JKXHIJf8PKPyDFptuKZoUyMRQJAmQKj4B4xyOca62ebJhciMYGiDdq/9twUUWyZH" crossorigin="anonymous" onload="renderMathInElement(document.body);"></script>
+</head>
+<body>
+<header class="site-head"><a href="../index.html">Zcash in Simplified Technical English</a></header>
+<main>
+<p class="ste-note">This page is the Simplified Technical English version of the ZIP draft "On-chain Accountable Voting". The <a href="https://zips.z.cash/draft-ecc-onchain-accountable-voting">source ZIP</a> is the normative text. Read the <a href="../rules.html">writing rules</a> to understand the marked words.</p>
+
+<h1>On-chain Accountable Voting</h1>
+
+<pre>ZIP: XXX
+Title: On-chain Accountable Voting
+Owners: Daira-Emma Hopwood &lt;daira@jacaranda.org&gt;
+Status: Draft
+Credits: Josh Swihart
+         Kris Nuttycombe
+         Jack Grigg
+Category: Consensus / Process
+Created: 2025-02-21
+License: MIT
+Pull-Request: &lt;https://github.com/zcash/zips/pull/???&gt;</pre>
+
+<section id="terminology">
+<h2>Terminology</h2>
+<p>On this page, STE words are in the place of the BCP 14 key words of the source. Refer to the <a href="../rules.html#keywords">key word table</a>.</p>
+<p>The terms "Mainnet" and "Testnet" have the definitions that are in the Zcash protocol specification <a class="ref" href="#protocol-networks">[protocol-networks]</a>.</p>
+<p>TODO: Think about definitions for these terms and other terms:</p>
+<ul>
+<li>"Proposal"</li>
+<li>"Decision"</li>
+<li>"Approval"</li>
+<li>"Rejection"</li>
+</ul>
+</section>
+
+<section id="abstract">
+<h2>Abstract</h2>
+<p>This ZIP draft contains the specification of a mechanism for on-chain accountable voting. This mechanism is available for use by Zcash governance proposals and funding proposals.</p>
+</section>
+
+<section id="motivation">
+<h2>Motivation</h2>
+<p>There are several proposals for the future of Zcash governance. These proposals include the Zcash Governance Bloc <a class="ref" href="#draft-ecc-zbloc">[draft-ecc-zbloc]</a> and Loan-Directed Retroactive Grants <a class="ref" href="#forum-loan-directed-retroactive-grants">[forum-loan-directed-retroactive-grants]</a>. Similar mechanisms are necessary for these proposals. In particular, some form of on-chain accountable voting is necessary for them.</p>
+<p>The details of these mechanisms are important for security and for robust oversight.</p>
+<p>There are two concerns here. The first concern is the governance and funding policy. The second concern is the mechanisms that are used to put this policy into effect.</p>
+<p>The separation of these two concerns has two results. It is not necessary for initial policy proposals to contain unnecessary detail, or for their proposers to specify it. At the same time, it is certain that the implementability concerns and the security concerns are still examined fully.</p>
+<p>If governance proposals and funding proposals have a shared vocabulary and a shared repertoire of implementation mechanisms, they can also be easier to compare. The reason is that attention is then on their higher-level differences.</p>
+<p><span class="kw" data-bcp14="may" tabindex="0">It is possible that</span> these mechanisms are also useful more widely in the Zcash ecosystem, for purposes other than governance and development funding.</p>
+</section>
+
+<section id="requirements">
+<h2>Requirements</h2>
+<ul>
+<li><span class="kw" data-bcp14="should" tabindex="0">We recommend that</span> this specification, as much as possible, does not contain too many constraints on how decisions about governance and funding are made. This applies if and when this mechanism is used for those decisions.</li>
+<li>The mechanism is resistant to the compromise of the keys of some of the parties, up to a given threshold.</li>
+<li>No single party can cause further decisions to be blocked indefinitely by its non-cooperation or by the loss of its keys.</li>
+</ul>
+</section>
+
+<section id="non-requirements">
+<h2>Non-requirements</h2>
+<p>It is not necessary for the on-chain accountable voting mechanism to support coinholder voting directly. If coinholder voting is necessary, <span class="kw" data-bcp14="should" tabindex="0">we recommend that</span> it is done through a separate protocol. The results of that protocol can then be an input to the votes that are cast in on-chain accountable voting. For example, this suggestion is in the Zcash Governance Bloc <a class="ref" href="#draft-ecc-zbloc">[draft-ecc-zbloc]</a> proposal.</p>
+</section>
+
+<section id="specification">
+<h2>Specification</h2>
+<p>A Proposal that is to be decided with On-chain Accountable Voting is represented as a Proposal Transaction. The Proposal Transaction contains a reference to a human-readable Description of what is to occur on the Approval of the Proposal. Funds that are to be granted on Approval <span class="kw" data-bcp14="MAY" tabindex="0">can</span> also be locked up in the Proposal Transaction [TODO].</p>
+<p>The specification of the scope of possible Proposals is left to the high-level policy that this mechanism is used for.</p>
+<p>A Decision is represented by a spend of the Approval Output or the Rejection Output of the Proposal, as described in <a href="#decisions">Decisions</a>. This spend can be the signal of an Approval or of a Rejection. An Approval is a record of the fact that the Approval Threshold is met. A Rejection is a record of the fact that sufficient voting units were cast against the Proposal that its Approval Threshold <em>cannot</em> be met.</p>
+<p>More concretely, let \(V\) be the total number of voting units. If \(A = \mathsf{ceiling}(V \cdot \mathsf{threshold})\) of them are necessary for approval, then \(V - A + 1\) voting units are sufficient for Rejection.</p>
+<p>A Proposal also has a Deadline Height. The Proposal is Implicitly Rejected if no Approval or Rejection occurs on the consensus chain <em>at or before</em> the Deadline Height. (That is, the Deadline Height is inclusive.)</p>
+<p>When an honestly created Proposal's Deadline Height is set, <span class="kw" data-bcp14="SHOULD" tabindex="0">we recommend that</span> any planned change in the target block spacing is taken into account. (Refer to <a href="#blocktargetspacingchanges">Block Target Spacing changes</a>.)</p>
+
+<section id="proposaltransactions">
+<h3>Proposal Transactions</h3>
+<p>A transaction is a Proposal Transaction if and only if it includes all of these outputs, as specified below:</p>
+<ul>
+<li>Exactly one Specification Output.</li>
+<li>Exactly one Approval Output.</li>
+<li>Exactly one Rejection Output.</li>
+</ul>
+
+<section id="descriptionoutput">
+<h4>Description Output</h4>
+<p>A Proposal Transaction <span class="kw" data-bcp14="MUST" tabindex="0">must</span> have a reference to a human-readable Description of the subject of the vote. This is represented by a Description Output that is encrypted to the zero \(\mathsf{ovk}\), in the same way as for shielded coinbase transactions <a class="ref" href="#zip-0213">[zip-0213]</a>. The plaintext memo of the Description Output <span class="kw" data-bcp14="MUST" tabindex="0">must</span> have this format:</p>
+<ul>
+<li>the string \(\texttt{“b2-256:”}\)</li>
+<li>a hex-encoded BLAKE2b-256 hash of the contents of the file that contains the specification of the proposal</li>
+<li>the string \(\texttt{“:”}\)</li>
+<li>a stable URL to the contents of that file.</li>
+</ul>
+<p>The URL <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be encoded as US-ASCII. But %-encoding <span class="kw" data-bcp14="MAY" tabindex="0">can</span> be used in the URL to specify UTF-8 characters, as described in <a class="ref" href="#uri-utf8">[uri-utf8]</a>.</p>
+<p>For example, this is a reference to the contents of ZIP 1015 at the time of writing:</p>
+<pre>"b2-256:bacb0d5430968e4ce77246523d0e6f29c442f8fce0f3656462fdf5a5c4b8c656:" ||
+"https://raw.githubusercontent.com/zcash/zips/38e4501a2c3bf90f6057872db497295a0a76eb35/zips/zip-1015.rst"</pre>
+<p>A memo field has a maximum size of 512 bytes. Thus, at this time, a maximum of 440 bytes is available for the URL. This size <span class="kw" data-bcp14="should" tabindex="0">is expected to be</span> sufficient. If and when memo bundles <a class="ref" href="#zip-0231">[zip-0231]</a> are supported, the size that is available will increase. It is possible that the text of the proposal can then be encoded directly in the memo.</p>
+<p>The contents of the file at the given URL <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> be downloaded automatically unless a user requests that download with an explicit action.</p>
+</section>
+</section>
+
+<section id="approvalandrejectionoutputs">
+<h3>Approval and Rejection Outputs</h3>
+<p>Let DeadlineHeight be the last block height where a Decision can be made for this Proposal.</p>
+<p>An Approval Output is a P2SH output that has a script of this form:</p>
+<ul>
+<li>TBD</li>
+</ul>
+<p>A Rejection Output is a P2SH output that has a script of this form:</p>
+<ul>
+<li>TBD</li>
+</ul>
+</section>
+
+<section id="decisions">
+<h3>Decisions</h3>
+<p>The Approval of a Proposal Transaction is signaled by a spend of its Approval Output in a transaction mined at or before the Deadline Height.</p>
+<p>The Rejection of a Proposal Transaction is signaled by a spend of its Rejection Output in a transaction mined at or before the Deadline Height.</p>
+<p>A spend of an Approval or Rejection Output has no effect if its transaction is mined strictly after the Deadline Height of the Proposal.</p>
+<p>A spend of an Approval or Rejection Output is performative <a class="ref" href="#wikipedia-performative-utterance">[wikipedia-performative-utterance]</a> in this sense: the spend is a record that the decision is made, even if funds are not directly transferred by it.</p>
+<p><span class="kw" data-bcp14="SHOULD NOT" tabindex="0">We recommend that</span> a holder of voting units does not sign transactions that spend both the Approval and Rejection Outputs of a given Proposal Transaction. But if this does occur, the interpretation is as follows:</p>
+<ul>
+<li>If Approval and Rejection occur in the same transaction, then the proposal is rejected.</li>
+<li>If they do not, the outcome is determined by the output that is spent first, the Approval output or the Rejection output (that is, in the earlier transaction).</li>
+</ul>
+<p>As stated earlier, a Proposal is Implicitly Rejected if no Approval or Rejection occurs on the consensus chain at or before the Deadline Height.</p>
+
+<section id="finalityofdecisions">
+<h4>Finality of Decisions</h4>
+<p>The current consensus layer of Zcash has only eventual consistency. <span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> a Decision is considered "final" when it has 100 confirmations. (In some cases, funds are also transferred directly to a recipient in the Decision transaction. In those cases, this is not a constraint on the ability of the recipient to spend the funds.)</p>
+<p><span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> an Implicit Rejection is considered final if a hypothetical transaction in a block at the Deadline Height has 100 confirmations.</p>
+<p>If and when the Zcash network adopts a mechanism for "assured finality" <a class="ref" href="#tfl-book-assured-finality">[tfl-book-assured-finality]</a> of transactions, it is expected to be possible to redefine Decision "finality" accordingly.</p>
+</section>
+</section>
+
+<section id="testnet-specificconsiderations">
+<h3>Testnet-specific considerations</h3>
+<p>Proposal Transactions on Testnet <span class="kw" data-bcp14="MUST" tabindex="0">must</span> only be used to test this mechanism. They have no significance for Zcash governance.</p>
+</section>
+</section>
+
+<section id="rationale">
+<h2>Rationale</h2>
+
+<section id="blocktargetspacingchanges">
+<h3>Block Target Spacing changes</h3>
+<p>At this time, the target block spacing of the Zcash network is 75 seconds, but this value is not necessarily fixed. For example, the current value was set at the activation of the Blossom network upgrade. The current value is half of the previous value of 150 seconds. It is possible that this has implications for the use of block heights to specify deadlines. But in practice, we think that block heights will be sufficient:</p>
+<ul>
+<li>If the target block spacing decreases, then a deadline can only become nearer. This is not a problem, because the Proposal can always be sent again if it expires sooner than intended.</li>
+<li>Increases in the target block spacing are usually signaled a long time before they occur. Thus it is very unlikely that a deadline will be extended unintentionally. In any case, it is always possible to explicitly Reject any proposal that has an unintentionally extended deadline.</li>
+</ul>
+</section>
+</section>
+
+<section id="referenceimplementation">
+<h2>Reference implementation</h2>
+<p>TBD</p>
+</section>
+
+<section id="acknowledgements">
+<h2>Acknowledgements</h2>
+<p>Thank you to Josh Swihart and Kris Nuttycombe for discussions about <a class="ref" href="#draft-ecc-zbloc">[draft-ecc-zbloc]</a> and <a class="ref" href="#zip-1016">[zip-1016]</a>. Those discussions were the source of the idea for this ZIP.</p>
+</section>
+
+<section id="references" class="verbatim">
+<h2>References</h2>
+<dl class="refs">
+<dt id="BCP14">[BCP14]</dt>
+<dd><a href="https://www.rfc-editor.org/info/bcp14">Information on BCP 14 — "RFC 2119: Key words for use in RFCs to Indicate Requirement Levels" and "RFC 8174: Ambiguity of Uppercase vs Lowercase in RFC 2119 Key Words"</a></dd>
+<dt id="protocol">[protocol]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf">Zcash Protocol Specification, Version 2024.5.1 or later</a></dd>
+<dt id="protocol-networks">[protocol-networks]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#networks">Zcash Protocol Specification, Version 2024.5.1. Section 3.12: Mainnet and Testnet</a></dd>
+<dt id="zip-0213">[zip-0213]</dt>
+<dd><a href="zip-0213.html">ZIP 213: Shielded Coinbase</a></dd>
+<dt id="zip-0231">[zip-0231]</dt>
+<dd><a href="zip-0231.html">ZIP 231: Memo Bundles</a></dd>
+<dt id="draft-ecc-zbloc">[draft-ecc-zbloc]</dt>
+<dd><a href="https://zips.z.cash/draft-ecc-zbloc">draft-ecc-zbloc: Zcash Governance Bloc</a></dd>
+<dt id="zip-1016">[zip-1016]</dt>
+<dd><a href="zip-1016.html">ZIP 1016: Community and Coinholder Funding Model</a></dd>
+<dt id="forum-loan-directed-retroactive-grants">[forum-loan-directed-retroactive-grants]</dt>
+<dd><a href="https://forum.zcashcommunity.com/t/loan-directed-retroactive-grants/48230">Zcash forum: Loan-Directed Retroactive Grants</a></dd>
+<dt id="tfl-book-assured-finality">[tfl-book-assured-finality]</dt>
+<dd><a href="https://electric-coin-company.github.io/tfl-book/terminology.html#definition-assured-finality">Zcash Trailing Finality Layer. Section 2: Terminology — Assured Finality</a></dd>
+<dt id="uri-utf8">[uri-utf8]</dt>
+<dd><a href="https://www.rfc-editor.org/rfc/rfc3986.html#section-2.5">RFC 3986: Uniform Resource Identifier (URI). Section 2.5: Identifying Data</a></dd>
+<dt id="wikipedia-performative-utterance">[wikipedia-performative-utterance]</dt>
+<dd><a href="https://en.wikipedia.org/wiki/Performative_utterance">Wikipedia: Performative utterance</a></dd>
+</dl>
+</section>
+</main>
+</body>
+</html>

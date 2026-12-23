@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="ste-source" content="zips/zip-1009.rst@c41951cc43">
+<title>ZIP 1009: Five-Entity Strategic Council (STE)</title>
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<header class="site-head"><a href="../index.html">Zcash in Simplified Technical English</a></header>
+<main>
+<p class="ste-note">This page is the Simplified Technical English version of ZIP 1009. The <a href="https://zips.z.cash/zip-1009">source ZIP</a> is the normative text. Read the <a href="../rules.html">writing rules</a> to understand the marked words.</p>
+
+<h1>ZIP 1009: Five-Entity Strategic Council</h1>
+
+<pre>ZIP: 1009
+Title: Five-Entity Strategic Council
+Owners: Avichal Garg &lt;avichalgarg@electriccapital.com&gt;
+Status: Obsolete
+Category: Consensus Process
+Created: 2019-08-28
+License: MIT
+Discussions-To: &lt;https://forum.zcashcommunity.com/t/dev-fund-proposal-5-entity-strategic-council-approach/34801&gt;</pre>
+
+<section id="terminology">
+<h2>Terminology</h2>
+<p class="verbatim"><em>Key terms</em></p>
+<dl>
+<dt>Developer Fund</dt>
+<dd>20% of the mined ZEC in the four-year period from approximately October 2020 to October 2024. In this period, a maximum of 5,250,000 ZEC will be minted.</dd>
+<dt>Strategic Council</dt>
+<dd>A five-person committee that determines how to allocate the Developer Fund. The Strategic Council is held accountable to the community through regular elections.</dd>
+<dt>Executor</dt>
+<dd>An individual or an organization (for example, a group or a company) that receives funding from the Strategic Council. Executors are responsible for excellent execution. The Strategic Council holds Executors accountable.</dd>
+</dl>
+</section>
+
+<section id="abstract">
+<h2>Abstract</h2>
+<p>In this ZIP, 20% of the newly minted coins in each block are reserved for a Developer Fund. The community elects a five-person Strategic Council every two years.</p>
+<p>Every six months, the Strategic Council determines these items for the ecosystem:</p>
+<ul>
+<li>The high-level strategy.</li>
+<li>The goals.</li>
+<li>The metrics to evaluate progress.</li>
+</ul>
+<p>The Strategic Council is responsible for two tasks. It allocates funding to Executors for the next six months. It also summarizes the performance of Executors in the previous six months.</p>
+<p>Every six months, Executors send proposals to the Strategic Council. The proposals include these items:</p>
+<ul>
+<li>Project plans.</li>
+<li>Funding plans.</li>
+<li>How the Executors will measure success on a scale from 1-10.</li>
+</ul>
+<p>At the end of six months, Executors grade themselves. Then the Strategic Council summarizes what was accomplished. The target is 7/10 in every quarter on a roll-up basis. (The roll-up is a simple average of all of the outstanding projects for that six months.)</p>
+</section>
+
+<section id="out-of-scope-for-this-proposal">
+<h2>Out of Scope for this Proposal</h2>
+<p>These items are out of scope for this ZIP:</p>
+<ul>
+<li>How to do 1 person = 1 vote. (Possibly we cannot do this. Or possibly <span class="kw" data-bcp14="should" tabindex="0">we recommend that</span> we do not do this.)</li>
+<li>How to structure the Strategic Council legally. That is: do <span class="kw" data-bcp14="should" tabindex="0">we recommend that</span> the Strategic Council is a Swiss Foundation? And what types of legally binding responsibilities do the members of the Strategic Council have?</li>
+</ul>
+</section>
+
+<section id="motivation-and-requirements">
+<h2>Motivation and Requirements</h2>
+<p>In this ZIP, I try to put on my startup CEO hat. I address the strategic challenges and the execution challenges that, I believe, prevented Zcash from reaching its full potential.</p>
+
+<p class="verbatim"><strong>Principles &amp; Observations Based on My Experiences (a.k.a. Biases?)</strong></p>
+
+<p>Layer 1 protocols are driven by network effects. Thus, a layer 1 protocol ultimately collapses if it does not have a quickly growing network effect in these groups:</p>
+<ul>
+<li>Miners.</li>
+<li>Developers.</li>
+<li>Users.</li>
+<li>Liquidity.</li>
+</ul>
+<p>In a network-effect business, the primary cause of success is how quickly you grow the network effects.</p>
+<p>To grow a network effect, you <span class="kw" data-bcp14="must" tabindex="0">must</span> have both the correct strategy and excellent execution. If your strategy is not correct, you will fail. The quality of your execution does not change this result. If your execution is not excellent, you will not be able to know the cause of a lack of progress. The cause can be poor execution or poor strategy.</p>
+<p>Thus, to build the network effects that are necessary for the success of Zcash, we <span class="kw" data-bcp14="must" tabindex="0">must</span> answer five questions:</p>
+<ol>
+<li>Who determines the strategy?</li>
+<li>How do they decide on the strategy?</li>
+<li>How are they held accountable to having the correct strategy?</li>
+<li>Who executes?</li>
+<li>How are Executors held accountable to excellent execution?</li>
+</ol>
+
+<h3>1. Who determines the strategy?</h3>
+<ul>
+<li>For a volunteer-based approach, it is necessary that individuals or entities can accumulate large quantities of the underlying coin. Bitcoin did this through obscurity. Grin does this through very high inflation in the early years. Zcash is past this phase. Thus, I do not believe that a volunteer-based approach can be effective. Thus, a developer fund (or a similar approach) is the only realistic option for Zcash today.</li>
+<li>With independent, high-quality governance, the decisions are better and the execution has higher quality.</li>
+<li>Ideally, <span class="kw" data-bcp14="should" tabindex="0">we recommend that</span> the recipients of the funds are different entities from the governance body that allocates the funds. The purpose is to avoid conflicts.</li>
+<li>If a decision-making process has too few people, the people can collude. If it has too many people, no work gets done.</li>
+<li>Good governance and leadership are a significant time commitment. Significant support and resources are also necessary for them.</li>
+<li><span class="kw" data-bcp14="should" tabindex="0">We recommend that</span> many different perspectives are represented. These perspectives include the perspectives of these groups:
+<ul>
+<li>Miners.</li>
+<li>Developers.</li>
+<li>Regulators.</li>
+<li>Users.</li>
+</ul>
+</li>
+</ul>
+
+<h3>2. How do they decide on the strategy?</h3>
+<ul>
+<li>Flexibility in how funds are used is important. Strategies and markets change over time, and <span class="kw" data-bcp14="should" tabindex="0">we recommend that</span> we can change with them. Thus, <span class="kw" data-bcp14="should" tabindex="0">we recommend that</span> we do not put limits in advance on how funds are used.</li>
+<li><span class="kw" data-bcp14="should" tabindex="0">We recommend that</span> there is no limit on the use of all of the funds in any time period.</li>
+<li>To create and help a decentralized ecosystem of miners and developers is important for the long-term health of the ecosystem.</li>
+<li>With a regular and predictable cadence for plans and goals, it is easy for teams to build and ship. Also, teams can recover between intense periods of building.</li>
+<li>Transparency in these items has the highest importance:
+<ul>
+<li>The strategy.</li>
+<li>The decision making of fund recipients.</li>
+<li>How funds are distributed.</li>
+</ul>
+</li>
+</ul>
+
+<h3>3. How are they held accountable to having the correct strategy?</h3>
+<ul>
+<li><span class="kw" data-bcp14="should" tabindex="0">We recommend that</span> organizations and individuals do not have a permanent seat on a decision-making body. Regular elections are a force for good behavior.</li>
+<li>Third-party audits of financial behavior are a force for good behavior and a source of transparency.</li>
+<li><span class="kw" data-bcp14="should" tabindex="0">We recommend that</span> it is possible to remove bad actors from any decision-making body for very bad violations of trust or for misbehavior.</li>
+</ul>
+
+<h3>4. Who executes?</h3>
+<ul>
+<li><span class="kw" data-bcp14="should" tabindex="0">We recommend that</span> any person can participate in the execution.</li>
+<li><span class="kw" data-bcp14="should" tabindex="0">We recommend that</span>, over time, the best Executors accumulate reputation and can receive more funds.</li>
+<li>It is valuable to have Executors in many geographic areas and in many different entities.</li>
+<li>It is valuable to identify Executors who have long-term commitments to Zcash. These Executors will be available for long-term support and maintenance of their work.</li>
+</ul>
+
+<h3>5. How are Executors held accountable to excellent execution?</h3>
+<ul>
+<li>Excellent execution comes from verifiable hypotheses that have data as support, and from clear milestones.</li>
+<li>It is necessary that Executors send concrete plans with clear goals and metrics. It is also necessary that Executors are judged on these two items:
+<ul>
+<li>Were the goals reasonable?</li>
+<li>Did the Executors accomplish those goals? (Ideally, this is measurable with metrics.)</li>
+</ul>
+</li>
+<li>The best way to measure execution is to define the success criteria and failure criteria in advance. The definition comes before the challenges of the task have an influence on it.</li>
+</ul>
+</section>
+
+<section id="specification">
+<h2>Specification</h2>
+
+<h3>1. Who determines strategy?</h3>
+<ul>
+<li>The Strategic Council is a board of five persons or entities. Five persons are better than three, to keep collusion to a minimum.</li>
+<li><span class="kw" data-bcp14="should" tabindex="0">We recommend that</span> the Strategic Council gets a two-year term. Thus, we can change people in the middle if necessary. There are no permanent seats.</li>
+<li>For the votes that determine the seats (and not for the votes of the seats on issues), the recommendations are as follows:
+<ul>
+<li><span class="kw" data-bcp14="should" tabindex="0">We recommend that</span> one of the five seats is allocated for miners, and that the vote for this seat is signaled through nodes.</li>
+<li><span class="kw" data-bcp14="should" tabindex="0">We recommend that</span> the vote for one of the five seats is weighted by ZEC holdings, so that 1 ZEC = 1 vote.</li>
+<li><span class="kw" data-bcp14="should" tabindex="0">We recommend that</span> the votes for three of the five seats are on the basis of 1 person = 1 vote.</li>
+</ul>
+</li>
+<li><span class="kw" data-bcp14="should" tabindex="0">We recommend that</span> elections are open, so that any person or entity can be a candidate for a seat.</li>
+<li>A seat on the Strategic Council is a paid position. The payment comes from Developer Fund emissions. The amount of compensation is to be determined.</li>
+</ul>
+
+<h3>2. How do they decide?</h3>
+<ul>
+<li>20% of block rewards are allocated for the Developer Fund.</li>
+<li><span class="kw" data-bcp14="should" tabindex="0">We recommend that</span> there is no limit in advance on where money can go. For example, possibly in one year it is sensible to invest only in the protocol. In a different year, possibly it is sensible to invest in user adoption through these methods:
+<ul>
+<li>Content marketing.</li>
+<li>SEO.</li>
+<li>SEM.</li>
+<li>Other methods.</li>
+</ul>
+</li>
+<li>Every six months, the Strategic Council has a responsibility to publish these items:
+<ul>
+<li>An update to the strategy.</li>
+<li>The key metrics that are tracked.</li>
+<li>The key metrics to hit as goals in the next six months.</li>
+</ul>
+For this, feedback from the community will be necessary. But ultimately, it is necessary that the Strategic Council decides on the strategy and owns it.</li>
+<li>Every six months, the Strategic Council runs a process. In this process, any person can send proposals. Each proposal contains how the sender can best accomplish these strategic objectives and hit those metrics and milestones.</li>
+<li>A maximum of 33% of funds can go to one entity for development purposes. With this limit, decentralization stays broad. Also, with this limit, the ecosystem has a reason to identify new participants.</li>
+</ul>
+
+<h3>How are they held accountable for having the correct strategy?</h3>
+<ul>
+<li>The community elects the Strategic Council every two years.</li>
+<li>A third-party audit firm audits all decisions and finances.</li>
+<li>There is an annual meeting of all stakeholders (possibly at Zcon?). The meeting has these purposes:
+<ul>
+<li>Feedback.</li>
+<li>Q and A of the Strategic Council.</li>
+<li>A walk-through of what was accomplished in the last six months, and of the proposals for the next six months, for feedback.</li>
+</ul>
+The other meeting of the six-month cadence can be virtual. At that meeting, the Strategic Council presents its plans and receives feedback.</li>
+</ul>
+
+<h3>4. Who executes?</h3>
+<ul>
+<li>Individuals, teams or companies from any location can send these items:
+<ul>
+<li>A proposal. The proposal can be aligned with the strategy, or not aligned with it.</li>
+<li>A budget for what they want to do.</li>
+<li>Their success criteria on a scale of 1-10 (refer to the text below).</li>
+</ul>
+</li>
+<li>Executors can send plans that <span class="kw" data-bcp14="may" tabindex="0">can</span> take longer than 6 months to complete. The reason is that the reality of hiring and funding employees <span class="kw" data-bcp14="may" tabindex="0">can</span> make a longer-term financing commitment necessary. <span class="kw" data-bcp14="should" tabindex="0">We recommend that</span> the Strategic Council can use its judgment to approve these types of investments. But <span class="kw" data-bcp14="should" tabindex="0">we recommend that</span> the Strategic Council also makes intermediate milestones and grading necessary on the 6-month time horizon.</li>
+<li><span class="kw" data-bcp14="should" tabindex="0">We recommend that</span> companies of these types get encouragement to participate:
+<ul>
+<li>Companies that have sustainable business models and can support or subsidize engineers to work on Zcash.</li>
+<li>Companies that have adjacent businesses that can benefit from investment in this technology.</li>
+</ul>
+That is, Square supports Bitcoin, and in the same way, <span class="kw" data-bcp14="should" tabindex="0">we recommend that</span> we have companies that support Zcash.</li>
+<li>Ideally, the Strategic Council also encourages non-technical execution. Examples of this execution are:
+<ul>
+<li>Education.</li>
+<li>Video series.</li>
+<li>Regulatory progress.</li>
+<li>Other items.</li>
+</ul>
+</li>
+</ul>
+
+<h3>5. How are they held accountable to excellent execution?</h3>
+<ul>
+<li>At the end of six months, all proposals are graded 1-10. Each team agrees in advance on the results for a grade of 0, 3, 7 or 10/10. Then, when the results are due in 6 months, the team can move the grade up or down a little. If a team agrees in advance that some results are a 3, and then tries to give itself an 8, this looks suspicious. Also, it can have an effect on future funding.</li>
+<li><span class="kw" data-bcp14="should" tabindex="0">We recommend that</span> the Strategic Council targets an average score of 7/10 for that six months across all Executors. If we score too high, our goals are not sufficiently ambitious. If we score too low, we tried to do too much, or we had a fundamental misunderstanding of our goals.</li>
+<li>Over time, the Strategic Council decides who gets funds. As a result, under-performers will be removed. Thus, the Strategic Council holds Executors accountable. The community holds the Strategic Council accountable.</li>
+</ul>
+</section>
+
+<section id="issues-further-discussion">
+<h2>Issues &amp; Further Discussion</h2>
+<p class="verbatim"><em>Raised objections, issues, and open questions:</em></p>
+<ul>
+<li>How can we create a process to amend this process? <span class="kw" data-bcp14="may" tabindex="0">Possibly</span>, we want one of these rules:
+<ul>
+<li>4/5 of the Strategic Council approve changes.</li>
+<li>2/3 of ZEC holders can amend the charter of the Strategic Council.</li>
+</ul>
+</li>
+<li>If necessary, how do we recall or impeach the members of the Strategic Council before the end of their term?</li>
+<li>I am sure that there are many other points of ambiguity, and many improvements that we can make. This system <span class="kw" data-bcp14="may" tabindex="0">can</span> even have critical design flaws or failures. I appreciate feedback.</li>
+</ul>
+</section>
+
+<section id="references-background">
+<h2>References / Background</h2>
+<ul class="verbatim">
+<li><a href="https://www.zfnd.org/blog/multisig-governance/">https://www.zfnd.org/blog/multisig-governance/</a></li>
+<li><a href="https://forum.zcashcommunity.com/t/placeholder-considerations-resources-governance-and-legitimacy-in-nu4/34045">https://forum.zcashcommunity.com/t/placeholder-considerations-resources-governance-and-legitimacy-in-nu4/34045</a></li>
+<li><a href="https://electriccoin.co/blog/ecc-initial-assessment-of-community-proposals/">https://electriccoin.co/blog/ecc-initial-assessment-of-community-proposals/</a></li>
+<li><a href="https://medium.com/@socrates1024/here-are-a-couple-of-points-on-framing-the-discussion-of-a-potential-new-dev-fund-in-zcash-c13bcbf4ed5b">https://medium.com/@socrates1024/here-are-a-couple-of-points-on-framing-the-discussion-of-a-potential-new-dev-fund-in-zcash-c13bcbf4ed5b</a></li>
+<li><a href="https://forum.grin.mw/t/solved-early-disappointments/3682">https://forum.grin.mw/t/solved-early-disappointments/3682</a></li>
+<li><a href="https://www.electriccapital.com/">https://www.electriccapital.com/</a> (for disclosure of investments we’ve made).</li>
+</ul>
+<p class="note">Editor note: <span class="kw" data-bcp14="should" tabindex="0">we recommend that</span> these items become inline references.</p>
+</section>
+
+<section id="change-log">
+<h2>Change Log</h2>
+<ul>
+<li>2019-08-27: Initial draft. Thanks to @jubos, @puntium, @zooko, @joshs and Jack Gavigan. They helped me to state my ideas more clearly and to put them in the ZIP format. These ideas are only mine. None of these individuals influenced them.</li>
+<li>2019-08-28: The document was updated to the ZIP format.</li>
+<li>2019-09-15: Finally, the document was sent as a pull request on GitHub. Feedback from @daira and @str4d was incorporated.</li>
+</ul>
+</section>
+</main>
+</body>
+</html>

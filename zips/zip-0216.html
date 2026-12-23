@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="ste-source" content="zips/zip-0216.rst@c41951cc43">
+<title>ZIP 216: Require Canonical Jubjub Point Encodings (STE)</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.33/dist/katex.min.css" integrity="sha384-fgYS3VC1089n2J3rVcEbXDHlnDLQ9B2Y1hvpQ720q1NvxCduQqT4JoGc4u2QCnzE" crossorigin="anonymous">
+<link rel="stylesheet" href="../style.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.33/dist/katex.min.js" integrity="sha384-YPHNAPyrxGS8BNnA7Q4ommqra8WQPEjooVSLzFgwgs8OXJBvadbyvx4QpfiFurGr" crossorigin="anonymous"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.33/dist/contrib/auto-render.min.js" integrity="sha384-JKXHIJf8PKPyDFptuKZoUyMRQJAmQKj4B4xyOca62ebJhciMYGiDdq/9twUUWyZH" crossorigin="anonymous" onload="renderMathInElement(document.body);"></script>
+<script defer src="../context.js"></script>
+</head>
+<body>
+<header class="site-head"><a href="../index.html">Zcash in Simplified Technical English</a></header>
+<main>
+<p class="ste-note">This page is the Simplified Technical English version of ZIP 216. The <a href="https://zips.z.cash/zip-0216">source ZIP</a> is the normative text. Read the <a href="../rules.html">writing rules</a> to understand the marked words.</p>
+
+<h1>ZIP 216: Require Canonical Jubjub Point Encodings</h1>
+
+<pre>ZIP: 216
+Title: Require Canonical Jubjub Point Encodings
+Owners: Jack Grigg &lt;thestr4d@gmail.com&gt;
+        Daira-Emma Hopwood &lt;daira@jacaranda.org&gt;
+Status: Final
+Category: Consensus
+Created: 2021-02-11
+License: MIT
+Discussions-To: &lt;https://github.com/zcash/zips/issues/400&gt;</pre>
+
+<section id="terminology">
+<h2>Terminology</h2>
+<p>On this page, STE words are in the place of the BCP 14 key words of the source. Refer to the <a href="../rules.html#keywords">key word table</a>.</p>
+<p>The term "network upgrade" has the definition in ZIP 200 <a class="ref" href="#zip-0200">[zip-0200]</a>.</p>
+<p>The terms "settled" and "full validator" have the definitions in <a class="ref" href="#protocol-blockchain">[protocol-blockchain]</a>.</p>
+<p>The terms "Mainnet" and "Testnet" have the definitions in <a class="ref" href="#protocol-networks">[protocol-networks]</a>.</p>
+</section>
+
+<section id="abstract">
+<h2>Abstract</h2>
+<p>This ZIP contains a fix for an oversight in the implementation of the Sapling consensus rules. The fix is the rejection of all non-canonical representations of Jubjub points.</p>
+</section>
+
+<section id="motivation">
+<h2>Motivation</h2>
+<p>The Sapling specification was originally written with this intent: all values, including Jubjub points, are strongly typed with canonical representations <a class="ref" href="#protocol-jubjub">[protocol-jubjub]</a>. This has significant advantages for security analysis, because the protocol can be modeled with only the abstract types.</p>
+<p>The intent of the Jubjub implementation was to make sure that the decoding logic accepts only canonical point encodings. This applies to the <code>jubjub</code> crate <a class="ref" href="#jubjub-crate">[jubjub-crate]</a> and to its previous implementations. But because of an oversight in the implementation, there is an edge case. For each point on the curve where the \(u\)-coordinate is zero, the decoding logic accepts two encodings:</p>
+<pre>// Fix the sign of `u` if necessary
+let flip_sign = Choice::from((u.to_bytes()[0] ^ sign) &amp; 1);
+let u_negated = -u;
+let final_u = Fq::conditional_select(&amp;u, &amp;u_negated, flip_sign);</pre>
+<p>This code accepts either sign bit, because <code>u_negated == u</code>.</p>
+<p>There are two points on the Jubjub curve with \(u\)-coordinate zero:</p>
+<ul>
+<li>\((0, 1)\) is the identity.</li>
+<li>\((0, -1)\) is a point of order two.</li>
+</ul>
+<aside class="context">
+<p class="context-label">Context</p>
+<p>The Jubjub curve has \(8 \cdot r\) points, and \(r\) is a large prime. Thus the order of each point is one of 1, 2, 4, 8, \(r\), \(2r\), \(4r\) or \(8r\). The Sapling protocol is based on the subgroup of order \(r\). A point of order 1, 2, 4 or 8 has small order, for example \((0, -1)\).</p>
+<p class="context-src verbatim">From: <a href="https://www.youtube.com/watch?v=h2OGrjLxfZI">Zcash Brasil, Protocol Study #8: Signatures, Balance, and Binding</a></p>
+</aside>
+<p>Each of these has a single non-canonical encoding. In this encoding, the value of the sign bit is \(1\).</p>
+<p>The result is a consensus issue, because either of the above encodings can be decoded and then re-encoded to a <em>different</em> encoding. (Other non-canonical point encodings are rejected.)</p>
+<p>For example, some node implementations can store points internally as abstract curve points and use these points to derive transaction IDs. If a non-canonical encoding appears in a transaction field, these implementations derive different IDs than nodes that store transactions as bytes (such as <code>zcashd</code>).</p>
+<p>No security vulnerability from this issue is known, beyond the risk of consensus incompatibility. In fact, for some of the fields that the issue can have an effect on, the issue does not occur. The reason is that small-order points are already prohibited in these fields by consensus rules. Thus non-canonical encodings are incidentally prohibited also.</p>
+<p>Adjustments to the protocol specification were made in these versions to match the <code>zcashd</code> implementation:</p>
+<ul>
+<li>2020.1.8</li>
+<li>2020.1.9</li>
+<li>2020.1.15</li>
+<li>2021.1.17</li>
+<li>2023.4.0.</li>
+</ul>
+<p>Further changes were also made in version 2025.6.0. Six specification revisions were necessary to get this right. This fact is a conclusive demonstration of the problem.</p>
+</section>
+
+<section id="specification">
+<h2>Specification</h2>
+<p>Let \(\mathsf{abst}_{\mathbb{J}}\), \(\mathsf{repr}_{\mathbb{J}}\), and \(q_{\mathbb{J}}\) be as defined in <a class="ref" href="#protocol-jubjub">[protocol-jubjub]</a>.</p>
+<p>In this ZIP, a non-canonical compressed encoding of a Jubjub point is a sequence of \(256\) bits, \(b\), such that \(\mathsf{abst}_{\mathbb{J}}(b) \neq \bot\) and \(\mathsf{repr_{\mathbb{J}}}\big(\mathsf{abst}_{\mathbb{J}}(b)\big) \neq b\).</p>
+<p class="note">Non-normative note: There are two such bit sequences, \(\mathsf{I2LEOSP}_{\ell_{\mathbb{J}}}(2^{255} + 1)\) and \(\mathsf{I2LEOSP}_{\ell_{\mathbb{J}}}(2^{255} + q_{\mathbb{J}} - 1)\). In the Sapling protocol, the ordering for conversion between bit sequences and byte sequences is little-endian. Thus the first of these sequences corresponds to a \(\mathtt{0x01}\) byte, then \(30\) zero bytes, and then a \(\mathtt{0x80}\) byte.</p>
+<p>After this ZIP activates, non-canonical Jubjub point encodings <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be rejected in the following places within the Sapling consensus protocol where Jubjub points occur.</p>
+<p>In Sapling Spend descriptions <a class="ref" href="#protocol-spenddesc">[protocol-spenddesc]</a>:</p>
+<ul>
+<li>The \(\underline{R}\) component (that is, the first \(32\) bytes) of the \(\mathtt{spendAuthSig}\) RedDSA signature.</li>
+</ul>
+<p>In transactions <a class="ref" href="#protocol-txnencoding">[protocol-txnencoding]</a>:</p>
+<ul>
+<li>The \(\underline{R}\) component (that is, the first \(32\) bytes) of the \(\mathtt{bindingSigSapling}\) RedDSA signature.</li>
+</ul>
+<p>In the plaintext that results from the decryption of the \(\mathsf{C^{out}}\) field of a Sapling transmitted note ciphertext (the encryption is in <a class="ref" href="#protocol-saplingandorchardencrypt">[protocol-saplingandorchardencrypt]</a>, and the decryption is in <a class="ref" href="#protocol-decryptovk">[protocol-decryptovk]</a>):</p>
+<ul>
+<li>\(\mathsf{pk\star_d}\).</li>
+</ul>
+<p>Also, \(\mathsf{pk\star_d}\) <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be considered invalid if it encodes the zero point \(\mathcal{O}_{\mathbb{J}}\).</p>
+<p>These requirements on \(\mathsf{pk\star_d}\) have an effect on the decryption of \(\mathsf{C^{out}}\) in all cases. But they are consensus-critical only for the decryption of \(\mathsf{C^{out}}\) for a Sapling shielded coinbase output <a class="ref" href="#protocol-txnconsensus">[protocol-txnconsensus]</a> <a class="ref" href="#zip-0213">[zip-0213]</a>.</p>
+<p class="note">Note: When an implementation decrypts a Sapling transmitted note ciphertext with an incoming viewing key <a class="ref" href="#protocol-decryptivk">[protocol-decryptivk]</a>, it calculates \(\mathsf{pk_d}\) as \(\mathsf{KA^{Sapling}.DerivePublic}(\mathsf{ivk}, \mathsf{g_d}) =\) \([\mathsf{ivk}]\,\mathsf{g_d}\). Because \(\mathsf{g_d}\) is an output of \(\mathsf{DiversifyHash^{Sapling}} \;{\small ⦂}\; \mathbb{B}^{[\ell_d]} \rightarrow \mathbb{J}^{(r)*} \cup \{\bot\}\), it cannot be \(\mathcal{O}_{\mathbb{J}}\). The value \(\mathsf{ivk}\) cannot be \(0\) for a validly constructed Sapling incoming viewing key <a class="ref" href="#protocol-saplingkeycomponents">[protocol-saplingkeycomponents]</a>. Thus the calculated value of \(\mathsf{pk_d}\) cannot be \(\mathcal{O}_{\mathbb{J}}\). An implementation <span class="kw" data-bcp14="MAY" tabindex="0">can</span> redundantly enforce that the calculated value of \(\mathsf{pk_d}\) is not \(\mathcal{O}_{\mathbb{J}}\).</p>
+<p>There are some additional fields in the consensus protocol that encode Jubjub points. But in these fields, non-canonical encodings <span class="kw" data-bcp14="MUST" tabindex="0">must</span> already be rejected as a side effect of existing consensus rules.</p>
+<p>In Sapling Spend descriptions:</p>
+<ul>
+<li>\(\mathtt{cv}\)</li>
+<li>\(\mathtt{rk}\).</li>
+</ul>
+<p>In Sapling Output descriptions <a class="ref" href="#protocol-outputdesc">[protocol-outputdesc]</a>:</p>
+<ul>
+<li>\(\mathtt{cv}\)</li>
+<li>\(\mathtt{ephemeralKey}\).</li>
+</ul>
+<p>By consensus, these fields cannot contain small-order points. All of the points with non-canonical encodings are small-order.</p>
+<p>Implementations <span class="kw" data-bcp14="MAY" tabindex="0">can</span> reject non-canonical encodings of the above four fields early in the decoding of a transaction. A risk is thus removed. The risk is that parts of the transaction can be re-serialized from their internal representation to a different byte sequence than in the original transaction. For example, this can occur during the calculation of transaction IDs.</p>
+<p>In addition, a Sapling address or full viewing key <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be considered invalid when imported if it contains one of these items:</p>
+<ul>
+<li>A non-canonical Jubjub point encoding.</li>
+<li>An encoding of a point that is not in the prime-order subgroup \(\mathbb{J}^{(r)}\).</li>
+</ul>
+<p>These requirements <span class="kw" data-bcp14="MAY" tabindex="0">can</span> be enforced before NU5 activation. These requirements have an effect on the fields in the lists below.</p>
+<p>In Sapling payment addresses <a class="ref" href="#protocol-saplingpaymentaddrencoding">[protocol-saplingpaymentaddrencoding]</a>:</p>
+<ul>
+<li>The encoding of \(\mathsf{pk_d}\).</li>
+</ul>
+<p>In Sapling full viewing keys <a class="ref" href="#protocol-saplingfullviewingkeyencoding">[protocol-saplingfullviewingkeyencoding]</a> and extended full viewing keys <a class="ref" href="#zip-0032-extfvk">[zip-0032-extfvk]</a>:</p>
+<ul>
+<li>The encoding of \(\mathsf{ak}\)</li>
+<li>The encoding of \(\mathsf{nk}\).</li>
+</ul>
+<p>Also, \(\mathsf{pk_d}\) and \(\mathsf{ak}\) <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be considered invalid if they encode the zero point \(\mathcal{O}_{\mathbb{J}}\).</p>
+<p>The fields in this Specification section are intended to be a complete list. The list has each place where compressed encodings of Jubjub points occur in these items:</p>
+<ul>
+<li>The Zcash consensus protocol.</li>
+<li>Plaintext formats.</li>
+<li>Address formats.</li>
+<li>Key formats.</li>
+</ul>
+<p class="note">Note: In some versions of the Zcash protocol specification, it was possible by mistake for \(\mathsf{pk_d}\) in a Sapling payment address to encode the zero point. This was also possible for \(\mathsf{pk\star_d}\) in a decrypted \(\mathsf{C^{out}}\). The history is in a note that was added in version 2023.4.0 of the protocol specification <a class="ref" href="#protocol-2023.4.0">[protocol-2023.4.0]</a>:</p>
+<blockquote>
+<p>A previous version of this specification did not have this requirement: the decoded point \(\mathsf{pk_d}\) of a Sapling note is in the set of prime-order points \(\mathbb{J}^{(r)*}\) (that is, "if ... \(\mathsf{pk_d} \not\in \mathbb{J}^{(r)*}\), return \(\bot\!\)"). This did not match the implementation in <code>zcashd</code>. In fact, the history is a little more complicated.</p>
+<p>The current specification matches the implementation in <code>librustzcash</code> as of <a class="ref" href="#librustzcash-pr109">[librustzcash-pr109]</a>. Since v2.1.2, <code>zcashd</code> uses this implementation.</p>
+<p>But <code>zcashd</code> also had another implementation of Sapling note decryption. It used this implementation for consensus checks, specifically the check that the decryption of a shielded coinbase output with the zero \(\mathsf{ovk}\) succeeds.</p>
+<p>This was corrected in <code>zcashd</code> v5.5.0, to enforce the same restriction on the decrypted \(\mathsf{pk_d}\). This correction was originally set to activate in a soft fork at block height 2121200 on both Mainnet and Testnet <a class="ref" href="#zcashd-pr6459">[zcashd-pr6459]</a>. (On Testnet, this height was in the past at the release of <code>zcashd</code> v5.5.0. Thus the change was enforced immediately on upgrade.)</p>
+<p>The soft fork was observed to be retrospectively valid after that height. Thus the implementation was simplified in <a class="ref" href="#zcashd-pr6725">[zcashd-pr6725]</a> to use the <code>librustzcash</code> implementation in all cases. This reflects the specification above. <code>zebra</code> always used the <code>librustzcash</code> implementation.</p>
+</blockquote>
+<p>The protocol specification was updated again in version 2025.6.0 <a class="ref" href="#protocol-2025.6.0">[protocol-2025.6.0]</a>. In this update, the type of \(\mathsf{ivk}\) in Sapling was tightened to \(\{ 1\,..\, 2^{\ell^{\mathsf{Sapling}}_{\mathsf{ivk}}}\!-1 \}\). The type of \(\mathsf{pk_d}\) in both Sapling and Orchard was tightened to \(\mathsf{KA^{protocol}.PublicPrimeOrder}\). The purpose was to make the exclusion of the zero point more obvious <a class="ref" href="#zips-issue664">[zips-issue664]</a>.</p>
+<p>This update also has this effect. A Sapling incoming viewing key <a class="ref" href="#protocol-saplinginviewingkeyencoding">[protocol-saplinginviewingkeyencoding]</a> that encodes the zero \(\mathsf{ivk}\) <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be considered invalid when imported. A Sapling IVK Encoding in a Unified Incoming Viewing Key <a class="ref" href="#zip-0316">[zip-0316]</a> that encodes the zero \(\mathsf{ivk}\) also <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be considered invalid when imported.</p>
+<p>Another note was also added. This note is explicitly about the encoding of \(\mathsf{pk_d}\) in Sapling payment addresses <a class="ref" href="#protocol-saplingpaymentaddrencoding">[protocol-saplingpaymentaddrencoding]</a>:</p>
+<blockquote>
+<p>The restriction on \(\mathsf{pk_d}\) reflects its current type \(\mathsf{KA^{Sapling}.PublicPrimeOrder} = \mathbb{J}^{(r)*}\). In versions of this specification before 2025.6.0, \(\mathsf{pk_d}\) had the type \(\mathsf{KA^{Sapling}.PublicPrimeSubgroup} = \mathbb{J}^{(r)}\), that is, including \(\mathcal{O}_{\mathbb{J}}\).</p>
+<p>An update to exclude \(\mathcal{O}_{\mathbb{J}}\) <span class="kw" data-bcp14="may" tabindex="0">can</span> be necessary for implementations of consumers for this encoding. <span class="kw" data-bcp14="should" tabindex="0">We recommend that</span> these implementations are checked for consistency with the current version of [ZIP-216].</p>
+</blockquote>
+
+<section id="retroactive-applicability">
+<h3>Retroactive applicability</h3>
+<p>As originally specified in this ZIP, it was necessary to apply the new validity rules only after NU5 activation. This was necessary because it was possible for any block before NU5 activation to include a transaction that contains a non-canonical Jubjub point encoding.</p>
+<p>But NU5 is now a settled network upgrade on the Zcash Mainnet and Testnet chains <a class="ref" href="#protocol-blockchain">[protocol-blockchain]</a> <a class="ref" href="#protocol-networks">[protocol-networks]</a>. Thus it can be observed that there were no such non-canonical encodings in publicly visible transaction fields before the Mainnet and Testnet NU5 activations. Thus a full validator <span class="kw" data-bcp14="MAY" tabindex="0">can</span> enforce the above specification retroactively.</p>
+<p>It is still possible that there are non-canonical \(\mathsf{pk\star_d}\) encodings in some plaintexts. These are plaintexts that result from the decryption of the \(\mathsf{C^{out}}\) field of a Sapling transmitted note ciphertext. Such encodings <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be rejected by the decryption procedure in <a class="ref" href="#protocol-decryptovk">[protocol-decryptovk]</a> as it is specified at this time.</p>
+<p>In version 2025.6.0 of the protocol specification <a class="ref" href="#protocol-2025.6.0">[protocol-2025.6.0]</a>, this procedure was changed to reject them unconditionally, not only after NU5 activation. (This change has no effect on consensus relative to the previous version. The reason is that only small-order Jubjub curve points have non-canonical encodings. Thus the check that returns \(\bot\) if \(\mathsf{pk_d} ∉ \mathbb{J}^{(r)*}\) catches all such cases.)</p>
+<p>The rejection of non-canonical \(\mathsf{pk\star_d}\) encodings cannot be the cause of a loss of funds that are sent to a correctly generated Sapling address. (This is an address that is generated as specified in <a class="ref" href="#protocol-saplingkeycomponents">[protocol-saplingkeycomponents]</a>.) The reason is that such an address cannot have \(\mathsf{ivk} = 0\). This is the only case where \(\mathsf{pk\star_d}\) can be non-canonical.</p>
+<p>Current <code>zcashd</code> and light wallets that are based on <code>librustzcash</code> reject these encodings during wallet rescanning.</p>
+<p class="note">Note: There are no such non-canonical \(\mathsf{pk\star_d}\) encodings in the \(\mathsf{C^{out}}\) components of shielded coinbase outputs. (By consensus, it is necessary that they are decryptable by an all-zero \(\mathsf{ovk}\) <a class="ref" href="#protocol-txnconsensus">[protocol-txnconsensus]</a>.)</p>
+</section>
+</section>
+
+<section id="rationale">
+<h2>Rationale</h2>
+<p>Zcash had a similar issue before, with non-canonical representations of points in Ed25519 public keys and signatures. Ed25519 signatures are common in the wider ecosystem. Thus, in that case, the decision in ZIP 215 <a class="ref" href="#zip-0215">[zip-0215]</a> was to accept non-canonical representations of points. (ZIP 215 activated with the Canopy network upgrade <a class="ref" href="#zip-0251">[zip-0251]</a>.)</p>
+<p>In Sapling, we have the motivation to reject these non-canonical points instead, for these reasons:</p>
+<ul>
+<li>The chance that the identity occurs anywhere in the Sapling components of transactions from implementations that follow the standard protocol is cryptographically negligible.</li>
+<li>With this choice, the simpler security analysis of the Sapling protocol, as described above, is possible again.</li>
+<li>The Jubjub curve has a vastly smaller scope of usage in the general cryptographic ecosystem than Curve25519 and Ed25519.</li>
+</ul>
+<p>The necessary checks are very simple. No cryptographic operations are necessary for these checks. Thus the effect on performance is negligible.</p>
+<p>There is no effect on the public inputs of Jubjub points to the Spend circuit (\(\!\mathsf{rk}\) and \(\mathsf{cv^{old}}\)) and the Output circuit (\(\!\mathsf{cv^{new}}\) and \(\mathsf{epk}\)). The reason is that these inputs are represented in affine coordinates as elements of the correct field (\(\!\mathbb{F}_{r_\mathbb{S}} = \mathbb{F}_{q_\mathbb{J}}\)). Thus no issue of encoding canonicity arises.</p>
+<p>There is no effect on encodings of elliptic curve points on the following:</p>
+<ul>
+<li>Curve25519</li>
+<li>BN-254 \(\mathbb{G}_1\)</li>
+<li>BN-254 \(\mathbb{G}_2\)</li>
+<li>BLS12-381 \(\mathbb{G}_1\)</li>
+<li>BLS12-381 \(\mathbb{G}_2\).</li>
+</ul>
+<p>There is also no effect on encodings of elliptic curve points on the Pallas and Vesta curves <a class="ref" href="#protocol-pallasandvesta">[protocol-pallasandvesta]</a>. These curves are used by the Orchard shielded protocol.</p>
+</section>
+
+<section id="security-and-privacy-considerations">
+<h2>Security and Privacy Considerations</h2>
+<p>With this ZIP, a potential source of consensus divergence between different full node implementations is eliminated. From February 2023 onward, no divergence of this type is known for any production implementation of Zcash. But an early alpha version of the <code>zebrad</code> node implementation was susceptible to this issue.</p>
+</section>
+
+<section id="deployment">
+<h2>Deployment</h2>
+<p>This ZIP activated with Network Upgrade 5. Requirements on points that are encoded in payment addresses and full viewing keys <span class="kw" data-bcp14="MAY" tabindex="0">can</span> be enforced before NU5 activation.</p>
+<p><code>zcashd</code> retroactively enforces canonical encoding of Jubjub points for the entire chain history, as described in the <a href="#retroactive-applicability">Retroactive applicability</a> section. This enforcement is in these <code>zcashd</code> pull requests:</p>
+<ul>
+<li>#6000 <a class="ref" href="#zcashd-pr6000">[zcashd-pr6000]</a></li>
+<li>#6399 <a class="ref" href="#zcashd-pr6399">[zcashd-pr6399]</a></li>
+<li>#6459 <a class="ref" href="#zcashd-pr6459">[zcashd-pr6459]</a></li>
+<li>#6725 <a class="ref" href="#zcashd-pr6725">[zcashd-pr6725]</a>.</li>
+</ul>
+</section>
+
+<section id="references" class="verbatim">
+<h2>References</h2>
+<dl class="refs">
+<dt id="BCP14">[BCP14]</dt>
+<dd><a href="https://www.rfc-editor.org/info/bcp14">Information on BCP 14 — "RFC 2119: Key words for use in RFCs to Indicate Requirement Levels" and "RFC 8174: Ambiguity of Uppercase vs Lowercase in RFC 2119 Key Words"</a></dd>
+<dt id="protocol">[protocol]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf">Zcash Protocol Specification, Version 2025.6.1 [NU6.1] or later</a></dd>
+<dt id="protocol-blockchain">[protocol-blockchain]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#blockchain">Zcash Protocol Specification, Version 2025.6.1 [NU6.1]. Section 3.3: The Block Chain</a></dd>
+<dt id="protocol-networks">[protocol-networks]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#networks">Zcash Protocol Specification, Version 2025.6.1 [NU6.1]. Section 3.12: Mainnet and Testnet</a></dd>
+<dt id="protocol-saplingkeycomponents">[protocol-saplingkeycomponents]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#saplingkeycomponents">Zcash Protocol Specification, Version 2025.6.1 [NU6.1]. Section 4.2.2: Sapling Key Components</a></dd>
+<dt id="protocol-spenddesc">[protocol-spenddesc]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#spenddesc">Zcash Protocol Specification, Version 2025.6.1 [NU6.1]. Section 4.4: Spend Descriptions</a></dd>
+<dt id="protocol-outputdesc">[protocol-outputdesc]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#outputdesc">Zcash Protocol Specification, Version 2025.6.1 [NU6.1]. Section 4.5: Output Descriptions</a></dd>
+<dt id="protocol-saplingandorchardencrypt">[protocol-saplingandorchardencrypt]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#saplingandorchardencrypt">Zcash Protocol Specification, Version 2025.6.1 [NU6.1]. Section 4.20.1: Encryption (Sapling and Orchard)</a></dd>
+<dt id="protocol-decryptivk">[protocol-decryptivk]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#decryptivk">Zcash Protocol Specification, Version 2025.6.1 [NU6.1]. Section 4.20.2: Decryption using an Incoming Viewing Key (Sapling and Orchard)</a></dd>
+<dt id="protocol-decryptovk">[protocol-decryptovk]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#decryptovk">Zcash Protocol Specification, Version 2025.6.1 [NU6.1]. Section 4.20.3: Decryption using an Outgoing Viewing Key (Sapling and Orchard)</a></dd>
+<dt id="protocol-jubjub">[protocol-jubjub]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#jubjub">Zcash Protocol Specification, Version 2025.6.1 [NU6.1]. Section 5.4.9.3: Jubjub</a></dd>
+<dt id="protocol-pallasandvesta">[protocol-pallasandvesta]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#pallasandvesta">Zcash Protocol Specification, Version 2025.6.1 [NU6.1]. Section 5.4.9.6: Pallas and Vesta</a></dd>
+<dt id="protocol-saplingpaymentaddrencoding">[protocol-saplingpaymentaddrencoding]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#saplingpaymentaddrencoding">Zcash Protocol Specification, Version 2025.6.1 [NU6.1]. Section 5.6.3.1: Sapling Payment Addresses</a></dd>
+<dt id="protocol-saplinginviewingkeyencoding">[protocol-saplinginviewingkeyencoding]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#saplinginviewingkeyencoding">Zcash Protocol Specification, Version 2025.6.1 [NU6.1]. Section 5.6.3.2: Sapling Incoming Viewing Keys</a></dd>
+<dt id="protocol-saplingfullviewingkeyencoding">[protocol-saplingfullviewingkeyencoding]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#saplingfullviewingkeyencoding">Zcash Protocol Specification, Version 2025.6.1 [NU6.1]. Section 5.6.3.3: Sapling Full Viewing Keys</a></dd>
+<dt id="protocol-txnencoding">[protocol-txnencoding]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#txnencoding">Zcash Protocol Specification, Version 2025.6.1 [NU6.1]. Section 7.1: Transaction Encoding and Consensus</a></dd>
+<dt id="protocol-txnconsensus">[protocol-txnconsensus]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#txnconsensus">Zcash Protocol Specification, Version 2025.6.1 [NU6.1]. Section 7.1.2: Transaction Consensus Rules</a></dd>
+<dt id="protocol-2023.4.0">[protocol-2023.4.0]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#2023.4.0">Zcash Protocol Specification, Version 2023.4.0. Section 10: Change History — 2023.4.0</a></dd>
+<dt id="protocol-2025.6.0">[protocol-2025.6.0]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#2025.6.0">Zcash Protocol Specification, Version 2025.6.1 [NU6.1]. Section 10: Change History — 2025.6.0</a></dd>
+<dt id="zip-0032-extfvk">[zip-0032-extfvk]</dt>
+<dd><a href="zip-0032.html#sapling-extended-full-viewing-keys">ZIP 32: Shielded Hierarchical Deterministic Wallets. Sapling extended full viewing keys</a></dd>
+<dt id="zip-0200">[zip-0200]</dt>
+<dd><a href="zip-0200.html">ZIP 200: Network Upgrade Mechanism</a></dd>
+<dt id="zip-0213">[zip-0213]</dt>
+<dd><a href="zip-0213.html">ZIP 213: Shielded Coinbase</a></dd>
+<dt id="zip-0215">[zip-0215]</dt>
+<dd><a href="zip-0215.html">ZIP 215: Explicitly Defining and Modifying Ed25519 Validation Rules</a></dd>
+<dt id="zip-0251">[zip-0251]</dt>
+<dd><a href="zip-0251.html">ZIP 251: Deployment of the Canopy Network Upgrade</a></dd>
+<dt id="zip-0316">[zip-0316]</dt>
+<dd><a href="zip-0316.html">ZIP 316: Unified Addresses and Unified Viewing Keys</a></dd>
+<dt id="jubjub-crate">[jubjub-crate]</dt>
+<dd><a href="https://github.com/zkcrypto/jubjub">jubjub Rust crate</a></dd>
+<dt id="zcashd-pr6000">[zcashd-pr6000]</dt>
+<dd><a href="https://github.com/zcash/zcash/pull/6000">zcash/zcash PR 6000: Enable ZIP 216 for blocks prior to NU5 activation</a></dd>
+<dt id="zcashd-pr6399">[zcashd-pr6399]</dt>
+<dd><a href="https://github.com/zcash/zcash/pull/6399">zcash/zcash PR 6399: Retroactively enable ZIP 216 before NU5 activation</a></dd>
+<dt id="zcashd-pr6459">[zcashd-pr6459]</dt>
+<dd><a href="https://github.com/zcash/zcash/pull/6459">zcash/zcash PR 6459: Migrate to zcash_primitives 0.10</a></dd>
+<dt id="zcashd-pr6725">[zcashd-pr6725]</dt>
+<dd><a href="https://github.com/zcash/zcash/pull/6725">zcash/zcash PR 6725: Retroactively use Rust to decrypt shielded coinbase before soft fork</a></dd>
+<dt id="librustzcash-pr109">[librustzcash-pr109]</dt>
+<dd><a href="https://github.com/zcash/librustzcash/pull/109/files#diff-92d6b429f317a74bd65b2ad87d4f841e9fa9e334edab4199cdaba91172cd2d10R147-R151">zcash/librustzcash PR 109: PaymentAddress encapsulation</a></dd>
+<dt id="zips-issue664">[zips-issue664]</dt>
+<dd><a href="https://github.com/zcash/zips/issues/664">zcash/zips issue 664: Sapling pk_d should not allow the zero point</a></dd>
+</dl>
+</section>
+</main>
+</body>
+</html>

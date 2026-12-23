@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="ste-source" content="zips/zip-0250.rst@c41951cc43">
+<title>ZIP 250: Deployment of the Heartwood Network Upgrade (STE)</title>
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<header class="site-head"><a href="../index.html">Zcash in Simplified Technical English</a></header>
+<main>
+<p class="ste-note">This page is the Simplified Technical English version of ZIP 250. The <a href="https://zips.z.cash/zip-0250">source ZIP</a> is the normative text. Read the <a href="../rules.html">writing rules</a> to understand the marked words.</p>
+
+<h1>ZIP 250: Deployment of the Heartwood Network Upgrade</h1>
+
+<pre>ZIP: 250
+Title: Deployment of the Heartwood Network Upgrade
+Owners: Daira-Emma Hopwood &lt;daira@jacaranda.org&gt;
+Status: Final
+Category: Consensus / Network
+Created: 2020-02-28
+License: MIT</pre>
+
+<section id="terminology">
+<h2>Terminology</h2>
+<p>On this page, STE words are in the place of the BCP 14 key words of the source. Refer to the <a href="../rules.html#keywords">key word table</a>.</p>
+<p>In this document, the term "network upgrade" has the definition in ZIP 200 <a class="ref" href="#zip-0200">[zip-0200]</a>.</p>
+<p>These terms have the definitions that follow:</p>
+<dl>
+<dt>Heartwood</dt>
+<dd>The code-name of the fourth Zcash network upgrade. This network upgrade also has the name Network Upgrade 3.</dd>
+<dt>Testnet</dt>
+<dd>The Zcash test network. Its definition is in <a class="ref" href="#protocol">[protocol]</a>.</dd>
+<dt>Mainnet</dt>
+<dd>The Zcash production network. Its definition is in <a class="ref" href="#protocol">[protocol]</a>.</dd>
+</dl>
+</section>
+
+<section id="abstract">
+<h2>Abstract</h2>
+<p>This ZIP contains the definition of the deployment of the Heartwood network upgrade.</p>
+</section>
+
+<section id="specification">
+<h2>Specification</h2>
+
+<section id="heartwood-deployment">
+<h3>Heartwood deployment</h3>
+<p>The primary sources of information about the consensus protocol changes for Heartwood are:</p>
+<ul class="verbatim">
+<li>The Zcash Protocol Specification <a class="ref" href="#protocol">[protocol]</a></li>
+<li>ZIP 200: Network Upgrade Mechanism <a class="ref" href="#zip-0200">[zip-0200]</a></li>
+<li>ZIP 213: Shielded Coinbase <a class="ref" href="#zip-0213">[zip-0213]</a></li>
+<li>ZIP 221: FlyClient - Consensus-Layer Changes <a class="ref" href="#zip-0221">[zip-0221]</a>.</li>
+</ul>
+<p>The network handshake and peer management mechanisms in ZIP 201 <a class="ref" href="#zip-0201">[zip-0201]</a> also apply to this network upgrade.</p>
+<p>These are the network upgrade constants <a class="ref" href="#zip-0200">[zip-0200]</a> for the Heartwood network upgrade:</p>
+<dl>
+<dt>CONSENSUS_BRANCH_ID</dt>
+<dd><code>0xF5B9230B</code></dd>
+<dt>ACTIVATION_HEIGHT (Heartwood)</dt>
+<dd>
+<p>Testnet: 903800</p>
+<p>Mainnet: 903000</p>
+</dd>
+</dl>
+<p>Nodes that are compatible with Heartwood activation on testnet <span class="kw" data-bcp14="MUST" tabindex="0">must</span> advertise protocol version 170010 or later. Nodes that are compatible with Heartwood activation on mainnet <span class="kw" data-bcp14="MUST" tabindex="0">must</span> advertise protocol version 170011 or later. The minimum peer protocol version that Heartwood-compatible nodes connect to is 170002.</p>
+<p>Pre-Heartwood testnet nodes are nodes on testnet that advertise a protocol version less than 170010. Pre-Heartwood mainnet nodes are nodes on mainnet that advertise a protocol version less than 170011.</p>
+<p>For each network (testnet and mainnet), nodes that are compatible with Heartwood activation on that network change the behaviour of their peer connection logic. The nodes make this change approximately 1.5 days before the Heartwood activation height of that network. (The 1.5 days are defined in terms of block height.) With this change, the nodes prefer pre-Heartwood peers on that network for eviction from the set of peer connections:</p>
+<pre>/**
+ * The period before a network upgrade activates, where connections to upgrading peers are preferred (in blocks).
+ * This was three days for upgrades up to and including Blossom, and is 1.5 days from Heartwood onward.
+ */
+static const int NETWORK_UPGRADE_PEER_PREFERENCE_BLOCK_PERIOD = 1728;</pre>
+<p>The implementation is similar to the implementation for Overwinter. The description of the Overwinter implementation is in <a class="ref" href="#zip-0201">[zip-0201]</a>.</p>
+<p>After Heartwood activation on testnet or mainnet, <span class="kw" data-bcp14="SHOULD" tabindex="0">we recommend that</span> Heartwood nodes take steps to do these two things:</p>
+<ul>
+<li>Reject new connections from pre-Heartwood nodes on that network.</li>
+<li>Disconnect all existing connections to pre-Heartwood nodes on that network.</li>
+</ul>
+</section>
+</section>
+
+<section id="backward-compatibility">
+<h2>Backward compatibility</h2>
+<p>Before the activation of the network upgrade on each network, Heartwood nodes and pre-Heartwood nodes are compatible and can connect to each other. But Heartwood nodes prefer to connect to other Heartwood nodes. Thus pre-Heartwood nodes are gradually disconnected in the period before activation.</p>
+<p>After the activation of the network upgrade, pre-Heartwood nodes can still accept the numerically larger protocol version of Heartwood as valid. But after that activation, Heartwood nodes always disconnect peers that use lower protocol versions.</p>
+<p>There is no new transaction version for Heartwood. In this, Heartwood is different from Overwinter and Sapling, and the same as Blossom. Thus Heartwood transactions are in the same v4 format as Sapling transactions. Heartwood transactions also have the same version group ID as Sapling transactions. That is, the version group ID is 0x892F2085, as defined in section 7.1 of <a class="ref" href="#protocol">[protocol]</a>. The transaction digest algorithm for Heartwood transactions is also the same as for Sapling transactions, as defined in <a class="ref" href="#zip-0243">[zip-0243]</a>.</p>
+<p>This does not mean that transactions are valid across the Heartwood activation, because the applicable consensus branch ID <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be used for signatures <a class="ref" href="#zip-0243">[zip-0243]</a>.</p>
+</section>
+
+<section id="support-in-zcashd">
+<h2>Support in zcashd</h2>
+<p>The support for Heartwood on testnet is in <code>zcashd</code> version 2.1.2. That <code>zcashd</code> version advertises protocol version 170010. The support for Heartwood on mainnet is in <code>zcashd</code> version 3.0.0. That <code>zcashd</code> version advertises protocol version 170011.</p>
+</section>
+
+<section id="references" class="verbatim">
+<h2>References</h2>
+<dl class="refs">
+<dt id="BCP14">[BCP14]</dt>
+<dd><a href="https://www.rfc-editor.org/info/bcp14">Information on BCP 14 — "RFC 2119: Key words for use in RFCs to Indicate Requirement Levels" and "RFC 8174: Ambiguity of Uppercase vs Lowercase in RFC 2119 Key Words"</a></dd>
+<dt id="protocol">[protocol]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf">Zcash Protocol Specification, Version 2021.2.16 or later</a></dd>
+<dt id="zip-0200">[zip-0200]</dt>
+<dd><a href="zip-0200.html">ZIP 200: Network Upgrade Mechanism</a></dd>
+<dt id="zip-0201">[zip-0201]</dt>
+<dd><a href="zip-0201.html">ZIP 201: Network Peer Management for Overwinter</a></dd>
+<dt id="zip-0213">[zip-0213]</dt>
+<dd><a href="zip-0213.html">ZIP 213: Shielded Coinbase</a></dd>
+<dt id="zip-0221">[zip-0221]</dt>
+<dd><a href="zip-0221.html">ZIP 221: FlyClient - Consensus-Layer Changes</a></dd>
+<dt id="zip-0243">[zip-0243]</dt>
+<dd><a href="zip-0243.html">ZIP 243: Transaction Signature Validation for Sapling</a></dd>
+</dl>
+</section>
+</main>
+</body>
+</html>

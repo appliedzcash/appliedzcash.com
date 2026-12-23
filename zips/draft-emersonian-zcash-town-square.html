@@ -1,0 +1,736 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="ste-source" content="zips/draft-emersonian-zcash-town-square.md@c41951cc43">
+<title>The Zcash Town Square: Official Discussion and Announcement Cross-Posting (STE)</title>
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<header class="site-head"><a href="../index.html">Zcash in Simplified Technical English</a></header>
+<main>
+<p class="ste-note">This page is the Simplified Technical English version of the ZIP draft "The Zcash Town Square: Official Discussion and Announcement Cross-Posting". The <a href="https://zips.z.cash/draft-emersonian-zcash-town-square">source ZIP</a> is the normative text. Read the <a href="../rules.html">writing rules</a> to understand the marked words.</p>
+
+<h1>The Zcash Town Square: Official Discussion and Announcement Cross-Posting</h1>
+
+<pre>ZIP: Unassigned
+Title: The Zcash Town Square: Official Discussion and Announcement Cross-Posting
+Owners: Blake Benthall (emersonian) &lt;e@emersonbenthall.com&gt;
+Status: Draft
+Category: Process
+Created: 2026-11-08
+License: MIT
+Discussions-To: &lt;https://forum.zcashcommunity.com/t/zip-the-zcash-town-square/59049&gt;
+Pull-Request: &lt;https://github.com/zcash/zips/pull/1454&gt;
+Updates: 1015, 1016</pre>
+
+<section id="terminology">
+<h2>Terminology</h2>
+<p>On this page, STE words are in the place of the BCP 14 key words of the source. Refer to the <a href="../rules.html#keywords">key word table</a>.</p>
+<p>These terms have the definitions that are in ZIP 1015 <a class="ref" href="#zip-1015">[zip-1015]</a>:</p>
+<ul>
+<li>"Zcash Community Grants" (or "ZCG")</li>
+<li>"ZCG Committee"</li>
+<li>"Financial Privacy Foundation" (or "FPF")</li>
+<li>"Autonomous Entities"</li>
+<li>"Discretionary Budget"</li>
+</ul>
+<p>These terms have the definitions that are in ZIP 1016 <a class="ref" href="#zip-1016">[zip-1016]</a>, as amended by any later ZIP that contains an update of those definitions:</p>
+<ul>
+<li>"Protocol-defined Ecosystem Funding"</li>
+<li>"Coinholder-Controlled Fund"</li>
+<li>"Key-Holder Organizations"</li>
+</ul>
+<p>"Zcash Community Forum" (or "the Forum") has one of these two meanings:</p>
+<ul>
+<li>the discussion forum that is hosted at <a href="https://forum.zcashcommunity.com/">https://forum.zcashcommunity.com/</a></li>
+<li>any successor forum that is designated by a ZIP in accordance with <a href="#successionofthezcashtownsquare">Succession of the Zcash Town Square</a></li>
+</ul>
+<p>"Zcash Town Square" is the designation that is given to the Zcash Community Forum by this ZIP.</p>
+<p>"Other Platform" is any public or semi-public communication channel that is not the Forum. Other Platforms include these channels, but they are not limited to these channels:</p>
+<ul>
+<li>X (the previous name was Twitter)</li>
+<li>Bluesky</li>
+<li>Farcaster</li>
+<li>Nostr</li>
+<li>Mastodon and other federated networks</li>
+<li>Discord</li>
+<li>Telegram</li>
+<li>Signal and WhatsApp groups or channels</li>
+<li>Reddit</li>
+<li>YouTube</li>
+<li>podcasts</li>
+<li>livestreams</li>
+<li>Medium</li>
+<li>Substack and other blogs</li>
+<li>the website of an organization itself</li>
+<li>press releases</li>
+<li>newsletters</li>
+<li>GitHub release notes or discussions</li>
+</ul>
+<p>"Zcash Funding Source" is any of these items:</p>
+<ul>
+<li>Protocol-defined Ecosystem Funding. This includes each Funding Stream <a class="ref" href="#zip-0207">[zip-0207]</a> and Lockbox Funding Stream <a class="ref" href="#zip-2001">[zip-2001]</a> that is defined by a ZIP.</li>
+<li>The Zcash Community Grants program, as FPF administers it under ZIP 1015 <a class="ref" href="#zip-1015-zcg">[zip-1015-zcg]</a> and ZIP 1016. This program includes its Discretionary Budget.</li>
+<li>The Coinholder-Controlled Fund. This includes the ZIP 271 disbursement address <a class="ref" href="#zip-0271">[zip-0271]</a>. It also includes any grant that is approved by a coinholder-amount voting round under ZIP 1016.</li>
+<li>Any future item of one of these types:
+<ul>
+<li>a fund</li>
+<li>a funding stream</li>
+<li>a grant program</li>
+</ul>
+This applies only if one of these conditions is true for the item:
+<ul>
+<li>The item is defined by a ZIP.</li>
+<li>The item is seeded by a ZIP.</li>
+<li>The item is authorized by a ZIP.</li>
+</ul>
+</li>
+</ul>
+<p>"Covered Organization" is any of the items in the list that follows. Each item is a Covered Organization while its condition is true and for 12 months after that time (the "Covered Period"):</p>
+<ul>
+<li>Any organization or individual, if one of these conditions is true:
+<ul>
+<li>It receives funds from a Zcash Funding Source.</li>
+<li>It received funds from a Zcash Funding Source.</li>
+<li>It is party to an agreement to receive funds from a Zcash Funding Source.</li>
+</ul>
+This applies to each of these ways to receive the funds:
+<ul>
+<li>directly</li>
+<li>as a grantee</li>
+<li>as a sub-grantee</li>
+<li>as an Autonomous Entity</li>
+</ul>
+</li>
+<li>FPF, in its role as administrator of Zcash Community Grants.</li>
+<li>Each Key-Holder Organization.</li>
+<li>The ZCG Committee. The ZCG Committee is treated as a Covered Organization in its own right, separate from FPF.</li>
+</ul>
+<p>An organization is not a Covered Organization because of a payment from a Covered Organization, if these two conditions are true:</p>
+<ul>
+<li>The organization receives that payment only as an arm's-length vendor of goods or services.</li>
+<li>The organization does not itself receive a grant from a Zcash Funding Source.</li>
+</ul>
+<p>Examples of such a vendor are:</p>
+<ul>
+<li>a hosting provider</li>
+<li>an auditing firm</li>
+<li>a law firm</li>
+</ul>
+<p>Some individuals receive a grant from a Zcash Funding Source in their own name, and not through an organization. Such an individual is treated as a Covered Organization. The individual is the only Executive of that Covered Organization.</p>
+<p>For a Covered Organization, "Executive" is any natural person who has any of these roles in that organization:</p>
+<ul>
+<li>One of the roles in this list, or an equivalent head of the organization by any title:
+<ul>
+<li>chief executive officer</li>
+<li>executive director</li>
+<li>president</li>
+<li>managing director</li>
+</ul>
+</li>
+<li>Any other officer who has a title of the form "Chief ... Officer", or an equivalent senior officer.</li>
+<li>A member of one of these bodies of the organization:
+<ul>
+<li>its board of directors</li>
+<li>its foundation council</li>
+<li>an equivalent governing body</li>
+</ul>
+</li>
+<li>A founder or co-founder who continues to have an operating role or a governing role.</li>
+<li>The named lead of any grant from a Zcash Funding Source that the organization holds.</li>
+<li>For the ZCG Committee, each member of the ZCG Committee.</li>
+</ul>
+<p>"Official Account" is any account on an Other Platform, if these two conditions are true:</p>
+<ul>
+<li>The account is operated by a Covered Organization or on behalf of a Covered Organization.</li>
+<li>The account represents itself as a speaker for that organization, or for a product or project of that organization.</li>
+</ul>
+<p>"Covered Speaker" is an Executive of a Covered Organization during its Covered Period, or an Official Account of a Covered Organization during its Covered Period.</p>
+<p>"Announcement" has the meaning that is given in <a href="#definitionofannouncement">Definition of Announcement</a>.</p>
+<p>"Official Discussion" has the meaning that is given in <a href="#officialdiscussion">Official Discussion</a>.</p>
+</section>
+
+<section id="abstract">
+<h2>Abstract</h2>
+<p>This ZIP is an affirmation that the Zcash Community Forum is the Zcash Town Square. The Zcash Town Square is these two things:</p>
+<ul>
+<li>The one official venue for discussion of these subjects:
+<ul>
+<li>Zcash governance</li>
+<li>funding</li>
+<li>protocol direction</li>
+</ul>
+</li>
+<li>The canonical public record of the announcements of organizations that the Zcash community funds.</li>
+</ul>
+<p>This ZIP contains a requirement for a group of parties. The group is each Executive and each Official Account of any organization that receives funding from a Zcash Funding Source, together with:</p>
+<ul>
+<li>the Key-Holder Organizations</li>
+<li>FPF</li>
+<li>the ZCG Committee</li>
+</ul>
+<p>In that group, a Zcash Funding Source is one of these:</p>
+<ul>
+<li>the ZCG stream</li>
+<li>the Coinholder-Controlled Fund</li>
+<li>any future ZIP-defined fund</li>
+</ul>
+<p>It is necessary for these parties to cross-post to the Forum each Announcement that they make on any other platform, within 24 hours. The other platforms include X, but they are not limited to X.</p>
+<p>This ZIP contains a definition of each of these items:</p>
+<ul>
+<li>what counts as an Announcement</li>
+<li>how a cross-post <span class="kw" data-bcp14="must" tabindex="0">must</span> be made</li>
+<li>how compliance is reported and enforced through the grant agreements and disbursement processes that already exist</li>
+</ul>
+<p>This ZIP contains no restriction on speech by any person on any platform. The privacy implications of this ZIP are limited, and <a href="#privacyimplications">Privacy Implications</a> contains a discussion of them. Under this ZIP, it is not necessary for pseudonymous participants to reveal legal identities.</p>
+</section>
+
+<section id="motivation">
+<h2>Motivation</h2>
+<p>The Zcash community itself funds Zcash in large part. This funding comes through block subsidies that are directed to Zcash Community Grants and to the Coinholder-Controlled Fund. Organizations that receive those funds are accountable to the community that funds them. That accountability depends on the ability of the community to see what those organizations say and decide. It depends on the ability to see this in one place, in a durable and searchable form.</p>
+<p>In practice, more and more frequently, important announcements are made first on X and other commercial platforms. Sometimes they are made only there. Several problems are the result:</p>
+<dl>
+<dt>Fragmentation</dt>
+<dd>To follow what funded organizations said, it is necessary to watch many accounts on many platforms. Some of them are invite-only.</dd>
+<dt>Access</dt>
+<dd>Several platforms have one of these properties:
+<ul>
+<li>A login is necessary to read in full.</li>
+<li>The platform rate-limits readers.</li>
+<li>The platform ranks posts so that many interested readers never see them.</li>
+</ul>
+</dd>
+<dt>Durability</dt>
+<dd>Posts can be edited or deleted. Posts can also be lost when an account is suspended or sold, or when a platform changes its rules or shuts down. Thus the record of the commitments of an organization can disappear.</dd>
+<dt>Discussion</dt>
+<dd>Short-form platforms are a poor fit for careful, threaded debate. Replies are spread across quote-posts that cannot be collected in one place.</dd>
+<dt>Capture risk</dt>
+<dd>If the main channel is one commercial platform, the owner of that platform gets influence over Zcash governance. The community never granted that influence.</dd>
+</dl>
+<p>The Forum already has a central role in Zcash governance. In ZIP 0 <a class="ref" href="#zip-0000">[zip-0000]</a>, ZIP authors are directed to post new ideas there. ZIP 0 also contains a request for the ZIP Editors to do a check that substantive ZIP updates were announced there. ZCG grant proposals are discussed there. The questions and results of the NU7 coinholder polls were published there <a class="ref" href="#zip-0259">[zip-0259]</a>.</p>
+<p>But no ZIP contains a statement that the Forum is the official venue. Also, no ZIP contains a requirement for funded organizations to publish their announcements there. With this ZIP, that gap is filled.</p>
+</section>
+
+<section id="privacyimplications">
+<h2>Privacy Implications</h2>
+<p>This ZIP has no effect on the privacy of Zcash transactions or of Zcash users in general.</p>
+<p>Under this ZIP, it is necessary for Covered Organizations to publish a register of their Executives and Official Accounts (refer to <a href="#registerofcoveredspeakers">Register of Covered Speakers</a>). Some Executives, particularly of small grantees, participate in Zcash under a pseudonym. In the register, Executives are identified by the public handle that they already use to act for the organization. These items are not necessary in the register:</p>
+<ul>
+<li>a legal name</li>
+<li>an address</li>
+<li>any other identifying information that the Executive did not already make public</li>
+</ul>
+<p>A cross-post is a copy of content that a Covered Speaker already chose to make public. The publication of these items is not necessary for cross-posting:</p>
+<ul>
+<li>private messages</li>
+<li>communications in private groups that are not Announcements</li>
+<li>security information that is under responsible-disclosure embargo</li>
+</ul>
+</section>
+
+<section id="requirements">
+<h2>Requirements</h2>
+<ul>
+<li>There is one clearly identified official venue for Zcash governance discussion and for the public record of the announcements of funded organizations.</li>
+<li>Any person can read that record without an account. The record is archived and searchable.</li>
+<li>Each Announcement that an Executive or Official Account of a funded organization makes on any other platform also appears on the Forum, in full, promptly.</li>
+<li>The definition of the obligation is sufficiently precise that a third party can determine if a given post is covered. The third party can also determine if the post was cross-posted in time.</li>
+<li>Non-compliance is publicly visible and has proportionate consequences. These consequences are tied to the funding that is the source of the obligation. The consequences are applied with processes that already exist under ZIP 1015 and ZIP 1016.</li>
+<li>Nothing prevents the use by any person of any platform that the person selects. The operator of the Forum does not get new censorship powers from the ZIP.</li>
+<li>The designation can be moved to a successor venue if the Forum no longer serves the community.</li>
+</ul>
+</section>
+
+<section id="non-requirements">
+<h2>Non-requirements</h2>
+<ul>
+<li>This ZIP does not apply to what persons who are not Covered Speakers say, or to where they say it.</li>
+<li>This ZIP does not apply to the content of Announcements. It applies only to where they are published.</li>
+<li>Under this ZIP, technical review of ZIP text is not moved away from the ZIPs repository on GitHub. Synchronous calls such as Arborist calls are not replaced. But under this ZIP, it is necessary to record their governance-relevant outcomes on the Forum.</li>
+</ul>
+</section>
+
+<section id="specification">
+<h2>Specification</h2>
+
+<section id="designationofthezcashtownsquare">
+<h3>Designation of the Zcash Town Square</h3>
+<p>The Zcash Community Forum is designated the Zcash Town Square.</p>
+<p>The Zcash Town Square is the only official venue for Official Discussion. It is also the canonical public record of Announcements that Covered Speakers make.</p>
+</section>
+
+<section id="officialdiscussion">
+<h3>Official Discussion</h3>
+<p>"Official Discussion" is public discussion, proposal, or decision-making about any of these subjects:</p>
+<ol>
+<li>ZIPs. This includes proposals for new ZIPs and changes to the Status of a ZIP.</li>
+<li>Network upgrades. This includes these properties of network upgrades:
+<ul>
+<li>their scope</li>
+<li>their timing</li>
+<li>their activation</li>
+</ul>
+</li>
+<li>Any Zcash Funding Source. This includes these items:
+<ul>
+<li>grant proposals</li>
+<li>grant decisions</li>
+<li>milestone reviews</li>
+<li>disbursements</li>
+</ul>
+</li>
+<li>Coinholder-amount voting rounds and any other community or coinholder polls or votes. This includes these properties of them:
+<ul>
+<li>their questions</li>
+<li>their timing</li>
+<li>their results</li>
+</ul>
+</li>
+<li>The properties of Covered Organizations in this list, to the extent that they relate to the subjects above:
+<ul>
+<li>their obligations</li>
+<li>their conduct</li>
+<li>their composition</li>
+</ul>
+</li>
+</ol>
+<p>Discussion of these subjects <span class="kw" data-bcp14="MAY" tabindex="0">can</span> occur on any platform. But these rules apply:</p>
+<ul>
+<li>Proposals for funding from a Zcash Funding Source <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be posted on the Forum before they are decided. The decision <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be published on the Forum.</li>
+<li>This rule applies to each coinholder-amount voting round or other community poll that is held under a ZIP. The questions <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be published on the Forum before the voting period starts. The results <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be published on the Forum.</li>
+<li><span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> the Discussions-To header of a ZIP points to a Forum thread. If it does not, <span class="kw" data-bcp14="SHOULD" tabindex="0">we recommend that</span> the Owners create a Forum thread for the ZIP and link to it from the ZIP.</li>
+<li>This recommendation applies when a governance-relevant decision or outcome is reached in a different venue. <span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> the responsible Covered Organization or the responsible Owner posts a summary to the Forum within 7 days. Examples of such a venue are:
+<ul>
+<li>a call</li>
+<li>a GitHub pull request</li>
+<li>a meeting of a Covered Organization</li>
+</ul>
+</li>
+<li>A statement that is made only on an Other Platform has no official standing in any process that is defined by a ZIP. The two recommendations that follow apply to any person or body that has a requirement from a ZIP to assess community sentiment or rough consensus. <span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> such a person or body treats the Forum as the primary record. <span class="kw" data-bcp14="SHOULD NOT" tabindex="0">We recommend that</span> such a person or body does not give weight to some statements. These are statements that were made only on Other Platforms and were not also posted on the Forum.</li>
+</ul>
+</section>
+
+<section id="definitionofannouncement">
+<h3>Definition of Announcement</h3>
+<p>An "Announcement" is a public post, statement, release, or broadcast, if these conditions are true:</p>
+<ul>
+<li>A Covered Speaker makes it on an Other Platform.</li>
+<li>With it, the Covered Speaker communicates any of the subjects in the numbered list below, for the first time on that platform.</li>
+<li>The communication of that subject is in relation to one of these:
+<ul>
+<li>Zcash</li>
+<li>the Zcash-related work of the Covered Organization</li>
+<li>Zcash governance</li>
+</ul>
+</li>
+</ul>
+<p>The subjects are:</p>
+<ol>
+<li>An event of one of these types:
+<ul>
+<li>a release</li>
+<li>a deprecation</li>
+<li>an end of support</li>
+</ul>
+The event is for one of these items:
+<ul>
+<li>software</li>
+<li>a product</li>
+<li>a service</li>
+</ul>
+Wallet releases and node releases are included.</li>
+<li>One of these items:
+<ul>
+<li>a network upgrade</li>
+<li>a protocol change</li>
+<li>a change to a specification</li>
+</ul>
+</li>
+<li>A security or privacy incident, vulnerability, or risk that has an effect on Zcash users.</li>
+<li>One of these items:
+<ul>
+<li>funding</li>
+<li>grants</li>
+<li>revenue</li>
+<li>treasury</li>
+<li>fundraising</li>
+<li>the receipt or use of funds from any Zcash Funding Source</li>
+</ul>
+</li>
+<li>One of the items in this list, or a different material relationship with a third party:
+<ul>
+<li>a partnership</li>
+<li>an integration</li>
+<li>a listing</li>
+<li>a delisting</li>
+</ul>
+</li>
+<li>A change of one of these properties of the Covered Organization:
+<ul>
+<li>leadership</li>
+<li>Executives</li>
+<li>ownership</li>
+<li>name</li>
+<li>legal form</li>
+<li>jurisdiction</li>
+</ul>
+This item also includes significant layoffs, restructuring, or wind-down.</li>
+<li>One of the items in this list, or a change to one, or the abandonment of one:
+<ul>
+<li>a roadmap</li>
+<li>a plan</li>
+<li>a commitment</li>
+</ul>
+</li>
+<li>A position of the Covered Organization on one of these:
+<ul>
+<li>a ZIP</li>
+<li>a network upgrade</li>
+<li>a coinholder-amount voting round</li>
+<li>a grant proposal</li>
+<li>a different governance subject</li>
+</ul>
+</li>
+<li>A response to a dispute or allegation that involves the Covered Organization or any of its Executives in connection with Zcash.</li>
+<li>An event that the Covered Organization organizes or co-organizes.</li>
+</ol>
+<p>For an Executive, a post is an Announcement if these two conditions are true:</p>
+<ul>
+<li>The conditions of the test above are true for the post.</li>
+<li>The Executive makes the post in their capacity as an Executive, or the post can reasonably be understood as made in that capacity.</li>
+</ul>
+<p>A post by an Executive that contains a position on a subject in item 8 is presumed to be made in that capacity. This presumption does not apply if the post contains a clear statement that it is a personal view.</p>
+<p>These items are not Announcements:</p>
+<ul>
+<li>Replies in an existing conversation, if no new subject that is listed above is communicated in them.</li>
+<li>Reposts or quotations of content that was already posted on the Forum.</li>
+<li>Content that is a translation or restatement of an Announcement that was already cross-posted. This applies only if the cross-post is linked.</li>
+<li>Private messages or direct messages, and messages in private groups that are not public or semi-public channels.</li>
+<li>Security information that is under a responsible-disclosure embargo, until that embargo ends.</li>
+</ul>
+<p>A post in a semi-public channel is public for the purposes of this definition. An example of a semi-public channel is a Discord or Telegram channel that anyone <span class="kw" data-bcp14="may" tabindex="0">can</span> join.</p>
+
+<section id="rationaleforthedefinitionofannouncement">
+<details>
+<summary class="verbatim">Rationale for the definition of Announcement</summary>
+<p>The definition is written as a list of subjects, and not as a test of importance. Thus a third party can apply the definition with no judgment of how significant a post is.</p>
+<p>Item 8 is included for two reasons. The positions that funded organizations take on governance subjects are exactly what it is most necessary for the community to see in one place. These positions are most often stated only on X.</p>
+<p>There is a presumption that an Executive speaks in their official capacity on governance subjects. Because of this presumption, an Executive cannot avoid the obligation when they speak "personally" on some subjects. These are the subjects where the role of the Executive is the reason that their view has weight. The presumption is rebutted by a clear statement that a post is personal.</p>
+</details>
+</section>
+</section>
+
+<section id="cross-postingrequirement">
+<h3>Cross-Posting Requirement</h3>
+<p>This rule applies each time a Covered Speaker makes an Announcement on an Other Platform. The Covered Speaker, or the Covered Organization on their behalf, <span class="kw" data-bcp14="MUST" tabindex="0">must</span> cross-post the Announcement to the Forum as specified in this section.</p>
+
+<section id="timingofcross-posts">
+<h4>Timing of cross-posts</h4>
+<p>The cross-post <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be made within 24 hours after the Announcement is first made on any Other Platform. <span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> Covered Speakers make the cross-post at the same time as the Announcement on Other Platforms, or before it.</p>
+<p>A different time limit applies to an Announcement that relates to a security or privacy incident under item 3. The cross-post <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be made within 24 hours after the later of these two times:</p>
+<ul>
+<li>the end of any applicable responsible-disclosure embargo</li>
+<li>the Announcement</li>
+</ul>
+<p>If the same Announcement is made on several Other Platforms, one cross-post is sufficient. <span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> the cross-post contains a link to each of them.</p>
+</section>
+
+<section id="contentofcross-posts">
+<h4>Content of cross-posts</h4>
+<p>A cross-post <span class="kw" data-bcp14="MUST" tabindex="0">must</span> include these items:</p>
+<ul>
+<li>The full text of the Announcement (for a thread, each post).</li>
+<li>The attachments of the Announcement, or working links to them.</li>
+<li>A link to the original on each Other Platform.</li>
+<li>The name or handle of the Covered Speaker and, for an Executive, their role and organization.</li>
+<li>The UTC date and time when the Announcement was first made.</li>
+</ul>
+<p>A link alone is not a cross-post.</p>
+<p>For audio or video, the cross-post <span class="kw" data-bcp14="MUST" tabindex="0">must</span> include a link to the recording and a written summary of each announced subject. If a transcript exists, <span class="kw" data-bcp14="SHOULD" tabindex="0">we recommend that</span> the cross-post includes it. For an Announcement that is not in English, the cross-post <span class="kw" data-bcp14="MUST" tabindex="0">must</span> include the original text. <span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> it also includes an English translation.</p>
+<p>A cross-post <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be made from a Forum account that is listed for the Covered Speaker in the <a href="#registerofcoveredspeakers">Register of Covered Speakers</a>. The cross-post <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be made in one of these two places:</p>
+<ul>
+<li>the Announcements category under <a href="#forumcategories">Forum Categories</a></li>
+<li>an applicable existing thread, with a link from the Announcements category (an example is the thread for a ZIP or grant)</li>
+</ul>
+</section>
+
+<section id="editsanddeletions">
+<h4>Edits and deletions</h4>
+<p>If an Announcement is materially edited or deleted on an Other Platform, the Covered Speaker <span class="kw" data-bcp14="MUST" tabindex="0">must</span> do one of these two things within 24 hours:</p>
+<ul>
+<li>update the cross-post</li>
+<li>add a reply to the cross-post that contains a statement of what was changed, or a statement that the original was deleted</li>
+</ul>
+<p>A cross-post <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> be deleted, and <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> be edited so that the original text is removed, except in these two cases:</p>
+<ul>
+<li>where it is necessary by law</li>
+<li>to remove information whose publication causes harm (for example, private keys or personal data that were published in error)</li>
+</ul>
+<p>In such a case, the reason <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be stated in the cross-post.</p>
+</section>
+</section>
+
+<section id="registerofcoveredspeakers">
+<h3>Register of Covered Speakers</h3>
+<p>Each Covered Organization <span class="kw" data-bcp14="MUST" tabindex="0">must</span> publish a register on the Forum, and <span class="kw" data-bcp14="MUST" tabindex="0">must</span> update the register within 7 days after any change. The register is a register of these items:</p>
+<ul>
+<li>The Executives of the Covered Organization, by the name or handle that they use to act for it, with their role.</li>
+<li>The Official Accounts of the Covered Organization.</li>
+<li>The Forum accounts and the Other Platform accounts that each of them uses for Announcements.</li>
+</ul>
+<p>FPF (for ZCG) and the Key-Holder Organizations (for the Coinholder-Controlled Fund) <span class="kw" data-bcp14="MUST" tabindex="0">must</span> each keep on the Forum a list of the Covered Organizations that they fund. The list <span class="kw" data-bcp14="MUST" tabindex="0">must</span> contain a link to each register.</p>
+<p>Under this section, it is not necessary for any person to disclose their legal name or any information that they did not already make public.</p>
+</section>
+
+<section id="forumcategories">
+<h3>Forum Categories</h3>
+<p>The operator of the Forum is requested to keep these two items:</p>
+<ul>
+<li>a category for Announcements by Covered Speakers (this category is limited to cross-posts and replies)</li>
+<li>a category or thread for reports of non-compliance under <a href="#enforcement">Enforcement</a></li>
+</ul>
+<p>If the operator is itself a Covered Organization, these rules apply to the operator:</p>
+<ul>
+<li>The operator <span class="kw" data-bcp14="MUST" tabindex="0">must</span> keep these two items.</li>
+<li>The operator <span class="kw" data-bcp14="MUST" tabindex="0">must</span> publish its moderation policy.</li>
+<li>The operator <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> do any of these actions on a cross-post or non-compliance report:
+<ul>
+<li>remove it</li>
+<li>hide it</li>
+<li>edit it</li>
+</ul>
+The exceptions are these types of content:
+<ul>
+<li>spam</li>
+<li>illegal content</li>
+<li>doxxing</li>
+</ul>
+For these exceptions, the operator records each such action and its reason in a public moderation log.</li>
+<li>The operator <span class="kw" data-bcp14="MUST" tabindex="0">must</span> publish a downloadable archive of the Announcements category a minimum of one time in each quarter.</li>
+</ul>
+</section>
+
+<section id="compliancereporting">
+<h3>Compliance Reporting</h3>
+<p>This section applies to each Covered Organization that reports quarterly under one of these ZIPs:</p>
+<ul>
+<li>ZIP 1014 <a class="ref" href="#zip-1014">[zip-1014]</a></li>
+<li>ZIP 1015 <a class="ref" href="#zip-1015-transparency">[zip-1015-transparency]</a></li>
+<li>ZIP 1016</li>
+</ul>
+<p>In each quarterly report, such a Covered Organization <span class="kw" data-bcp14="MUST" tabindex="0">must</span> do these things:</p>
+<ul>
+<li>State if it complied with this ZIP, and if its Executives and its Official Accounts complied with this ZIP.</li>
+<li>Describe any non-compliance and how it was remedied.</li>
+<li>Include a link to its register.</li>
+</ul>
+<p><span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> grantees include the same statement in milestone reports.</p>
+</section>
+
+<section id="enforcement">
+<h3>Enforcement</h3>
+
+<section id="conditionsoffunding">
+<h4>Conditions of funding</h4>
+<p>From the Effective Date, FPF (for ZCG) and the Key-Holder Organizations (for the Coinholder-Controlled Fund) <span class="kw" data-bcp14="MUST" tabindex="0">must</span> include compliance with this ZIP as a condition in each applicable grant agreement. An applicable grant agreement is a grant agreement with a Covered Organization that is:</p>
+<ul>
+<li>entered into</li>
+<li>renewed</li>
+<li>amended</li>
+</ul>
+<p><span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> grant agreements that are in force at the Effective Date are amended to include this condition at the earliest opportunity. In all cases, these grant agreements <span class="kw" data-bcp14="MUST" tabindex="0">must</span> include it on renewal.</p>
+<p>These bodies are themselves bound by this ZIP as Covered Organizations:</p>
+<ul>
+<li>FPF</li>
+<li>the ZCG Committee</li>
+<li>the Key-Holder Organizations</li>
+</ul>
+<p>Compliance with this ZIP is part of their Transparency and Accountability obligations under ZIP 1015 and ZIP 1016.</p>
+</section>
+
+<section id="reportingofnon-compliance">
+<h4>Reporting of non-compliance</h4>
+<p>Any person <span class="kw" data-bcp14="MAY" tabindex="0">can</span> report an apparent failure to comply with this ZIP. To report, the person posts in the category or thread that is designated under <a href="#forumcategories">Forum Categories</a>. <span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> a report includes a link to the Announcement and an archived copy of it.</p>
+</section>
+
+<section id="noticeandcure">
+<h4>Notice and cure</h4>
+<p>The notice rule below applies when a report is made. It also applies when one of these bodies becomes aware of an apparent failure to comply in a different way:</p>
+<ul>
+<li>FPF</li>
+<li>the ZCG Committee</li>
+<li>a Key-Holder Organization</li>
+</ul>
+<p>The body that administers the applicable Zcash Funding Source <span class="kw" data-bcp14="MUST" tabindex="0">must</span> give the Covered Organization notice on the Forum. From the notice, the Covered Organization has 7 days (the "cure period") to do one of these things:</p>
+<ul>
+<li>make the missing cross-post or correction</li>
+<li>explain on the Forum why the post in question is not an Announcement</li>
+</ul>
+<p>A failure that is cured within the cure period is a "cured failure". A cured failure is recorded, but it has no further consequence except as given below.</p>
+</section>
+
+<section id="substantialviolation">
+<h4>Substantial violation</h4>
+<p>A Covered Organization commits a "substantial violation" of this ZIP if one of these conditions is true:</p>
+<ul>
+<li>It does not cure a failure within the cure period.</li>
+<li>It has three or more cured failures within any period of 12 months.</li>
+</ul>
+<p>When a grantee commits a substantial violation, these rules apply:</p>
+<ul>
+<li>FPF and the Key-Holder Organizations, as applicable, <span class="kw" data-bcp14="MUST" tabindex="0">must</span> suspend any scheduled disbursement to the grantee from the Zcash Funding Source that they administer. The suspension <span class="kw" data-bcp14="MUST" tabindex="0">must</span> continue until the violation is cured and, in the case of repeated failures, until 30 days pass with no new failure.</li>
+<li>For a grant from the Coinholder-Controlled Fund, <span class="kw" data-bcp14="SHOULD" tabindex="0">we recommend that</span> the Key-Holder Organizations treat the violation as a contentious issue. For such an issue, a further coinholder-amount voting round is held to decide if funding <span class="kw" data-bcp14="should" tabindex="0">continues</span>, as specified in ZIP 1016 <a class="ref" href="#zip-1016-cc">[zip-1016-cc]</a>.</li>
+<li>This recommendation applies to the ZCG Committee, and to coinholders in any coinholder-amount voting round. <span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> they take the violation into account in any future funding decision for that Covered Organization.</li>
+</ul>
+<p>The rule that follows applies when one of these bodies commits a substantial violation:</p>
+<ul>
+<li>FPF</li>
+<li>the ZCG Committee</li>
+<li>a Key-Holder Organization</li>
+</ul>
+<p>The violation is a failure of that body to comply with its Transparency and Accountability obligations under ZIP 1015 and ZIP 1016. It is subject to the enforcement provisions of those ZIPs <a class="ref" href="#zip-1015-enforcement">[zip-1015-enforcement]</a>.</p>
+<p>All of these items under this section <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be published on the Forum:</p>
+<ul>
+<li>notices</li>
+<li>explanations</li>
+<li>cures</li>
+<li>suspensions</li>
+<li>resumptions of disbursement</li>
+</ul>
+</section>
+
+<section id="disputesovercoverage">
+<h4>Disputes over coverage</h4>
+<p>If a Covered Organization disputes that a post is an Announcement, the body that administers the applicable Zcash Funding Source <span class="kw" data-bcp14="MUST" tabindex="0">must</span> decide the question. That body <span class="kw" data-bcp14="MUST" tabindex="0">must</span> publish its decision and reasons on the Forum.</p>
+<p>If a Key-Holder Organization or FPF is itself the Covered Organization concerned, it <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> take part in that decision. In that case, the remaining Key-Holder Organizations make the decision or, for FPF, the ZCG Committee makes the decision.</p>
+</section>
+
+<section id="rationaleforenforcementthroughfunding">
+<details>
+<summary class="verbatim">Rationale for enforcement through funding</summary>
+<p>A Process ZIP has no power to compel any person to do anything, except through the obligations and processes that the community already controls. For funded organizations, these are the grant agreement and the disbursement schedule. The obligation is tied to existing grant agreements and quarterly reports, and thus no new institution is added. The enforcement path is the same as the path that is already used in ZIP 1015 for its Transparency and Accountability obligations.</p>
+<p>With the notice-and-cure step, the consequence stays proportionate. A missed cross-post is easy to correct, and an organization that corrects it promptly loses nothing. Disbursements are suspended only for an organization that refuses to correct a failure, or that fails repeatedly. Even then, disbursements are suspended only until the organization complies.</p>
+</details>
+</section>
+</section>
+
+<section id="successionofthezcashtownsquare">
+<h3>Succession of the Zcash Town Square</h3>
+<p>The designation of the Zcash Town Square <span class="kw" data-bcp14="may" tabindex="0">can</span> be transferred to a successor forum only by a ZIP.</p>
+<p>This rule applies if the Forum becomes unavailable for more than 7 consecutive days. While the Forum stays unavailable, Covered Speakers <span class="kw" data-bcp14="MUST" tabindex="0">must</span> publish cross-posts on their own website or in a public GitHub repository. Covered Speakers <span class="kw" data-bcp14="MUST" tabindex="0">must</span> also cross-post them to the Forum within 7 days after the Forum becomes available again.</p>
+</section>
+
+<section id="effectivedate">
+<h3>Effective Date</h3>
+<p>This ZIP becomes effective 30 days after its Status becomes Active (the "Effective Date"). Covered Organizations <span class="kw" data-bcp14="MUST" tabindex="0">must</span> publish their registers within 30 days after the Effective Date. Announcements that are made before the Effective Date are not covered. But Covered Speakers are encouraged to comply voluntarily from the time when this ZIP becomes Active.</p>
+</section>
+</section>
+
+<section id="rationale">
+<h2>Rationale</h2>
+
+<section id="whytheforum">
+<h3>Why the Forum</h3>
+<p>The Forum is already the venue that ZIP 0 and the funding ZIPs depend on in practice. The Forum has these properties:</p>
+<ul>
+<li>It is readable without an account.</li>
+<li>Its threads are durable and searchable.</li>
+<li>It supports long-form, threaded discussion.</li>
+<li>It is not operated for the purpose of maximum engagement.</li>
+</ul>
+<p>With the formal designation of the Forum, the existing practice becomes explicit, and the community has one place to check.</p>
+</section>
+
+<section id="whycross-postingratherthanexclusivity">
+<h3>Why cross-posting rather than exclusivity</h3>
+<p>It is important for Zcash adoption to reach people where they are. A requirement for funded organizations to stop the use of X or other platforms is both unenforceable and harmful. With cross-posting, outreach on each platform is preserved, and it is certain that the Forum holds a complete record. Covered Speakers are encouraged to post on the Forum first, but this is not a requirement.</p>
+</section>
+
+<section id="why24hours">
+<h3>Why 24 hours</h3>
+<p>With a short window, the Forum record stays sufficiently current to be useful for discussion of the Announcement. At the same time, there is room for time zones and for Announcements that are made outside working hours. With a longer window, discussion can form in other places before the Announcement is on the Forum.</p>
+</section>
+
+<section id="whyexecutivesandofficialaccounts">
+<h3>Why Executives and Official Accounts</h3>
+<p>The Executives of funded organizations are covered by this ZIP because they speak for those organizations. Official Accounts are added because organizations most often announce through their own brand accounts. Without Official Accounts, the largest source of announcements stays uncovered. Ordinary employees and contributors are not covered. The purpose is to keep the obligation focused and administrable.</p>
+</section>
+
+<section id="whythekey-holderorganizationsfpfandzcgcommitteearecovered">
+<h3>Why the Key-Holder Organizations, FPF, and ZCG Committee are covered</h3>
+<p>These bodies administer Zcash Funding Sources on behalf of the community. Their Announcements about funding and governance are as important to the community as the Announcements of grantees, or more important. These bodies are covered if they themselves receive grants, and also if they do not.</p>
+</section>
+
+<section id="whyincludeanobligationontheforumoperator">
+<h3>Why include an obligation on the Forum operator</h3>
+<p>When one venue is designated as official, its operator gets influence over what is seen. There is a risk that this influence is used to suppress Announcements or reports of non-compliance. If the operator is a Covered Organization, this risk is limited by these requirements:</p>
+<ul>
+<li>the moderation-log requirement</li>
+<li>the archive requirement</li>
+<li>the non-removal requirement</li>
+</ul>
+<p>Because of the Succession section, the community can move the designation if the Forum no longer serves the community.</p>
+</section>
+
+<section id="alternativesconsidered">
+<h3>Alternatives considered</h3>
+<dl>
+<dt>A voluntary norm</dt>
+<dd>This norm is already the informal expectation. Announcements that are made only on X were not prevented by this norm.</dd>
+<dt>Requiring Forum-first publication</dt>
+<dd>This alternative is stronger, but it is harder to verify and more disruptive to coordinated launches with partners. Forum-first publication is a recommendation and not a requirement.</dd>
+<dt>Covering only Official Accounts</dt>
+<dd>This alternative does not include governance positions that Executives state personally. It is most necessary that this ZIP applies to that case.</dd>
+<dt>A de minimis exemption for small grants</dt>
+<dd>This exemption is not included in this ZIP draft. The purpose is that the rule agrees with its stated scope of "any organization that receives funding". Refer to <a href="#openquestions">Open questions</a>.</dd>
+</dl>
+</section>
+
+<section id="openquestions">
+<h3>Open questions</h3>
+<p>These questions stay open for discussion while this ZIP is a Draft:</p>
+<ul>
+<li><span class="kw" data-bcp14="Should" tabindex="0">Is it correct</span> for individual grantees, or grants below some threshold, to be exempt or to be subject to a lighter obligation?</li>
+<li><span class="kw" data-bcp14="Should" tabindex="0">Is it correct</span> to treat grants that Covered Organizations make from their own reserves as a Zcash Funding Source? An example of such reserves is reserves that originally came from the earlier Dev Fund under ZIP 1014.</li>
+<li>Is 12 months the correct length for the Covered Period after funding ends?</li>
+<li><span class="kw" data-bcp14="Should" tabindex="0">Is it correct</span> to ask ZIP Editors, in their role as ZIP Editors, to post decisions on ZIP Status changes to the Forum? For this, an update to ZIP 0 is necessary.</li>
+</ul>
+</section>
+</section>
+
+<section id="references" class="verbatim">
+<h2>References</h2>
+<dl class="refs">
+<dt id="BCP14">[BCP14]</dt>
+<dd><a href="https://www.rfc-editor.org/info/bcp14">Information on BCP 14, "RFC 2119: Key words for use in RFCs to Indicate Requirement Levels" and "RFC 8174: Ambiguity of Uppercase vs Lowercase in RFC 2119 Key Words"</a></dd>
+<dt id="zip-0000">[zip-0000]</dt>
+<dd><a href="zip-0000.html">ZIP 0: ZIP Process</a></dd>
+<dt id="zip-0207">[zip-0207]</dt>
+<dd><a href="zip-0207.html">ZIP 207: Funding Streams</a></dd>
+<dt id="zip-0259">[zip-0259]</dt>
+<dd><a href="zip-0259.html">ZIP 259: Deployment of the NU7 Network Upgrade</a></dd>
+<dt id="zip-0271">[zip-0271]</dt>
+<dd><a href="zip-0271.html">ZIP 271: Deferred Dev Fund Lockbox Disbursement</a></dd>
+<dt id="zip-1014">[zip-1014]</dt>
+<dd><a href="zip-1014.html">ZIP 1014: Establishing a Dev Fund for ECC, ZF, and Major Grants</a></dd>
+<dt id="zip-1015">[zip-1015]</dt>
+<dd><a href="zip-1015.html">ZIP 1015: Block Subsidy Allocation for Non-Direct Development Funding</a></dd>
+<dt id="zip-1015-zcg">[zip-1015-zcg]</dt>
+<dd><a href="zip-1015.html#zcash-community-grants-zcg">ZIP 1015: Block Subsidy Allocation for Non-Direct Development Funding, Zcash Community Grants</a></dd>
+<dt id="zip-1015-transparency">[zip-1015-transparency]</dt>
+<dd><a href="zip-1015.html#transparency-and-accountability">ZIP 1015: Block Subsidy Allocation for Non-Direct Development Funding, Transparency and Accountability</a></dd>
+<dt id="zip-1015-enforcement">[zip-1015-enforcement]</dt>
+<dd><a href="zip-1015.html#enforcement">ZIP 1015: Block Subsidy Allocation for Non-Direct Development Funding, Enforcement</a></dd>
+<dt id="zip-1016">[zip-1016]</dt>
+<dd><a href="zip-1016.html">ZIP 1016: Community and Coinholder Funding Model</a></dd>
+<dt id="zip-1016-cc">[zip-1016-cc]</dt>
+<dd><a href="zip-1016.html#disbursementprocess">ZIP 1016: Community and Coinholder Funding Model, Disbursement process</a></dd>
+<dt id="zip-2001">[zip-2001]</dt>
+<dd><a href="zip-2001.html">ZIP 2001: Lockbox Funding Streams</a></dd>
+</dl>
+</section>
+</main>
+</body>
+</html>

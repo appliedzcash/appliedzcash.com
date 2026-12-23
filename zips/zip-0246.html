@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="ste-source" content="zips/zip-0246.rst@c41951cc43">
+<title>ZIP 246: Digests for the Withdrawn Version 6 Transaction Format (STE)</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.33/dist/katex.min.css" integrity="sha384-fgYS3VC1089n2J3rVcEbXDHlnDLQ9B2Y1hvpQ720q1NvxCduQqT4JoGc4u2QCnzE" crossorigin="anonymous">
+<link rel="stylesheet" href="../style.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.33/dist/katex.min.js" integrity="sha384-YPHNAPyrxGS8BNnA7Q4ommqra8WQPEjooVSLzFgwgs8OXJBvadbyvx4QpfiFurGr" crossorigin="anonymous"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.33/dist/contrib/auto-render.min.js" integrity="sha384-JKXHIJf8PKPyDFptuKZoUyMRQJAmQKj4B4xyOca62ebJhciMYGiDdq/9twUUWyZH" crossorigin="anonymous" onload="renderMathInElement(document.body);"></script>
+</head>
+<body>
+<header class="site-head"><a href="../index.html">Zcash in Simplified Technical English</a></header>
+<main>
+<p class="ste-note">This page is the Simplified Technical English version of ZIP 246. The <a href="https://zips.z.cash/zip-0246">source ZIP</a> is the normative text. Read the <a href="../rules.html">writing rules</a> to understand the marked words.</p>
+
+<h1>ZIP 246: Digests for the Withdrawn Version 6 Transaction Format</h1>
+
+<pre>ZIP: 246
+Title: Digests for the Withdrawn Version 6 Transaction Format
+Owners: Arya &lt;arya@zfnd.org&gt;
+        Conrado Gouvea &lt;conrado@zfnd.org&gt;
+        Daira-Emma Hopwood &lt;daira@jacaranda.org&gt;
+        Jack Grigg &lt;thestr4d@gmail.com&gt;
+        Kris Nuttycombe &lt;kris@nutty.land&gt;
+Status: Withdrawn
+Category: Consensus
+Created: 2025-02-12
+License: MIT</pre>
+
+<section id="terminology">
+<h2>Terminology</h2>
+<p>On this page, STE words are in the place of the BCP 14 key words of the source. Refer to the <a href="../rules.html#keywords">key word table</a>.</p>
+<p>In this document, these terms have the meaning in ZIP 200 <a class="ref" href="#zip-0200">[zip-0200]</a>:</p>
+<ul>
+<li>"consensus branch"</li>
+<li>"epoch"</li>
+<li>"network upgrade"</li>
+</ul>
+<p>In this document, a "field encoding" is the binary serialized form of a Zcash transaction field. The specification of this form is in section 7.1 of the Zcash protocol specification <a class="ref" href="#protocol-txnencoding">[protocol-txnencoding]</a>.</p>
+</section>
+
+<section id="abstract">
+<h2>Abstract</h2>
+<p>This ZIP contains the sighash algorithms for the v6 transaction format.</p>
+<div class="note">
+<p>Warning: This ZIP is withdrawn. ZIP 229 <a class="ref" href="#zip-0229">[zip-0229]</a> now contains the specification of these items for version 6 transactions:</p>
+<ul>
+<li>Transaction identifiers.</li>
+<li>Authorizing data commitments.</li>
+<li>Signature digests.</li>
+</ul>
+</div>
+<p>This ZIP also contains a new concept, "sighash algorithm versioning". Before this concept, each transaction version had one associated sighash algorithm. With this concept, signers will be able to use any sighash algorithm in the closed set that is specified for a given transaction version. This set is made available in consensus through network upgrades.</p>
+</section>
+
+<section id="motivation">
+<h2>Motivation</h2>
+<p>It will be necessary for the signatures for atomic swaps in action bundles to commit to some data. We want to be able to specify the V6 transaction format and signatures without knowledge of this data. That is the motivation for sighash algorithm versioning.</p>
+<p>With sighash algorithm versioning, it is possible to specify future signature hash algorithms of these types for V6 transactions:</p>
+<ul>
+<li>An algorithm for signatures on parts of a transaction, with the remaining part of the transaction still malleable.</li>
+<li>An algorithm that commits to additional state that is not part of the individual transaction that is signed. Nodes <span class="kw" data-bcp14="may" tabindex="0">can</span> start to track this state in a future network upgrade.</li>
+</ul>
+<p>The ability to remove support for sighash algorithm versions has this result: an effective response is possible if a bug is found in a previously deployed sighash algorithm.</p>
+</section>
+
+<section id="requirements">
+<h2>Requirements</h2>
+<ul>
+<li>Continue to support the existing functionality of the protocol (for example, multisig and signing modes for transparent inputs).</li>
+<li><span class="kw" data-bcp14="should" tabindex="0">We recommend that</span> it is possible to update this ZIP with additional sighash algorithm versions after the deployment of previous versions in network upgrades. The behavior of the additional versions can be different from the behavior of previous versions.</li>
+<li><span class="kw" data-bcp14="should" tabindex="0">We recommend that</span> it is possible to disable support for sighash algorithm versions in network upgrades.</li>
+<li>When a signer makes a signature, the set of valid sighash algorithm versions is known to consensus.</li>
+<li>Sighash version information is present next to the signature.</li>
+</ul>
+</section>
+
+<section id="non-requirements">
+<h2>Non-requirements</h2>
+<ul>
+<li>For sighash algorithm versioning as defined in this ZIP, it is not necessary to constrain how signature hashes are created for future transaction versions.</li>
+</ul>
+</section>
+
+<section id="specification">
+<h2>Specification</h2>
+
+<section id="sighash-versioning">
+<h3>Sighash versioning</h3>
+<p>An approximate summary follows:</p>
+<ul>
+<li>For each transaction version, the numbers of the sighash versions start from 0.</li>
+<li>By convention, v0 is the <span class="verbatim">"commit to all effecting data"</span> sighash algorithm. Other versions can commit to any data that is applicable to the wanted functionality in that transaction version.</li>
+<li>In the consensus rules, the digest algorithm for each signer is selected on the basis of the value of <code>sighashVersion</code>.</li>
+</ul>
+<p>The sighash version is encoded as a single byte. Next to this byte is any associated data that is necessary for the sighash algorithm version. (This data is necessary to calculate the digest deterministically.)</p>
+<p><code>sighashInfo = [sighashVersion] || associatedData</code></p>
+<p>Here, <code>associatedData</code> is specific to the bundle that contains it.</p>
+<p>These sighash algorithm versions are defined for v6 transactions:</p>
+<table>
+<tr><th></th><th colspan="4">\(\hspace{4.5em}\) <code>associatedData</code></th></tr>
+<tr><th><code>sighashVersion</code></th><th>Transparent</th><th>Sapling</th><th>Orchard</th><th>Issuance</th></tr>
+<tr><td>0</td><td><code>[]</code></td><td><code>[]</code></td><td><code>[]</code></td><td><code>[]</code></td></tr>
+</table>
+</section>
+
+<section id="v0-digests">
+<h3>v0 Digests</h3>
+<p>The base of the v0 digests is the v5 transaction digest algorithm that is defined in ZIP 244 <a class="ref" href="#zip-0244">[zip-0244]</a>.</p>
+<p class="note">TODO: Update the Authorizing Data Commitment below for the <code>sighashInfo</code> changes to the transaction format.</p>
+
+<section id="txid-digest">
+<h4>TxId Digest</h4>
+<p>The overall structure of the TxID digest is as follows. Below, each name in this tree has a reference or a detailed description.</p>
+<pre>txid_digest
+├── header_digest *
+├── transparent_digest
+│   ├── prevouts_digest
+│   ├── sequence_digest
+│   └── outputs_digest
+├── sapling_digest
+│   ├── sapling_spends_digest
+│   │   ├── sapling_spends_compact_digest
+│   │   └── sapling_spends_noncompact_digest
+│   ├── sapling_outputs_digest *
+│   │   ├── sapling_outputs_compact_digest *
+│   │   └── sapling_outputs_noncompact_digest *
+│   └── valueBalance
+├── orchard_digest *
+│   ├── orchard_action_groups_digest *
+│   │   ├── orchard_actions_compact_digest *
+│   │   ├── orchard_actions_noncompact_digest *
+│   │   ├── flagsOrchard
+│   │   ├── anchorOrchard
+│   │   ├── nAGExpiryHeight *
+│   │   └── orchard_burn_digest *
+│   └── valueBalanceOrchard
+├── issuance_digest *
+│   ├── issuerLength *
+│   ├── issuer *
+│   └── issue_actions_digest *
+│       ├── assetDescHash *
+│       ├── issue_notes_digest *
+│       └── flagsIssuance *
+└── memo_digest *
+    ├── nonce *
+    └── memo_chunks_digest *
+        └── memo_chunk_digest *</pre>
+<p>In this tree, each node in <code>snake_case</code> is a BLAKE2b-256 hash of its children. This hash is initialized with a personalization string that is specific to that branch of the tree. Nodes that are not digests are in <code>camelCase</code>. In the specification below, the nodes of the tree are in depth-first order.</p>
+<p>The nodes with a <code>*</code> have new definitions below. All other nodes have the same definition as in ZIP 244 <a class="ref" href="#zip-0244">[zip-0244]</a>.</p>
+
+<section id="txid-digest-1">
+<h5>txid_digest</h5>
+<p>This is a BLAKE2b-256 hash of these values:</p>
+<pre>T.1: header_digest       (32-byte hash output)
+T.2: transparent_digest  (32-byte hash output)
+T.3: sapling_digest      (32-byte hash output)
+T.4: orchard_digest      (32-byte hash output)
+T.5: issuance_digest     (32-byte hash output)
+T.6: memo_digest         (32-byte hash output)</pre>
+<p>The personalization field of this hash is set to:</p>
+<pre>"ZcashTxHash_" || CONSENSUS_BRANCH_ID</pre>
+<p><code>ZcashTxHash_</code> has 1 underscore character.</p>
+<p>As in ZIP 244 <a class="ref" href="#zip-0244">[zip-0244]</a>, <code>CONSENSUS_BRANCH_ID</code> is the 4-byte little-endian encoding of the consensus branch ID for the epoch of the block that contains the transaction.</p>
+
+<section id="t-1-header-digest">
+<h6>T.1: header_digest</h6>
+<p>This is a BLAKE2b-256 hash of these values:</p>
+<pre>T.1a: version             (4-byte little-endian version identifier including overwinter flag)
+T.1b: version_group_id    (4-byte little-endian version group identifier)
+T.1c: consensus_branch_id (4-byte little-endian consensus branch id)
+T.1d: lock_time           (4-byte little-endian nLockTime value)
+T.1e: expiry_height       (4-byte little-endian block height)
+T.1f: fee                 (8-byte little-endian fee amount)
+T.1g: burn_amount         (8-byte little-endian burn amount)</pre>
+<p>The personalization field of this hash is set to:</p>
+<pre>"ZTxIdHeadersHash"</pre>
+</section>
+
+<section id="t-3b-sapling-outputs-digest">
+<h6>T.3b: sapling_outputs_digest</h6>
+<p>If Sapling outputs are present, this digest is a BLAKE2b-256 hash of these values:</p>
+<pre>T.3b.i:  sapling_outputs_compact_digest    (32-byte hash)
+T.3b.ii: sapling_outputs_noncompact_digest (32-byte hash)</pre>
+<p>The personalization field of this hash is set to:</p>
+<pre>"ZTxIdSOutputHash"</pre>
+<p>If the transaction has Sapling spends but no Sapling outputs, <code>sapling_outputs_digest</code> is:</p>
+<pre>BLAKE2b-256("ZTxIdSOutputHash", [])</pre>
+
+<section id="t-3b-i-sapling-outputs-compact-digest">
+<h6>T.3b.i: sapling_outputs_compact_digest</h6>
+<p>This is a BLAKE2b-256 hash of the subset of Sapling output information that is in the ZIP-307 <a class="ref" href="#zip-0307">[zip-0307]</a> <code>CompactBlock</code> format. The hash is for all Sapling shielded outputs of the transaction. For each output, the hash includes these elements:</p>
+<pre>T.3b.i.1: cmu                  (field encoding bytes)
+T.3b.i.2: ephemeral_key        (field encoding bytes)
+T.3b.i.3: enc_ciphertext       (field encoding bytes)</pre>
+<p>The personalization field of this hash is set to:</p>
+<pre>"ZTxId6SOutC_Hash" (1 underscore character)</pre>
+<p>The field encodings are specified in ZIP 230 <a class="ref" href="#zip-0230-sapling-output-field-encodings">[zip-0230-sapling-output-field-encodings]</a>.</p>
+</section>
+
+<section id="t-3b-ii-sapling-outputs-noncompact-digest">
+<h6>T.3b.ii: sapling_outputs_noncompact_digest</h6>
+<p>This is a BLAKE2b-256 hash of the remaining subset of Sapling output information that is <strong>not</strong> in the ZIP 307 <a class="ref" href="#zip-0307">[zip-0307]</a> <code>CompactBlock</code> format. This subset does not include the zkproof data. The hash is for all Sapling shielded outputs of the transaction. For each output, the hash includes these elements:</p>
+<pre>T.3b.ii.1: cv                    (field encoding bytes)
+T.3b.ii.3: out_ciphertext        (field encoding bytes)</pre>
+<p>The personalization field of this hash is set to:</p>
+<pre>"ZTxId6SOutN_Hash" (1 underscore character)</pre>
+<p>The field encodings are specified in ZIP 230 <a class="ref" href="#zip-0230-sapling-output-field-encodings">[zip-0230-sapling-output-field-encodings]</a>.</p>
+</section>
+</section>
+
+<section id="t-4-orchard-digest">
+<h6>T.4: orchard_digest</h6>
+<p>When OrchardZSA Action Groups are present in the transaction, this digest is a BLAKE2b-256 hash of these values:</p>
+<pre>T.4a: orchard_action_groups_digest   (32-byte hash output)
+T.4b: valueBalanceOrchard            (64-bit signed little-endian)</pre>
+<p>The personalization field of this hash is set to:</p>
+<pre>"ZTxIdOrchardHash"</pre>
+<p>If the transaction has no OrchardZSA Action Groups, <code>orchard_digest</code> is:</p>
+<pre>BLAKE2b-256("ZTxIdOrchardHash", [])</pre>
+
+<section id="t-4a-orchard-action-groups-digest">
+<h6>T.4a: orchard_action_groups_digest</h6>
+<p>This is a BLAKE2b-256 hash of the subset of OrchardZSA Action Groups information for all OrchardZSA Action Groups of the transaction. For each Action Group, the hash includes these elements:</p>
+<pre>T.4a.i   : orchard_actions_compact_digest      (32-byte hash output)
+T.4a.ii  : orchard_actions_noncompact_digest   (32-byte hash output)
+T.4a.iii : flagsOrchard                        (1 byte)
+T.4a.iv  : anchorOrchard                       (32 bytes)
+T.4a.v   : nAGExpiryHeight                     (4 bytes)
+T.4a.vi  : orchard_burn_digest                 (32-byte hash output)</pre>
+<p>The personalization field of this hash is set to:</p>
+<pre>"ZTxIdOrcActGHash"</pre>
+
+<section id="t-4a-i-orchard-actions-compact-digest">
+<h6>T.4a.i: orchard_actions_compact_digest</h6>
+<p>This is a BLAKE2b-256 hash of the subset of OrchardZSA Action information for all OrchardZSA Actions of the Action Group. The intention is to include this subset in an updated version of the ZIP-307 <a class="ref" href="#zip-0307">[zip-0307]</a> <code>CompactBlock</code> format. For each Action, the hash includes these elements:</p>
+<pre>T.4a.i.1 : nullifier            (field encoding bytes)
+T.4a.i.2 : cmx                  (field encoding bytes)
+T.4a.i.3 : ephemeralKey         (field encoding bytes)
+T.4a.i.4 : encCiphertext        (field encoding bytes)</pre>
+<p>The personalization field of this hash is set to:</p>
+<pre>"ZTxId6OActC_Hash" (1 underscore character)</pre>
+<p>The field encodings are specified in ZIP 230 <a class="ref" href="#zip-0230-orchardzsa-action-description-orchardzsaaction">[zip-0230-orchardzsa-action-description-orchardzsaaction]</a>.</p>
+</section>
+
+<section id="t-4a-ii-orchard-actions-noncompact-digest">
+<h6>T.4a.ii: orchard_actions_noncompact_digest</h6>
+<p>This is a BLAKE2b-256 hash of the remaining subset of OrchardZSA Action information for all OrchardZSA Actions of the Action Group. The intention is <strong>not</strong> to include this subset in an updated version of the ZIP 307 <a class="ref" href="#zip-0307">[zip-0307]</a> <code>CompactBlock</code> format. For each Action, the hash includes these elements:</p>
+<pre>T.4a.ii.1 : cv                    (field encoding bytes)
+T.4a.ii.2 : rk                    (field encoding bytes)
+T.4a.ii.3 : outCiphertext         (field encoding bytes)</pre>
+<p>The personalization field of this hash is set to:</p>
+<pre>"ZTxId6OActN_Hash" (1 underscore character)</pre>
+<p>The field encodings are specified in ZIP 230 <a class="ref" href="#zip-0230-orchardzsa-action-description-orchardzsaaction">[zip-0230-orchardzsa-action-description-orchardzsaaction]</a>.</p>
+</section>
+</section>
+
+<section id="t-4a-vi-orchard-burn-digest">
+<h6>T.4a.vi: orchard_burn_digest</h6>
+<p>This is a BLAKE2b-256 hash of the data from the burn fields of the transaction. For each tuple in the \(\mathsf{assetBurn}\) set, the hash includes these elements:</p>
+<pre>T.4b.i : assetBase    (field encoding bytes)
+T.4b.ii: valueBurn    (64-bit unsigned little-endian)</pre>
+<p>The personalization field of this hash is set to:</p>
+<pre>"ZTxIdOrcBurnHash"</pre>
+<p>If the transaction contains no burn of Assets (that is, the \(\mathsf{assetBurn}\) set is empty), <code>orchard_burn_digest</code> is:</p>
+<pre>BLAKE2b-256("ZTxIdOrcBurnHash", [])</pre>
+<p>The field encodings are specified in ZIP 230 <a class="ref" href="#zip-0230-orchardzsa-asset-burn-description">[zip-0230-orchardzsa-asset-burn-description]</a>.</p>
+</section>
+</section>
+
+<section id="t-5-issuance-digest">
+<h6>T.5: issuance_digest</h6>
+<p>This is a BLAKE2b-256 hash of these values:</p>
+<pre>T.5a: issuerLength            (field encoding bytes)
+T.5b: issuer                  (field encoding bytes)
+T.5c: issue_actions_digest    (32-byte hash output)</pre>
+<p>The personalization field of this hash is set to:</p>
+<pre>"ZTxIdSAIssueHash"</pre>
+<p>If the transaction has no issuance components, <code>issuance_digest</code> is:</p>
+<pre>BLAKE2b-256("ZTxIdSAIssueHash", [])</pre>
+<p>The field encodings are specified in ZIP 230 <a class="ref" href="#zip-0230-transaction-format">[zip-0230-transaction-format]</a>.</p>
+
+<section id="t-5a-issue-actions-digest">
+<h6>T.5a: issue_actions_digest</h6>
+<p>This is a BLAKE2b-256 hash of Issue Action information for all Issuance Actions of the transaction. For each Action, the hash includes these elements:</p>
+<pre>T.5a.i  : assetDescHash           (field encoding bytes)
+T.5a.ii : issue_notes_digest      (32-byte hash output)
+T.5a.iii: flagsIssuance           (1 byte)</pre>
+<p>The personalization field of this hash is set to:</p>
+<pre>"ZTxIdIssuActHash"</pre>
+<p>The field encodings are specified in ZIP 230 <a class="ref" href="#zip-0230-issuance-action-description-issueaction">[zip-0230-issuance-action-description-issueaction]</a>.</p>
+
+<section id="t-5a-i-issue-notes-digest">
+<h6>T.5a.i: issue_notes_digest</h6>
+<p>This is a BLAKE2b-256 hash of Note information for all Issue Note Descriptions of the Issuance Action. For each Note, the hash includes these elements:</p>
+<pre>T.5a.i.1: recipient                    (field encoding bytes)
+T.5a.i.2: value                        (field encoding bytes)
+T.5a.i.3: rho                          (field encoding bytes)
+T.5a.i.4: rseed                        (field encoding bytes)</pre>
+<p>The personalization field of this hash is set to:</p>
+<pre>"ZTxIdIAcNoteHash"</pre>
+<p>If the transaction has no Issue Notes, <code>issue_notes_digest</code> is:</p>
+<pre>BLAKE2b-256("ZTxIdIAcNoteHash", [])</pre>
+<p>The field encodings are specified in ZIP 230 <a class="ref" href="#zip-0230-issue-note-description-issuenotedescription">[zip-0230-issue-note-description-issuenotedescription]</a>.</p>
+</section>
+</section>
+</section>
+
+<section id="t-6-memo-digest">
+<h6>T.6: memo_digest</h6>
+<p>This is a BLAKE2b-256 hash of these values:</p>
+<pre>T.6a: nonce                 (field encoding bytes)
+T.6b: memo_chunks_digest    (32-byte hash output)</pre>
+<p>The personalization field of this hash is set to:</p>
+<pre>"ZTxIdMemo___Hash" (3 underscore characters)</pre>
+<p>If the transaction has no memo chunks, <code>memo_digest</code> is:</p>
+<pre>BLAKE2b-256("ZTxIdMemo___Hash", [])</pre>
+<p>The field encodings are specified in ZIP 230 <a class="ref" href="#zip-0230-transaction-format">[zip-0230-transaction-format]</a>.</p>
+
+<section id="t-6b-memo-chunks-digest">
+<h6>T.6b: memo_chunks_digest</h6>
+<p>This is a BLAKE2b-256 hash of the concatenated <code>memo_chunk_digest</code> values of all memo chunks in the memo bundle.</p>
+<p>The personalization field of this hash is set to:</p>
+<pre>"ZTxIdMemoCksHash"</pre>
+<p>If the transaction has no memo chunks, <code>memo_chunks_digest</code> is:</p>
+<pre>BLAKE2b-256("ZTxIdMemoCksHash", [])</pre>
+
+<section id="t-6b-i-memo-chunk-digest">
+<h6>T.6b.i: memo_chunk_digest</h6>
+<p>This is a BLAKE2b-256 hash of the field encoding of a single encrypted Memo Chunk.</p>
+<p>The personalization field of this hash is set to:</p>
+<pre>"ZTxIdMemoCk_Hash" (1 underscore character)</pre>
+<p>The field encodings are specified in ZIP 230 <a class="ref" href="#zip-0230-transaction-format">[zip-0230-transaction-format]</a>.</p>
+</section>
+</section>
+</section>
+</section>
+</section>
+
+<section id="signature-digest">
+<h4>Signature Digest</h4>
+<p>ZIP 244 <a class="ref" href="#zip-0244-sigdigest">[zip-0244-sigdigest]</a> has a per-input transaction digest algorithm to generate the signature digest. This algorithm is changed. After the change, a signature digest is produced for each of these items:</p>
+<ul>
+<li>Each transparent input.</li>
+<li>Each Sapling input.</li>
+<li>Each OrchardZSA Action.</li>
+<li>Also, each Issuance Action.</li>
+</ul>
+<p>With these changes, a new <code>orchard_digest</code> is in the place of the <code>orchard_digest</code> in ZIP 244. Also, a new branch, <code>issuance_digest</code>, is added for the Issuance Action information.</p>
+<p>The overall structure of the hash is as follows. We do not give the descriptions of the sections that stay the same for the OrchardZSA protocol.</p>
+<pre>signature_digest
+├── header_digest
+├── transparent_sig_digest
+├── sapling_digest
+├── orchard_digest
+├── issuance_digest
+└── memo_digest</pre>
+
+<section id="signature-digest-1">
+<h5>signature_digest</h5>
+<p>This is a BLAKE2b-256 hash of these values:</p>
+<pre>S.1: header_digest          (32-byte hash output)
+S.2: transparent_sig_digest (32-byte hash output)
+S.3: sapling_digest         (32-byte hash output)
+S.4: orchard_digest         (32-byte hash output)
+S.5: issuance_digest        (32-byte hash output)
+S.6: memo_digest            (32-byte hash output)</pre>
+<p>The personalization field stays the same as in ZIP 244 <a class="ref" href="#zip-0244">[zip-0244]</a>. It is:</p>
+<pre>"ZcashTxHash_" || CONSENSUS_BRANCH_ID</pre>
+<p><code>ZcashTxHash_</code> has 1 underscore character.</p>
+
+<section id="s-4-orchard-digest">
+<h6>S.4: orchard_digest</h6>
+<p>This digest is the same as the digest that is specified for the transaction identifier.</p>
+</section>
+
+<section id="s-5-issuance-digest">
+<h6>S.5: issuance_digest</h6>
+<p>This digest is the same as the <code>issuance_digest</code> that is specified for the transaction identifier.</p>
+</section>
+
+<section id="s-6-memo-digest">
+<h6>S.6: memo_digest</h6>
+<p>This digest is the same as the digest that is specified for the transaction identifier.</p>
+</section>
+</section>
+</section>
+
+<section id="authorizing-data-commitment">
+<h4>Authorizing Data Commitment</h4>
+<p>In ZIP 244 <a class="ref" href="#zip-0244-authcommitment">[zip-0244-authcommitment]</a>, a transaction digest algorithm commits to the authorizing data of a transaction. This algorithm is changed by the OrchardZSA protocol. The changed algorithm has the structure in this section.</p>
+<p>A new branch is added for issuance information. Also, the <code>orchard_auth_digest</code> in ZIP 244 is changed because of the presence of Action Groups.</p>
+<p>We do not give the descriptions of the sections that stay the same for the OrchardZSA protocol.</p>
+<pre>auth_digest
+├── transparent_auth_digest
+├── sapling_auth_digest
+├── orchard_auth_digest
+└── issuance_auth_digest</pre>
+<p>The pair (Transaction Identifier, Auth Commitment) is a commitment to all the data of a serialized transaction that <span class="kw" data-bcp14="may" tabindex="0">can</span> be included in a block.</p>
+
+<section id="auth-digest">
+<h5>auth_digest</h5>
+<p>The <code>auth_digest</code> is a BLAKE2b-256 hash of these values:</p>
+<pre>A.1: transparent_auth_digest          (32-byte hash output)
+A.2: sapling_auth_digest              (32-byte hash output)
+A.3: orchard_auth_digest              (32-byte hash output)
+A.4: issuance_auth_digest             (32-byte hash output)</pre>
+<p>The personalization field of this hash stays the same as in ZIP 244.</p>
+<p class="note">Note: The structure of <code>sapling_auth_digest</code> stays the same as in ZIP 244. But the field encodings of some of its components are different. These components are <code>spend_auth_sigs</code> and <code>binding_sig</code>. The cause is changes to their field encodings in ZIP 230 <a class="ref" href="#zip-0230-transaction-format">[zip-0230-transaction-format]</a>.</p>
+
+<section id="a-1-transparent-auth-digest">
+<h6>A.1: transparent_auth_digest</h6>
+<p>If the transaction contains transparent inputs, this is a BLAKE2b-256 hash of these values for each transparent input:</p>
+<pre>A.1a: TransparentSighashInfo    (field encoding bytes)
+A.1b: scriptSig                 (field encoding bytes)</pre>
+<p>The personalization field of this hash is:</p>
+<pre>"ZTxAuthTransHash"</pre>
+<p>If the transaction has no transparent inputs, <code>transparent_auth_digest</code> is:</p>
+<pre>BLAKE2b-256("ZTxAuthTransHash", [])</pre>
+<p>The field encoding of <code>TransparentSighashInfo</code> is specified in ZIP 230 <a class="ref" href="#zip-0230-transparent-sighash-info-field-encodings">[zip-0230-transparent-sighash-info-field-encodings]</a>.</p>
+</section>
+
+<section id="a-3-orchard-auth-digest">
+<h6>A.3: orchard_auth_digest</h6>
+<p>If OrchardZSA Action Groups are present, this is a BLAKE2b-256 hash of these values:</p>
+<pre>A.3a: orchard_action_groups_auth_digest    (32-byte hash output)
+A.3b: bindingSigOrchard                    (field encoding bytes)</pre>
+<p>The personalization field of this hash is the same as in ZIP 244. It is:</p>
+<pre>"ZTxAuthOrchaHash"</pre>
+<p>If the transaction has no OrchardZSA Action Groups, <code>orchard_auth_digest</code> is:</p>
+<pre>BLAKE2b-256("ZTxAuthOrchaHash", [])</pre>
+<p>The field encodings are specified in ZIP 230 <a class="ref" href="#zip-0230-transaction-format">[zip-0230-transaction-format]</a>. Thus the encoding of <code>bindingSigOrchard</code> is different from the encoding in ZIP 244.</p>
+
+<section id="a-3a-orchard-action-groups-auth-digest">
+<h6>A.3a: orchard_action_groups_auth_digest</h6>
+<p>This is a BLAKE2b-256 hash of the subset of OrchardZSA Action Group information for all OrchardZSA Action Groups of the transaction. For each OrchardZSA Action Group, this is a BLAKE2b-256 hash of these values:</p>
+<pre>A.3a.i:  proofsOrchard                              (field encoding bytes)
+A.3a.ii: orchard_zsa_spend_auth_sigs_auth_digest    (32-byte hash output)</pre>
+<p>The personalization field of this hash is set to:</p>
+<pre>"ZTxAuthOrcAGHash"</pre>
+<p>The field encodings are specified in ZIP 230 <a class="ref" href="#zip-0230-orchardzsa-action-group-description">[zip-0230-orchardzsa-action-group-description]</a>.</p>
+
+<section id="a-3a-ii-orchard-zsa-spend-auth-sigs-auth-digest">
+<h6>A.3a.ii: orchard_zsa_spend_auth_sigs_auth_digest</h6>
+<p>This is a BLAKE2b-256 hash of the concatenation of <code>OrchardSignature</code> encodings for the spend authorization signature of each OrchardZSA Action in the OrchardZSA Action Group (that is, the contents of the <code>vSpendAuthSigsOrchard</code> field of the <code>ActionGroupDescription</code>):</p>
+<pre>A.3a.ii.1: spendAuthSigsOrchard    (field encoding bytes)</pre>
+<p>The personalization field of this hash is set to:</p>
+<pre>"ZTxAuthOrSASHash"</pre>
+<p>The encoding of <code>OrchardSignature</code> is specified in ZIP 230 <a class="ref" href="#zip-0230-orchard-signature-orchardsignature">[zip-0230-orchard-signature-orchardsignature]</a>. Thus the encoding of <code>spendAuthSigsOrchard</code> is different from the encoding in ZIP 244.</p>
+</section>
+</section>
+</section>
+</section>
+
+<section id="a-4-issuance-auth-digest">
+<h5>A.4: issuance_auth_digest</h5>
+<p>If Issuance Actions are present, this is a BLAKE2b-256 hash of the field encoding of the <code>issueAuthSig</code> field of the transaction:</p>
+<pre>A.4a: issueAuthSig            (field encoding bytes)</pre>
+<p>The personalization field of this hash is set to:</p>
+<pre>"ZTxAuthZSAOrHash"</pre>
+<p>If the transaction has no Orchard Actions, <code>issuance_auth_digest</code> is:</p>
+<pre>BLAKE2b-256("ZTxAuthZSAOrHash", [])</pre>
+<p>The field encodings are specified in ZIP 230 <a class="ref" href="#zip-0230-transaction-format">[zip-0230-transaction-format]</a>.</p>
+</section>
+</section>
+</section>
+</section>
+
+<section id="rationale">
+<h2>Rationale</h2>
+<p>TBD.</p>
+
+<section id="rationale-for-auth-digest-domain-separator-reuse-from-zip-244">
+<h3>Rationale for <code>auth_digest</code> domain separator reuse from ZIP 244</h3>
+<p>It is not possible to use an authorizing data commitment without the context of a transaction ID. That is, it is not possible to use it independently of the <code>version</code> and <code>versionGroupId</code> fields. The transaction ID includes a commitment to these fields. Thus, it is safe to use the same personalization values in the authorizing data commitment tree as in ZIP 244. This is true although the structure <span class="kw" data-bcp14="may" tabindex="0">can</span> be different from the structure in ZIP 244.</p>
+</section>
+</section>
+
+<section id="reference-implementation">
+<h2>Reference implementation</h2>
+<p>TBD.</p>
+</section>
+
+<section id="references" class="verbatim">
+<h2>References</h2>
+<dl class="refs">
+<dt id="BCP14">[BCP14]</dt>
+<dd><a href="https://www.rfc-editor.org/info/bcp14">Information on BCP 14 — "RFC 2119: Key words for use in RFCs to Indicate Requirement Levels" and "RFC 8174: Ambiguity of Uppercase vs Lowercase in RFC 2119 Key Words"</a></dd>
+<dt id="protocol">[protocol]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf">Zcash Protocol Specification, Version 2025.6.2 or later [NU6.1]</a></dd>
+<dt id="protocol-spenddesc">[protocol-spenddesc]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#spenddesc">Zcash Protocol Specification, Version 2025.6.2 [NU6.1]. Section 4.4: Spend Descriptions</a></dd>
+<dt id="protocol-outputdesc">[protocol-outputdesc]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#outputdesc">Zcash Protocol Specification, Version 2025.6.2 [NU6.1]. Section 4.5: Output Descriptions</a></dd>
+<dt id="protocol-actiondesc">[protocol-actiondesc]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#actiondesc">Zcash Protocol Specification, Version 2025.6.2 [NU6.1]. Section 4.6: Action Descriptions</a></dd>
+<dt id="protocol-txnencoding">[protocol-txnencoding]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#txnencoding">Zcash Protocol Specification, Version 2022.3.8. Section 7.1: Transaction Encoding and Consensus</a></dd>
+<dt id="zip-0200">[zip-0200]</dt>
+<dd><a href="zip-0200.html">ZIP 200: Network Upgrade Mechanism</a></dd>
+<dt id="zip-0229">[zip-0229]</dt>
+<dd><a href="zip-0229.html">ZIP 229: Version 6 Transaction Format</a></dd>
+<dt id="zip-0230-transaction-format">[zip-0230-transaction-format]</dt>
+<dd><a href="zip-0230.html#transaction-format">ZIP 230: Version 6 Transaction Format — Specification: Transaction Format</a></dd>
+<dt id="zip-0230-orchardzsa-action-group-description">[zip-0230-orchardzsa-action-group-description]</dt>
+<dd><a href="zip-0230.html#orchardzsa-action-group-description">ZIP 230: Version 6 Transaction Format — Specification: OrchardZSA Action Group Description</a></dd>
+<dt id="zip-0230-orchardzsa-action-description-orchardzsaaction">[zip-0230-orchardzsa-action-description-orchardzsaaction]</dt>
+<dd><a href="zip-0230.html#orchardzsa-action-description-orchardzsaaction">ZIP 230: Version 6 Transaction Format — Specification: OrchardZSA Action Description</a></dd>
+<dt id="zip-0230-orchardzsa-asset-burn-description">[zip-0230-orchardzsa-asset-burn-description]</dt>
+<dd><a href="zip-0230.html#orchardzsa-asset-burn-description">ZIP 230: Version 6 Transaction Format — Specification: OrchardZSA Asset Burn Description</a></dd>
+<dt id="zip-0230-sapling-output-field-encodings">[zip-0230-sapling-output-field-encodings]</dt>
+<dd><a href="zip-0230.html#sapling-output-description-outputdescriptionv6">ZIP 230: Version 6 Transaction Format — Specification: Sapling Output Description (OutputDescriptionV6)</a></dd>
+<dt id="zip-0230-transparent-sighash-info-field-encodings">[zip-0230-transparent-sighash-info-field-encodings]</dt>
+<dd><a href="zip-0230.html#transparent-sighash-information-transparentsighashinfo">ZIP 230: Version 6 Transaction Format — Specification: Transparent Sighash Information</a></dd>
+<dt id="zip-0230-orchard-signature-orchardsignature">[zip-0230-orchard-signature-orchardsignature]</dt>
+<dd><a href="zip-0230.html#orchard-signature-orchardsignature">ZIP 230: Version 6 Transaction Format — Specification: Orchard Signature</a></dd>
+<dt id="zip-0230-issuance-action-description-issueaction">[zip-0230-issuance-action-description-issueaction]</dt>
+<dd><a href="zip-0230.html#issuance-action-description-issueaction">ZIP 230: Version 6 Transaction Format — Specification: Issuance Action Description</a></dd>
+<dt id="zip-0230-issue-note-description-issuenotedescription">[zip-0230-issue-note-description-issuenotedescription]</dt>
+<dd><a href="zip-0230.html#issue-note-description-issuenotedescription">ZIP 230: Version 6 Transaction Format — Specification: Issue Note Description</a></dd>
+<dt id="zip-0244">[zip-0244]</dt>
+<dd><a href="zip-0244.html">ZIP 244: Transaction Identifier Non-Malleability</a></dd>
+<dt id="zip-0244-sigdigest">[zip-0244-sigdigest]</dt>
+<dd><a href="zip-0244.html#signature-digest">ZIP 244: Transaction Identifier Non-Malleability: Signature Digest</a></dd>
+<dt id="zip-0244-authcommitment">[zip-0244-authcommitment]</dt>
+<dd><a href="zip-0244.html#authorizing-data-commitment">ZIP 244: Transaction Identifier Non-Malleability: Authorizing Data Commitment</a></dd>
+<dt id="zip-0307">[zip-0307]</dt>
+<dd><a href="zip-0307.html">ZIP 307: Light Client Protocol for Payment Detection</a></dd>
+</dl>
+</section>
+</main>
+</body>
+</html>

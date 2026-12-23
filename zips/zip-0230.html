@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="ste-source" content="zips/zip-0230.rst@c41951cc43">
+<title>ZIP 230: Withdrawn Version 6 Transaction Format (STE)</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.33/dist/katex.min.css" integrity="sha384-fgYS3VC1089n2J3rVcEbXDHlnDLQ9B2Y1hvpQ720q1NvxCduQqT4JoGc4u2QCnzE" crossorigin="anonymous">
+<link rel="stylesheet" href="../style.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.33/dist/katex.min.js" integrity="sha384-YPHNAPyrxGS8BNnA7Q4ommqra8WQPEjooVSLzFgwgs8OXJBvadbyvx4QpfiFurGr" crossorigin="anonymous"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.33/dist/contrib/auto-render.min.js" integrity="sha384-JKXHIJf8PKPyDFptuKZoUyMRQJAmQKj4B4xyOca62ebJhciMYGiDdq/9twUUWyZH" crossorigin="anonymous" onload="renderMathInElement(document.body);"></script>
+</head>
+<body>
+<header class="site-head"><a href="../index.html">Zcash in Simplified Technical English</a></header>
+<main>
+<p class="ste-note">This page is the Simplified Technical English version of ZIP 230. The <a href="https://zips.z.cash/zip-0230">source ZIP</a> is the normative text. Read the <a href="../rules.html">writing rules</a> to understand the marked words.</p>
+
+<h1>ZIP 230: Withdrawn Version 6 Transaction Format</h1>
+
+<pre>ZIP: 230
+Title: Withdrawn Version 6 Transaction Format
+Owners: Daira-Emma Hopwood &lt;daira@jacaranda.org&gt;
+        Jack Grigg &lt;thestr4d@gmail.com&gt;
+        Sean Bowe &lt;ewillbefull@gmail.com&gt;
+        Kris Nuttycombe &lt;kris@nutty.land&gt;
+        Pablo Kogan &lt;pablo@qed-it.com&gt;
+        Vivek Arte &lt;vivek@qed-it.com&gt;
+Original-Authors: Greg Pfeil
+                  Deirdre Connolly
+Credits: Ying Tong Lai
+Status: Withdrawn
+Category: Consensus
+Created: 2023-04-18
+License: MIT
+Discussions-To: &lt;https://github.com/zcash/zips/issues/686&gt;</pre>
+
+<section id="terminology">
+<h2>Terminology</h2>
+<p>On this page, STE words are in the place of the BCP 14 key words of the source. Refer to the <a href="../rules.html#keywords">key word table</a>.</p>
+<p>The definitions of the terms "Zcash Shielded Asset", "OrchardZSA", "ZSA" and "Asset" in this document are in ZIP 226 <a class="ref" href="#zip-0226">[zip-0226]</a>.</p>
+<p>The definitions of the terms "Issuance" and "Issuance Action" in this document are in ZIP 227 <a class="ref" href="#zip-0227">[zip-0227]</a>.</p>
+<p>The character § is used for references to sections of the Zcash Protocol Specification <a class="ref" href="#protocol">[protocol]</a>.</p>
+</section>
+
+<section id="abstract">
+<h2>Abstract</h2>
+<p class="note">Warning: This ZIP is obsolete. ZIP 229 <a class="ref" href="#zip-0229">[zip-0229]</a> is its replacement. This ZIP will not be deployed. Transaction version number 6 is now defined in ZIP 229.</p>
+<p class="note">The note plaintext lead byte constant that was new in this ZIP was originally \(\mathtt{0x03}\). Each occurrence of that constant was changed to "{{LEADBYTE}}". One purpose of this change is to make it clear that this lead byte value is not reserved in this ZIP. The other purpose is to prevent confusion with the different specification of lead byte \(\mathtt{0x03}\) in ZIP 2005 <a class="ref" href="#zip-2005">[zip-2005]</a>.</p>
+<p>This ZIP contains the definition of a new Zcash peer-to-peer transaction format. The format has support for the changes for deployment in Network Upgrade 7 <a class="ref" href="#draft-arya-deploy-nu7">[draft-arya-deploy-nu7]</a>. It has the same design pattern as the v5 transaction format <a class="ref" href="#zip-0225">[zip-0225]</a>.</p>
+</section>
+
+<section id="motivation">
+<h2>Motivation</h2>
+<p>Serialized data elements that are different from any previous Zcash transaction are necessary for the OrchardZSA protocol. Since the activation of ZIP 244 in NU5, the v5 and later serialized transaction formats are not consensus-critical. Thus this ZIP contains the definition of a format that can easily include future extensions. In this format, elements or a given pool are kept separate.</p>
+</section>
+
+<section id="requirements">
+<h2>Requirements</h2>
+<p>The new format <span class="kw" data-bcp14="must" tabindex="0">must</span> have full support for the OrchardZSA protocol.</p>
+<p><span class="kw" data-bcp14="should" tabindex="0">We recommend that</span> the new format is easy to extend or to prune in the future, to add or to remove value pools.</p>
+<p>The calculation of the non-malleable transaction identifier hash <span class="kw" data-bcp14="must" tabindex="0">must</span> include all the newly included elements except the elements that are evidence of transaction validity.</p>
+<p>The calculation of the commitment to authorizing data for a transaction <span class="kw" data-bcp14="must" tabindex="0">must</span> include all the newly included elements that are evidence of transaction validity.</p>
+</section>
+
+<section id="non-requirements">
+<h2>Non-requirements</h2>
+<p>More general forms of extensibility are not necessary. An example is the definition of a key/value format with provision for parsers that are unaware of some components.</p>
+</section>
+
+<section id="specification">
+<h2>Specification</h2>
+<p>All fields in this specification are encoded as little-endian.</p>
+<p>The Zcash transaction format for transaction version 6 is as follows:</p>
+
+<section id="transaction-format">
+<h3>Transaction Format</h3>
+<table>
+<tr><th>Bytes</th><th>Name</th><th>Data Type</th><th>Description</th></tr>
+<tr class="verbatim"><td colspan="4"><strong>Common Transaction Fields</strong></td></tr>
+<tr><td>4</td><td><code>header</code></td><td><code>uint32</code></td><td>The field contains:<ul><li>The <code>fOverwintered</code> flag (bit 31, always set).</li><li><code>version</code> (bits 30 .. 0): the transaction version.</li></ul></td></tr>
+<tr><td>4</td><td><code>nVersionGroupId</code></td><td><code>uint32</code></td><td>The version group ID (nonzero).</td></tr>
+<tr><td>4</td><td><code>nConsensusBranchId</code></td><td><code>uint32</code></td><td>The consensus branch ID (nonzero).</td></tr>
+<tr><td>4</td><td><code>lock_time</code></td><td><code>uint32</code></td><td>A Unix-epoch UTC time or a block height. It is encoded as in Bitcoin.</td></tr>
+<tr><td>4</td><td><code>nExpiryHeight</code></td><td><code>uint32</code></td><td>A block height in the range {1 .. 499999999}, or 0. After this block height, the transaction will expire. If the value is 0, expiry is disabled. <a class="ref" href="#zip-0203">[zip-0203]</a></td></tr>
+<tr><td>8</td><td><code>fee</code></td><td><code>uint64</code></td><td>The fee to be paid by this transaction, in zatoshis.</td></tr>
+<tr><td>8</td><td><code>zip233Amount</code></td><td><code>uint64</code></td><td>The value to be removed from circulation in this transaction, in zatoshis. <a class="ref" href="#zip-0233">[zip-0233]</a></td></tr>
+<tr class="verbatim"><td colspan="4"><strong>Transparent Transaction Fields</strong></td></tr>
+<tr><td>varies</td><td><code>tx_in_count</code></td><td><code>compactSize</code></td><td>The number of transparent inputs in <code>tx_in</code>.</td></tr>
+<tr><td>varies</td><td><code>tx_in</code></td><td><code>tx_in</code></td><td>The transparent inputs. They are encoded as in Bitcoin.</td></tr>
+<tr><td>varies</td><td><code>tx_out_count</code></td><td><code>compactSize</code></td><td>The number of transparent outputs in <code>tx_out</code>.</td></tr>
+<tr><td>varies</td><td><code>tx_out</code></td><td><code>tx_out</code></td><td>The transparent outputs. They are encoded as in Bitcoin.</td></tr>
+<tr><td>varies</td><td><code>vSighashInfo</code></td><td><code>TransparentSighashInfo[tx_in_count]</code></td><td>The sighash info for each transparent input.</td></tr>
+<tr class="verbatim"><td colspan="4"><strong>Sapling Transaction Fields</strong></td></tr>
+<tr><td>varies</td><td><code>nSpendsSapling</code></td><td><code>compactSize</code></td><td>The number of Sapling Spend descriptions in <code>vSpendsSapling</code>.</td></tr>
+<tr><td>96 × <code>nSpendsSapling</code></td><td><code>vSpendsSapling</code></td><td><code>SpendDescriptionV5[nSpendsSapling]</code></td><td>A sequence of Sapling Spend descriptions. They are encoded as specified in <span class="verbatim">§7.3 ‘Spend Description Encoding and Consensus’</span> (unchanged from V5).</td></tr>
+<tr><td>varies</td><td><code>nOutputsSapling</code></td><td><code>compactSize</code></td><td>The number of Sapling Output descriptions in <code>vOutputsSapling</code>.</td></tr>
+<tr><td>276 × <code>nOutputsSapling</code></td><td><code>vOutputsSapling</code></td><td><code>OutputDescriptionV6[nOutputsSapling]</code></td><td>A sequence of Sapling Output descriptions. They are encoded as specified in <span class="verbatim">§7.4 ‘Output Description Encoding and Consensus’</span>.</td></tr>
+<tr><td>8</td><td><code>valueBalanceSapling</code></td><td><code>int64</code></td><td class="verbatim">The net value of Sapling Spends minus Outputs</td></tr>
+<tr><td>32</td><td><code>anchorSapling</code></td><td><code>byte[32]</code></td><td>A root of the Sapling note commitment tree at some block height in the past.</td></tr>
+<tr><td>192 × <code>nSpendsSapling</code></td><td><code>vSpendProofsSapling</code></td><td><code>byte[192 * nSpendsSapling]</code></td><td>The encodings of the zk-SNARK proofs for each Sapling Spend.</td></tr>
+<tr><td>varies</td><td><code>vSpendAuthSigsSapling</code></td><td><code>SaplingSignature[nSpendsSapling]</code></td><td>The authorizing signatures for each Sapling Spend.</td></tr>
+<tr><td>192 × <code>nOutputsSapling</code></td><td><code>vOutputProofsSapling</code></td><td><code>byte[192 * nOutputsSapling]</code></td><td>The encodings of the zk-SNARK proofs for each Sapling Output.</td></tr>
+<tr><td>varies</td><td><code>bindingSigSapling</code></td><td><code>SaplingSignature</code></td><td>A Sapling binding signature on the SIGHASH transaction hash.</td></tr>
+<tr class="verbatim"><td colspan="4"><strong>Orchard Transaction Fields</strong></td></tr>
+<tr><td>varies</td><td><code>nActionGroupsOrchard</code></td><td><code>compactSize</code></td><td>The number of Action Group descriptions in <code>vActionGroupsOrchard</code>.</td></tr>
+<tr><td>varies</td><td><code>vActionGroupsOrchard</code></td><td><code>ActionGroupDescription[nActionGroupsOrchard]</code></td><td>A sequence of Action Group descriptions. They are encoded as specified in the <a href="#orchardzsa-action-group-description">OrchardZSA Action Group Description</a>.</td></tr>
+<tr><td>8</td><td><code>valueBalanceOrchard</code></td><td><code>int64</code></td><td class="verbatim">The net value of Orchard spends minus outputs.</td></tr>
+<tr><td>varies</td><td><code>bindingSigOrchard</code></td><td><code>OrchardSignature</code></td><td>An OrchardZSA binding signature on the SIGHASH transaction hash.</td></tr>
+<tr class="verbatim"><td colspan="4"><strong>ZSA Issuance Bundle Fields</strong></td></tr>
+<tr><td>varies</td><td><code>issuerLength</code></td><td><code>compactSize</code></td><td>The length of the issuer identifier.</td></tr>
+<tr><td>varies</td><td><code>issuer</code></td><td><code>byte[issuerLength]</code></td><td>The issuer identifier as defined in <a class="ref" href="#zip-0227-issuer-identifier">[zip-0227-issuer-identifier]</a>.</td></tr>
+<tr><td>varies</td><td><code>nIssueActions</code></td><td><code>compactSize</code></td><td>The number of issuance actions in the bundle.</td></tr>
+<tr><td>varies</td><td><code>vIssueActions</code></td><td><code>IssueAction[nIssueActions]</code></td><td>A sequence of issuance action descriptions.</td></tr>
+<tr><td>varies</td><td><code>issueAuthSig</code></td><td><code>IssueAuthSignature</code></td><td>The signature of the transaction SIGHASH. The issuer signs it. It is validated as in Issuance Authorization Signature Scheme <a class="ref" href="#zip-0227-issuance-auth-sig">[zip-0227-issuance-auth-sig]</a>.</td></tr>
+<tr class="verbatim"><td colspan="4"><strong>Memo Bundle Fields</strong></td></tr>
+<tr><td>1</td><td><code>fAllPruned</code></td><td><code>uint8</code></td><td>1 if all chunks are pruned, otherwise 0.</td></tr>
+<tr><td>32</td><td><code>nonceOrHash</code></td><td><code>byte[32]</code></td><td>The nonce for the derivation of encryption keys, or the overall hash.</td></tr>
+<tr><td>varies</td><td><code>nMemoChunks</code></td><td><code>compactSize</code></td><td>The number of memo chunks.</td></tr>
+<tr><td>varies</td><td><code>pruned</code></td><td><code>byte[</code>\(\mathsf{ceiling}(\mathtt{nMemoChunks}/8)\)<code>]</code></td><td>Bitflags for the type of each entry in <code>vMemoChunks</code>.</td></tr>
+<tr><td>varies</td><td><code>vMemoChunks</code></td><td><code>MemoChunk[nMemoChunks]</code></td><td>A sequence of encrypted memo chunks <a class="ref" href="#zip-0231-memo-encryption">[zip-0231-memo-encryption]</a>.</td></tr>
+</table>
+<ul>
+<li>The fields <code>valueBalanceSapling</code> and <code>bindingSigSapling</code> are present if and only if \(\mathtt{nSpendsSapling} + \mathtt{nOutputsSapling} &gt; 0\). If <code>valueBalanceSapling</code> is not present, then \(\mathsf{v^{balanceSapling}}\) is defined to be \(0\).</li>
+<li>The field <code>anchorSapling</code> is present if and only if \(\mathtt{nSpendsSapling} &gt; 0\).</li>
+<li>The elements of <code>vSpendProofsSapling</code> and <code>vSpendAuthSigsSapling</code> have a 1:1 correspondence to the elements of <code>vSpendsSapling</code>. They <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be in an order such that the proof or signature at a given index corresponds to the <code>SpendDescriptionV6</code> at the same index.</li>
+<li>The elements of <code>vOutputProofsSapling</code> have a 1:1 correspondence to the elements of <code>vOutputsSapling</code>. They <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be in an order such that the proof at a given index corresponds to the <code>OutputDescriptionV6</code> at the same index.</li>
+<li>The fields <code>valueBalanceOrchard</code> and <code>bindingSigOrchard</code> are present if and only if \(\mathtt{nActionGroupsOrchard} &gt; 0\). If <code>valueBalanceOrchard</code> is not present, then \(\mathsf{v^{balanceOrchard}}\) is defined to be \(0\).</li>
+<li>The fields <code>issueAuthSigLength</code> and <code>issueAuthSig</code> are present if and only if \(\mathtt{nIssueActions} &gt; 0\). These fields are always present:
+<ul>
+<li><code>issuerLength</code></li>
+<li><code>issuer</code></li>
+<li><code>nIssueActions</code></li>
+<li><code>vIssueActions</code></li>
+</ul>
+If \(\mathtt{nIssueActions} = 0\) then <code>issuerLength</code> <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be set to \(0\) (<code>issuer</code> and <code>vIssueActions</code> are empty in this case).</li>
+<li>For coinbase transactions, the <code>enableSpendsOrchard</code> and <code>enableZSAs</code> bits <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be set to \(0\).</li>
+<li>These fields are present if and only if <code>fAllPruned == 0</code>:
+<ul>
+<li><code>nMemoChunks</code></li>
+<li><code>pruned</code></li>
+<li><code>vMemoChunks</code></li>
+</ul>
+</li>
+<li>If <code>fAllPruned == 0</code>, then:
+<ul>
+<li><code>nonceOrHash</code> contains the ZIP 231 nonce for the derivation of encryption keys.</li>
+<li>Each bit of <code>pruned</code>, in little-endian order, is a flag for the type of the corresponding entry in <code>vMemoChunks</code>.
+<ul>
+<li>If the bit value is 0, the entry is of type <code>byte[272]</code>, and it is the representation of an encrypted memo chunk.</li>
+<li>If the bit value is 1, the entry is a <code>byte[32]</code>. It contains the ZIP 246 <code>memo_chunk_digest</code> for a pruned chunk.</li>
+</ul>
+</li>
+</ul>
+</li>
+<li>If <code>fAllPruned == 1</code>, then:
+<ul>
+<li><code>nonceOrHash</code> contains the ZIP 246 <code>memo_digest</code> for the pruned memo bundle.</li>
+</ul>
+</li>
+</ul>
+<p>The encodings of <code>tx_in</code> and <code>tx_out</code> are as in previous transaction versions (that is, they are unchanged since Zcash launch). <a class="ref" href="#protocol-txnencoding">[protocol-txnencoding]</a> <a class="ref" href="#zip-0225-transaction-format">[zip-0225-transaction-format]</a></p>
+<p>The encodings of these items are described below:</p>
+<ul>
+<li><code>SpendDescriptionV6</code></li>
+<li><code>OutputDescriptionV6</code></li>
+<li><code>ActionGroupDescription</code></li>
+<li><code>AssetBurn</code></li>
+<li><code>IssueAction</code></li>
+</ul>
+<p>For Sapling Spends and Outputs, the encoding changed relative to previous versions. One purpose is to better separate the data that describe the effects of the transaction from the proofs of and commitments to those effects. The other purpose is symmetry with this separation in the Orchard-related parts of the transaction format.</p>
+</section>
+
+<section id="sapling-output-description-outputdescriptionv6">
+<h3>Sapling Output Description (<code>OutputDescriptionV6</code>)</h3>
+<table>
+<tr><th>Bytes</th><th>Name</th><th>Data Type</th><th>Description</th></tr>
+<tr><td>32</td><td><code>cv</code></td><td><code>byte[32]</code></td><td>A value commitment to the net value of the output note.</td></tr>
+<tr><td>32</td><td><code>cmu</code></td><td><code>byte[32]</code></td><td>The \(u\!\)-coordinate of the note commitment for the output note.</td></tr>
+<tr><td>32</td><td><code>ephemeralKey</code></td><td><code>byte[32]</code></td><td>An encoding of an ephemeral Jubjub public key.</td></tr>
+<tr><td>100</td><td><code>encCiphertext</code></td><td><code>byte[100]</code></td><td>The encrypted contents of the note plaintext.</td></tr>
+<tr><td>80</td><td><code>outCiphertext</code></td><td><code>byte[80]</code></td><td>The encrypted contents of the byte string that is the concatenation of the transmission key with the ephemeral secret key.</td></tr>
+</table>
+<p>The encodings of each of these elements are defined in <span class="verbatim">§7.4 ‘Output Description Encoding and Consensus’</span> <a class="ref" href="#protocol-outputdesc">[protocol-outputdesc]</a>.</p>
+</section>
+
+<section id="orchardzsa-action-group-description">
+<h3>OrchardZSA Action Group Description</h3>
+<p>The OrchardZSA Action Group Description is encoded in a transaction as an instance of an <code>ActionGroupDescription</code> type:</p>
+<table>
+<tr><th>Bytes</th><th>Name</th><th>Data Type</th><th>Description</th></tr>
+<tr><td>varies</td><td><code>nActionsOrchard</code></td><td><code>compactSize</code></td><td>The number of Action descriptions in <code>vActionsOrchard</code>. This field <span class="kw" data-bcp14="MUST" tabindex="0">must</span> have a value strictly greater than <code>0</code>.</td></tr>
+<tr><td>372 × <code>nActionsOrchard</code></td><td><code>vActionsOrchard</code></td><td><code>OrchardZSAAction[nActionsOrchard]</code></td><td>A sequence of OrchardZSA Action descriptions in the Action Group.</td></tr>
+<tr><td><code>1</code></td><td><code>flagsOrchard</code></td><td><code>byte</code></td><td>An 8-bit value that is the representation of a set of flags. The order of the flags is from LSB to MSB:<ul><li><code>enableSpendsOrchard</code></li><li><code>enableOutputsOrchard</code></li><li><code>enableZSAs</code></li><li>The remaining bits are set to \(0\!\).</li></ul></td></tr>
+<tr><td>32</td><td><code>anchorOrchard</code></td><td><code>byte[32]</code></td><td>As defined in <span class="verbatim">§7.1 ‘Transaction Encoding and Consensus’</span> <a class="ref" href="#protocol-txnencoding">[protocol-txnencoding]</a>.</td></tr>
+<tr><td>4</td><td><code>nAGExpiryHeight</code></td><td><code>uint32</code></td><td>A block height in the range {1 .. 499999999}, or 0. After this block height, any transaction that includes this Action Group cannot be mined. The value is 0 if there is no constraint on transaction expiry from this Action Group.</td></tr>
+<tr><td>varies</td><td><code>nAssetBurn</code></td><td><code>compactSize</code></td><td>The number of Assets burnt.</td></tr>
+<tr><td>40 × <code>nAssetBurn</code></td><td><code>vAssetBurn</code></td><td><code>AssetBurn[nAssetBurn]</code></td><td>A sequence of Asset Burn descriptions. They are encoded as specified in <a href="#orchardzsa-asset-burn-description">OrchardZSA Asset Burn Description</a>.</td></tr>
+<tr><td>varies</td><td><code>sizeProofsOrchard</code></td><td><code>compactSize</code></td><td>As defined in <span class="verbatim">§7.1 ‘Transaction Encoding and Consensus’</span> <a class="ref" href="#protocol-txnencoding">[protocol-txnencoding]</a>.</td></tr>
+<tr><td><code>sizeProofsOrchard</code></td><td><code>proofsOrchard</code></td><td><code>byte[sizeProofsOrchard]</code></td><td>The aggregated zk-SNARK proof for all Actions in the Action Group.</td></tr>
+<tr><td>varies</td><td><code>vSpendAuthSigsOrchard</code></td><td><code>OrchardSignature[nActionsOrchard]</code></td><td>The authorizing signatures for each Action of the Action Group in a transaction.</td></tr>
+</table>
+<p>The encodings of <code>OrchardZSAAction</code> and <code>AssetBurn</code> are described below.</p>
+<ul>
+<li>The proofs aggregated in <code>proofsOrchardZSA</code>, and the elements of <code>vSpendAuthSigsOrchard</code>, each have a 1:1 correspondence to the elements of <code>vActionsOrchard</code>. They <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be in an order such that the proof or signature at a given index corresponds to the <code>OrchardZSAAction</code> at the same index.</li>
+<li>If the value of <code>nAGExpiryHeight</code> is nonzero, it <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be consistent with the <code>nExpiryHeight</code> of the overall transaction.</li>
+<li>In NU7, <code>nExpiryHeight</code> <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be set to <code>0</code>. This restriction is expected to be removed in a future network upgrade.</li>
+</ul>
+
+<section id="rationale-for-nagexpiryheight">
+<h4>Rationale for nAGExpiryHeight</h4>
+<p>We add the <code>nAGExpiryHeight</code> field to this transaction format to be forward compatible with Swaps over ZSAs, as proposed in ZIP 228 <a class="ref" href="#zip-0228">[zip-0228]</a>. In the OrchardZSA protocol, an additional expiry height for transactions is not used. For this protocol, we set the value of <code>nAGExpiryHeight</code> to <code>0</code> by consensus. This is a default value for the situation where there is no expiry. It is analogous to the convention for <code>nExpiryHeight</code> in ZIP 203 <a class="ref" href="#zip-0203">[zip-0203]</a>.</p>
+</section>
+
+<section id="rationale-for-including-burn-fields-inside-orchardzsa-action-groups">
+<h4>Rationale for including Burn fields inside OrchardZSA Action Groups</h4>
+<p>Note that, in the v6 transaction format, the burn fields of the transaction are inside the OrchardZSA Action Group and not at the transaction level. This is a design choice for the future scenario where different parties <span class="kw" data-bcp14="may" tabindex="0">can</span> generate Action Groups before they are bundled together into a transaction. In such a scenario, the individual parties can burn Assets of their choice in their corresponding Action Groups. If the burn fields are kept at the transaction level, only the party that bundles the Action Groups can burn Assets.</p>
+</section>
+</section>
+
+<section id="orchardzsa-action-description-orchardzsaaction">
+<h3>OrchardZSA Action Description (<code>OrchardZSAAction</code>)</h3>
+<table>
+<tr><th>Bytes</th><th>Name</th><th>Data Type</th><th>Description</th></tr>
+<tr><td>32</td><td><code>cv</code></td><td><code>byte[32]</code></td><td>A value commitment to the net value of the input note minus the output note.</td></tr>
+<tr><td>32</td><td><code>nullifier</code></td><td><code>byte[32]</code></td><td>The nullifier of the input note.</td></tr>
+<tr><td>32</td><td><code>rk</code></td><td><code>byte[32]</code></td><td>The randomized validating key for the element of <code>spendAuthSigsOrchard</code> that corresponds to this Action.</td></tr>
+<tr><td>32</td><td><code>cmx</code></td><td><code>byte[32]</code></td><td>The \(x\!\)-coordinate of the note commitment for the output note.</td></tr>
+<tr><td>32</td><td><code>ephemeralKey</code></td><td><code>byte[32]</code></td><td>An encoding of an ephemeral Pallas public key.</td></tr>
+<tr><td>132</td><td><code>encCiphertext</code></td><td><code>byte[132]</code></td><td>The encrypted contents of the note plaintext.</td></tr>
+<tr><td>80</td><td><code>outCiphertext</code></td><td><code>byte[80]</code></td><td>The encrypted contents of the byte string that is the concatenation of the transmission key with the ephemeral secret key.</td></tr>
+</table>
+<p>The encodings of each of these elements are defined in <span class="verbatim">§7.5 ‘Action Description Encoding and Consensus’</span> <a class="ref" href="#protocol-actiondesc">[protocol-actiondesc]</a>.</p>
+</section>
+
+<section id="orchardzsa-asset-burn-description">
+<h3>OrchardZSA Asset Burn Description</h3>
+<p>An OrchardZSA Asset Burn description is encoded in a transaction as an instance of an <code>AssetBurn</code> type:</p>
+<table>
+<tr><th>Bytes</th><th>Name</th><th>Data Type</th><th>Description</th></tr>
+<tr><td>32</td><td><code>AssetBase</code></td><td><code>byte[32]</code></td><td>For the OrchardZSA protocol, this is the encoding of the Asset Base \(\mathsf{AssetBase^{Orchard}}\!\).</td></tr>
+<tr><td>8</td><td><code>valueBurn</code></td><td><code>uint64</code></td><td>The amount that is burnt. The value is checked by consensus to be non-zero, and less than \(\mathsf{MAX\_BURN\_VALUE}\) <a class="ref" href="#zip-0226-burn-mechanism">[zip-0226-burn-mechanism]</a>.</td></tr>
+</table>
+<p>The encodings of each of these elements are defined in ZIP 226 <a class="ref" href="#zip-0226-burn-mechanism">[zip-0226-burn-mechanism]</a>.</p>
+</section>
+
+<section id="transparent-sighash-information-transparentsighashinfo">
+<h3 class="verbatim">Transparent Sighash Information (<code>TransparentSighashInfo</code>)</h3>
+<table>
+<tr><th>Bytes</th><th>Name</th><th>Data Type</th><th>Description</th></tr>
+<tr><td>varies</td><td><code>sizeSighashInfo</code></td><td><code>compactSize</code></td><td>The size in bytes of <code>sighashInfo</code>.</td></tr>
+<tr><td><code>sizeSighashInfo</code></td><td><code>sighashInfo</code></td><td><code>byte[sizeSighashInfo]</code></td><td>The sighash version and the related information <a class="ref" href="#zip-0246-sighash-info">[zip-0246-sighash-info]</a>.</td></tr>
+</table>
+</section>
+
+<section id="sapling-signature-saplingsignature">
+<h3>Sapling Signature (<code>SaplingSignature</code>)</h3>
+<table>
+<tr><th>Bytes</th><th>Name</th><th>Data Type</th><th>Description</th></tr>
+<tr><td>varies</td><td><code>sizeSighashInfo</code></td><td><code>compactSize</code></td><td>The size in bytes of <code>sighashInfo</code>.</td></tr>
+<tr><td><code>sizeSighashInfo</code></td><td><code>sighashInfo</code></td><td><code>byte[sizeSighashInfo]</code></td><td>The sighash version and the related information <a class="ref" href="#zip-0246-sighash-info">[zip-0246-sighash-info]</a>.</td></tr>
+<tr><td>64</td><td><code>signature</code></td><td><code>byte[64]</code></td><td>An encoding of a RedJubjub signature. The signature <span class="kw" data-bcp14="may" tabindex="0">can</span> be a <code>spendAuthSig</code> or a <code>bindingSig</code>. This depends on the context.</td></tr>
+</table>
+</section>
+
+<section id="orchard-signature-orchardsignature">
+<h3>Orchard Signature (<code>OrchardSignature</code>)</h3>
+<table>
+<tr><th>Bytes</th><th>Name</th><th>Data Type</th><th>Description</th></tr>
+<tr><td>varies</td><td><code>sizeSighashInfo</code></td><td><code>compactSize</code></td><td>The size in bytes of <code>sighashInfo</code>.</td></tr>
+<tr><td><code>sizeSighashInfo</code></td><td><code>sighashInfo</code></td><td><code>byte[sizeSighashInfo]</code></td><td>The sighash version and the related information <a class="ref" href="#zip-0246-sighash-info">[zip-0246-sighash-info]</a>.</td></tr>
+<tr><td>64</td><td><code>signature</code></td><td><code>byte[64]</code></td><td>An encoding of a RedPallas signature. The signature <span class="kw" data-bcp14="may" tabindex="0">can</span> be a <code>spendAuthSig</code> or a <code>bindingSig</code>. This depends on the context.</td></tr>
+</table>
+</section>
+
+<section id="issuance-authorization-signature-issueauthsignature">
+<h3>Issuance Authorization Signature (<code>IssueAuthSignature</code>)</h3>
+<table>
+<tr><th>Bytes</th><th>Name</th><th>Data Type</th><th>Description</th></tr>
+<tr><td>varies</td><td><code>sizeSighashInfo</code></td><td><code>compactSize</code></td><td>The size in bytes of <code>sighashInfo</code>.</td></tr>
+<tr><td><code>sizeSighashInfo</code></td><td><code>sighashInfo</code></td><td><code>byte[sizeSighashInfo]</code></td><td>The sighash version and the related information <a class="ref" href="#zip-0246-sighash-info">[zip-0246-sighash-info]</a>.</td></tr>
+<tr><td>varies</td><td><code>sizeSignature</code></td><td><code>compactSize</code></td><td>The size in bytes of <code>signature</code>.</td></tr>
+<tr><td>varies</td><td><code>signature</code></td><td><code>byte[sizeSignature]</code></td><td>The signature of the transaction SIGHASH. The issuer signs it. The signature has a <code>0x00</code> byte before it. This byte is the indication of a BIP 340 signature. The signature is validated as specified in <a class="ref" href="#zip-0227-issuance-auth-sig">[zip-0227-issuance-auth-sig]</a>.</td></tr>
+</table>
+</section>
+
+<section id="issuance-action-description-issueaction">
+<h3>Issuance Action Description (<code>IssueAction</code>)</h3>
+<p>An issuance action, <code>IssueAction</code>, is the instance of the issuance of a specific Custom Asset. It contains the fields that follow:</p>
+<table>
+<tr><th>Bytes</th><th>Name</th><th>Data Type</th><th>Description</th></tr>
+<tr><td>32</td><td><code>assetDescHash</code></td><td><code>byte[32]</code></td><td>A hash of the description of the Custom Asset.</td></tr>
+<tr><td>varies</td><td><code>nNotes</code></td><td><code>compactSize</code></td><td>The number of notes in the Issuance Action.</td></tr>
+<tr><td>115 × <code>nNotes</code></td><td><code>vNotes</code></td><td><code>IssueNoteDescription[nNotes]</code></td><td>A sequence of issue note descriptions in the Issuance Action.</td></tr>
+<tr><td>1</td><td><code>flagsIssuance</code></td><td><code>byte</code></td><td>An 8-bit value that is the representation of a set of flags. The order of the flags is from LSB to MSB:<ul><li>\(\mathsf{finalize}\)</li><li>The remaining bits are set to \(0\!\).</li></ul></td></tr>
+</table>
+<p>The encoding of <code>IssueNoteDescription</code> is described below. Note that we let the number of notes (represented by <code>nNotes</code>) be zero. Thus issuers can create Issuance Actions that only finalize an issued Asset. It is not necessary for the issuers to issue more of that Asset at the same time.</p>
+</section>
+
+<section id="issue-note-description-issuenotedescription">
+<h3>Issue Note Description (<code>IssueNoteDescription</code>)</h3>
+<p>An issuance note description, <code>IssueNoteDescription</code>, contains the fields that follow:</p>
+<table>
+<tr><th>Bytes</th><th>Name</th><th>Data Type</th><th>Description</th></tr>
+<tr><td>43</td><td><code>recipient</code></td><td><code>byte[43]</code></td><td>The encoding of the diversified payment address of a recipient, as \(\mathsf{LEBS2OSP}_{88}(\mathsf{d})\| \mathsf{LEBS2OSP}_{256}(\mathsf{repr}_{\mathbb{P}} (\mathsf{pk}_\mathsf{d}))\!\). In this expression, \(\mathsf{d}\) is the diversifier and \(\mathsf{pk_d}\) is the diversified transmission key. <strong>Non Normative Note</strong>: This is the same as the encoding of an Orchard Raw Payment Address, as defined in <span class="verbatim">§5.6.4.2 ‘Orchard Raw Payment Addresses’</span>.</td></tr>
+<tr><td>8</td><td><code>value</code></td><td><code>uint64</code></td><td>The amount that is issued in this note.</td></tr>
+<tr><td>32</td><td><code>rho</code></td><td><code>byte[32]</code></td><td>This field is defined and encoded in the same manner as for Orchard notes in <span class="verbatim">§3.2.1 ‘Note Plaintexts and Memo Fields’</span>.</td></tr>
+<tr><td>32</td><td><code>rseed</code></td><td><code>byte[32]</code></td><td>The <code>rseed</code> field of the note. It is encoded as for Orchard notes in <span class="verbatim">§3.2.1 ‘Note Plaintexts and Memo Fields’</span>.</td></tr>
+</table>
+</section>
+
+<section id="note-plaintexts">
+<h3>Note Plaintexts</h3>
+<p>New note plaintext formats with lead byte {{LEADBYTE}} are introduced for Sapling and Orchard. The purpose is support for memo bundles and (for Orchard) ZSAs and quantum recoverability.</p>
+<p>The \(\mathsf{leadByte}\) <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be {{LEADBYTE}} for all note plaintexts in v6 transactions.</p>
+
+<section id="sapling-note-plaintext">
+<h4>Sapling Note Plaintext</h4>
+<p>A change is necessary for memo bundles <a class="ref" href="#zip-0231-memo-encryption">[zip-0231-memo-encryption]</a>. For that change, a v6-onward Sapling note plaintext <span class="kw" data-bcp14="must" tabindex="0">must</span> include a 32-byte memo key \(\mathsf{K^{memo}} : \mathbb{B}^{\mathbb{Y}[32]}\), and not a 512-byte plaintext memo.</p>
+<p>The corresponding changes to the Zcash Protocol Specification are specified in <a class="ref" href="#zip-0231-sapling-note-plaintext">[zip-0231-sapling-note-plaintext]</a>.</p>
+<p>The encoding of a v6-onward Sapling note plaintext in <span class="verbatim">§ 5.5 ‘Encodings of Note Plaintexts and Memo Fields’</span> <a class="ref" href="#protocol-noteptencoding">[protocol-noteptencoding]</a> is updated in a similar manner. It is now defined as:</p>
+<p>\[[\mathsf{leadByte}] \,||\, \mathsf{LEBS2OSP}_{88}(\mathsf{d}) \,||\, \mathsf{I2LEOSP}_{64}(\mathsf{v}) \,||\, \mathsf{rseed} \,||\, \mathsf{K^{memo}}\]</p>
+</section>
+
+<section id="orchard-note-plaintext">
+<h4>Orchard Note Plaintext</h4>
+<p>In addition to the same change for memo bundles as above, OrchardZSA notes have an additional \(\mathsf{AssetBase}\) field. It is necessary to include this field (as its byte sequence encoding \(\mathsf{asset\_base}\)) in a v6-onward Orchard note plaintext.</p>
+<p>Let \(\mathcal{V}^{\mathsf{Orchard}}\) be as defined in <span class="verbatim">§ 5.4.8.3 ‘Homomorphic Pedersen commitments (Sapling and Orchard)’</span> <a class="ref" href="#protocol-concretehomomorphiccommit">[protocol-concretehomomorphiccommit]</a>.</p>
+<p>An Orchard note is essentially equivalent to an OrchardZSA note with \(\mathsf{AssetBase} = \mathcal{V}^{\mathsf{Orchard}}\). In particular, they have the same note commitment (as defined in <a class="ref" href="#zip-0226-note-structure-and-commitment">[zip-0226-note-structure-and-commitment]</a>). It is not necessary to distinguish them in note plaintexts.</p>
+<p>Each v6-onward Orchard note plaintext consists of</p>
+<p>\[(\mathsf{leadByte} : \mathbb{B}^{\mathbb{Y}}, \mathsf{d} : \mathbb{B}^{[\ell_{\mathsf{d}}]}, \mathsf{v} : \{0 .. 2^{\ell_{\mathsf{value}}} - 1\}, \mathsf{rseed} : \mathbb{B}^{\mathbb{Y}[32]}, \mathsf{asset\_base} : \mathbb{B}^{\mathbb{Y}[\ell_{\mathbb{P}}/8]}, \mathsf{K^{memo}} : \mathbb{B}^{\mathbb{Y}[32]})\]</p>
+<p>where (consistent with <a class="ref" href="#zip-0226-note-structure-and-commitment">[zip-0226-note-structure-and-commitment]</a>) \(\mathsf{asset\_base}\) is \(\mathsf{LEBS2OSP}_{\ell_{\mathbb{P}}}(\mathsf{repr}_{\mathbb{P}}(\mathsf{AssetBase}))\).</p>
+<p>The encoding of a v6-onward Orchard note plaintext in <span class="verbatim">§ 5.5 ‘Encodings of Note Plaintexts and Memo Fields’</span> <a class="ref" href="#protocol-noteptencoding">[protocol-noteptencoding]</a> is updated in a similar manner. It is now defined as:</p>
+<p>\[[\mathsf{leadByte}] \,||\, \mathsf{LEBS2OSP}_{88}(\mathsf{d}) \,||\, \mathsf{I2LEOSP}_{64}(\mathsf{v}) \,||\, \mathsf{rseed} \,||\, \mathsf{asset\_base} \,||\, \mathsf{K^{memo}}\]</p>
+<p>The encodings of these items stay unchanged from the previous specification in <span class="verbatim">§5.5 ‘Encodings of Note Plaintexts and Memo Fields’</span> of the Zcash Protocol Specification <a class="ref" href="#protocol-noteptencoding">[protocol-noteptencoding]</a>:</p>
+<ul>
+<li>\(\mathsf{d}\)</li>
+<li>\(\mathsf{v}\)</li>
+<li>\(\mathsf{rseed}\)</li>
+</ul>
+<p class="note">Non-normative note: The <em>use</em> of the \(\mathsf{rseed}\) in Orchard note decryption changes, but its type and encoding do not change.</p>
+</section>
+
+<section id="rationale-for-requiring-the-lead-byte-to-be-leadbyte-in-v6">
+<h4>Rationale for requiring the lead byte to be {{LEADBYTE}} in v6</h4>
+<p>Changes to note encryption are necessary for these features:</p>
+<ul>
+<li>quantum recoverability</li>
+<li>ZSA support</li>
+<li>memo bundles</li>
+</ul>
+<p>It was decided to synchronize these changes with a change to the transaction format, for two reasons:</p>
+<ul>
+<li>This was necessary because the note ciphertexts <span class="kw" data-bcp14="must" tabindex="0">must</span> have a different size from those in v5 transactions. One cause is the ZSA \(\mathsf{AssetBase}\) field for Orchard. The other cause is the change of the 512-byte \(\mathsf{memo}\) field to a 32-byte \(\mathsf{K^{memo}}\) field for both Sapling and Orchard. In fact, with the second change, it is impossible to keep the lead-byte \(\mathtt{0x02}\) format unchanged. The reason is that the note ciphertext is not large enough (in either Sapling or Orchard outputs) for a 512-byte memo.</li>
+<li>It was not strictly necessary to do the quantum recoverability change at the same time as the ZSA and memo bundle changes. But if there is a separate note plaintext format for quantum-recoverable notes, overall protocol complexity increases significantly. Also, a risk is at its minimum when this change is done at the same time. The risk is that, after this change, non-conformant wallets create outputs that conformant wallets cannot successfully decrypt. That can potentially result in inaccessible funds, as was observed with the previous note plaintext change at the Canopy network upgrade <a class="ref" href="#zip-0212">[zip-0212]</a>. (As noted above, it is still possible for funds to be temporarily stuck if a <em>receiving</em> wallet does not fully support v6 transactions. But this is a smaller problem, because the funds are no longer stuck after an upgrade of the wallet.)</li>
+</ul>
+<p>The ZSA and quantum recoverability-related note plaintext changes do not apply to Sapling. But the change from \(\mathsf{memo}\) to \(\mathsf{K^{memo}}\) is a sufficient reason to change the lead byte for both Sapling and Orchard.</p>
+</section>
+</section>
+
+<section id="implications-for-mining">
+<h3>Implications for Mining</h3>
+<p>ZIP 235 <a class="ref" href="#zip-0235">[zip-0235]</a> has this requirement: from the activation of that ZIP, all coinbase transactions that mining pools and miners create are v6 transactions. The activation of that ZIP is scheduled for NU7.</p>
+<p>No updates are necessary to the specification of the Stratum protocol in <a class="ref" href="#zip-0301">[zip-0301]</a> for v6 transactions. But it is possible that updates to implementations are necessary.</p>
+</section>
+
+<section id="implications-for-wallets">
+<h3>Implications for Wallets</h3>
+
+<section id="sending-v6-transactions">
+<h4>Sending v6 transactions</h4>
+<p><span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> <em>all</em> Zcash wallets, without undue delay, change to send only v6 transactions after these transactions become valid on the network. This applies to all transactions. It applies to transactions in native assets and to transactions in non-native assets. It applies with or without the use of other v6 features.</p>
+</section>
+
+<section id="rationale-for-sending-v6-transactions">
+<h4>Rationale for sending v6 transactions</h4>
+<details>
+<summary class="verbatim">Click to show/hide</summary>
+<p>This has three effects:</p>
+<ul>
+<li>The users of the wallet get the maximum possible privacy.</li>
+<li>The overall rate of increase of the anonymity set of OrchardZSA commitments becomes as high as possible.</li>
+<li>It is certain that the funds of users are quantum-recoverable.</li>
+</ul>
+<p>Non-native assets cannot be spent or created in v5 transactions. Thus a wallet that uses Orchard with v5 transactions reveals more information than a wallet that uses it with v6 transactions. That is, it reveals that all of the Orchard notes spent and output by those transactions are ZEC.</p>
+<p>Only OrchardZSA outputs of v6 transactions are quantum-recoverable. The description and the motivation are in <a class="ref" href="#zip-2005">[zip-2005]</a>.</p>
+<p>Finally, if wallets continue to send v5 transactions, then users will not get the benefit of other v6 transaction features. Examples are the larger memo sizes that are possible with memo bundles <a class="ref" href="#zip-0231-motivation">[zip-0231-motivation]</a>, and the benefits of an explicit fee field <a class="ref" href="#zip-2002-motivation">[zip-2002-motivation]</a>.</p>
+</details>
+</section>
+
+<section id="support-for-receiving-funds-in-v6-transactions">
+<h4>Support for receiving funds in v6 transactions</h4>
+<p>Zcash wallets <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be able to parse and process v6 transactions by the time these transactions become valid on the network (scheduled for NU7 activation). This includes the detection and decryption of lead-byte {{LEADBYTE}} note plaintexts and memo bundles.</p>
+<p>The necessary changes to note decryption are specified in these documents:</p>
+<ul>
+<li>ZIP 231 <a class="ref" href="#zip-0231">[zip-0231]</a></li>
+<li>ZIP 226 <a class="ref" href="#zip-0226-orchardzsa-transaction-structure">[zip-0226-orchardzsa-transaction-structure]</a></li>
+<li>ZIP 2005 <a class="ref" href="#zip-2005">[zip-2005]</a> (this ZIP contains the definition of the necessary changes to the Zcash protocol specification)</li>
+</ul>
+<p>Note that the changes that come from <a class="ref" href="#zip-0231">[zip-0231]</a> apply also to Sapling outputs.</p>
+<p>The requirement that follows applies to a wallet implementation that is contrary to the above requirement. Such an implementation does not support the decryption of outputs of v6 transactions (or some subset of them) immediately when these transactions become valid on the network. The implementation <span class="kw" data-bcp14="MUST" tabindex="0">must</span> rescan those outputs when that support is added.</p>
+</section>
+
+<section id="rationale-for-being-ready-to-receive-v6-transactions-at-their-activation">
+<h4>Rationale for being ready to receive v6 transactions at their activation</h4>
+<p>Note plaintexts with lead byte {{LEADBYTE}} are necessary for Orchard notes in v6 transactions. They can be sent to any Orchard address.</p>
+<p>For these notes, the calculation of \(\mathsf{rcm}\) and \(\text{ψ}\) from \(\mathsf{rseed}\) is different. This is necessary for quantum recoverability, as explained in <a class="ref" href="#zip-2005-security-analysis">[zip-2005-security-analysis]</a>. These notes also have a new \(\mathsf{AssetBase}\) field that is used for the support of ZSAs. Thus they cannot be validated or spent unless <em>all</em> of the specified changes are made. If a wallet tries to use the note decryption algorithm for lead byte \(\mathtt{0x02}\) (this is non-conformant), it calculates a different note commitment \(\mathsf{cm}_x\) and rejects the note.</p>
+<p>If wallets do not support v6 transactions and lead-byte {{LEADBYTE}} note decryption immediately, then funds <span class="kw" data-bcp14="may" tabindex="0">can</span> be sent to them that they cannot receive. This has an effect on both the existing Orchard functionality and the receipt of non-native ZSA assets.</p>
+<p>This situation is different from previous network upgrades with a new shielded pool, such as the Sapling and NU5 network upgrades. The reason is that, in those cases, the new pool had a fully new address type. The expectation is that existing wallets did not give out addresses of those types.</p>
+<p>Also, as described in <a href="#sending-v6-transactions">Sending v6 transactions</a>, the expectation is that other wallets start to send v6 transactions immediately when these transactions become valid. Thus it is necessary for <em>all</em> wallets to be ready to receive them at that time.</p>
+</section>
+</section>
+</section>
+
+<section id="deployment">
+<h2>Deployment</h2>
+<p>The proposal is that version 6 transactions become valid on the network from Network Upgrade 7. <a class="ref" href="#draft-arya-deploy-nu7">[draft-arya-deploy-nu7]</a></p>
+</section>
+
+<section id="reference-implementation">
+<h2>Reference implementation</h2>
+<p>TODO</p>
+</section>
+
+<section id="source-errata">
+<h2>Source errata</h2>
+<p>The source has this typo in math. This page has the repaired form.</p>
+<ul>
+<li>Line 511: <code class="erratum">\mathsf{K^{memo}} : \mathbb{B}^{\mathbb{Y}[32]</code> does not have the last closing brace. The repaired form is <code>\mathsf{K^{memo}} : \mathbb{B}^{\mathbb{Y}[32]}</code>, as in the expression at line 542 of the source.</li>
+</ul>
+</section>
+
+<section id="references" class="verbatim">
+<h2>References</h2>
+<dl class="refs">
+<dt id="BCP14">[BCP14]</dt>
+<dd><a href="https://www.rfc-editor.org/info/bcp14">Information on BCP 14 — "RFC 2119: Key words for use in RFCs to Indicate Requirement Levels" and "RFC 8174: Ambiguity of Uppercase vs Lowercase in RFC 2119 Key Words"</a></dd>
+<dt id="protocol">[protocol]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf">Zcash Protocol Specification, Version 2025.6.2 or later [NU6.1]</a></dd>
+<dt id="protocol-spenddesc">[protocol-spenddesc]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#spenddesc">Zcash Protocol Specification, Version 2025.6.2 [NU6.1]. Section 4.4: Spend Descriptions</a></dd>
+<dt id="protocol-outputdesc">[protocol-outputdesc]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#outputdesc">Zcash Protocol Specification, Version 2025.6.2 [NU6.1]. Section 4.5: Output Descriptions</a></dd>
+<dt id="protocol-actiondesc">[protocol-actiondesc]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#actiondesc">Zcash Protocol Specification, Version 2025.6.2 [NU6.1]. Section 4.6: Action Descriptions</a></dd>
+<dt id="protocol-concretehomomorphiccommit">[protocol-concretehomomorphiccommit]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#concretehomomorphiccommit">Zcash Protocol Specification, Version 2025.6.2 [NU6.1]. Section 5.4.8.3: Homomorphic Pedersen commitments (Sapling and Orchard)</a></dd>
+<dt id="protocol-noteptencoding">[protocol-noteptencoding]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#noteptencoding">Zcash Protocol Specification, Version 2025.6.2 [NU6.1]. Section 5.5: Encodings of Note Plaintexts and Memo Fields</a></dd>
+<dt id="protocol-txnencoding">[protocol-txnencoding]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#txnencoding">Zcash Protocol Specification, Version 2025.6.2 [NU6.1]. Section 7.1: Transaction Encoding and Consensus</a></dd>
+<dt id="zip-0203">[zip-0203]</dt>
+<dd><a href="zip-0203.html">ZIP 203: Transaction Expiry</a></dd>
+<dt id="zip-0212">[zip-0212]</dt>
+<dd><a href="zip-0212.html">ZIP 212: Allow Recipient to Derive Ephemeral Secret from Note Plaintext</a></dd>
+<dt id="zip-0225">[zip-0225]</dt>
+<dd><a href="zip-0225.html">ZIP 225: Version 5 Transaction Format</a></dd>
+<dt id="zip-0225-transaction-format">[zip-0225-transaction-format]</dt>
+<dd><a href="zip-0225.html#transaction-format">ZIP 225: Version 5 Transaction Format. Specification: Transaction Format</a></dd>
+<dt id="zip-0226">[zip-0226]</dt>
+<dd><a href="zip-0226.html">ZIP 226: Transfer and Burn of Zcash Shielded Assets</a></dd>
+<dt id="zip-0226-burn-mechanism">[zip-0226-burn-mechanism]</dt>
+<dd><a href="zip-0226.html#burn-mechanism">ZIP 226: Transfer and Burn of Zcash Shielded Assets - Burn Mechanism</a></dd>
+<dt id="zip-0226-orchardzsa-transaction-structure">[zip-0226-orchardzsa-transaction-structure]</dt>
+<dd><a href="zip-0226.html#orchardzsa-transaction-structure">ZIP 226: Transfer and Burn of Zcash Shielded Assets — OrchardZSA Transaction Structure</a></dd>
+<dt id="zip-0226-note-structure-and-commitment">[zip-0226-note-structure-and-commitment]</dt>
+<dd><a href="zip-0226.html#note-structure-and-commitment">ZIP 226: Transfer and Burn of Zcash Shielded Assets — Note Structure and Commitment</a></dd>
+<dt id="zip-0227">[zip-0227]</dt>
+<dd><a href="zip-0227.html">ZIP 227: Issuance of Zcash Shielded Assets</a></dd>
+<dt id="zip-0227-issuance-auth-sig">[zip-0227-issuance-auth-sig]</dt>
+<dd><a href="zip-0227.html#issuance-authorization-signature-scheme">ZIP 227: Issuance of Zcash Shielded Assets — Issuance Authorization Signature Scheme</a></dd>
+<dt id="zip-0227-issuer-identifier">[zip-0227-issuer-identifier]</dt>
+<dd><a href="zip-0227.html#issuer-identifier">ZIP 227: Issuance of Zcash Shielded Assets — Issuer Identifier</a></dd>
+<dt id="zip-0228">[zip-0228]</dt>
+<dd><a href="zip-0228.html">ZIP 228: Asset Swaps for Zcash Shielded Assets</a></dd>
+<dt id="zip-0229">[zip-0229]</dt>
+<dd><a href="zip-0229.html">ZIP 229: Version 6 Transaction Format</a></dd>
+<dt id="zip-0231">[zip-0231]</dt>
+<dd><a href="zip-0231.html">ZIP 231: Memo Bundles</a></dd>
+<dt id="zip-0231-motivation">[zip-0231-motivation]</dt>
+<dd><a href="zip-0231.html#motivation">ZIP 231: Memo Bundles — Motivation</a></dd>
+<dt id="zip-0231-memo-encryption">[zip-0231-memo-encryption]</dt>
+<dd><a href="zip-0231.html#memoencryption">ZIP 231: Memo Bundles — Memo Encryption</a></dd>
+<dt id="zip-0231-sapling-note-plaintext">[zip-0231-sapling-note-plaintext]</dt>
+<dd><a href="zip-0231.html#changestothezcashprotocolspecification">ZIP 231: Memo Bundles — Changes to the Zcash Protocol Specification</a></dd>
+<dt id="zip-0233">[zip-0233]</dt>
+<dd><a href="zip-0233.html">ZIP 233: Network Sustainability Mechanism: Removing Funds From Circulation</a></dd>
+<dt id="zip-0235">[zip-0235]</dt>
+<dd><a href="zip-0235.html">ZIP 235: Remove 60% of Transaction Fees From Circulation</a></dd>
+<dt id="zip-0244">[zip-0244]</dt>
+<dd><a href="zip-0244.html">ZIP 244: Transaction Identifier Non-Malleability</a></dd>
+<dt id="zip-0246-sighash-info">[zip-0246-sighash-info]</dt>
+<dd><a href="zip-0246.html#zip-0246-sighash-info">ZIP 246: Digests for the Withdrawn Version 6 Transaction Format</a></dd>
+<dt id="zip-0301">[zip-0301]</dt>
+<dd><a href="zip-0301.html">ZIP 301: Zcash Stratum Protocol</a></dd>
+<dt id="zip-2002-motivation">[zip-2002-motivation]</dt>
+<dd><a href="zip-2002.html#motivation">ZIP 231: Explicit Fees — Motivation</a></dd>
+<dt id="zip-2005">[zip-2005]</dt>
+<dd><a href="zip-2005.html">ZIP 2005: Quantum Recoverability</a></dd>
+<dt id="zip-2005-security-analysis">[zip-2005-security-analysis]</dt>
+<dd><a href="zip-2005.html#securityanalysis">ZIP 2005: Quantum Recoverability — Security Analysis</a></dd>
+<dt id="draft-arya-deploy-nu7">[draft-arya-deploy-nu7]</dt>
+<dd><a href="https://zips.z.cash/draft-arya-deploy-nu7">draft-arya-deploy-nu7: Deployment of the NU7 Network Upgrade</a></dd>
+</dl>
+</section>
+</main>
+</body>
+</html>

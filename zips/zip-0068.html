@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="ste-source" content="zips/zip-0068.rst@c41951cc43">
+<title>ZIP 68: Relative lock-time using consensus-enforced sequence numbers (STE)</title>
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<header class="site-head"><a href="../index.html">Zcash in Simplified Technical English</a></header>
+<main>
+<p class="ste-note">This page is the Simplified Technical English version of ZIP 68. The <a href="https://zips.z.cash/zip-0068">source ZIP</a> is the normative text. Read the <a href="../rules.html">writing rules</a> to understand the marked words.</p>
+
+<h1>ZIP 68: Relative lock-time using consensus-enforced sequence numbers</h1>
+
+<pre>ZIP: 68
+Title: Relative lock-time using consensus-enforced sequence numbers
+Owners: Daira-Emma Hopwood &lt;daira@jacaranda.org&gt;
+Credits: Mark Friedenbach
+         BtcDrak
+         Nicolas Dorier
+         kinoshitajona
+Category: Consensus
+Status: Draft
+Created: 2016-06-06</pre>
+
+<section id="terminology">
+<h2>Terminology</h2>
+<p>On this page, STE words are in the place of the BCP 14 key words of the source. Refer to the <a href="../rules.html#keywords">key word table</a>.</p>
+<p>In this document, the "Median Time Past" of a block has the meaning that is described in <a class="ref" href="#zip-0113">[zip-0113]</a>.</p>
+</section>
+
+<section id="abstract">
+<h2>Abstract</h2>
+<p>This ZIP contains new consensus-enforced semantics of relative lock-time (RLT) for the sequence number field. With these semantics, a signed transaction input can stay invalid for a defined period of time after the confirmation of its corresponding outpoint.</p>
+</section>
+
+<section id="motivation">
+<h2>Motivation</h2>
+<p>Zcash transactions have a sequence number field for each input. This field is from Bitcoin.</p>
+<p>It seems that the original idea in Bitcoin was as follows. A transaction in the mempool was to be replaced by a transaction that uses the same input with a higher sequence value.</p>
+<p>This idea was not correctly implemented. Also, the idea depends on an assumption: miners prefer the higher sequence numbers, even if the lower sequence numbers are more profitable to mine. But a miner that acts only for profit breaks that assumption completely.</p>
+<p>With the change in this ZIP, the sequence number has new use cases. The existing functionality stays the same. With the change, there is also space for future expansion and for other use cases.</p>
+<p>The transaction <code>nLockTime</code> is used to prevent the mining of a transaction until a certain date. <code>nSequence</code> will be used for a new purpose: to prevent the mining of a transaction until the spent output has a certain age. This age is a number of blocks or a timespan.</p>
+<p>With this new purpose, among other uses, bi-directional payment channels are possible. These channels are used in <a class="ref" href="#deployable-lightning">[deployable-lightning]</a> and <a class="ref" href="#zip-0112">[zip-0112]</a>.</p>
+</section>
+
+<section id="specification">
+<h2>Specification</h2>
+<p>This specification contains the meaning of sequence numbers for transactions in blocks after the activation of this ZIP.</p>
+<p>If bit (1 &lt;&lt; 31) of the sequence number is set, no consensus meaning applies to the sequence number. In this case, the input can be included in any block in all circumstances that are possible at this time.</p>
+<p>If bit (1 &lt;&lt; 31) of the sequence number is not set, the sequence number is interpreted as an encoded relative lock-time.</p>
+<p>The sequence number encoding <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be interpreted as follows:</p>
+<p>The type of the relative lock-time depends on bit (1 &lt;&lt; 22). The type is time-based or block-based.</p>
+<ul>
+<li>If the bit is set, the relative lock-time is a timespan in units of 32 seconds granularity. The timespan starts at the Median Time Past of the previous block of the output. The timespan ends at the Median Time Past of the previous block.</li>
+<li>If the bit is not set, the relative lock-time is a number of blocks.</li>
+</ul>
+<p class="note">Note: The time unit of 64 seconds is different from the time unit of Bitcoin's BIP 68. The time unit of BIP 68 is 512 seconds.</p>
+<p>The flag (1 &lt;&lt; 22) is the highest-order bit in a 3-byte signed integer. This integer is for use in Zcash scripts as a 3-byte <code>PUSHDATA</code> with <code>OP_CHECKSEQUENCEVERIFY</code> <a class="ref" href="#zip-0112">[zip-0112]</a>.</p>
+<p>In this specification, only 22 bits of the sequence number are interpreted as relative lock-time. Thus, to get the relative lock-time, a mask of <code>0x003FFFFF</code> <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be applied to the sequence field. With the 22-bit specification, a relative lock-time can be more than 8.5 years.</p>
+<figure>
+<img src="zip-0068-encoding.png" alt="A 32-bit field. The Disable Flag is at bit (1 &lt;&lt; 31). The Type Flag is at bit (1 &lt;&lt; 22). The Value is in the low 22 bits.">
+<figcaption>A 32-bit field. The 'Disable Flag' is at bit (1 &lt;&lt; 31). The 'Type Flag' is at bit (1 &lt;&lt; 22). The 'Value' is in the low 22 bits.</figcaption>
+</figure>
+<p>For time-based relative lock-time, a granularity of 64 seconds was selected. The reason is that the target block spacing for Zcash after activation of the Blossom network upgrade is 75 seconds. Thus, with the available number of bits, approximately the same amount of time can be encoded with block-based or time-based lock-time. To convert a sequence number to seconds, multiply it by 64.</p>
+<p>When the relative lock-time is time-based, it is interpreted as a minimum block-time constraint over the age of the input. If the relative time-based lock-time of an input is zero, the input can be included in any block. More generally, an input with a relative time-based lock-time n can be included in these blocks:</p>
+<ul>
+<li>Any block produced 64 * n seconds after the mining date of the output that the input spends.</li>
+<li>Any block after that block.</li>
+</ul>
+<p>The mining date of the output is equal to the Median Time Past of the previous block of the block that includes the output.</p>
+<p>The produced time of a block is equal to the Median Time Past of its previous block.</p>
+<p>When the relative lock-time is block-based, it is interpreted as a minimum block-height constraint over the age of the input. If the relative block-based lock-time of an input is zero, the input can be included in any block. More generally, an input with a relative block lock-time n <span class="kw" data-bcp14="MAY" tabindex="0">can</span> be included in these blocks:</p>
+<ul>
+<li>A block n blocks after the mining date of the output that the input spends.</li>
+<li>Any block after that block.</li>
+</ul>
+<p>The new rules do not apply to the <code>nSequence</code> field of the input of the coinbase transaction.</p>
+</section>
+
+<section id="reference-implementation">
+<h2>Reference Implementation</h2>
+<pre>enum {
+    /* Interpret sequence numbers as relative lock-time constraints. */
+    LOCKTIME_VERIFY_SEQUENCE = (1 &lt;&lt; 0),
+};
+
+/* Setting nSequence to this value for every input in a transaction
+ * disables nLockTime. */
+static const uint32_t SEQUENCE_FINAL = 0xffffffff;
+
+/* Below flags apply in the context of ZIP 68. */
+/* If this flag set, CTxIn::nSequence is NOT interpreted as a
+ * relative lock-time. */
+static const uint32_t SEQUENCE_LOCKTIME_DISABLE_FLAG = (1 &lt;&lt; 31);
+
+/* If CTxIn::nSequence encodes a relative lock-time and this flag
+ * is set, the relative lock-time has units of 512 seconds,
+ * otherwise it specifies blocks with a granularity of 1. */
+static const uint32_t SEQUENCE_LOCKTIME_TYPE_FLAG = (1 &lt;&lt; 22);
+
+/* If CTxIn::nSequence encodes a relative lock-time, this mask is
+ * applied to extract that lock-time from the sequence field. */
+static const uint32_t SEQUENCE_LOCKTIME_MASK = 0x003fffff;
+
+/* In order to use the same number of bits to encode roughly the
+ * same wall-clock duration, and because blocks are naturally
+ * limited to occur every 75s on average after Blossom activation,
+ * the minimum granularity for time-based relative lock-time is
+ * fixed at 64 seconds.
+ * Converting from CTxIn::nSequence to seconds is performed by
+ * multiplying by 64, or equivalently shifting up by 6 bits. */
+static const int SEQUENCE_LOCKTIME_GRANULARITY = 6;
+
+/**
+ * Calculates the block height and previous block's Median Time Past at
+ * which the transaction will be considered final in the context of ZIP 68.
+ * Also removes from the vector of input heights any entries which did not
+ * correspond to sequence locked inputs as they do not affect the calculation.
+ */
+static std::pair&lt;int, int64_t&gt; CalculateSequenceLocks(const CTransaction &amp;tx, int flags, std::vector&lt;int&gt;* prevHeights, const CBlockIndex&amp; block)
+{
+    assert(prevHeights-&gt;size() == tx.vin.size());
+
+    // Will be set to the equivalent height- and time-based nLockTime
+    // values that would be necessary to satisfy all relative lock-
+    // time constraints given our view of block chain history.
+    // The semantics of nLockTime are the last invalid height/time, so
+    // use -1 to have the effect of any height or time being valid.
+    int nMinHeight = -1;
+    int64_t nMinTime = -1;
+
+    // tx.nVersion is signed integer so requires cast to unsigned otherwise
+    // we would be doing a signed comparison and half the range of nVersion
+    // wouldn't support ZIP 68.
+    bool fEnforceZIP68 = static_cast&lt;uint32_t&gt;(tx.nVersion) &gt;= 2
+                      &amp;&amp; flags &amp; LOCKTIME_VERIFY_SEQUENCE;
+
+    // Do not enforce sequence numbers as a relative lock time
+    // unless we have been instructed to
+    if (!fEnforceZIP68) {
+        return std::make_pair(nMinHeight, nMinTime);
+    }
+
+    for (size_t txinIndex = 0; txinIndex &lt; tx.vin.size(); txinIndex++) {
+        const CTxIn&amp; txin = tx.vin[txinIndex];
+
+        // Sequence numbers with the most significant bit set are not
+        // treated as relative lock-times, nor are they given any
+        // consensus-enforced meaning at this point.
+        if (txin.nSequence &amp; CTxIn::SEQUENCE_LOCKTIME_DISABLE_FLAG) {
+            // The height of this input is not relevant for sequence locks
+            (*prevHeights)[txinIndex] = 0;
+            continue;
+        }
+
+        int nCoinHeight = (*prevHeights)[txinIndex];
+
+        if (txin.nSequence &amp; CTxIn::SEQUENCE_LOCKTIME_TYPE_FLAG) {
+            int64_t nCoinTime = block.GetAncestor(std::max(nCoinHeight-1, 0))-&gt;GetMedianTimePast();
+            // NOTE: Subtract 1 to maintain nLockTime semantics
+            // ZIP 68 relative lock times have the semantics of calculating
+            // the first block or time at which the transaction would be
+            // valid. When calculating the effective block time or height
+            // for the entire transaction, we switch to using the
+            // semantics of nLockTime which is the last invalid block
+            // time or height.  Thus we subtract 1 from the calculated
+            // time or height.
+
+            // Time-based relative lock-times are measured from the
+            // smallest allowed timestamp of the block containing the
+            // txout being spent, which is the Median Time Past of the
+            // block prior.
+            nMinTime = std::max(nMinTime, nCoinTime + (int64_t)((txin.nSequence &amp; CTxIn::SEQUENCE_LOCKTIME_MASK) &lt;&lt; CTxIn::SEQUENCE_LOCKTIME_GRANULARITY) - 1);
+        } else {
+            nMinHeight = std::max(nMinHeight, nCoinHeight + (int)(txin.nSequence &amp; CTxIn::SEQUENCE_LOCKTIME_MASK) - 1);
+        }
+    }
+
+    return std::make_pair(nMinHeight, nMinTime);
+}
+
+static bool EvaluateSequenceLocks(const CBlockIndex&amp; block, std::pair&lt;int, int64_t&gt; lockPair)
+{
+    assert(block.pprev);
+    int64_t nBlockTime = block.pprev-&gt;GetMedianTimePast();
+    if (lockPair.first &gt;= block.nHeight || lockPair.second &gt;= nBlockTime)
+        return false;
+
+    return true;
+}
+
+bool SequenceLocks(const CTransaction &amp;tx, int flags, std::vector&lt;int&gt;* prevHeights, const CBlockIndex&amp; block)
+{
+    return EvaluateSequenceLocks(block, CalculateSequenceLocks(tx, flags, prevHeights, block));
+}
+
+bool CheckSequenceLocks(const CTransaction &amp;tx, int flags)
+{
+    AssertLockHeld(cs_main);
+    AssertLockHeld(mempool.cs);
+
+    CBlockIndex* tip = chainActive.Tip();
+    CBlockIndex index;
+    index.pprev = tip;
+    // CheckSequenceLocks() uses chainActive.Height()+1 to evaluate
+    // height based locks because when SequenceLocks() is called within
+    // ConnectBlock(), the height of the block *being*
+    // evaluated is what is used.
+    // Thus if we want to know if a transaction can be part of the
+    // *next* block, we need to use one more than chainActive.Height()
+    index.nHeight = tip-&gt;nHeight + 1;
+
+    // pcoinsTip contains the UTXO set for chainActive.Tip()
+    CCoinsViewMemPool viewMemPool(pcoinsTip, mempool);
+    std::vector&lt;int&gt; prevheights;
+    prevheights.resize(tx.vin.size());
+    for (size_t txinIndex = 0; txinIndex &lt; tx.vin.size(); txinIndex++) {
+        const CTxIn&amp; txin = tx.vin[txinIndex];
+        CCoins coins;
+        if (!viewMemPool.GetCoins(txin.prevout.hash, coins)) {
+            return error("%s: Missing input", __func__);
+        }
+        if (coins.nHeight == MEMPOOL_HEIGHT) {
+            // Assume all mempool transaction confirm in the next block
+            prevheights[txinIndex] = tip-&gt;nHeight + 1;
+        } else {
+            prevheights[txinIndex] = coins.nHeight;
+        }
+    }
+
+    std::pair&lt;int, int64_t&gt; lockPair = CalculateSequenceLocks(tx, flags, &amp;prevheights, index);
+    return EvaluateSequenceLocks(index, lockPair);
+}</pre>
+</section>
+
+<section id="acknowledgments">
+<h2>Acknowledgments</h2>
+<p>This ZIP is based on BIP 68. These persons are the authors of BIP 68:</p>
+<ul>
+<li>Mark Friedenbach</li>
+<li>BtcDrak</li>
+<li>Nicolas Dorier</li>
+<li>kinoshitajona</li>
+</ul>
+<p>Gregory Maxwell gets credit because he gave a short and clear description of the behavior of this change. This description became the basis of the BIP text.</p>
+</section>
+
+<section id="deployment">
+<h2>Deployment</h2>
+<p>At the time of writing, there was no decision about the network upgrade for this ZIP. It is possible that no network upgrade will include this ZIP.</p>
+<p>This ZIP is designed for deployment at the same time as <a class="ref" href="#zip-0112">[zip-0112]</a> and <a class="ref" href="#zip-0113">[zip-0113]</a>.</p>
+</section>
+
+<section id="compatibility">
+<h2>Compatibility</h2>
+<p>The zcashd reference implementation uses sequence numbers for only one purpose: to disable the check of the <code>nLockTime</code> constraints in a transaction. With this ZIP, the semantics of that use stay the same.</p>
+<p>Refer to the <a href="#specification">Specification</a> section. Some bits have no definition in this ZIP.</p>
+<p>The purpose is to make other use cases possible when bit (1 &lt;&lt; 31) is set. When bit (1 &lt;&lt; 31) is set, the remaining 31 bits have no meaning in this ZIP.</p>
+<p>Also, when bit (1 &lt;&lt; 31) is not set, bits (1 &lt;&lt; 23) through (1 &lt;&lt; 30) inclusive have no meaning at all.</p>
+<p>In this ZIP, all of the low 22 bits are used for the value. This is different from BIP 68 in Bitcoin. The reason is that blocks are more frequent (75 seconds instead of 600 seconds). Thus more bits are necessary to get approximately the same range of time.</p>
+<p>To calculate the sequence number from the relative lock-time, the most efficient method is to use bit masks and shifts:</p>
+<pre>// 0 &lt;= nHeight &lt;= 4194303 blocks (~10 years at post-Blossom block target spacing)
+nSequence = nHeight;
+nHeight = nSequence &amp; 0x003fffff;
+
+// 0 &lt;= nTime &lt;= 268435392 seconds (~8.5 years)
+nSequence = (1 &lt;&lt; 22) | (nTime &gt;&gt; 6);
+nTime = (nSequence &amp; 0x003fffff) &lt;&lt; 6;</pre>
+</section>
+
+<section id="references" class="verbatim">
+<h2>References</h2>
+<dl class="refs">
+<dt id="RFC2119">[RFC2119]</dt>
+<dd><a href="https://tools.ietf.org/html/rfc2119">Key words for use in RFCs to Indicate Requirement Levels</a></dd>
+<dt id="mailing-list">[mailing-list]</dt>
+<dd><a href="https://www.mail-archive.com/bitcoin-development@lists.sourceforge.net/msg07864.html">Bitcoin mailing list discussion</a></dd>
+<dt id="zip-0112">[zip-0112]</dt>
+<dd><a href="zip-0112.html">ZIP 112: CHECKSEQUENCEVERIFY</a></dd>
+<dt id="zip-0113">[zip-0113]</dt>
+<dd><a href="zip-0113.html">ZIP 113: Median Time Past as endpoint for lock-time calculations</a></dd>
+<dt id="deployable-lightning">[deployable-lightning]</dt>
+<dd><a href="https://github.com/ElementsProject/lightning/raw/master/doc/deployable-lightning.pdf">Reaching The Ground With Lightning (draft 0.2)</a></dd>
+</dl>
+</section>
+</main>
+</body>
+</html>

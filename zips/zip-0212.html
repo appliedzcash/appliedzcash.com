@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="ste-source" content="zips/zip-0212.rst@c41951cc43">
+<title>ZIP 212: Allow Recipient to Derive Ephemeral Secret from Note Plaintext (STE)</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.33/dist/katex.min.css" integrity="sha384-fgYS3VC1089n2J3rVcEbXDHlnDLQ9B2Y1hvpQ720q1NvxCduQqT4JoGc4u2QCnzE" crossorigin="anonymous">
+<link rel="stylesheet" href="../style.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.33/dist/katex.min.js" integrity="sha384-YPHNAPyrxGS8BNnA7Q4ommqra8WQPEjooVSLzFgwgs8OXJBvadbyvx4QpfiFurGr" crossorigin="anonymous"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.33/dist/contrib/auto-render.min.js" integrity="sha384-JKXHIJf8PKPyDFptuKZoUyMRQJAmQKj4B4xyOca62ebJhciMYGiDdq/9twUUWyZH" crossorigin="anonymous" onload="renderMathInElement(document.body);"></script>
+<script defer src="../context.js"></script>
+</head>
+<body>
+<header class="site-head"><a href="../index.html">Zcash in Simplified Technical English</a></header>
+<main>
+<p class="ste-note">This page is the Simplified Technical English version of ZIP 212. The <a href="https://zips.z.cash/zip-0212">source ZIP</a> is the normative text. Read the <a href="../rules.html">writing rules</a> to understand the marked words.</p>
+
+<h1>ZIP 212: Allow Recipient to Derive Ephemeral Secret from Note Plaintext</h1>
+
+<pre>ZIP: 212
+Title: Allow Recipient to Derive Ephemeral Secret from Note Plaintext
+Owners: Sean Bowe &lt;ewillbefull@gmail.com&gt;
+        Daira-Emma Hopwood &lt;daira@jacaranda.org&gt;
+Status: Final
+Category: Consensus
+Created: 2019-03-31
+License: MIT</pre>
+
+<section id="terminology">
+<h2>Terminology</h2>
+<p>On this page, STE words are in the place of the BCP 14 key words of the source. Refer to the <a href="../rules.html#keywords">key word table</a>.</p>
+<p>The definitions of these functions are in the Zcash Protocol Specification <a class="ref" href="#protocol">[protocol]</a>. For each function, the definition to use depends on the type (Sapling or Orchard) of the note plaintext that is processed:</p>
+<ul>
+<li>\(\mathsf{ToScalar}\) is \(\mathsf{ToScalar^{Sapling}}\), defined in section 4.2.2 <a class="ref" href="#protocol-saplingkeycomponents">[protocol-saplingkeycomponents]</a>, or \(\mathsf{ToScalar^{Orchard}}\), defined in section 4.2.3 <a class="ref" href="#protocol-orchardkeycomponents">[protocol-orchardkeycomponents]</a>.</li>
+<li>\(\mathsf{DiversifyHash}\) is \(\mathsf{DiversifyHash^{Sapling}}\) or \(\mathsf{DiversifyHash^{Orchard}}\), defined in section 5.4.1.6 <a class="ref" href="#protocol-concretediversifyhash">[protocol-concretediversifyhash]</a>.</li>
+<li>\(\mathsf{KA}\) is \(\mathsf{KA^{Sapling}}\), defined in section 5.4.5.3 <a class="ref" href="#protocol-concretesaplingkeyagreement">[protocol-concretesaplingkeyagreement]</a>, or \(\mathsf{KA^{Orchard}}\), defined in section 5.4.5.5 <a class="ref" href="#protocol-concreteorchardkeyagreement">[protocol-concreteorchardkeyagreement]</a>.</li>
+<li>\(\mathsf{NoteCommit}\) is \(\mathsf{NoteCommit^{Sapling}}\) or \(\mathsf{NoteCommit^{Orchard}}\), defined in section 4.1.8 <a class="ref" href="#protocol-abstractcommit">[protocol-abstractcommit]</a>.</li>
+</ul>
+</section>
+
+<section id="abstract">
+<h2>Abstract</h2>
+<p class="note">Note: This ZIP contains the changes to the encryption of notes for the Canopy network upgrade. It does not include the later changes in ZIP 2005 <a class="ref" href="#zip-2005">[zip-2005]</a>.</p>
+<p>The proposal in this ZIP is a new note plaintext format for Sapling Outputs in transactions. (The format was later extended to include Orchard Actions.) With the new format, a recipient can verify that the sender of an Output or Action knows a private key. This private key is the key that corresponds to the ephemeral Diffie–Hellman key. The purpose of the format is that the prevention of diversified address linkability does not depend on an assumption of zk-SNARK soundness.</p>
+</section>
+
+<section id="motivation">
+<h2>Motivation</h2>
+<p>The Sapling and Orchard payment protocols have a feature with the name "diversified addresses". With this feature, a user can receive payments on a very large number of payment addresses with one incoming viewing key. These payment addresses are different and unlinkable. Thus users can keep many payment addresses with no additional overhead during block chain scanning.</p>
+<p>With this feature, a payment address is a tuple \((\mathsf{pk_d}, \mathsf{d})\). The tuple contains a public key \(\mathsf{pk_d}\) and an \(88\)-bit diversifier \(\mathsf{d}\). These values are such that \(\mathsf{pk_d} = [\mathsf{ivk}]\, \mathsf{DiversifyHash}(\mathsf{d})\) for some incoming viewing key \(\mathsf{ivk}\). The hash function \(\mathsf{DiversifyHash}(\mathsf{d})\) is a map from a diversifier to prime-order elements of the Jubjub or Pallas elliptic curve. A user can select many \(\mathsf{d}\) values to make several different and unlinkable payment addresses of this form.</p>
+<p>To make a payment to a Sapling or Orchard address, the sender samples an ephemeral secret \(\mathsf{esk}\). The Output or Action description includes an ephemeral public key \(\mathsf{epk} = [\mathsf{esk}]\, \mathsf{DiversifyHash}(\mathsf{d})\). Then, the sender calculates a shared Diffie-Hellman secret as \(\mathsf{KA.Agree}(\mathsf{esk}, \mathsf{pk_d})\). The recipient can calculate \(\mathsf{KA.Agree}(\mathsf{ivk}, \mathsf{epk})\) to recover this shared secret, and knowledge of the particular \(\mathsf{d}\) is not necessary. This shared secret is then used as part of note decryption.</p>
+<p>In the naïve case, the recipient cannot know the \((\mathsf{pk_d}, \mathsf{d})\) that the sender used to calculate the shared secret. But the sender is asked to include \(\mathsf{d}\) in the note plaintext for the reconstruction of the note. But if the recipient has more than one known address, an adversary can use a different payment address to do the secret exchange. The adversary then monitors the behavior of the recipient, and thus can link the two diversified addresses together. (Brian Warner found this adversary strategy earlier in the design of the Sapling protocol.)</p>
+<p>To prevent this attack before the activation of this ZIP, the protocol had a requirement. It was necessary for the sender to prove knowledge of the discrete logarithm of \(\mathsf{epk}\). This is the discrete logarithm with respect to the \(\mathsf{g_d} = \mathsf{DiversifyHash}(\mathsf{d})\) that is included in the note commitment. This \(\mathsf{g_d}\) is determined by \(\mathsf{d}\) and is calculated again during note decryption. Thus either the note decryption fails, or the sender cannot make the proof. That proof is possible only with knowledge of the discrete logarithm.</p>
+<p>But that proof was part of the Sapling Output statement. Thus it depended on the soundness of the underlying Groth16 zk-SNARK. Thus it also depended on relatively strong cryptographic assumptions and a trusted setup.</p>
+<p>It is better to make the sender transfer sufficient information in the note plaintext to derive \(\mathsf{esk}\). Then, during note decryption, the recipient can check that \(\mathsf{epk} = [\mathsf{esk}]\, \mathsf{g_d}\) for the expected \(\mathsf{g_d}\). If this equation is false, the recipient can ignore the payment as invalid. For Sapling, this is a line of defense if the soundness of the zk-SNARK does not hold. For Orchard, this check is necessary, because \(\mathsf{epk} = [\mathsf{esk}]\, \mathsf{g_d}\) is <em>not</em> checked in the Action statement (for efficiency and simplicity).</p>
+<p>A simple alternative is to send \(\mathsf{esk}\) to the recipient in the note plaintext. But for that alternative, a larger note plaintext is necessary. With that alternative, the proof of IND-CCA2 security for in-band secret distribution is also compromised. To prevent these two problems, we use a key derivation to get both \(\mathsf{esk}\) and \(\mathsf{rcm}\).</p>
+</section>
+
+<section id="specification">
+<h2>Specification</h2>
+<p class="note">Note: The intent is that the specification in this ZIP agrees with version 2023.4.0 or later of the Zcash Protocol Specification <a class="ref" href="#protocol">[protocol]</a>. The intent is also that it agrees with the deployed implementations in <code>librustzcash</code> and the <code>orchard</code> crate.</p>
+<p class="note">Earlier versions of the protocol specification (2022.3.8 and earlier) did not agree with this ZIP. The difference was in the domain separators for \(\mathsf{PRF^{expand}}\) that are used to derive \(\mathsf{rcm}\) and \(\mathsf{esk}\). For Sapling, the protocol specification was different from the deployed implementations. For Orchard, this ZIP was different from the deployed implementations before December 2023.</p>
+<p>The definition of pseudo random functions (PRFs) is in section 4.1.2 of the Zcash Protocol Specification <a class="ref" href="#protocol-abstractprfs">[protocol-abstractprfs]</a>. We adapt \(\mathsf{PRF^{expand}}\) for the purposes of this ZIP. This function is keyed by a 256-bit key \(\mathsf{sk}\). Its input is a byte sequence of arbitrary length, and its output is a \(64\)-byte sequence.</p>
+
+<section id="changes-to-sapling-and-orchard-note-plaintexts">
+<h3>Changes to Sapling and Orchard Note plaintexts</h3>
+<p>The specification of note plaintext encodings is in section 5.5 of the Zcash Protocol Specification <a class="ref" href="#protocol-notept">[protocol-notept]</a>. Before the activation of this ZIP, the encoding of a Sapling note plaintext had this requirement: the first byte has the form \(\mathtt{0x01}\). This byte is the version of the note plaintext. Also, the note plaintext and its encoding contain a \(256\)-bit \(\mathsf{rcm}\) field.</p>
+<p>After the activation of this ZIP, senders <span class="kw" data-bcp14="MUST" tabindex="0">must</span> use this note plaintext format for Sapling or Orchard notes:</p>
+<ul>
+<li>The first byte of the encoding <span class="kw" data-bcp14="MUST" tabindex="0">must</span> have the form \(\mathtt{0x02}\) (the new note plaintext version).</li>
+<li>The field \(\mathsf{rcm}\) of the encoding has the new name \(\mathsf{rseed}\). The type of this field \(\mathsf{rseed}\) of the Sapling or Orchard note plaintext is no longer \(\mathsf{NoteCommit.Trapdoor}\) (the type that it had for Sapling). The field is now a \(32\)-byte sequence.</li>
+</ul>
+<p>One requirement is removed from the descriptions of note plaintexts in the Zcash Protocol Specification. That requirement was that the former \(\mathsf{rcm}\) field, interpreted as a little endian integer, is a scalar of the Jubjub elliptic curve.</p>
+<aside class="context">
+<p class="context-label">Context</p>
+<p>Orchard was introduced after the end of the grace period of this ZIP. Thus Orchard note plaintexts always have the lead byte \(\mathtt{0x02}\). From NU6.3 activation, Ironwood note plaintexts have a lead byte of \(\mathtt{0x03}\) or higher. The sets of lead bytes for the Orchard pool and the Ironwood pool stay disjoint for all block heights and transaction versions.</p>
+<p class="context-src verbatim">From: <a href="https://www.youtube.com/watch?v=cFwhlhIxQek">Zcash Brasil, Protocol Study #7: Sending, Receiving, and Scanning</a></p>
+</aside>
+</section>
+
+<section id="changes-to-the-process-of-sending-sapling-or-orchard-notes">
+<h3>Changes to the process of sending Sapling or Orchard notes</h3>
+<p>The process to send notes is described in section 4.7.2 of the Zcash Protocol Specification for Sapling <a class="ref" href="#protocol-saplingsend">[protocol-saplingsend]</a>. For Orchard, it is described in section 4.7.3 <a class="ref" href="#protocol-orchardsend">[protocol-orchardsend]</a>. Also, the process to encrypt a note is described in section 4.20.1 of the Zcash Protocol Specification <a class="ref" href="#protocol-saplingandorchardencrypt">[protocol-saplingandorchardencrypt]</a>. Before the activation of this ZIP, the sender sampled \(\mathsf{rcm^{new}}\) and the ephemeral private key \(\mathsf{esk}\) uniformly at random during this process.</p>
+<p>After the activation of this ZIP, the sender <span class="kw" data-bcp14="MUST" tabindex="0">must</span> instead sample a uniformly random \(32\)-byte sequence \(\mathsf{rseed}\). The note plaintext contains \(\mathsf{rseed}\) in the place of \(\mathsf{rcm^{new}}\).</p>
+<p>For Sapling:</p>
+<ul>
+<li>\(\mathsf{rcm^{new}}\) <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be derived as the output of \(\mathsf{ToScalar}(\mathsf{PRF^{expand}_{rseed}}([4]))\).</li>
+<li>\(\mathsf{esk}\) <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be derived as the output of \(\mathsf{ToScalar}(\mathsf{PRF^{expand}_{rseed}}([5]))\).</li>
+</ul>
+<p>For Orchard:</p>
+<ul>
+<li>\(\mathsf{rcm^{new}}\) <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be derived as the output of \(\mathsf{ToScalar}(\mathsf{PRF^{expand}_{rseed}}([5] \,||\, \underline{\text{ρ}}))\).</li>
+<li>\(\mathsf{esk}\) <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be derived as the output of \(\mathsf{ToScalar}(\mathsf{PRF^{expand}_{rseed}}([4] \,||\, \underline{\text{ρ}}))\).</li>
+<li>\(\text{φ}\) <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be derived as the output of \(\mathsf{ToScalar}(\mathsf{PRF^{expand}_{rseed}}([9] \,||\, \underline{\text{ρ}}))\).</li>
+</ul>
+<p>In these expressions, \(\underline{\text{ρ}} = \mathsf{I2LEOSP}_{256}(\mathsf{nf^{old}}\) from the same Action description \(\!)\).</p>
+<p class="note">Note: The domain separators \([4]\) and \([5]\) that are used in the input to \(\mathsf{PRF^{expand}_{rseed}}\) are swapped for Orchard relative to Sapling. The cause was an oversight, and there is no good reason for the difference.</p>
+<p class="note">The specified domain separators were corrected to agree with the deployed implementations in <code>librustzcash</code> and the <code>orchard</code> crate. This correction is in version 2023.4.0 of the Zcash Protocol Specification, and in this ZIP from December 2023.</p>
+</section>
+
+<section id="changes-to-the-process-of-receiving-sapling-or-orchard-notes">
+<h3>Changes to the process of receiving Sapling or Orchard notes</h3>
+<p>The process to receive notes in Sapling or Orchard is described in sections 4.20.2 and 4.20.3 of the Zcash Protocol Specification <a class="ref" href="#protocol-decryptivk">[protocol-decryptivk]</a> <a class="ref" href="#protocol-decryptovk">[protocol-decryptovk]</a>. (Only Sapling was deployed at the initial activation of this ZIP, but this ZIP now applies to both Sapling and Orchard.)</p>
+<p>There is a "grace period" of 32256 blocks that starts from the block where this ZIP activates. During the grace period, note plaintexts with lead byte \(\mathtt{0x01}\) <span class="kw" data-bcp14="MUST" tabindex="0">must</span> still be accepted.</p>
+<p>ActivationHeight is the activation height of this ZIP. GracePeriodEndHeight is ActivationHeight + 32256.</p>
+<p>The height of a transaction in a mined block is defined as the height of that block. An implementation <span class="kw" data-bcp14="MAY" tabindex="0">can</span> also decrypt mempool transactions. In that case, the height to use is the height of the next block at the time of the check. <span class="kw" data-bcp14="SHOULD NOT" tabindex="0">We recommend that</span> an implementation does not try to decrypt mempool transactions without a best-effort view of the current block chain height.</p>
+<aside class="context">
+<p class="context-label">Context</p>
+<p>After a wallet decrypts a mempool transaction, the wallet can show an incoming payment as "receiving" before a block includes the transaction. It is necessary to treat this decrypted information as provisional and private.</p>
+<p class="context-src verbatim">From: <a href="https://www.youtube.com/watch?v=cFwhlhIxQek">Zcash Brasil, Protocol Study #7: Sending, Receiving, and Scanning</a></p>
+</aside>
+<p>When the recipient of a note (with an incoming viewing key or a full viewing key) can decrypt a note plaintext, it does this check on the plaintext lead byte. The check depends on the height of the transaction that contains the note plaintext:</p>
+<ul>
+<li>If the height is less than ActivationHeight, the recipient accepts only \(\mathtt{0x01}\) as the plaintext lead byte.</li>
+<li>If the height is greater than or equal to ActivationHeight and less than GracePeriodEndHeight, the recipient accepts \(\mathtt{0x01}\) or \(\mathtt{0x02}\) as the plaintext lead byte.</li>
+<li>If the height is greater than or equal to GracePeriodEndHeight, the recipient accepts only \(\mathtt{0x02}\) as the plaintext lead byte.</li>
+</ul>
+<p>If the plaintext lead byte is not accepted, the note <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be discarded. But an exception applies if an implementation decrypted the note from a mempool transaction and the note was accepted at that time. In that case, if the transaction is later mined in a block after the end of the grace period, the note <span class="kw" data-bcp14="MAY" tabindex="0">can</span> be kept.</p>
+<p>A note plaintext with lead byte \(\mathtt{0x02}\) contains a field \(\mathsf{rseed}\) that is a \(32\)-byte sequence. This field is in the place of a scalar value \(\mathsf{rcm}\). During decryption and in all later contexts, the recipient derives \(\mathsf{rcm}\) with \(\mathsf{PRF^{expand}_{rseed}}\) in the same way as the sender. Refer to <a href="#changes-to-the-process-of-sending-sapling-or-orchard-notes">Changes to the process of sending Sapling or Orchard notes</a>. Also, the recipient <span class="kw" data-bcp14="MUST" tabindex="0">must</span> derive \(\mathsf{esk}\) as described in that section and check that \(\mathsf{epk} = [\mathsf{esk}]\, \mathsf{g_d}\). If this check is not satisfied, decryption <span class="kw" data-bcp14="MUST" tabindex="0">must</span> fail.</p>
+</section>
+
+<section id="consensus-rule-change-for-coinbase-transactions">
+<h3>Consensus rule change for coinbase transactions</h3>
+<p>This rule applies after the activation of this ZIP, to each Sapling output of a coinbase transaction. If the output is decrypted to a note plaintext as specified in <a class="ref" href="#zip-0213">[zip-0213]</a>, the note plaintext lead byte <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be equal to \(\mathtt{0x02}\).</p>
+<p>This rule applies even during the “grace period”. It also applies to funding stream outputs <a class="ref" href="#zip-0207">[zip-0207]</a> that are sent to shielded payment addresses, if there are any.</p>
+<p>NU5 activates after the end of the grace period <a class="ref" href="#zip-0252">[zip-0252]</a>. Thus for Orchard outputs, a note plaintext lead byte equal to \(\mathtt{0x02}\) is always necessary.</p>
+</section>
+</section>
+
+<section id="rationale">
+<h2>Rationale</h2>
+<p>The attack that is prevented here is an interactive attack. This attack is possible only if an adversary can break critical soundness properties of the underlying zk-SNARKs of Sapling. It is possibly valid to assume that this cannot occur, because of other damaging effects on the system. An example of such an effect is undetectable counterfeiting. But we tried to prevent all instances in the protocol where privacy (even against interactive attacks) depended on strong cryptographic assumptions.</p>
+<p>A different approach here is a source of confusion for users who were told that "privacy does not depend on zk-SNARK soundness" or similar claims.</p>
+<p>One alternative was to decrease the length of the <code>memo</code> field and ask the sender to supply \(\mathsf{esk}\) in the existing note plaintext. With this alternative, the transaction format does not change. But this alternative is harmful to users who now expect to have a \(512\)-byte memo field available. <span class="kw" data-bcp14="should" tabindex="0">We recommend that</span> changes to the memo field length are considered in a wider context than changes for cryptographic purposes.</p>
+<p>A second alternative is to transmit a signature of knowledge of a correct \(\mathsf{esk}\) in the place of \(\mathsf{esk}\) itself. But this alternative is apparently an unnecessary complication. It is also likely to be slower than to supply only \(\mathsf{esk}\).</p>
+<p>The purpose of the grace period is to decrease the loss-of-funds risk from non-conformant wallet implementations that send notes. The intent is that, during the grace period (of approximately 4 weeks), it is possible to identify wallets that still send plaintexts that agree with the old specification. It is then possible to persuade their developers to make the necessary updates.</p>
+<p>To be clear, such wallets are non-conformant, for this reason: it is a "<span class="kw" data-bcp14="MUST" tabindex="0">must</span>" requirement to send note plaintexts with lead byte \(\mathtt{0x02}\) <em>immediately</em> at the network upgrade (and to make the other changes in this specification). Note that nodes clear their mempools when the network upgrade activates. Thus nodes remove all plaintexts with lead byte \(\mathtt{0x01}\) that were sent conformantly and not mined before the network upgrade.</p>
+<p>Historical note: In practice, some note plaintexts with lead byte \(\mathtt{0x01}\) were sent non-conformantly even after the end of the specified grace period. ZecWallet extended its implementation of the grace period by 161280 more blocks (approximately 20 weeks) to make the recovery of these funds possible <a class="ref" href="#zecwallet-grace-extension">[zecwallet-grace-extension]</a>.</p>
+</section>
+
+<section id="security-and-privacy-considerations">
+<h2>Security and Privacy Considerations</h2>
+<p>An interactive attack is prevented by the changes in this ZIP. In that attack, an adversary who breaks only the knowledge soundness assumption of the zk-SNARK can link diversified addresses together. It is already assumed that the adversary cannot defeat the EC-DDH assumption of the Jubjub (or Pallas) elliptic curve. If the adversary can defeat that assumption, the adversary can do a linkability attack trivially.</p>
+<p>The naïve case is a protocol change where \(\mathsf{esk}\) is supplied directly to the recipient (and not derived through \(\mathsf{rseed}\)). The result of this change is an instance of key-dependent encryption. It is difficult or possibly impossible to prove that key-dependent encryption is secure with existing security notions.</p>
+<p>In our approach, we use a key derivation that is, in the end, a query to an oracle. Thus a proof of IND-CCA2 security can be written. In the proof, the oracle is reprogrammed to return bogus keys when necessary.</p>
+</section>
+
+<section id="deployment">
+<h2>Deployment</h2>
+<p>This ZIP is deployed with the Canopy network upgrade <a class="ref" href="#zip-0251">[zip-0251]</a>.</p>
+</section>
+
+<section id="reference-implementation">
+<h2>Reference Implementation</h2>
+<p>In zcashd:</p>
+<ul class="verbatim">
+<li><a href="https://github.com/zcash/zcash/pull/4578">https://github.com/zcash/zcash/pull/4578</a></li>
+</ul>
+<p>In librustzcash:</p>
+<ul class="verbatim">
+<li><a href="https://github.com/zcash/librustzcash/pull/258">https://github.com/zcash/librustzcash/pull/258</a></li>
+</ul>
+</section>
+
+<section id="acknowledgements">
+<h2>Acknowledgements</h2>
+<p>Sean Bowe and Zooko Wilcox found that diversified address unlinkability depended on the zk-SNARK knowledge assumption.</p>
+</section>
+
+<section id="references" class="verbatim">
+<h2>References</h2>
+<dl class="refs">
+<dt id="BCP14">[BCP14]</dt>
+<dd><a href="https://www.rfc-editor.org/info/bcp14">Information on BCP 14 — "RFC 2119: Key words for use in RFCs to Indicate Requirement Levels" and "RFC 8174: Ambiguity of Uppercase vs Lowercase in RFC 2119 Key Words"</a></dd>
+<dt id="protocol">[protocol]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf">Zcash Protocol Specification, Version 2023.4.0 or later</a></dd>
+<dt id="protocol-abstractprfs">[protocol-abstractprfs]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#abstractprfs">Zcash Protocol Specification, Version 2025.6.1 [NU6.1]. Section 4.1.2: Pseudo Random Functions</a></dd>
+<dt id="protocol-abstractcommit">[protocol-abstractcommit]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#abstractcommit">Zcash Protocol Specification, Version 2025.6.1 [NU6.1]. Section 4.1.8: Commitment</a></dd>
+<dt id="protocol-saplingkeycomponents">[protocol-saplingkeycomponents]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#saplingkeycomponents">Zcash Protocol Specification, Version 2025.6.1 [NU6.1]. Section 4.2.2: Sapling Key Components</a></dd>
+<dt id="protocol-orchardkeycomponents">[protocol-orchardkeycomponents]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#orchardkeycomponents">Zcash Protocol Specification, Version 2025.6.1 [NU6.1]. Section 4.2.3: Orchard Key Components</a></dd>
+<dt id="protocol-saplingsend">[protocol-saplingsend]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#saplingsend">Zcash Protocol Specification, Version 2025.6.1 [NU6.1]. Section 4.7.2: Sending Notes (Sapling)</a></dd>
+<dt id="protocol-orchardsend">[protocol-orchardsend]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#orchardsend">Zcash Protocol Specification, Version 2025.6.1 [NU6.1]. Section 4.7.3: Sending Notes (Orchard)</a></dd>
+<dt id="protocol-saplingandorchardencrypt">[protocol-saplingandorchardencrypt]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#saplingandorchardencrypt">Zcash Protocol Specification, Version 2025.6.1 [NU6.1]. Section 4.20.1: Encryption (Sapling and Orchard)</a></dd>
+<dt id="protocol-decryptivk">[protocol-decryptivk]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#decryptivk">Zcash Protocol Specification, Version 2025.6.1 [NU6.1]. Section 4.20.2: Decryption using an Incoming Viewing Key (Sapling and Orchard)</a></dd>
+<dt id="protocol-decryptovk">[protocol-decryptovk]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#decryptovk">Zcash Protocol Specification, Version 2025.6.1 [NU6.1]. Section 4.20.3: Decryption using an Outgoing Viewing Key (Sapling and Orchard)</a></dd>
+<dt id="protocol-concretediversifyhash">[protocol-concretediversifyhash]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#concretediversifyhash">Zcash Protocol Specification, Version 2025.6.1 [NU6.1]. Section 5.4.1.6: DiversifyHash^Sapling and DiversifyHash^Orchard Hash Functions</a></dd>
+<dt id="protocol-concretesaplingkeyagreement">[protocol-concretesaplingkeyagreement]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#concretesaplingkeyagreement">Zcash Protocol Specification, Version 2025.6.1 [NU6.1]. Section 5.4.5.3 Sapling Key Agreement</a></dd>
+<dt id="protocol-concreteorchardkeyagreement">[protocol-concreteorchardkeyagreement]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#concreteorchardkeyagreement">Zcash Protocol Specification, Version 2025.6.1 [NU6.1]. Section 5.4.5.5 Orchard Key Agreement</a></dd>
+<dt id="protocol-notept">[protocol-notept]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#notept">Zcash Protocol Specification, Version 2025.6.1 [NU6.1]. Section 5.5: Encodings of Note Plaintexts and Memo Fields</a></dd>
+<dt id="zip-0207">[zip-0207]</dt>
+<dd><a href="zip-0207.html">ZIP 207: Funding Streams</a></dd>
+<dt id="zip-0213">[zip-0213]</dt>
+<dd><a href="zip-0213.html">ZIP 213: Shielded Coinbase</a></dd>
+<dt id="zip-0251">[zip-0251]</dt>
+<dd><a href="zip-0251.html">ZIP 251: Deployment of the Canopy Network Upgrade</a></dd>
+<dt id="zip-0252">[zip-0252]</dt>
+<dd><a href="zip-0252.html">ZIP 252: Deployment of the NU5 Network Upgrade</a></dd>
+<dt id="zip-2005">[zip-2005]</dt>
+<dd><a href="zip-2005.html">ZIP 2005: Ironwood Quantum Recoverability</a></dd>
+<dt id="zecwallet-grace-extension">[zecwallet-grace-extension]</dt>
+<dd><a href="https://github.com/adityapk00/librustzcash/commit/c31a04a4dbfa5a2ac013139db229f41cd421754d">Commit c31a04a in aditypk00/librustzcash: Move ZIP-212 grace period to end of April</a></dd>
+</dl>
+</section>
+</main>
+</body>
+</html>

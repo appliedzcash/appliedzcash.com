@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="ste-source" content="zips/zip-0321.rst@c41951cc43">
+<title>ZIP 321: Payment Request URIs (STE)</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.33/dist/katex.min.css" integrity="sha384-fgYS3VC1089n2J3rVcEbXDHlnDLQ9B2Y1hvpQ720q1NvxCduQqT4JoGc4u2QCnzE" crossorigin="anonymous">
+<link rel="stylesheet" href="../style.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.33/dist/katex.min.js" integrity="sha384-YPHNAPyrxGS8BNnA7Q4ommqra8WQPEjooVSLzFgwgs8OXJBvadbyvx4QpfiFurGr" crossorigin="anonymous"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.33/dist/contrib/auto-render.min.js" integrity="sha384-JKXHIJf8PKPyDFptuKZoUyMRQJAmQKj4B4xyOca62ebJhciMYGiDdq/9twUUWyZH" crossorigin="anonymous" onload="renderMathInElement(document.body);"></script>
+</head>
+<body>
+<header class="site-head"><a href="../index.html">Zcash in Simplified Technical English</a></header>
+<main>
+<p class="ste-note">This page is the Simplified Technical English version of ZIP 321. The <a href="https://zips.z.cash/zip-0321">source ZIP</a> is the normative text. Read the <a href="../rules.html">writing rules</a> to understand the marked words.</p>
+
+<h1>ZIP 321: Payment Request URIs</h1>
+
+<pre>ZIP: 321
+Title: Payment Request URIs
+Owners: Kris Nuttycombe &lt;kris@nutty.land&gt;
+        Daira-Emma Hopwood &lt;daira@jacaranda.org&gt;
+Credits: Francisco Gindre
+Status: Active
+Category: Standards / Wallet
+Created: 2020-08-28
+Discussions-To: &lt;https://github.com/zcash/zips/issues/347&gt;
+Pull-Request: &lt;https://github.com/zcash/zips/pull/395&gt;
+License: MIT</pre>
+
+<section id="terminology">
+<h2>Terminology</h2>
+<p>On this page, STE words are in the place of the BCP 14 key words of the source. Refer to the <a href="../rules.html#keywords">key word table</a>.</p>
+<p>The terms "Testnet" and "Mainnet" have the definitions in section 3.11 of the Zcash Protocol Specification <a class="ref" href="#protocol-networks">[protocol-networks]</a>.</p>
+<p>In this document, these terms have the definitions in ZIP 227 <a class="ref" href="#zip-0227">[zip-0227]</a>:</p>
+<ul>
+<li>"Custom Asset"</li>
+<li>"Asset Identifier"</li>
+<li>"asset description"</li>
+</ul>
+<p>The terms below have these definitions:</p>
+<dl>
+<dt>payment</dt>
+<dd>A transfer of funds that is implemented by a shielded or transparent output of a Zcash transaction.</dd>
+<dt>payment request</dt>
+<dd>A request for a wallet to create one Zcash transaction that contains one or more payments.</dd>
+</dl>
+</section>
+
+<section id="abstract">
+<h2>Abstract</h2>
+<p>This ZIP contains a proposal for a standard format for payment request URIs. If a wallet understands this format, its user can create a transaction easily. To do this, the user clicks a link on a webpage or scans a QR code.</p>
+</section>
+
+<section id="motivation">
+<h2>Motivation</h2>
+<p>For a robust transactional ecosystem to develop for Zcash, it is necessary that vendors can make requests for payment. When this ZIP was first written, the best available option was to specify these items manually:</p>
+<ul>
+<li>a payment address</li>
+<li>a payment amount</li>
+<li>possibly, memo field content</li>
+</ul>
+<p>Of these three components, wallets at that time had a semi-automated function only to read payment addresses. Then it was necessary for the user to enter the payment amounts and all associated memo information manually. This manual entry is tedious and <span class="kw" data-bcp14="may" tabindex="0">can</span> cause errors. This is particularly true if a payment is for multiple recipients, or if the memo field information contains structured data that <span class="kw" data-bcp14="must" tabindex="0">must</span> be copied accurately.</p>
+<p>The purpose of this ZIP is to remove these problems. To do this, this ZIP contains a proposal for a standard format that wallet vendors <span class="kw" data-bcp14="may" tabindex="0">can</span> support. With this format, human intervention is necessary only for the approval of such a transaction, and not for its creation.</p>
+<p>In Bitcoin, two different standards exist: BIP 21 <a class="ref" href="#bip-0021">[bip-0021]</a> and BIP 70 <a class="ref" href="#bip-0070">[bip-0070]</a>. With these standards, vendors can make payment requests that wallets understand. BIP 21 has a URI format that a wallet can interpret to create simple transactions that have one recipient. BIP 70 has a protobuf-based protocol. With this protocol, requests for transactions of arbitrary complexity are possible.</p>
+<p>The purpose of the format in this ZIP is to be a middle ground between these approaches. The format is URI-based and applies to these two cases:</p>
+<ul>
+<li>the trivial use case</li>
+<li>the slightly more complex situation where a transaction <span class="kw" data-bcp14="may" tabindex="0">can</span> include payments to multiple recipients</li>
+</ul>
+</section>
+
+<section id="requirements">
+<h2>Requirements</h2>
+<p>The format <span class="kw" data-bcp14="must" tabindex="0">must</span> be a valid URI format <a class="ref" href="#RFC3986">[RFC3986]</a>.</p>
+<p>It <span class="kw" data-bcp14="must" tabindex="0">must</span> be possible to represent one or more tuples in the format. Each tuple has these items:</p>
+<ul>
+<li>a payment address</li>
+<li>an amount</li>
+<li>an asset (if applicable)</li>
+<li>an optional memo</li>
+</ul>
+</section>
+
+<section id="specification">
+<h2>Specification</h2>
+
+<section id="uri-syntax">
+<h3>URI Syntax</h3>
+<p>The syntax specification that follows is in ABNF <a class="ref" href="#RFC5234">[RFC5234]</a>.</p>
+<pre>zcashurn        = "zcash:" ( zcashaddress [ "?" zcashparams ] / "?" zcashparams )
+zcashaddress    = 1*( ALPHA / DIGIT )
+zcashparams     = zcashparam [ "&amp;" zcashparams ]
+zcashparam      = [ addrparam / amountparam / assetparam / memoparam / messageparam / labelparam / otherreqparam / otherparam ]
+NONZERO         = %x31-39
+DIGIT           = %x30-39
+paramindex      = "." NONZERO 0*3DIGIT
+addrparam       = "address"   [ paramindex ] "=" zcashaddress
+amountparam     = "amount"    [ paramindex ] "=" 1*DIGIT [ "." 1*8DIGIT ]
+assetparam      = "req-asset" [ paramindex ] "=" *base64url
+labelparam      = "label"     [ paramindex ] "=" *qchar
+memoparam       = "memo"      [ paramindex ] "=" *base64url
+messageparam    = "message"   [ paramindex ] "=" *qchar
+paramname       = ALPHA *( ALPHA / DIGIT / "+" / "-" )
+otherreqparam   = "req-" paramname [ paramindex ] [ "=" *qchar ]
+otherparam      = paramname [ paramindex ] [ "=" *qchar ]
+qchar           = unreserved / pct-encoded / allowed-delims / ":" / "@"
+allowed-delims  = "!" / "$" / "'" / "(" / ")" / "*" / "+" / "," / ";"</pre>
+<p>Here, these items have the definitions in <a class="ref" href="#RFC3986">[RFC3986]</a>:</p>
+<ul>
+<li><code>ALPHA</code></li>
+<li><code>unreserved</code></li>
+<li><code>pct-encoded</code></li>
+</ul>
+<p>"base64url" has the definition in <a class="ref" href="#base64url">[base64url]</a>, but with no padding.</p>
+<p class="note">Note: The alphabet of this encoding is different from the alphabet of the usual base64. The values 62 and 63 in the alphabet are encoded as <code>-</code> and <code>_</code>, in that sequence. Implementations <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> accept these characters that occur only in the usual base64:</p>
+<ul>
+<li><code>+</code></li>
+<li><code>/</code></li>
+<li><code>=</code></li>
+</ul>
+<p>The form <code>1*x</code> is the notation for one or more successive instances of the production <code>x</code>. The form <code>&lt;n&gt;*&lt;m&gt;x</code> is the notation for a minimum of <code>&lt;n&gt;</code> and a maximum of <code>&lt;m&gt;</code> instances of the production <code>x</code>.</p>
+<p class="note">Note: In this grammar, percent encoding is not valid outside the productions that include <code>qchar</code>. That is, percent encoding is valid only in the values of these parameters:</p>
+<ul>
+<li>label</li>
+<li>message</li>
+<li><code>otherreqparam</code></li>
+<li><code>otherparam</code></li>
+</ul>
+<p>A URI that is given as a ZIP 321 URI, but that cannot be parsed with the grammar above, <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> be accepted.</p>
+</section>
+
+<section id="uri-semantics">
+<h3>URI Semantics</h3>
+<p>A ZIP-321 URI is a request to create a transaction that has one or more <em>payments</em>. If the request is for only one payment, <span class="kw" data-bcp14="SHOULD" tabindex="0">we recommend that</span> the recipient address is in the <code>hier-part</code> component of the RFC 3986 URI. If not, multiple recipient addresses can be specified with <code>addrparam</code> parameters that have different indices.</p>
+<p>For the purposes of payment creation, these items are interpreted as associated with the same payment when they have the same <code>paramindex</code> (this includes the empty <code>paramindex</code>):</p>
+<ul>
+<li>addresses</li>
+<li>amounts</li>
+<li>labels</li>
+<li>messages</li>
+</ul>
+<p>A <code>paramindex</code> <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> have one or more leading zeros. The sequence of the parameters has no significance. It is not necessary for <code>paramindex</code> values to be sequential.</p>
+<p><span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> implementations create one transaction that contains payments to all of the specified instances of <code>zcashaddress</code>. Thus the number of such addresses is limited by the restrictions on transaction creation. In general, this limit depends, as a minimum, on the mix of destination address types.</p>
+<p>For example, assume that all payments are to Sapling payment addresses (each address is specified directly or as a Receiver of a Unified Address). The limit in <a class="ref" href="#protocol-saplingbalance">[protocol-saplingbalance]</a> then has an implication for a ZIP-321 URI that is a request for more than 2109 different payments. The creation of a transaction for such a URI can fail. The effective limit can be lower if the request includes payments to Orchard addresses or to other future types of address.</p>
+<p>A URI of the form <code>zcash:&lt;address&gt;?...</code> <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be considered equivalent to a URI of the form <code>zcash:?address=&lt;address&gt;&amp;...</code>. Here, <code>&lt;address&gt;</code> is an instance of <code>zcashaddress</code>.</p>
+<p>If one or more non-address parameters have a given <code>paramindex</code>, the URI <span class="kw" data-bcp14="MUST" tabindex="0">must</span> contain an address parameter that has that <code>paramindex</code>. There <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> be more than one occurrence of a given parameter and <code>paramindex</code>.</p>
+<p>A URI that contains both an <code>amount</code> parameter and a <code>req-asset</code> parameter at the same <code>paramindex</code> <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be rejected.</p>
+<p><span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> implementations do a check that each instance of <code>zcashaddress</code> is a valid string encoding of an address other than a Sprout address. The subsections of section 5.6 (<span class="verbatim">Encoding of Addresses and Keys</span>) of the Zcash protocol specification <a class="ref" href="#protocol-addressandkeyencoding">[protocol-addressandkeyencoding]</a> contain the specification of these encodings. At the time of writing, this includes the address formats that follow:</p>
+<ul>
+<li>a Zcash transparent address, as defined in <a class="ref" href="#protocol-transparentaddrencoding">[protocol-transparentaddrencoding]</a>, in Base58Check <a class="ref" href="#base58check">[base58check]</a>;</li>
+<li>a Zcash Sapling payment address, as defined in <a class="ref" href="#protocol-saplingpaymentaddrencoding">[protocol-saplingpaymentaddrencoding]</a>, in Bech32 <a class="ref" href="#zip-0173">[zip-0173]</a>;</li>
+<li>a Zcash Unified Address, as defined in <a class="ref" href="#protocol-unifiedencodings">[protocol-unifiedencodings]</a> and <a class="ref" href="#zip-0316">[zip-0316]</a>, in Bech32m <a class="ref" href="#bip-0350">[bip-0350]</a>.</li>
+</ul>
+<p>New address formats <span class="kw" data-bcp14="may" tabindex="0">can</span> be added to <a class="ref" href="#protocol-addressandkeyencoding">[protocol-addressandkeyencoding]</a> in the future. <span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> these formats are supported, even if this ZIP is not updated to include them explicitly.</p>
+<p>If the intended network of the payment URI (Testnet or Mainnet) is available from the context, <span class="kw" data-bcp14="SHOULD" tabindex="0">we recommend</span> a check that each address is for the correct network.</p>
+<p>For payments to Unified Addresses, all of the requirements of ZIP 316 <a class="ref" href="#zip-0316">[zip-0316]</a> apply.</p>
+<p>Sprout addresses <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> be supported in payment requests. The rationale is that, from the activation of the Canopy network upgrade, transfers to Sprout addresses are restricted by ZIP 211 <a class="ref" href="#zip-0211">[zip-0211]</a>. In general, it cannot be expected that senders have funds available in the Sprout pool to satisfy requests for payment to a Sprout address. It is possible that the same rationale applies to other address types in the future. In that case, <span class="kw" data-bcp14="should" tabindex="0">we recommend that</span> an update of this ZIP to exclude these types is considered, as part of their deprecation.</p>
+</section>
+
+<section id="custom-assets">
+<h3>Custom Assets</h3>
+<p>With the <code>req-asset</code> parameter, it is possible to specify both an Asset Identifier and an amount for a payment. The encoding of this parameter is as follows:</p>
+<p>\(\hspace{2em}\mathtt{asset} = \mathsf{base64url}\big([\mathtt{0x00}] \,||\, \mathsf{I2LEOSP}_{64}(value) \,||\, \mathsf{EncodeAssetId}(\mathsf{AssetId})\big)\)</p>
+<p>The encoding format is identified by the leading version byte (<code>0x00</code>). For version <code>0x00</code>, the next 8 bytes are the amount as an unsigned 64-bit integer in little-endian byte order. The encoded \(\mathsf{AssetId}\) follows, as defined in ZIP 227 <a class="ref" href="#zip-0227-asset-identifier">[zip-0227-asset-identifier]</a>.</p>
+<p>Future versions <span class="kw" data-bcp14="MAY" tabindex="0">can</span> have different structures or lengths after the version byte. Implementations <span class="kw" data-bcp14="MUST" tabindex="0">must</span> use the version value to find how to decode the remainder of the parameter.</p>
+<p>If no <code>req-asset</code> parameter is present, the payment <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be considered to be for ZEC. In that case, the transfer amount in ZEC is specified with the <code>amount</code> parameter.</p>
+<p>Only Orchard receivers are valid for Custom Asset payments. Thus a payment request for a Custom Asset <span class="kw" data-bcp14="MUST" tabindex="0">must</span> have a Unified Address that includes a minimum of one Orchard receiver.</p>
+
+<section id="example">
+<h4>Example</h4>
+<details>
+<summary class="verbatim">Click to show/hide</summary>
+<p>Assume that the asset description is "USD testing", with an invented digest and an invented issuer key as inputs. The resulting 66-byte value is:</p>
+<pre>0000deadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeef
+11223344556677889900aabbccddeeff00112233445566778899aabbccddeeff</pre>
+<p>The purpose is to create a URI that is a request for a payment of <code>10055</code> minimal units of this asset (hypothetically, this amount is 100.55 USD):</p>
+<pre>100.55 USD = 10055 minimal units
+= 0x0000000000002747
+= 47 27 00 00 00 00 00 00 (8 bytes, little-endian)</pre>
+<p>These items are concatenated:</p>
+<ul>
+<li>the version byte</li>
+<li>the amount</li>
+<li>the asset id</li>
+</ul>
+<p>The result is (in hex):</p>
+<pre>00
+4727000000000000
+0000deadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeef
+11223344556677889900aabbccddeeff00112233445566778899aabbccddeeff</pre>
+<p>The base64url encoding (with no padding) of the full 75-byte blob is (100 characters):</p>
+<pre>AEcnAAAAAAAAAADerb7v3q2-796tvu_erb7v3q2-796tvu_erb7v3q2-7xEiM0RVZneImQCqu8zd7v8AESIzRFVmd4iZqrvM3e7_</pre>
+<p>A payment URI with this <code>req-asset</code> can be as follows:</p>
+<pre>zcash:utest1q9d6gqg...7y0d9zj7ns2ceqk4j0d6ngqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq7e4t0p
+  ?req-asset=AEcnAAAAAAAAAADerb7v3q2-796tvu_erb7v3q2-796tvu_erb7v3q2-7xEiM0RVZneImQCqu8zd7v8AESIzRFVmd4iZqrvM3e7_</pre>
+</details>
+</section>
+</section>
+
+<section id="zec-transfer-amount">
+<h3>ZEC Transfer Amount</h3>
+<p>If an <code>amount</code> parameter is given, its value is interpreted as decimal ZEC.</p>
+<p>If a decimal fraction is present, a period (<code>.</code>) <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be used as the separating character between the whole number and the decimal fraction. Also in that case, both the whole number and the decimal fraction <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be nonempty. Other separators are prohibited (for example, commas for grouping or thousands).</p>
+<p>Leading zeros in the whole number or trailing zeros in the decimal fraction are ignored. There <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> be more than 8 digits in the decimal fraction.</p>
+<p>For example:</p>
+<ul>
+<li>Each of these parameters is interpreted as 50 ZEC:
+<ul>
+<li><code>amount=50.00</code></li>
+<li><code>amount=50</code></li>
+<li><code>amount=050</code></li>
+</ul>
+</li>
+<li><code>amount=0.5</code> or <code>amount=00.500</code> is interpreted as 0.5 ZEC.</li>
+<li>Each of these parameters is invalid:
+<ul>
+<li><code>amount=50,000.00</code></li>
+<li><code>amount=50,00</code></li>
+<li><code>amount=50.</code></li>
+<li><code>amount=.5</code></li>
+<li><code>amount=0.123456789</code></li>
+</ul>
+</li>
+</ul>
+<p>The amount <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> be greater than 21000000 ZEC (in general, ZEC monetary amounts in Zcash cannot be greater than this value).</p>
+</section>
+
+<section id="query-keys">
+<h3>Query Keys</h3>
+<dl>
+<dt>label</dt>
+<dd>A label for an address (for example, the name of the receiver). When an implementation renders a payment for inspection by the user, a label can be present at a <code>paramindex</code>. In that case, <span class="kw" data-bcp14="SHOULD" tabindex="0">we recommend that</span> the implementation shows this label (if possible) and also the associated address. If the label is shown, it <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be identifiable as different from the address.</dd>
+<dt>address</dt>
+<dd>A Zcash address string (shielded or transparent).</dd>
+<dt>memo</dt>
+<dd>The contents for the Zcash shielded memo field, encoded as base64url with no <code>=</code> padding. The length of the decoded memo contents <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> be greater than 512 bytes. If the contents are shorter, they are filled with trailing zeros to 512 bytes. Parsers <span class="kw" data-bcp14="MUST" tabindex="0">must</span> consider the full URI invalid if memos cannot be used with the address that is associated with the same <code>paramindex</code> (that is, the address is a transparent address).</dd>
+<dt>message</dt>
+<dd>A message that implementations can show to the user. The purpose is to give descriptive information about the payment at the associated <code>paramindex</code>.</dd>
+</dl>
+</section>
+
+<section id="examples">
+<h3>Examples</h3>
+
+<section id="valid-examples">
+<h4>Valid examples</h4>
+<pre>zcash:ztestsapling10yy2ex5dcqkclhc7z7yrnjq2z6feyjad56ptwlfgmy77dmaqqrl9gyhprdx59qgmsnyfska2kez?amount=1&amp;memo=VGhpcyBpcyBhIHNpbXBsZSBtZW1vLg&amp;message=Thank%20you%20for%20your%20purchase</pre>
+<p>This is a valid payment request for a payment of 1 ZEC to one shielded Sapling address. It has a base64url-encoded memo and a message for the wallet to show.</p>
+<pre>zcash:?address=tmEZhbWHTpdKMw5it8YDspUXSMGQyFwovpU&amp;amount=123.456&amp;address.1=ztestsapling10yy2ex5dcqkclhc7z7yrnjq2z6feyjad56ptwlfgmy77dmaqqrl9gyhprdx59qgmsnyfska2kez&amp;amount.1=0.789&amp;memo.1=VGhpcyBpcyBhIHVuaWNvZGUgbWVtbyDinKjwn6aE8J-PhvCfjok</pre>
+<p>This is a valid payment request with one transparent recipient address and one shielded Sapling recipient address. It has a base64url-encoded Unicode memo for the shielded recipient.</p>
+<pre>zcash:?address=utest1qpsw0d7s6e5t7dv8x8yyw5e4v4jh8p5kux6g5v4kthh0nngwh2c5ue2x8p3wxy7qsqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq7egr7p
+  &amp;req-asset=AEcnAAAAAAAAAADerb7v3q2-796tvu_erb7v3q2-796tvu_erb7v3q2-7xEiM0RVZneImQCqu8zd7v8AESIzRFVmd4iZqrvM3e7_
+  &amp;address.1=utest1qplk9cnv5u2r0z8a3g7yyjv4x3v5h4d0nx3uq36zj2u4p6h9ty4g8r9xk2q0d2n7qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq4u3aq
+  &amp;req-asset.1=AJAIAwAAAAAAADerb7v3q2-796tvu_erb7v3q2-796tvu_erb7v3q2-7xEiM0RVZneImQCqu8zd7v8AESIzRFVmd4iZqrvM3e7_</pre>
+<p>This is a valid payment request with two recipients. Each recipient has a different Unified Address that includes an Orchard receiver. Each <code>req-asset</code> value is the encoding of these items, in this sequence:</p>
+<ol>
+<li>a version byte (<code>0x00</code>)</li>
+<li>an 8-byte unsigned integer amount in minimal units</li>
+<li>a 66-byte <code>EncodeAssetId</code></li>
+</ol>
+<p>In this example, the two payments are for the same asset. The first payment is a request for 10 055 minimal units (100.55 "USD testing"). The second payment is a request for 250 000 minimal units (2 500.00 "USD testing").</p>
+</section>
+
+<section id="invalid-examples">
+<h4>Invalid Examples</h4>
+<pre>zcash:?amount=3491405.05201255&amp;address.1=ztestsapling10yy2ex5dcqkclhc7z7yrnjq2z6feyjad56ptwlfgmy77dmaqqrl9gyhprdx59qgmsnyfska2kez&amp;amount.1=5740296.87793245</pre>
+<p>This is an invalid payment request. It does not have a payment address with an empty <code>paramindex</code>.</p>
+<pre>zcash:?address=tmEZhbWHTpdKMw5it8YDspUXSMGQyFwovpU&amp;amount=1&amp;amount.1=2&amp;address.2=ztestsapling10yy2ex5dcqkclhc7z7yrnjq2z6feyjad56ptwlfgmy77dmaqqrl9gyhprdx59qgmsnyfska2kez</pre>
+<p>This payment request is also invalid. It does not have <code>address.1=</code>.</p>
+<pre>zcash:?address.0=ztestsapling10yy2ex5dcqkclhc7z7yrnjq2z6feyjad56ptwlfgmy77dmaqqrl9gyhprdx59qgmsnyfska2kez&amp;amount.0=2</pre>
+<p>This payment request is also invalid. <code>address.0=</code> and <code>amount.0=</code> are not valid, because leading 0s are prohibited in <code>paramindex</code>.</p>
+<pre>zcash:?amount=1.234&amp;amount=2.345&amp;address=tmEZhbWHTpdKMw5it8YDspUXSMGQyFwovpU
+
+zcash:?amount.1=1.234&amp;amount.1=2.345&amp;address.1=tmEZhbWHTpdKMw5it8YDspUXSMGQyFwovpU</pre>
+<p>These payment requests are also invalid. They have duplicate <code>amount=</code> or <code>amount.1=</code> fields.</p>
+<pre>zcash:tmEZhbWHTpdKMw5it8YDspUXSMGQyFwovpU?amount=1%30
+zcash:tmEZhbWHTpdKMw5it8YDspUXSMGQyFwovpU?%61mount=1
+zcash:%74mEZhbWHTpdKMw5it8YDspUXSMGQyFwovpU?amount=1</pre>
+<p>These payment requests are invalid. Percent encoding is valid only in <code>qchar</code> productions. These productions do not include the items that follow:</p>
+<ul>
+<li>addresses</li>
+<li>amounts</li>
+<li>parameter names</li>
+</ul>
+<pre>zcash://tmEZhbWHTpdKMw5it8YDspUXSMGQyFwovpU?amount=1</pre>
+<p>This payment request is invalid. <code>//</code> is not valid in the grammar. ZIP 321 URIs are not "hierarchical URIs" in the sense of the definition in <a class="ref" href="#RFC3986">[RFC3986]</a> section 1.2.3. They do not have an "authority component".</p>
+<pre>zcash:?address=ztestsapling10yy2ex5dcqkclhc7z7yrnjq2z6feyjad56ptwlfgmy77dmaqqrl9gyhprdx59qgmsnyfska2kez
+  &amp;amount=5
+  &amp;req-asset=not@valid!chars</pre>
+<p>This payment request is invalid for these reasons:</p>
+<ul>
+<li>A Sapling address is used with a <code>req-asset</code> parameter. Sapling receivers are not valid for Custom Asset payments (only Unified Addresses with an Orchard receiver are valid).</li>
+<li>The <code>req-asset</code> value contains characters (for example, <code>@</code>, <code>!</code>) that are not valid in base64url.</li>
+<li>The <code>amount</code> parameter is present together with <code>req-asset</code>. These parameters are mutually exclusive.</li>
+</ul>
+</section>
+</section>
+
+<section id="forward-compatibility">
+<h3>Forward compatibility</h3>
+<p>Variables that have the prefix <code>req-</code> are considered mandatory. If a parser does not understand any variables that have the prefix <code>req-</code>, it <span class="kw" data-bcp14="MUST" tabindex="0">must</span> consider the full URI invalid. <span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> all other variables that are not understood, but that do not have the prefix <code>req-</code>, are ignored.</p>
+<p><code>req-</code> is possibly part of a given parameter name that <span class="kw" data-bcp14="may" tabindex="0">can</span> be defined in a future version of this ZIP. It is not a modifier that can be applied to an arbitrary parameter. The parameters that were originally defined are:</p>
+<ul>
+<li><code>address</code></li>
+<li><code>amount</code></li>
+<li><code>label</code></li>
+<li><code>memo</code></li>
+<li><code>message</code></li>
+</ul>
+<p>None of these parameters include the <code>req-</code> prefix, because all conformant ZIP 321 URI parsers <span class="kw" data-bcp14="REQUIRED" tabindex="0">must</span> understand these parameters.</p>
+</section>
+
+<section id="backward-compatibility">
+<h3>Backward compatibility</h3>
+<p>At the time of writing of this ZIP, several implementations already have a <code>zcash:</code> URI scheme that is similar to this one. But usually, they do not have the additional <code>req-</code> prefix requirement or the facility to specify multiple payments with <code>paramindex</code>. In some URIs, the address is specified as an <code>address=</code> query parameter and not in the <code>hier-part</code> of the URI. In general, these implementations also do not support such URIs, even such URIs that have only one payment. It is also <span class="kw" data-bcp14="may" tabindex="0">possible</span> that they do not support the <code>memo</code> parameter, or <span class="kw" data-bcp14="may" tabindex="0">possible</span> that they do not interpret it as base64url-encoded.</p>
+</section>
+</section>
+
+<section id="references" class="verbatim">
+<h2>References</h2>
+<dl class="refs">
+<dt id="BCP14">[BCP14]</dt>
+<dd><a href="https://www.rfc-editor.org/info/bcp14">Information on BCP 14 — "RFC 2119: Key words for use in RFCs to Indicate Requirement Levels" and "RFC 8174: Ambiguity of Uppercase vs Lowercase in RFC 2119 Key Words"</a></dd>
+<dt id="RFC5234">[RFC5234]</dt>
+<dd><a href="https://www.rfc-editor.org/rfc/rfc5234.html">RFC 5234: Augmented BNF for Syntax Specifications: ABNF</a></dd>
+<dt id="RFC3986">[RFC3986]</dt>
+<dd><a href="https://www.rfc-editor.org/rfc/rfc3986.html#appendix-A">RFC 3986: URI Generic Syntax, Appendix A. Collected ABNF for URI</a></dd>
+<dt id="base64url">[base64url]</dt>
+<dd><a href="https://www.rfc-editor.org/rfc/rfc4648.html#section-5">RFC 4648 section 5: Base64 Encoding with URL and Filename Safe Alphabet</a></dd>
+<dt id="bip-0021">[bip-0021]</dt>
+<dd><a href="https://github.com/bitcoin/bips/blob/master/bip-0021.mediawiki">BIP 21: URI Scheme</a></dd>
+<dt id="bip-0070">[bip-0070]</dt>
+<dd><a href="https://github.com/bitcoin/bips/blob/master/bip-0070.mediawiki">BIP 70: Payment Protocol</a></dd>
+<dt id="bip-0350">[bip-0350]</dt>
+<dd><a href="https://github.com/bitcoin/bips/blob/master/bip-0350.mediawiki">BIP 350: Bech32m format for v1+ witness addresses</a></dd>
+<dt id="base58check">[base58check]</dt>
+<dd><a href="https://en.bitcoin.it/wiki/Base58Check_encoding">Bitcoin Wiki: Base58Check encoding</a></dd>
+<dt id="zip-0173">[zip-0173]</dt>
+<dd><a href="zip-0173.html">ZIP 173: Bech32 Format</a></dd>
+<dt id="zip-0211">[zip-0211]</dt>
+<dd><a href="zip-0211.html">ZIP 211: Disabling Addition of New Value to the Sprout Value Pool</a></dd>
+<dt id="zip-0227">[zip-0227]</dt>
+<dd><a href="zip-0227.html">ZIP 227: Issuance of Zcash Shielded Assets</a></dd>
+<dt id="zip-0227-asset-identifier">[zip-0227-asset-identifier]</dt>
+<dd><a href="zip-0227.html#asset-identifier">ZIP 227: Issuance of Zcash Shielded Assets — Asset Identifier</a></dd>
+<dt id="zip-0316">[zip-0316]</dt>
+<dd><a href="zip-0316.html">ZIP 316: Unified Addresses and Unified Viewing Keys</a></dd>
+<dt id="protocol-networks">[protocol-networks]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#networks">Zcash Protocol Specification, Version 2023.4.0. Section 3.11: Mainnet and Testnet</a></dd>
+<dt id="protocol-saplingbalance">[protocol-saplingbalance]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#saplingbalance">Zcash Protocol Specification, Version 2023.4.0. Section 4.12: Balance and Binding Signature (Sapling)</a></dd>
+<dt id="protocol-addressandkeyencoding">[protocol-addressandkeyencoding]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#addressandkeyencoding">Zcash Protocol Specification, Version 2023.4.0. Section 5.6: Encodings of Addresses and Keys</a></dd>
+<dt id="protocol-transparentaddrencoding">[protocol-transparentaddrencoding]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#transparentaddrencoding">Zcash Protocol Specification, Version 2023.4.0. Section 5.6.1.1: Transparent Addresses</a></dd>
+<dt id="protocol-saplingpaymentaddrencoding">[protocol-saplingpaymentaddrencoding]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#saplingpaymentaddrencoding">Zcash Protocol Specification, Version 2023.4.0. Section 5.6.3.1: Sapling Payment Addresses</a></dd>
+<dt id="protocol-unifiedencodings">[protocol-unifiedencodings]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#unifiedencodings">Zcash Protocol Specification, Version 2023.4.0. Section 5.6.4.1: Unified Payment Addresses and Viewing Keys</a></dd>
+</dl>
+</section>
+</main>
+</body>
+</html>

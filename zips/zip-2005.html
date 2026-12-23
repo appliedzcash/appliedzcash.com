@@ -1,0 +1,1446 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="ste-source" content="zips/zip-2005.md@c41951cc43">
+<title>ZIP 2005: Ironwood Quantum Recoverability (STE)</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.33/dist/katex.min.css" integrity="sha384-fgYS3VC1089n2J3rVcEbXDHlnDLQ9B2Y1hvpQ720q1NvxCduQqT4JoGc4u2QCnzE" crossorigin="anonymous">
+<link rel="stylesheet" href="../style.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.33/dist/katex.min.js" integrity="sha384-YPHNAPyrxGS8BNnA7Q4ommqra8WQPEjooVSLzFgwgs8OXJBvadbyvx4QpfiFurGr" crossorigin="anonymous"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.33/dist/contrib/auto-render.min.js" integrity="sha384-JKXHIJf8PKPyDFptuKZoUyMRQJAmQKj4B4xyOca62ebJhciMYGiDdq/9twUUWyZH" crossorigin="anonymous" onload="renderMathInElement(document.body);"></script>
+</head>
+<body>
+<header class="site-head"><a href="../index.html">Zcash in Simplified Technical English</a></header>
+<main>
+<p class="ste-note">This page is the Simplified Technical English version of ZIP 2005. The <a href="https://zips.z.cash/zip-2005">source ZIP</a> is the normative text. Read the <a href="../rules.html">writing rules</a> to understand the marked words.</p>
+
+<h1>ZIP 2005: Ironwood Quantum Recoverability</h1>
+
+<pre>ZIP: 2005
+Title: Ironwood Quantum Recoverability
+Owners: Daira-Emma Hopwood &lt;daira@jacaranda.org&gt;
+        Jack Grigg &lt;thestr4d@gmail.com&gt;
+Credits: Sean Bowe
+         Dev Ojha
+         Kris Nuttycombe
+Status: Final
+Category: Consensus
+Created: 2025-03-31
+License: MIT
+Discussions-To: &lt;https://github.com/zcash/zips/issues/1135&gt;
+Pull-Request: &lt;https://github.com/zcash/zips/pull/1126&gt;
+              &lt;https://github.com/zcash/zips/pull/1184&gt;
+              &lt;https://github.com/zcash/zips/pull/1275&gt;</pre>
+
+<section id="terminology">
+<h2>Terminology</h2>
+<p>On this page, STE words are in the place of the BCP 14 key words of the source. Refer to the <a href="../rules.html#keywords">key word table</a>.</p>
+<p>The term "network upgrade" in this document has the meaning that is given in ZIP 200. <a class="ref" href="#zip-0200">[zip-0200]</a></p>
+<p>The character § is used in references to sections of the Zcash Protocol Specification. <a class="ref" href="#protocol-updated">[protocol-updated]</a></p>
+<p>The terms "Mainnet" and "Testnet" have the meaning that is given in § 3.12 <span class="verbatim">‘Mainnet and Testnet’</span>. <a class="ref" href="#protocol-updated-networks">[protocol-updated-networks]</a></p>
+<p>We use a convention of the protocol specification. An \(\underline{\mathsf{underlined}}\) variable is a byte sequence. A variable that has the suffix \(\star\) is a bit-sequence encoding of an elliptic curve point.</p>
+<p>The notation \({k \choose n}\) is the binomial coefficient. The binomial coefficient is the number of ways to select \(n\) items from a set of \(k\). It is equal to \(\frac{k!}{n!(k-n)!}\) for \(0 \leq n \leq k\).</p>
+<p>To be brief, we use short forms of some names in the discussion sections of this ZIP:</p>
+<ul>
+<li>\(\mathsf{H^{rcm}}\) is the short form of \(\mathsf{H^{rcm,Orchard}}\).</li>
+<li>\(\mathsf{PRF^{nf}}\) is the short form of \(\mathsf{PRF^{nfOrchard}}\).</li>
+<li>\(\mathcal{K}\) is the short form of \(\mathcal{K}^{\mathsf{Orchard}}\).</li>
+<li>The names of the other hash functions that are specific to the Orchard protocol have similar short forms.</li>
+</ul>
+<p>The full forms are used in the changes to the protocol specification and to other ZIPs.</p>
+<p>We use the syntax \(\mathsf{Constructor}_1(T_1) \mid \mathsf{Constructor}_2(T_2)\) for a tagged union type that has the tags \(\mathsf{Constructor}_1\) and \(\mathsf{Constructor}_2\). A \(\text{match}\) construct can be used to destructure such types:</p>
+<p>\[\hspace{2em}\text{match } e \text{ with} \begin{cases}
+    \mathsf{Constructor}_1(t_1) \!\!\!&amp;\Rightarrow f(t_1) \\
+    \mathsf{Constructor}_2(t_2) \!\!\!&amp;\Rightarrow g(t_2)\textsf{.}
+  \end{cases}\]</p>
+<p>The terms "<em>Ironwood pool</em>" and "<em>Orchard pool</em>" have the meaning that is given in <a class="ref" href="#zip-0229">[zip-0229]</a>. As in the protocol specification, we use <em>slanted text</em> for pool names. The purpose is to show the difference between pool names and shielded protocols more clearly.</p>
+<p>The terms "recoverable note" and "recoverable note plaintext" refer to a note or a note plaintext that was created as specified in this ZIP. At initial deployment, these are necessarily <em>Ironwood-pool</em> notes or note plaintexts.</p>
+<p>The term "Recovery Protocol" refers to a possible new shielded protocol. With such a protocol, it is possible to recover funds that are held in recoverable <em>Ironwood-pool</em> notes. This ZIP contains an outline of the Recovery Protocol but not its details: many of its design decisions are intentionally left open. If the ZSA extension to the Orchard protocol <a class="ref" href="#zip-0226">[zip-0226]</a> <a class="ref" href="#zip-0227">[zip-0227]</a> is deployed, notes created as specified in that extension are also recoverable with the Recovery Protocol.</p>
+</section>
+
+<section id="abstract">
+<h2>Abstract</h2>
+<p>This ZIP contains a proposal for a change to the construction of notes. The change is to be deployed for the <em>Ironwood pool</em> <a class="ref" href="#zip-0229">[zip-0229]</a>. The change is designed to increase the long-term resilience of Zcash against a significant possible threat to its security from quantum computers. With this change alone, the protocol is not secure against quantum adversaries. But the change is intended to support a smoother transition to future versions of Zcash that are designed to be secure against them.</p>
+<p>The existing Zcash shielded protocols depend on the hardness of finding discrete logarithms. An adversary who can find them, with quantum computers or by other means, can steal or forge funds. If it becomes necessary to disable these protocols to prevent such attacks, a Recovery Protocol can be used to recover funds from the <em>Ironwood pool</em>. This Recovery Protocol is expected to stay secure against discrete-logarithm-breaking adversaries and quantum adversaries. With this change alone, Zcash is not secure against attacks that use quantum computers. But this change is a necessary and substantial step toward that goal.</p>
+<p>Recovery is not possible for funds that are still in the <em>Sprout</em>, <em>Sapling</em>, or <em>Orchard pools</em>. All such funds become inaccessible after their related protocols are disabled. To get the advantage of this change, <span class="kw" data-bcp14="should" tabindex="0">we recommend that</span> these funds are migrated to the <em>Ironwood pool</em>.</p>
+</section>
+
+<section id="motivation">
+<h2>Motivation</h2>
+<p>If quantum computers become practical, difficult problems occur for the Zcash community. The same is true for any other attack that makes it possible to find discrete logarithms on the elliptic curves used in Zcash. An adversary who can calculate discrete logarithms can cause arbitrary inflation or steal the funds of users. (In fact, one discrete logarithm is sufficient.)</p>
+<p>A critical point is that the note commitment algorithms of the Sapling and Orchard shielded protocols are not post-quantum binding. Assume that the proof system is upgraded to one that is believed to be secure against quantum computers. Assume also that the note commitment tree is reconstructed (from public information) to use an applicable hash function. A quantum adversary or a discrete-logarithm-breaking adversary can then still forge and spend notes that are not actually in the commitment tree. Thus the adversary breaks the Balance property.</p>
+<p>This ZIP contains a proposal for a small change to the derivation of Orchard-protocol notes. The change applies to all notes in the new <em>Ironwood pool</em>. If this change is made a long time before quantum computers become viable, users have time to move their funds to the <em>Ironwood pool</em>. These funds then stay safe and recoverable after a later post-quantum transition.</p>
+<p>For this change, no change to the Orchard-protocol <strong>circuits</strong> (or the proposed OrchardZSA-protocol <strong>circuits</strong>) is necessary at this time. A decision on the proof system or the note commitment tree hash of the future protocol is also not necessary.</p>
+<p>To recover these funds after the post-quantum transition, it is necessary to check a more expensive and more complicated statement in zero knowledge. But this is expected to be fully practical for the intended use, that is, the recovery of funds into a different shielded pool. The privacy properties that the Orchard protocol has at this time are kept against pre-quantum adversaries. They are also kept against post-quantum adversaries that do not know the addresses of the notes. <a class="ref" href="#pq-zcash">[pq-zcash]</a></p>
+<p>To decrease the complexity of the full protocol and the analysis effort, we do <strong>not</strong> propose a similar change for Sapling. As an alternative, Sapling funds can be migrated to the <em>Ironwood pool</em> to make them quantum-recoverable. (Note that it is necessary to include the child key derivations and the internal key derivations defined in ZIP 32 in this analysis effort. These derivations are significantly different between the Sapling <a class="ref" href="#zip-0032-sapling-child-key-derivation">[zip-0032-sapling-child-key-derivation]</a> <a class="ref" href="#zip-0032-sapling-internal-key-derivation">[zip-0032-sapling-internal-key-derivation]</a> and Orchard <a class="ref" href="#zip-0032-orchard-child-key-derivation">[zip-0032-orchard-child-key-derivation]</a> <a class="ref" href="#zip-0032-orchard-internal-key-derivation">[zip-0032-orchard-internal-key-derivation]</a> protocols.)</p>
+<p>This ZIP can be implemented at low risk, and the necessary changes to existing libraries and wallets are small. It is compatible with Memo Bundles <a class="ref" href="#zip-0231">[zip-0231]</a>, with ZSAs <a class="ref" href="#zip-0226">[zip-0226]</a>, or with the two together.</p>
+</section>
+
+<section id="requirements">
+<h2>Requirements</h2>
+<ul>
+<li><span class="kw" data-bcp14="should" tabindex="0">We recommend that</span> Ironwood-pool notes created as specified in this ZIP are spendable through a Recovery Protocol. (The Recovery Protocol is to be introduced, possibly, in a future network upgrade.) This Recovery Protocol is expected to be secure against discrete-logarithm-breaking adversaries and quantum adversaries.</li>
+<li><span class="kw" data-bcp14="should" tabindex="0">We recommend that</span> no specific selection of a post-quantum proving system or a commitment tree hash is assumed for that alternative protocol.</li>
+<li><span class="kw" data-bcp14="should" tabindex="0">We recommend that</span> the proposed scheme is fully compatible with these items:
+<ul>
+<li>FROST threshold multisignatures <a class="ref" href="#zip-0312">[zip-0312]</a></li>
+<li>hardware wallets</li>
+<li>the combination of the two.</li>
+</ul></li>
+<li><span class="kw" data-bcp14="should" tabindex="0">We recommend that</span>, with the proposed scheme, it is not necessary to regenerate existing non-multisignature keys or addresses.</li>
+<li><span class="kw" data-bcp14="should" tabindex="0">We recommend that</span> wallets can identify the subset of the funds of a user that were made recoverable.</li>
+<li><span class="kw" data-bcp14="should" tabindex="0">We recommend that</span> the changes made to the pre-quantum protocol do not cause a significant regression against any given adversary class in these properties:
+<ul>
+<li>performance</li>
+<li>applicability</li>
+<li>security.</li>
+</ul>
+<span class="kw" data-bcp14="should" tabindex="0">We recommend</span> also that a significant re-analysis of the pre-quantum security of that protocol is not necessary as a result of these changes.</li>
+<li><span class="kw" data-bcp14="should" tabindex="0">We recommend that</span> the Recovery Protocol has no loss of security against pre-quantum adversaries. This includes the cases where FROST threshold multisignatures, hardware wallets, or the two together are used.</li>
+<li><span class="kw" data-bcp14="should" tabindex="0">We recommend that</span> funds can be recovered from hardware wallets that support this protocol without exposure of the pre-quantum spend authorizing key \(\mathsf{ask}\) to theft.</li>
+<li><span class="kw" data-bcp14="should" tabindex="0">We recommend that</span> this ZIP is compatible with Zcash Shielded Assets with minimum additional complexity <a class="ref" href="#zip-0226">[zip-0226]</a> <a class="ref" href="#zip-0227">[zip-0227]</a>.</li>
+</ul>
+</section>
+
+<section id="non-requirements">
+<h2>Non-requirements</h2>
+<ul>
+<li>It is not necessary to address discrete-logarithm-breaking attacks or quantum attacks on <strong>privacy</strong> with this ZIP. The condition is that this ZIP causes no regression in privacy properties.</li>
+<li>It is not necessary to add support for the Recovery Protocol to the consensus rules now.</li>
+<li>It is not necessary for spends that use the Recovery Protocol to be as efficient as spends that use the Orchard or Sapling protocols.</li>
+<li>It is not expected that spends that use the Recovery Protocol will have to be indistinguishable from non-Recovery spends.</li>
+</ul>
+</section>
+
+<section id="high-levelsummaryofchanges">
+<h2>High-level summary of changes</h2>
+<p>This subsection and the flow diagram below are non-normative.</p>
+<p>This ZIP contains the definition of a new note plaintext format for recoverable notes (that is, the notes in the <em>Ironwood pool</em>). The lead byte of this format is \(\mathtt{0x03}\). For this new format, the calculation of the \(\mathsf{pre\_rcm}\) value is different: all of the note fields are included in \(\mathsf{pre\_rcm}\).</p>
+<p>Assume an adversary that is constrained to treat the PRF used to derive \(\mathsf{rcm}\) from \(\mathsf{pre\_rcm}\) as a random oracle. If such an adversary changes a note field, the result is always a different \(\mathsf{rcm}\). Thus we can give an argument that the full commitment scheme is post-quantum binding. The condition is that the new derivation of \(\mathsf{rcm}\) is checked in the Recovery Protocol.</p>
+<p>It is necessary to apply the same basic technique to the function \(\mathsf{Commit^{ivk}}\) also. This function is used to derive Orchard-protocol incoming viewing keys. The randomness \(\mathsf{rivk}\) in \(\mathsf{Commit^{ivk}}\) is derived directly or indirectly from \(\mathsf{rivk\_ext}\). The value \(\mathsf{rivk\_ext}\) is derived from one of two random oracles. The applicable oracle depends on the key material that the user holds:</p>
+<ul>
+<li>For existing Orchard-protocol keys, \(\mathsf{rivk\_ext}\) is derived from the secret key \(\mathsf{sk}\) through \(\mathsf{H^{rivk\_legacy}}(\mathsf{sk})\). The keys \(\mathsf{ak}\) and \(\mathsf{nk}\) are also derived from \(\mathsf{sk}\). All three derivations are checked in the Recovery Protocol.</li>
+<li>The second case applies to keys that are generated through FROST distributed key generation. It also applies to hardware wallets where it is undesirable to export \(\mathsf{sk}\). In this case, an alternative "quantum spending key" \(\mathsf{qsk}\) and "quantum intermediate key" \(\mathsf{qk}\) are used, with \(\mathsf{rivk\_ext} = \mathsf{H^{rivk\_ext}_{qk}}(\mathsf{ak}, \mathsf{nk})\). This derivation is checked in the Recovery Protocol, together with a \(\mathsf{SoK^{qsk}}\) proof of knowledge of \(\mathsf{qsk}\) such that \(\mathsf{H^{qk}}(\mathsf{qsk}) = \mathsf{qk}\).</li>
+</ul>
+<p>The <a href="#securityargumentforkeybinding">Security argument for key binding</a> applies in the same way to the two branches. It also applies in the same way to the two cases \(\mathsf{rivk} \in \{ \mathsf{rivk\_ext}, \mathsf{H^{rivk\_int}_{rivk\_ext}}(\mathsf{ak}, \mathsf{nk}) \}\). In each branch and case, the keys \((\mathsf{ak}, \mathsf{nk}, \mathsf{rivk})\) are bound post-quantumly to the incoming-viewing key \(\mathsf{ivk}\). The key \(\mathsf{qk}\) is bound in the same way, together with the information that tells if it is in use. The binding holds up to a small advantage against collision-finding in the random oracles used for the derivation of \(\mathsf{rivk}\).</p>
+<p>The FROST use case is described in <a href="#usagewithfrost">Usage with FROST</a>. The hardware-wallet use case is described in <a href="#usagewithhardwarewallets">Usage with hardware wallets</a>.</p>
+
+<section id="flowdiagramfortheorchardprotocol">
+<h3>Flow diagram for the Orchard protocol</h3>
+<p>This diagram shows, approximately, the derivation of these Orchard-protocol items:</p>
+<ul>
+<li>keys</li>
+<li>addresses</li>
+<li>notes</li>
+<li>note commitments</li>
+<li>nullifiers.</li>
+</ul>
+<p>None of the flow diagrams in this ZIP include the type conversions between these items:</p>
+<ul>
+<li>curve points</li>
+<li>field elements</li>
+<li>byte sequences</li>
+<li>bit sequences.</li>
+</ul>
+<p>Thus the flow diagrams are not sufficiently precise for direct use as a guide for implementation.</p>
+<pre>---
+title: "Key to flow diagrams"
+---
+graph BT
+  classDef default stroke:#111111;
+  classDef func fill:#d0ffb8;
+  classDef cefunc fill:#a0e0a0;
+  classDef sensitive fill:#ffb0b0;
+  classDef semi_sensitive fill:#ffb0ff;
+  classDef keybox stroke:#808080, fill:#ffffff;
+  classDef spacer opacity:0;
+
+  key([sensitive key]):::sensitive ~~~ function:::func
+  value([value]) ~~~ cond{{conditional value}}
+  dummyA( ) --&gt;|existing| dummyB( )
+  dummyC( ) ==&gt;|new| dummyD( )
+  dummyE( ) -.-&gt;|optional| dummyF( )</pre>
+<p>In the diagram of the source document, the bold lines are the changes that are introduced in this ZIP. Each of these changes is an additional input to a derivation function or an alternative derivation. One box has the label <a href="#proposedrecoverystatement">Proposed Recovery Statement</a>. The derivations in that box are, approximately, the derivations that are enforced in the section of that name.</p>
+<p>The diagram shows the recoverable-note case (\(\mathsf{leadByte} = \mathtt{0x03}\)). For \(\mathsf{leadByte} = \mathtt{0x02}\), the existing Orchard-protocol derivation \(\mathsf{rcm} = \mathsf{ToScalar^{Orchard}}\big(\mathsf{PRF^{expand}_{rseed}}([\mathtt{0x05}] \,||\, \underline{\text{ρ}})\kern-0.1em\big)\) applies. In that case, the additional fields that are inputs to \(\mathsf{pre\_rcm}\) are absent.</p>
+<pre>graph BT
+  classDef default stroke:#111111;
+  classDef func fill:#d0ffb8;
+  classDef cefunc fill:#a0e0a0;
+  classDef sensitive fill:#ffb0b0;
+  classDef semi_sensitive fill:#ffb0ff;
+  classDef circuit stroke:#000000, fill:#fffff0;
+  classDef spacer opacity:0;
+
+  PostQC:::circuit
+  subgraph PostQC[&lt;div style="margin:1.1em;font-size:20px"&gt;&lt;b&gt;Proposed Recovery Statement&lt;/b&gt;&lt;/div&gt;]
+    direction BT
+    rivk_ext([rivk_ext]) --&gt; Hrivk_int[H&lt;sup&gt;rivk_int&lt;/sup&gt;]:::func
+    ak([ak]) --&gt; Hrivk_int[H&lt;sup&gt;rivk_int&lt;/sup&gt;]:::func
+    nk --&gt; Hrivk_int
+    rivk_ext --&gt;|¬is_internal_rivk| rivk
+    Hrivk_int --&gt;|is_internal_rivk| rivk{{rivk}}
+    rivk --&gt; Commitivk[Commit&lt;sup&gt;ivk&lt;/sup&gt;]:::func
+    ak([ak]) ----&gt; Commitivk
+    nk([nk]) ----&gt; Commitivk
+    Commitivk ---&gt; ivk([ivk])
+    gd ---&gt; ivkmul[［ivk］g&lt;sub&gt;d&lt;/sub&gt;&amp;nbsp;]:::func
+    ivk --&gt; ivkmul
+    rseed --&gt; Hpsi[H&lt;sup&gt;ψ&lt;/sup&gt;]:::func
+    rho --&gt; Hpsi
+    v([#8239;v#8239;]) ==&gt; pre_rcm([pre_rcm])
+    pkd ====&gt; pre_rcm
+    gd ==&gt; pre_rcm
+    psi ===&gt; pre_rcm
+    rho([#8239;ρ#8239;]) --&gt; pre_rcm
+    v ~~~~ rcm
+    ivkmul --&gt; pkd([pk&lt;sub&gt;d&lt;/sub&gt;])
+    pre_rcm --&gt; Hrcm[H&lt;sup&gt;rcm&lt;/sup&gt;]:::func
+    rseed([rseed]) --&gt; Hrcm
+    Hrcm --&gt; rcm([rcm])
+    Hpsi --&gt; psi([#8239;ψ#8239;])
+    gd --&gt; NoteCommit:::func
+    pkd --&gt; NoteCommit
+    psi --&gt; NoteCommit
+    v --&gt; NoteCommit
+    rcm --&gt; NoteCommit
+    rho --&gt; NoteCommit
+    cm --&gt; DeriveNullifier:::func
+    psi --&gt; DeriveNullifier
+    rho --&gt; DeriveNullifier
+    nk --&gt; DeriveNullifier
+    NoteCommit --&gt; cm([cm])
+    DeriveNullifier --&gt; nf([nf])
+    cm --&gt; cmx([cm&lt;sub&gt;&lt;i&gt;x&lt;/i&gt;&lt;/sub&gt;])
+  end
+
+  d([#8239;d#8239;]) --&gt; HashToCurve:::func ------&gt; gd([g&lt;sub&gt;d&lt;/sub&gt;])</pre>
+</section>
+</section>
+
+<section id="specification">
+<h2>Specification</h2>
+
+<section id="proactivemovementoffundstorecoverablenotes">
+<h3>Proactive movement of funds to recoverable notes</h3>
+<p>After this ZIP is deployed, <span class="kw" data-bcp14="SHOULD" tabindex="0">we recommend that</span> wallets move all the funds that they control into recoverable <em>Ironwood-pool</em> notes as soon as practically possible. These funds include transparent funds, Sprout funds, and Sapling funds. Other wallets <span class="kw" data-bcp14="REQUIRED" tabindex="0">must</span> be able to receive these notes, as part of their support of the NU6.3 network upgrade.</p>
+<p>Non-recoverable funds <span class="kw" data-bcp14="may" tabindex="0">can</span> be received after existing funds were made recoverable. Thus <span class="kw" data-bcp14="SHOULD" tabindex="0">we recommend that</span> wallets treat the movement of funds to recoverable notes as a continuous process.</p>
+</section>
+
+<section id="usagewithfrost">
+<h3>Usage with FROST</h3>
+<p>When Orchard-protocol keys are generated for FROST, \(\mathsf{ak}\) is derived jointly from the shares of \(\mathsf{ask}\) that the participants hold. The FROST Distributed Key Generation (DKG) protocol is used for this derivation.</p>
+<p>This ZIP contains a further constraint on FROST key generation for the Orchard protocol, as follows: participants <span class="kw" data-bcp14="MUST" tabindex="0">must</span> privately agree on a value \(\mathsf{sk}\). Then they <span class="kw" data-bcp14="MUST" tabindex="0">must</span> use it with \(\mathsf{use\_qsk} = \mathsf{true}\) to derive these values, as specified in § 4.2.3 <span class="verbatim">‘Orchard Key Components’</span> <a class="ref" href="#protocol-updated-orchardkeycomponents">[protocol-updated-orchardkeycomponents]</a>:</p>
+<ul>
+<li>\(\mathsf{nk}\)</li>
+<li>\(\mathsf{qsk}\)</li>
+<li>\(\mathsf{qk}\)</li>
+<li>\(\mathsf{rivk\_ext}\) (with the use of the \(\mathsf{ak}\) that is the output of the DKG protocol).</li>
+</ul>
+<pre>graph BT
+  classDef default stroke:#111111;
+  classDef func fill:#d0ffb8;
+  classDef cefunc fill:#a0e0a0;
+  classDef sensitive fill:#ffb0b0;
+  classDef semi_sensitive fill:#ffb0ff;
+  classDef circuit stroke:#000000, fill:#fffff0;
+  classDef spacer opacity:0;
+
+  sk([sk]):::sensitive --&gt; Hnk[H&lt;sup&gt;nk&lt;/sup&gt;]:::func ----&gt; nk([nk])
+  sk --&gt; Hqsk[H&lt;sup&gt;qsk&lt;/sup&gt;]:::func --&gt; qsk([qsk]):::sensitive
+  qk ==&gt; Hrivk_ext
+  nk ==&gt; Hrivk_ext
+  FROST_DKG --&gt; ak([ak]) --&gt; FROST_Sign
+  FROST_DKG ~~~ s( ):::spacer ~~~ FROST_Sign
+  FROST_DKG --&gt; ask([ask&lt;sub&gt;i&lt;/sub&gt;]):::sensitive --&gt; FROST_Sign
+  ak ==&gt; Hrivk_ext[H&lt;sup&gt;rivk_ext&lt;/sup&gt;]:::func
+  Hrivk_ext ==&gt;|use_qsk| rivk_ext([rivk_ext])
+
+  HWW1:::circuit
+  subgraph HWW1[&lt;div style="margin:1.6em;font-size:20px"&gt;&lt;br&gt;&lt;br&gt;&lt;br&gt;&lt;br&gt;&lt;br&gt;&lt;br&gt;&lt;br&gt;&lt;br&gt;&lt;br&gt;&lt;b&gt;SoK&lt;sup&gt;qsk&lt;/sup&gt;&lt;/b&gt;&lt;/div&gt;]
+    qsk([qsk]):::sensitive ==&gt; Hqk[H&lt;sup&gt;qk&lt;/sup&gt;]:::cefunc
+    Hqk ==&gt; qk([qk]):::semi_sensitive
+  end</pre>
+<p>The protocol <span class="kw" data-bcp14="MUST" tabindex="0">must</span> have the property that all participants get the same values for \(\mathsf{ak}\), \(\mathsf{nk}\), and \(\mathsf{rivk\_ext}\). (If the participants obeyed § 4.2.3, the result is that they have the same \(\mathsf{qsk}\) and \(\mathsf{qk}\). The cause is the collision resistance of \(\mathsf{H^{qk}}\) and \(\mathsf{H^{rivk\_ext}}\).)</p>
+<p>Each participant <span class="kw" data-bcp14="MUST" tabindex="0">must</span> treat \(\mathsf{qsk}\) as a secret that is held no less securely and no less reliably than \(\mathsf{ask}\). Note that \(\mathsf{qsk}\) is not necessary to sign unless and until the Recovery Protocol becomes necessary. But it is essential to keep \(\mathsf{qsk}\). If it is not kept, funds can be lost if and when the current Orchard protocol is disabled.</p>
+<p>In the Recovery Protocol, a RedDSA signature will still be necessary, in addition to knowledge of \(\mathsf{qsk}\). This signature is one that can be verified with the Spend validating key \(\mathsf{ak}\). RedDSA is not secure in the long term against a quantum adversary or a discrete-logarithm-breaking adversary. But there can be periods when the adversary cannot find discrete logarithms on the Pallas curve. During any such period, because this RedDSA signature is checked, a \(t\)-of-\(n\) threshold of participants will continue to be necessary for spend authorization.</p>
+<p>An important advantage of FROST is kept: the parties can sign with their shares <strong>without</strong> the reconstruction of \(\mathsf{ask}\), the Spend authorizing key.</p>
+<p>Note that a quantum adversary <span class="kw" data-bcp14="may" tabindex="0">can</span> possibly steal the funds with access to \(\mathsf{qsk}\) only. Each participant holds \(\mathsf{qsk}\). (Refer to <a href="#keystorageoptionsandanalysis">Key storage options</a> below for more detail.) Thus <span class="kw" data-bcp14="RECOMMENDED" tabindex="0">we recommend that</span> all funds held under FROST keys are transferred into the shielded pool of a fully post-quantum protocol that supports threshold multisignatures. <span class="kw" data-bcp14="RECOMMENDED" tabindex="0">We recommend</span> this transfer as soon as such a protocol is available.</p>
+</section>
+
+<section id="usagewithhardwarewallets">
+<h3>Usage with hardware wallets</h3>
+<p>The same \(\mathsf{use\_qsk}\) option is a possible aid to more efficient use of the <a href="#proposedrecoveryprotocol">Recovery Protocol</a> with hardware wallets. Assume that the keys \(\mathsf{rivk\_ext}\), \(\mathsf{nk}\), and \(\mathsf{ak}\) are generated from \(\mathsf{sk}\). Then it will be necessary to prove their correct derivation in the circuit for the Recovery Protocol. These functions are used in the proof, as shown in the \(\mathsf{SoK^{sk}}\) box of the diagram below:</p>
+<ul>
+<li>\(\mathsf{H^{rivk\_legacy}}\)</li>
+<li>\(\mathsf{H^{nk}}\)</li>
+<li>\(\mathsf{H^{ask}}\)</li>
+<li>\(\mathsf{DerivePublic}\).</li>
+</ul>
+<pre>graph BT
+  classDef default stroke:#111111;
+  classDef func fill:#d0ffb8;
+  classDef cefunc fill:#a0e0a0;
+  classDef sensitive fill:#ffb0b0;
+  classDef semi_sensitive fill:#ffb0ff;
+  classDef circuit stroke:#000000, fill:#fffff0;
+  classDef spacer opacity:0;
+
+  HWW1:::circuit
+  subgraph HWW1[&lt;div style="margin:1.1em;font-size:20px"&gt;&lt;br&gt;&lt;br&gt;&lt;br&gt;&lt;br&gt;&lt;br&gt;&lt;br&gt;&lt;br&gt;&lt;br&gt;&lt;br&gt;&lt;br&gt;&lt;br&gt;&lt;br&gt;&lt;br&gt;&lt;br&gt;&lt;br&gt;&lt;br&gt;&lt;br&gt;&lt;b&gt;SoK&lt;sup&gt;sk&lt;/sup&gt;&lt;/b&gt;&lt;/div&gt;]
+    sk --&gt; Hrivk_legacy[H&lt;sup&gt;rivk_legacy&lt;/sup&gt;]:::func ----&gt; rivk_legacy
+    DerivePublic --&gt; ak([ak])
+    sk([sk]):::sensitive --&gt; Hnk[H&lt;sup&gt;nk&lt;/sup&gt;]:::func ----&gt; nk([nk])
+    sk --&gt; Hask[H&lt;sup&gt;ask&lt;/sup&gt;]:::func --&gt; ask([ask]):::sensitive
+    ask --&gt; DerivePublic:::func
+  end
+
+  HWW2:::circuit
+  subgraph HWW2[&lt;div style="margin:1.6em;font-size:20px"&gt;&lt;br&gt;&lt;br&gt;&lt;br&gt;&lt;br&gt;&lt;br&gt;&lt;br&gt;&lt;br&gt;&lt;br&gt;&lt;br&gt;&lt;b&gt;SoK&lt;sup&gt;qsk&lt;/sup&gt;&lt;/b&gt;&lt;/div&gt;]
+    qsk([qsk]):::sensitive ==&gt; Hqk[H&lt;sup&gt;qk&lt;/sup&gt;]:::cefunc
+    Hqk ==&gt; qk([qk]):::semi_sensitive
+  end
+
+  sk -.-&gt; Hqsk[H&lt;sup&gt;qsk&lt;/sup&gt;]:::func -.-&gt; qsk
+  qk ==&gt; Hrivk_ext[H&lt;sup&gt;rivk_ext&lt;/sup&gt;]:::func
+  nk([nk]) ==&gt; Hrivk_ext
+  ak ==&gt; Hrivk_ext
+  Hrivk_ext ==&gt;|use_qsk| rivk_ext{{rivk_ext}}
+  rivk_legacy([rivk_legacy]) --&gt;|¬use_qsk| rivk_ext</pre>
+<p id="linking-commitments">But when \(\mathsf{use\_qsk}\) is used, the Recovery Protocol can support spend authorization with a simpler statement. Only \(\mathsf{H^{qk}}\) and a commitment scheme are used in this statement. For example, for some hiding and collapse-binding commitment</p>
+<p>\[\mathsf{c_{link}} = \mathsf{LinkCommit}_r(\mathsf{qk}, \mathsf{sighash})\]</p>
+<p>the hardware wallet can prove knowledge of \((\mathsf{qsk}, r)\) such that</p>
+<p>\[\mathsf{c_{link}} = \mathsf{LinkCommit}_r(\mathsf{H^{qk}}(\mathsf{qsk}), \mathsf{sighash})\textsf{.}\]</p>
+<p>This statement has the label \(\mathsf{SoK^{qsk}}\) in the diagram. It can be implemented in a much smaller circuit. Thus it is possibly feasible to do the proof in hardware that is quite constrained.</p>
+<p>The commitment \(\mathsf{c_{link}}\) is then a public input that is opened to \((\mathsf{qk}, \mathsf{sighash})\) in the <a href="#proposedrecoverystatement">Recovery Statement</a>. This makes sure that the hardware wallet authorized the spend for the correct key. \(\mathsf{LinkCommit}\) has the hiding property and the proofs are zero knowledge. Thus no information is leaked about the \(\mathsf{qk}\) that is in use.</p>
+
+<section id="keystorageoptionsandanalysis">
+<h4>Key storage options and analysis</h4>
+<p>The term <em>host wallet</em> refers to the device that builds the spend transaction and produces the remaining part of the Recovery Statement proof. In a multi-signer FROST setup, the host wallet is the Coordinator <a class="ref" href="#zip-0312-threat-model">[zip-0312-threat-model]</a>. The host wallet is given these keys for use in the Recovery Statement:</p>
+<ul>
+<li>\(\mathsf{nk}\)</li>
+<li>\(\mathsf{ak}\)</li>
+<li>\(\mathsf{qk}\) (if \(\mathsf{use\_qsk}\) is true).</li>
+</ul>
+<p>Then two options are possible for the storage of \(\mathsf{qsk}\):</p>
+<dl>
+<dt>Option A</dt>
+<dd>The \(\mathsf{SoK^{qsk}}\) proof is produced in the hardware wallet, and \(\mathsf{qsk}\) is kept there.</dd>
+<dt>Option B</dt>
+<dd>As an alternative, it is possible that the hardware wallet cannot support the proving of \(\mathsf{SoK^{qsk}}\). In that case, the hardware wallet can be updated to let \(\mathsf{qsk}\) be exported to the host wallet. The \(\mathsf{SoK^{qsk}}\) proof is then produced there.</dd>
+</dl>
+<p>In each of the two options, \(\mathsf{ask}\) stays on the hardware wallet. The hardware wallet continues to produce RedDSA spend authorization signatures (or to do its part of the FROST multi-signing protocol).</p>
+
+<section id="threatmodel">
+<h5>Threat model</h5>
+<p>Below, it is assumed that the two items that follow are necessary for the <a href="#proposedrecoverystatement">Recovery Statement</a>:</p>
+<ul>
+<li>an \(\mathsf{SoK^{qsk}}\) proof for the verification of knowledge of \(\mathsf{qsk}\) such that \(\mathsf{H^{qk}}(\mathsf{qsk}) = \mathsf{qk}\) for the \(\mathsf{qk}\) of the spent note; and</li>
+<li>a RedDSA signature on \(\mathsf{ak}\). With FROST, \(t\)-of-\(n\) hardware-wallet signers cooperate to create this signature. Each signer contributes with its share of \(\mathsf{ask}\).</li>
+</ul>
+<p>With this assumed structure, and with a deployment of FROST + hardware wallets, spend authorization is broken only by one of these:</p>
+<ol>
+<li><strong>\(\mathsf{qsk}\) possession + finding discrete logarithms on the Pallas curve.</strong> The variants are different only in <strong>how</strong> the adversary gets \(\mathsf{qsk}\):
+<ol type="a">
+<li>The adversary is an authorized FROST signer. Such a signer holds a copy of \(\mathsf{qsk}\) by construction.</li>
+<li>\(\mathsf{qsk}\) is extracted from a hardware wallet. A physical-device attack or a side-channel attack defeats Option A.</li>
+<li>The adversary gets \(\mathsf{qsk}\) after its export to the host wallet. To do this, the adversary compromises the host wallet or intercepts \(\mathsf{qsk}\) during export.</li>
+</ol></li>
+<li><strong>Breaking a primitive or scheme.</strong> One of these items has a cryptographic weakness or an implementation flaw:
+<ul>
+<li>RedDSA</li>
+<li>FROST</li>
+<li>the DKG</li>
+<li>the proving system.</li>
+</ul></li>
+</ol>
+</section>
+
+<section id="choosingbetweenoptionsaandb">
+<h5>Choosing between Options A and B</h5>
+<p>Option A is the preferred option where the target hardware wallet can prove \(\mathsf{SoK^{qsk}}\) on the device. Option B is a fallback for the cases where the hardware wallet cannot. Examples of the causes are:</p>
+<ul>
+<li>memory constraints or secure-element constraints</li>
+<li>uncertainty about the proof system that will be selected, and about what will be tractable on small devices</li>
+<li>a device that became obsolete before it was possible to add firmware support.</li>
+</ul>
+<p>With Option A, the host wallet holds only the full viewing key (\(\mathsf{ak}\), \(\mathsf{nk}\)) plus \(\mathsf{qk}\). The pre-Quantum-Recoverability protocol already entrusted the full viewing key to the host wallet. The \(\mathsf{qsk}\) attack surface is then 1.a. or 1.b. only.</p>
+<p>With Option B, \(\mathsf{qsk}\) is also put on the host wallet, and thus case 1.c. is also possible. The disadvantage is that host-wallet compromise is a substantially larger attack surface than hardware-wallet extraction. But an adversary who has \(\mathsf{qsk}\) must still break RedDSA or find discrete logarithms on the Pallas curve to steal funds.</p>
+<p class="note">Note: With ZIP 32 hierarchical derivation, it is not necessary to back up \(\mathsf{qsk}\) separately from the seed phrase. When \(\mathsf{use\_qsk}\) is true, \(\mathsf{qsk} = \mathsf{H^{qsk}}(\mathsf{sk})\) where \(\mathsf{sk}\) is the HD-derived spending key. Thus \(\mathsf{qsk}\) can be derived again from the seed phrase (with or without SLIP 39 Shamir backup <a class="ref" href="#slip-0039">[slip-0039]</a>). A deployment that does not use ZIP 32 is responsible for the security of its own backup arrangements.</p>
+</section>
+</section>
+</section>
+
+<section id="usagewithotherproposalsrequiringnoteplaintextformatchanges">
+<h3>Usage with other proposals requiring note plaintext format changes</h3>
+<p>The initial design of this ZIP was for deployment together with ZSAs <a class="ref" href="#zip-0226">[zip-0226]</a> <a class="ref" href="#zip-0227">[zip-0227]</a> and memo bundles <a class="ref" href="#zip-0231">[zip-0231]</a>. Those proposals also defined a new note plaintext format. The lead byte \(\mathtt{0x03}\) is now defined in this ZIP. Thus it will be necessary to use a new lead byte value or new lead byte values for those proposals.</p>
+</section>
+
+<section id="specificationupdates">
+<h3>Specification Updates</h3>
+<p>This section is written as a set of changes relative to version 2026.7.0 of the protocol specification <a class="ref" href="#protocol-base">[protocol-base]</a>. The changes are also relative to the contents of ZIPs as of July 2026. The changes to the protocol specification are applied in version 2026.8.0 <a class="ref" href="#protocol-updated">[protocol-updated]</a>.</p>
+
+<section id="changestotheprotocolspecification">
+<h4>Changes to the Protocol Specification</h4>
+
+<section id="§2‘notation’">
+<h5>§ 2 ‘Notation’</h5>
+<p>In the list of integer constants that are instantiated in § 5.3 <span class="verbatim">‘Constants’</span>, add \(\ell_{\mathsf{qsk}}\) and \(\ell_{\mathsf{qk}}\) immediately after \(\ell_{\mathsf{dk}}\).</p>
+</section>
+
+<section id="§3.2.1‘noteplaintextsandmemofields’">
+<h5>§ 3.2.1 ‘Note Plaintexts and Memo Fields’</h5>
+<p>Replace the paragraph</p>
+<blockquote>
+<p><span class="verbatim">Define</span> \(\mathsf{allowedLeadBytes^{protocol}}(\mathsf{height}, \mathsf{txVersion}) =\)
+\(\hspace{2em} \begin{cases}
+\{ \mathtt{0x01} \},&amp;\!\!\!\textsf{if } \mathsf{height} &lt; \mathsf{CanopyActivationHeight} \\
+\{ \mathtt{0x01}, \mathtt{0x02} \},&amp;\!\!\!\textsf{if } \mathsf{CanopyActivationHeight} \leq \mathsf{height} &lt; \mathsf{CanopyActivationHeight} + \mathsf{ZIP212GracePeriod} \\
+\{ \mathtt{0x02} \},&amp;\!\!\!\textsf{otherwise.}
+\end{cases}\)</p>
+</blockquote>
+<p>with</p>
+<blockquote>
+<p><span class="verbatim">Let</span> \(\textit{pool} \;{\small ⦂}\; \{ \textit{SaplingPool}, \textit{OrchardPool}, \textit{IronwoodPool}\, \}\)
+<span class="verbatim">be the chain value pool of the note</span>.</p>
+<p><span class="verbatim">Define</span> \(\mathsf{allowedLeadBytes}^{\textit{pool}}(\mathsf{height}, \mathsf{txVersion}) =\)
+\(\hspace{2em} \begin{cases}
+\{ \mathtt{0x01} \},&amp;\!\!\!\textsf{if } \mathsf{height} &lt; \mathsf{CanopyActivationHeight} \\
+\{ \mathtt{0x01}, \mathtt{0x02} \},&amp;\!\!\!\textsf{if } \mathsf{CanopyActivationHeight} \leq \mathsf{height} &lt; \mathsf{CanopyActivationHeight} + \mathsf{ZIP212GracePeriod} \\
+\{ \mathtt{0x02} \},&amp;\!\!\!\textsf{if } \mathsf{CanopyActivationHeight} + \mathsf{ZIP212GracePeriod} \leq \mathsf{height} \textsf{ and } \textit{pool} \neq \textit{IronwoodPool} \\
+\{ \mathtt{0x03} \},&amp;\!\!\!\textsf{otherwise.}
+\end{cases}\)</p>
+</blockquote>
+<p>In the non-normative note:</p>
+<blockquote>
+<p><span class="verbatim">Since</span> \(\mathsf{Orchard}\) <span class="verbatim">was introduced after the end of the</span> \(\mathsf{ZIP212GracePeriod}\)<span class="verbatim">,
+note plaintexts for</span> <em><span class="verbatim">Orchard-pool</span></em> <span class="verbatim">notes MUST have</span> \(\mathsf{leadByte} \geq \mathtt{0x02}\).</p>
+</blockquote>
+<p>replace "\(\geq \mathtt{0x02}\)" with "\(= \mathtt{0x02}\)".</p>
+<p>Add the non-normative notes:</p>
+<blockquote>
+<ul>
+<li><span class="verbatim">Note plaintexts for</span> <em><span class="verbatim">Ironwood-pool</span></em> <span class="verbatim">notes MUST have</span> \(\mathsf{leadByte} \geq \mathtt{0x03}\).
+</li>
+<li><span class="verbatim">It is important that</span> \(\mathsf{allowedLeadBytes}^{\textit{OrchardPool}}(\cdot, \cdot)\)
+<span class="verbatim">and</span> \(\mathsf{allowedLeadBytes}^{\textit{IronwoodPool}}(\cdot, \cdot)\) <span class="verbatim">remain disjoint for
+any</span> \(\mathsf{height}\) <span class="verbatim">and</span> \(\mathsf{txVersion}\).
+</li></ul>
+</blockquote>
+<p>Replace the non-normative note:</p>
+<blockquote>
+<ul>
+<li><span class="verbatim">It is intentional that the definition of</span> \(\mathsf{allowedLeadBytes}\) <span class="verbatim">does
+not currently depend on</span> \(\mathsf{protocol}\) <span class="verbatim">or</span> \(\mathsf{txVersion}\)<span class="verbatim">. It
+might do so in future</span>.
+</li></ul>
+</blockquote>
+<p>with</p>
+<blockquote>
+<ul>
+<li><span class="verbatim">It is intentional that the definition of</span> \(\mathsf{allowedLeadBytes}\) <span class="verbatim">does
+not currently depend on</span> \(\mathsf{txVersion}\)<span class="verbatim">. It might do so in future</span>.
+</li></ul>
+</blockquote>
+</section>
+
+<section id="§4.1.2‘pseudorandomfunctions’">
+<h5>§ 4.1.2 ‘Pseudo Random Functions’</h5>
+<p>These changes apply to the list of places where \(\mathsf{PRF^{expand}}\) is used.</p>
+<p>Replace</p>
+<blockquote>
+<ul>
+<li>[<strong><span class="verbatim">NU5</span></strong> <span class="verbatim">onward] in § 4.2.3 ‘Orchard Key Components’</span> <a class="ref" href="#protocol-orchardkeycomponents">[protocol-orchardkeycomponents]</a><span class="verbatim">,
+with inputs</span> \([\mathtt{0x06}]\), \([\mathtt{0x07}]\), \([\mathtt{0x08}]\)<span class="verbatim">, and with
+first byte</span> \(\mathtt{0x82}\);
+</li>
+<li><span class="verbatim">in the processes of sending (§ 4.7.2 ‘Sending Notes (Sapling)’</span> <a class="ref" href="#protocol-saplingsend">[protocol-saplingsend]</a>
+<span class="verbatim">and § 4.7.3 ‘Sending Notes (Orchard)’</span> <a class="ref" href="#protocol-orchardsend">[protocol-orchardsend]</a><span class="verbatim">) and of receiving
+(§ 4.20 ‘In-band secret distribution (Sapling and Orchard)’</span> <a class="ref" href="#protocol-saplingandorchardinband">[protocol-saplingandorchardinband]</a><span class="verbatim">)
+notes, for Sapling with inputs</span> \([\mathtt{0x04}]\) <span class="verbatim">and</span> \([\mathtt{0x05}]\)<span class="verbatim">,
+and for Orchard</span> \([t] \,||\, \underline{\text{ρ}}\) <span class="verbatim">with</span>
+\(t \in \{ \mathtt{0x05}, \mathtt{0x04}, \mathtt{0x09} \}\);
+</li></ul>
+</blockquote>
+<p>with</p>
+<blockquote>
+<ul>
+<li>[<strong><span class="verbatim">NU5</span></strong> <span class="verbatim">onward] in § 4.2.3 ‘Orchard Key Components’</span> <a class="ref" href="#protocol-orchardkeycomponents">[protocol-orchardkeycomponents]</a><span class="verbatim">,
+with inputs</span> \([\mathtt{0x06}]\), \([\mathtt{0x07}]\), \([\mathtt{0x08}]\)<span class="verbatim">, and with
+first byte in</span> \(\{ \mathtt{0x0C}, \mathtt{0x0D}, \mathtt{0x82} \}\)
+(\(\mathtt{0x0C}\) <span class="verbatim">and</span> \(\mathtt{0x0D}\) <span class="verbatim">are also specified in [ZIP 2005]);</span>
+</li>
+<li><span class="verbatim">in the processes of sending (§ 4.7.2 ‘Sending Notes (Sapling)’</span> <a class="ref" href="#protocol-saplingsend">[protocol-saplingsend]</a>
+<span class="verbatim">and § 4.7.3 ‘Sending Notes (Orchard)’</span> <a class="ref" href="#protocol-orchardsend">[protocol-orchardsend]</a><span class="verbatim">) and of receiving
+(§ 4.20 ‘In-band secret distribution (Sapling and Orchard)’</span> <a class="ref" href="#protocol-saplingandorchardinband">[protocol-saplingandorchardinband]</a><span class="verbatim">)
+notes, for Sapling with inputs</span> \([\mathtt{0x04}]\) <span class="verbatim">and</span> \([\mathtt{0x05}]\)<span class="verbatim">,
+and for Orchard with first byte in</span>
+\(\{ \mathtt{0x05}, \mathtt{0x04}, \mathtt{0x09}, \mathtt{0x0B} \}\)
+(\(\mathtt{0x0B}\) <span class="verbatim">is also specified in [ZIP 2005]);</span>
+</li></ul>
+</blockquote>
+<p>Add</p>
+<blockquote>
+<ul>
+<li><span class="verbatim">in [ZIP 2005], with first byte in</span>
+\(\{ \mathtt{0x0B}, \mathtt{0x0C}, \mathtt{0x0D} \}\)
+(\(\mathtt{0x0A}\) <span class="verbatim">is reserved by this ZIP for use by split notes</span>
+<a class="ref" href="#zip-0226-split-notes">[zip-0226-split-notes]</a>).
+</li></ul>
+</blockquote>
+</section>
+
+<section id="§4.2.3‘orchardkeycomponents’">
+<h5>§ 4.2.3 ‘Orchard Key Components’</h5>
+<p>Add \(\ell_{\mathsf{qsk}}\) and \(\ell_{\mathsf{qk}}\) to the constants that come from § 5.3 <span class="verbatim">‘Constants’</span> <a class="ref" href="#protocol-constants">[protocol-constants]</a>.</p>
+<p>In the algorithm, replace the text from <span class="verbatim">"From this spending key"</span> up to and including the line <span class="verbatim">"let \(\mathsf{ak} = \mathsf{Extract}_{\mathbb{P}}(\mathsf{ak}^{\mathbb{P}})\)"</span> with:</p>
+<blockquote>
+<p><span class="verbatim">Under normal circumstances, the Spend authorizing key</span>
+\(\mathsf{ask} \;{\small ⦂}\; \mathbb{F}^{*}_{r_{\mathbb{P}}}\) <span class="verbatim">is derived
+directly from</span> \(\mathsf{sk}\)<span class="verbatim">. However, this might not be the case for
+protocols that require distributed generation of shares of</span> \(\mathsf{ask}\)<span class="verbatim">,
+such as FROST's Distributed Key Generation</span> <a class="ref" href="#zip-0312-key-generation">[zip-0312-key-generation]</a>
+<span class="verbatim">(see</span> <a href="#usagewithfrost"><span class="verbatim">[ZIP 2005, Usage with Frost]</span></a> <span class="verbatim">for further
+discussion)</span>. <span class="verbatim">To support this we define an alternative derivation method
+using an additional "quantum spending key",</span> \(\mathsf{qsk}\)<span class="verbatim">, and
+"quantum intermediate key",</span> \(\mathsf{qk}\).</p>
+<p><span class="verbatim">There can also be advantages to not deriving</span> \(\mathsf{ask}\) <span class="verbatim">directly from</span>
+\(\mathsf{sk}\) <span class="verbatim">for hardware wallets, in order to separate the authority to
+make proofs for the Recovery Protocol from the spend authorization key
+that is kept on the device (see</span>
+<a href="#usagewithhardwarewallets"><span class="verbatim">[ZIP 2005, Usage with hardware wallets]</span></a>).
+<span class="verbatim">The derivation from</span> \(\mathsf{qsk}\) <span class="verbatim">can also be used in that case</span>.</p>
+<p><span class="verbatim">Let</span> \(\mathsf{use\_qsk} \;{\small ⦂}\; \mathbb{B}\) <span class="verbatim">be a flag indicating
+whether</span> \(\mathsf{qsk}\) <span class="verbatim">and</span> \(\mathsf{qk}\) <span class="verbatim">are generated and used in the
+derivation of</span> \(\mathsf{rivk}\)<span class="verbatim">. (In cases where it is desired for the
+generation of key components to match versions of this specification
+prior to 2026.8.0,</span> \(\mathsf{use\_qsk}\) <span class="verbatim">needs to be set to false.)</span></p>
+<p><span class="verbatim">Define</span>:</p>
+<ul>
+<li>\(\mathsf{H^{ask}}(\mathsf{sk}) = \mathsf{ToScalar^{Orchard}}\big(\mathsf{PRF^{expand}_{sk}}([\mathtt{0x06}])\kern-0.1em\big)\)
+</li>
+<li>\(\mathsf{H^{nk}}(\mathsf{sk}) = \mathsf{ToBase^{Orchard}}\big(\mathsf{PRF^{expand}_{sk}}([\mathtt{0x07}])\kern-0.1em\big)\)
+</li>
+<li>\(\mathsf{H^{rivk}}(\mathsf{sk}) = \mathsf{ToScalar^{Orchard}}\big(\mathsf{PRF^{expand}_{sk}}([\mathtt{0x08}])\kern-0.1em\big)\)
+</li>
+<li>\(\mathsf{H^{qsk}}(\mathsf{sk}) = \mathsf{truncate}_{32}\big(\mathsf{PRF^{expand}_{sk}}([\mathtt{0x0C}])\kern-0.1em\big)\)
+</li>
+<li>\(\mathsf{H^{qk}}(\mathsf{qsk}) = \mathsf{BLAKE3.derive\_key}(\texttt{“Zcash ZIP 2005 qk-derivation v1”}, \mathsf{qsk}, 32)\quad\) <a class="ref" href="#BLAKE3">[BLAKE3]</a>
+</li>
+<li>\(\mathsf{H}^{\mathsf{rivk\_ext}}_{\mathsf{qk}}(\mathsf{ak}, \mathsf{nk}) = \mathsf{ToScalar^{Orchard}}\big(\mathsf{PRF^{expand}_{qk}}\big([\mathtt{0x0D}] \,||\, \mathsf{I2LEOSP}_{256}(\mathsf{ak}) \,||\, \mathsf{I2LEOSP}_{256}(\mathsf{nk})\kern-0.1em\big)\kern-0.15em\big)\).
+</li></ul>
+<p>\(\mathsf{ask} \;{\small ⦂}\; \mathbb{F}^{*}_{r_{\mathbb{P}}}\)<span class="verbatim">,
+the Spend validating key</span> \(\mathsf{ak} \;{\small ⦂}\; \{ 1\,..\,q_{\mathbb{P}}-1 \}\)<span class="verbatim">,
+the nullifier deriving key</span> \(\mathsf{nk} \;{\small ⦂}\; \mathbb{F}_{q_{\mathbb{P}}}\)<span class="verbatim">,
+the optional quantum spending key</span> \(\mathsf{qsk} \;{\small ⦂}\; \mathbb{B}^{{\kern-0.1em\tiny\mathbb{Y}}[\ell_{\mathsf{qsk}}/8]} \cup \{\bot\}\)
+<span class="verbatim">and quantum intermediate key</span> \(\mathsf{qk} \;{\small ⦂}\; \mathbb{B}^{{\kern-0.1em\tiny\mathbb{Y}}[\ell_{\mathsf{qk}}/8]} \cup \{\bot\}\)
+<span class="verbatim">the</span> \(\mathsf{Commit^{ivk}}\) <span class="verbatim">randomness</span> \(\mathsf{rivk} \;{\small ⦂}\; \mathbb{F}_{r_{\mathbb{P}}}\)<span class="verbatim">,
+the diversifier key</span> \(\mathsf{dk} \;{\small ⦂}\; \mathbb{B}^{{\kern-0.1em\tiny\mathbb{Y}}[\ell_{\mathsf{dk}}/8]}\)<span class="verbatim">,
+the</span> \(\mathsf{KA^{Orchard}}\) <span class="verbatim">private key</span> \(\mathsf{ivk} \;{\small ⦂}\; \{ 1\,..\,q_{\mathbb{P}}-1 \}\)<span class="verbatim">,
+the outgoing viewing key</span> \(\mathsf{ovk} \;{\small ⦂}\; \mathbb{B}^{{\kern-0.1em\tiny\mathbb{Y}}[\ell_{\mathsf{ovk}}/8]}\)<span class="verbatim">,
+and corresponding “internal” keys MUST be derived as follows</span>:</p>
+<p>\(\hspace{1.0em}\) <span class="verbatim">let</span> \(\mathsf{nk} = \mathsf{H^{nk}}(\mathsf{sk})\) <br>
+\(\hspace{1.0em}\) <span class="verbatim">if</span> \(\mathsf{use\_qsk}\): <br>
+\(\hspace{2.5em}\)     <span class="verbatim">obtain a</span> \(\mathsf{SpendAuthSig^{Orchard}}\) <span class="verbatim">public key</span> \(\mathsf{ak}^{\mathbb{P}} \;{\small ⦂}\; \mathbb{P}^*\) <span class="verbatim">by any suitably secure</span> <br>
+\(\hspace{3.5em}\)       <span class="verbatim">method that ensures the last bit of</span> \(\mathsf{repr}_{\mathbb{P}}(\mathsf{ak}^{\mathbb{P}})\) <span class="verbatim">is</span> \(0\) <span class="verbatim">(see below)</span>. <br>
+\(\hspace{2.5em}\)     <span class="verbatim">let</span> \(\mathsf{ak} = \mathsf{Extract}_{\mathbb{P}}(\mathsf{ak}^{\mathbb{P}})\) <br>
+\(\hspace{2.5em}\)     <span class="verbatim">let</span> \(\mathsf{qsk} = \mathsf{H^{qsk}}(\mathsf{sk})\) <br>
+\(\hspace{2.5em}\)     <span class="verbatim">let</span> \(\mathsf{qk} = \mathsf{H^{qk}}(\mathsf{qsk})\) <br>
+\(\hspace{2.5em}\)     <span class="verbatim">let</span> \(\mathsf{rivk} = \mathsf{H}^{\mathsf{rivk\_ext}}_{\mathsf{qk}}(\mathsf{ak}, \mathsf{nk})\) <br>
+\(\hspace{1.0em}\) <span class="verbatim">else</span>: <br>
+\(\hspace{2.5em}\)     <span class="verbatim">let mutable</span> \(\mathsf{ask} \leftarrow \mathsf{H^{ask}}(\mathsf{sk})\) <br>
+\(\hspace{2.5em}\)     <span class="verbatim">if</span> \(\mathsf{ask} = 0\)<span class="verbatim">, discard this key and repeat with a new</span> \(\mathsf{sk}\). <br>
+\(\hspace{2.5em}\)     <span class="verbatim">let</span> \(\mathsf{ak}_{\mathbb{P}} = \mathsf{SpendAuthSig^{Orchard}.DerivePublic}(\mathsf{ask})\) <br>
+\(\hspace{2.5em}\)     <span class="verbatim">if the last bit (that is, the</span> \(\tilde{y}\) <span class="verbatim">bit) of</span> \(\mathsf{repr}_{\mathbb{P}}(\mathsf{ak}_{\mathbb{P}})\) <span class="verbatim">is</span> \(1\): <br>
+\(\hspace{4.0em}\)           <span class="verbatim">set</span> \(\mathsf{ask} \leftarrow -\mathsf{ask}\)</p>
+<p>\(\hspace{2.5em}\)     <span class="verbatim">let</span> \(\mathsf{ak} = \mathsf{Extract}_{\mathbb{P}}(\mathsf{ak}_{\mathbb{P}})\) <br>
+\(\hspace{2.5em}\)     <span class="verbatim">let</span> \(\mathsf{qsk} = \mathsf{qk} = \bot\) <span class="verbatim">(there are no quantum spending/intermediate keys in this case)</span> <br>
+\(\hspace{2.5em}\)     <span class="verbatim">let</span> \(\mathsf{rivk} = \mathsf{H^{rivk}}(\mathsf{sk})\)</p>
+</blockquote>
+<p>Add before <span class="verbatim">"As explained in § 3.1"</span>:</p>
+<blockquote>
+<p><span class="verbatim">When</span> \(\mathsf{use\_qsk}\) <span class="verbatim">is true, possible methods of generating</span>
+\(\mathsf{ak}^{\mathbb{P}}\) <span class="verbatim">include direct generation of an Orchard-protocol Spend
+authorizing key</span> \(\mathsf{ask} \;{\small ⦂}\; \mathbb{F}^{*}_{r_{\mathbb{P}}}\) <span class="verbatim">followed by</span>
+\(\mathsf{ak}^{\mathbb{P}} = \mathsf{SpendAuthSig^{Orchard}.DerivePublic}(\mathsf{ask})\)<span class="verbatim">,
+or FROST distributed key generation</span> <a class="ref" href="#zip-0312-key-generation">[zip-0312-key-generation]</a> <span class="verbatim">in which the
+corresponding spend-authorization material is</span> \(t\)<span class="verbatim">-of-</span>\(n\) <span class="verbatim">shared among the
+participants</span>.</p>
+</blockquote>
+<p>Add these notes:</p>
+<blockquote>
+<ul>
+<li><span class="verbatim">If</span> \(\mathsf{ask}\), \(\mathsf{ak}\), \(\mathsf{nk}\), \(\mathsf{rivk}\)<span class="verbatim">, and</span>
+\(\mathsf{rivk\_internal}\) <span class="verbatim">are not generated as specified in this section,
+then it may not be possible to recover the resulting notes as specified in
+[ZIP 2005] in the event that attacks using quantum computers become
+practical</span>. <span class="verbatim">In addition, to recover notes it is necessary to retain, or be
+able to rederive</span> \(\mathsf{sk}\)<span class="verbatim">, and also to know whether</span> \(\mathsf{use\_qsk}\)
+<span class="verbatim">was used to derive the</span> \(\mathsf{ivk}\) <span class="verbatim">and addresses</span>. <span class="verbatim">When FROST is being
+used, it is also necessary to retain the group verifying key</span> \(\mathsf{ak}\)
+<span class="verbatim">and (collectively among the signers) the key material needed to make
+spend authorization signatures that can be verified using</span> \(\mathsf{ak}\).
+<p><span class="verbatim">See</span> <a href="#keystorageoptionsandanalysis"><span class="verbatim">[ZIP 2005, Key storage options and analysis]</span></a>
+<span class="verbatim">for further discussion of storage requirements for</span> \(\mathsf{sk}\) <span class="verbatim">and</span>
+\(\mathsf{qsk}\).</p>
+</li></ul>
+</blockquote>
+</section>
+
+<section id="§4.7.2‘sendingnotessapling’">
+<h5>§ 4.7.2 ‘Sending Notes (Sapling)’</h5>
+<p>Add after the definition of \(\mathsf{leadByte}\):</p>
+<blockquote>
+<p><span class="verbatim">Define</span> \(\mathsf{Derive\_rcm^{Sapling}_{rseed}}(\mathsf{leadByte}) = \begin{cases}
+\mathsf{LEOS2IP}_{256}(\mathsf{rseed}),&amp;\!\!\!\textsf{if } \mathsf{leadByte} = \mathtt{0x01} \\
+\mathsf{ToScalar^{Sapling}}\big(\mathsf{PRF^{expand}_{rseed}}([\mathtt{0x04}])\kern-0.1em\big),&amp;\!\!\!\textsf{if } \mathsf{leadByte} = \mathtt{0x02}
+\end{cases}\)</p>
+<p><span class="verbatim">Define</span> \(\mathsf{H^{esk,Sapling}_{rseed}}(\_) = \mathsf{ToScalar^{Sapling}}\big(\mathsf{PRF^{expand}_{rseed}}([\mathtt{0x05}])\kern-0.1em\big)\).</p>
+<p>(\(\mathsf{H^{esk,Sapling}}\) <span class="verbatim">intentionally takes an argument that is unused.)</span></p>
+</blockquote>
+<p>Replace the lines that derive \(\mathsf{rcm}\) and \(\mathsf{esk}\) with</p>
+<blockquote>
+<p><span class="verbatim">Derive</span> \(\mathsf{rcm} = \mathsf{Derive\_rcm^{Sapling}_{rseed}}(\mathsf{leadByte})\)</p>
+<p><span class="verbatim">Derive</span> \(\mathsf{esk} = \mathsf{H^{esk,Sapling}_{rseed}}(\bot)\)</p>
+</blockquote>
+</section>
+
+<section id="§4.7.3‘sendingnotesorchard’">
+<h5>§ 4.7.3 ‘Sending Notes (Orchard)’</h5>
+<p>Add before <span class="verbatim">"For each Action description"</span>:</p>
+<blockquote>
+<p><span class="verbatim">Define</span> \(\mathsf{H^{rcm,Orchard}_{rseed}}(\mathsf{g}\star_{\mathsf{d}}, \mathsf{pk}\star_{\mathsf{d}}, \mathsf{v}, \underline{\text{ρ}}, \text{ψ}) =\)
+\(\mathsf{ToScalar^{Orchard}}\big(\mathsf{PRF^{expand}_{rseed}}(\mathsf{pre\_rcm})\kern-0.1em\big)\)</p>
+<p><span class="verbatim">where</span> \(\mathsf{pre\_rcm} = [\mathtt{0x0B}] \,||\, \mathsf{LEBS2OSP}_{256}(\mathsf{g}\star_{\mathsf{d}}) \,||\, \mathsf{LEBS2OSP}_{256}(\mathsf{pk}\star_{\mathsf{d}}) \,||\, \mathsf{I2LEOSP}_{64}(\mathsf{v}) \,||\, \underline{\text{ρ}} \,||\, \mathsf{I2LEOSP}_{256}(\text{ψ})\).</p>
+<p><span class="verbatim">Define</span> \(\mathsf{Derive\_rcm^{Orchard}_{rseed}}(\mathsf{leadByte}, \mathsf{g}\star_{\mathsf{d}}, \mathsf{pk}\star_{\mathsf{d}}, \mathsf{v}, \underline{\text{ρ}}, \text{ψ}) = \begin{cases}
+\mathsf{ToScalar^{Orchard}}\big(\mathsf{PRF^{expand}_{rseed}}([\mathtt{0x05}] \,||\, \underline{\text{ρ}})\kern-0.1em\big),&amp;\!\!\!\textsf{if } \mathsf{leadByte} = \mathtt{0x02} \\
+\mathsf{H^{rcm,Orchard}_{rseed}}(\mathsf{g}\star_{\mathsf{d}}, \mathsf{pk}\star_{\mathsf{d}}, \mathsf{v}, \underline{\text{ρ}}, \text{ψ}),&amp;\!\!\!\textsf{if } \mathsf{leadByte} = \mathtt{0x03}
+\end{cases}\)</p>
+<p><span class="verbatim">Define</span> \(\mathsf{H^{esk,Orchard}_{rseed}}(\underline{\text{ρ}}) = \mathsf{ToScalar^{Orchard}}\big(\mathsf{PRF^{expand}_{rseed}}([\mathtt{0x04}] \,||\, \underline{\text{ρ}})\kern-0.1em\big)\).</p>
+<p><span class="verbatim">Define</span> \(\mathsf{H^{\text{ψ},Orchard}_{rseed}}(\underline{\text{ρ}}) = \mathsf{ToBase^{Orchard}}\big(\mathsf{PRF^{expand}_{rseed}}([\mathtt{0x09}] \,||\, \underline{\text{ρ}})\kern-0.1em\big)\).</p>
+</blockquote>
+<p>In this ZIP, the first-byte domain separator \(\mathtt{0x0A}\) for \(\mathsf{PRF^{expand}}\) is reserved for use by split notes in ZIP 226 <a class="ref" href="#zip-0226-split-notes">[zip-0226-split-notes]</a>.</p>
+<p>Insert before the derivation of \(\mathsf{esk}\):</p>
+<blockquote>
+<p><span class="verbatim">Let</span> \(\mathsf{g}\star_{\mathsf{d}} = \mathsf{repr}_{\mathbb{P}}(\mathsf{g_d})\)<span class="verbatim">,
+and</span> \(\mathsf{pk}\star_{\mathsf{d}} = \mathsf{repr}_{\mathbb{P}}(\mathsf{pk_d})\).</p>
+</blockquote>
+<p>and use these values in the inputs to \(\mathsf{NoteCommit^{Orchard}}\).</p>
+<p>Replace the lines that derive \(\mathsf{esk}\), \(\mathsf{rcm}\), and \(\text{ψ}\) with</p>
+<blockquote>
+<p><span class="verbatim">Derive</span> \(\mathsf{esk} = \mathsf{H^{esk,Orchard}_{rseed}}(\underline{\text{ρ}})\)</p>
+<p><span class="verbatim">Derive</span> \(\text{ψ} = \mathsf{H^{\text{ψ},Orchard}_{rseed}}(\underline{\text{ρ}})\)</p>
+<p><span class="verbatim">Derive</span> \(\mathsf{rcm} = \mathsf{Derive\_rcm^{Orchard}_{rseed}}(\mathsf{leadByte}, \mathsf{g}\star_{\mathsf{d}}, \mathsf{pk}\star_{\mathsf{d}}, \mathsf{v}, \underline{\text{ρ}}, \text{ψ})\)</p>
+</blockquote>
+<p>(It is necessary to change the order of derivation because \(\text{ψ}\) is one of the inputs to \(\mathsf{Derive\_rcm}\).)</p>
+</section>
+
+<section id="§4.8.2‘dummynotessapling’">
+<h5>§ 4.8.2 ‘Dummy Notes (Sapling)’</h5>
+<p>Add</p>
+<blockquote>
+<p><span class="verbatim">Let</span> \(\mathsf{Derive\_rcm^{Sapling}}\) <span class="verbatim">be as defined in
+§ 4.7.2 ‘Sending Notes (Sapling)’</span>.</p>
+</blockquote>
+<p>Replace the line that derives \(\mathsf{rcm}\) with</p>
+<blockquote>
+<p><span class="verbatim">Derive</span> \(\mathsf{rcm} = \mathsf{Derive\_rcm^{Sapling}_{rseed}}(\mathsf{leadByte})\)</p>
+</blockquote>
+</section>
+
+<section id="§4.8.3‘dummynotesorchard’">
+<h5>§ 4.8.3 ‘Dummy Notes (Orchard)’</h5>
+<p>Insert before <span class="verbatim">"The spend-related fields ..."</span>:</p>
+<blockquote>
+<p><span class="verbatim">Let</span> \(\mathsf{Derive\_rcm^{Orchard}}\) <span class="verbatim">and</span> \(\mathsf{H^{\text{ψ},Orchard}}\) <span class="verbatim">be
+as defined in § 4.7.3 ‘Sending Notes (Orchard)’</span>.</p>
+</blockquote>
+<p>Replace the lines that derive \(\mathsf{rcm}\) and \(\text{ψ}\) with</p>
+<blockquote>
+<p><span class="verbatim">Let</span> \(\mathsf{g}\star_{\mathsf{d}} = \mathsf{repr}_{\mathbb{P}}(\mathsf{g_d})\)<span class="verbatim">,
+and</span> \(\mathsf{pk}\star_{\mathsf{d}} = \mathsf{repr}_{\mathbb{P}}(\mathsf{pk_d})\).</p>
+<p><span class="verbatim">Derive</span> \(\text{ψ} = \mathsf{H^{\text{ψ},Orchard}_{rseed}}(\underline{\text{ρ}})\)</p>
+<p><span class="verbatim">Derive</span> \(\mathsf{rcm} = \mathsf{Derive\_rcm^{Orchard}_{rseed}}(\mathsf{leadByte}, \mathsf{g}\star_{\mathsf{d}}, \mathsf{pk}\star_{\mathsf{d}}, \mathsf{v}, \underline{\text{ρ}}, \text{ψ})\)</p>
+</blockquote>
+<p>and use \(\mathsf{g}\star_{\mathsf{d}}\), \(\mathsf{pk}\star_{\mathsf{d}}\), in the inputs to \(\mathsf{NoteCommit^{Orchard}}\).</p>
+<p>(It is necessary to change the order of derivation because \(\text{ψ}\) is one of the inputs to \(\mathsf{Derive\_rcm}\).)</p>
+<p>The selection of \(\mathsf{leadByte}\), as specified in § 3.2.1, is the same for dummy notes and non-dummy notes.</p>
+</section>
+
+<section id="§4.20.2and§4.20.3‘decryptionusinganincomingfullviewingkeysaplingandorchard’">
+<h5>§ 4.20.2 and § 4.20.3 ‘Decryption using an Incoming/Full Viewing Key (Sapling and Orchard)’</h5>
+<p>For § 4.20.2 and also for § 4.20.3, add before the decryption procedure:</p>
+<blockquote>
+<p><span class="verbatim">Let</span> \(\mathsf{protocol}\) <span class="verbatim">be</span> \(\mathsf{Sapling}\) <span class="verbatim">for a</span> <em><span class="verbatim">Sapling-pool</span></em> <span class="verbatim">note, or</span> \(\mathsf{Orchard}\)
+<span class="verbatim">for an</span> <em><span class="verbatim">Orchard-pool</span></em> <span class="verbatim">or</span> <em><span class="verbatim">Ironwood-pool</span></em> <span class="verbatim">note</span>.</p>
+<p><span class="verbatim">Let</span> \(\mathsf{Derive\_rcm^{Sapling}}\) <span class="verbatim">and</span> \(\mathsf{H^{esk,Sapling}}\) <span class="verbatim">be
+as defined in § 4.7.2 ‘Sending Notes (Sapling)’</span>.</p>
+<p><span class="verbatim">Let</span> \(\mathsf{Derive\_rcm^{Orchard}}\), \(\mathsf{H^{esk,Orchard}}\)<span class="verbatim">,
+and</span> \(\mathsf{H^{\text{ψ},Orchard}}\) <span class="verbatim">be as defined in
+§ 4.7.3 ‘Sending Notes (Orchard)’</span>.</p>
+</blockquote>
+<p>For § 4.20.3, replace</p>
+<blockquote>
+<p>\(\hspace{1.0em}\) <span class="verbatim">if</span> \(\mathsf{esk} \geq r_{\mathbb{G}}\) <span class="verbatim">or</span> \(\mathsf{pk_d} = \bot\)<span class="verbatim">, return</span> \(\bot\)</p>
+</blockquote>
+<p>with</p>
+<blockquote>
+<p>\(\hspace{1.0em}\) <span class="verbatim">if</span> \(\mathsf{esk} \geq r_{\mathbb{G}}\) <span class="verbatim">or</span> \(\mathsf{pk_d} = \bot\) <span class="verbatim">or (for Sapling)</span> \(\mathsf{pk_d} \not\in \mathbb{J}^{(r)*}\)
+<span class="verbatim">(see note below), return</span> \(\bot\)</p>
+</blockquote>
+<p>Also for § 4.20.3, find the note that contains <span class="verbatim">"However, this is technically redundant with the later check that returns</span> \(\bot\) <span class="verbatim">if</span> \(\mathsf{pk_d} \not\in \mathbb{J}^{(r)*}\)<span class="verbatim">"</span>. In that note, delete the word <span class="verbatim">"later"</span>.</p>
+<p>For § 4.20.2 and also for § 4.20.3, replace</p>
+<blockquote>
+<p>\(\hspace{1.0em}\) <span class="verbatim">for Sapling, let</span> \(\mathsf{pre\_rcm} = [4]\) <span class="verbatim">and</span> \(\mathsf{pre\_esk} = [5]\) <br>
+\(\hspace{1.0em}\) <span class="verbatim">for Orchard, let</span> \(\underline{\text{ρ}} = \mathsf{I2LEOSP}_{256}(\mathsf{nf^{old}}\) <span class="verbatim">from the same Action description</span> \(\!)\), \(\mathsf{pre\_rcm} = [5] \,||\, \underline{\text{ρ}}\)<span class="verbatim">, and</span> \(\mathsf{pre\_esk} = [4] \,||\, \underline{\text{ρ}}\)</p>
+</blockquote>
+<p>with</p>
+<blockquote>
+<p>\(\hspace{1.0em}\) <span class="verbatim">let</span> \(\underline{\text{ρ}} = \mathsf{I2LEOSP}_{256}(\mathsf{nf^{old}}\textsf{ from the same Action description})\)
+<span class="verbatim">if</span> \(\mathsf{protocol} = \mathsf{Orchard}\)<span class="verbatim">, or</span> \(\bot\) <span class="verbatim">otherwise</span></p>
+</blockquote>
+<p>For § 4.20.2, replace</p>
+<blockquote>
+<p>\(\hspace{1.0em}\) <span class="verbatim">let</span> \(\mathsf{rcm} = \begin{cases}
+\mathsf{LEOS2IP}_{256}(\mathsf{rseed}),&amp;\!\!\!\textsf{if } \mathsf{leadByte} = \mathtt{0x01} \\
+\mathsf{ToScalar}\big(\mathsf{PRF^{expand}_{rseed}}(\mathsf{pre\_rcm})\kern-0.1em\big),&amp;\!\!\!\textsf{otherwise}
+\end{cases}\) <br>
+\(\hspace{1.0em}\) <span class="verbatim">if</span> \(\mathsf{rcm} \geq r_{\mathbb{G}}\)<span class="verbatim">, return</span> \(\bot\) <br>
+\(\hspace{1.0em}\) <span class="verbatim">let</span> \(\mathsf{g_d} = \mathsf{DiversifyHash}(\mathsf{d})\)<span class="verbatim">. if (for Sapling)</span> \(\mathsf{g_d} = \bot\)<span class="verbatim">, return</span> \(\bot\) <br>
+\(\hspace{1.0em}\) [<strong><span class="verbatim">Canopy</span></strong> <span class="verbatim">onward] if</span> \(\mathsf{leadByte} \neq \mathtt{0x01}\): <br>
+\(\hspace{2.5em}\)     \(\mathsf{esk} = \mathsf{ToScalar^{protocol}}\big(\mathsf{PRF^{expand}_{rseed}}(\mathsf{pre\_esk})\kern-0.1em\big)\) <br>
+\(\hspace{2.5em}\)     <span class="verbatim">if</span> \(\mathsf{repr}_{\mathbb{G}}\big(\mathsf{KA.DerivePublic}(\mathsf{esk}, \mathsf{g_d})\kern-0.1em\big) \neq \mathtt{ephemeralKey}\)<span class="verbatim">, return</span> \(\bot\)</p>
+<p>\(\hspace{1.0em}\) <span class="verbatim">let</span> \(\mathsf{pk_d} = \mathsf{KA.DerivePublic}(\mathsf{ivk}, \mathsf{g_d})\)</p>
+</blockquote>
+<p>with</p>
+<blockquote>
+<p>\(\hspace{1.0em}\) <span class="verbatim">let</span> \(\mathsf{g_d} = \mathsf{DiversifyHash}(\mathsf{d})\)<span class="verbatim">. if (for</span> \(\mathsf{protocol} = \mathsf{Sapling}\)) \(\mathsf{g_d} = \bot\)<span class="verbatim">, return</span> \(\bot\) <br>
+\(\hspace{1.0em}\) [<strong><span class="verbatim">Canopy</span></strong> <span class="verbatim">onward] if</span> \(\mathsf{leadByte} \neq \mathtt{0x01}\): <br>
+\(\hspace{2.5em}\)     <span class="verbatim">let</span> \(\mathsf{esk} = \mathsf{H^{esk,protocol}_{rseed}}(\underline{\text{ρ}})\) <br>
+\(\hspace{2.5em}\)     <span class="verbatim">if</span> \(\mathsf{repr}_{\mathbb{G}}\big(\mathsf{KA.DerivePublic}(\mathsf{esk}, \mathsf{g_d})\kern-0.1em\big) \neq \mathtt{ephemeralKey}\)<span class="verbatim">, return</span> \(\bot\) <br></p>
+<p>\(\hspace{1.0em}\) <span class="verbatim">let</span> \(\mathsf{pk_d} = \mathsf{KA.DerivePublic}(\mathsf{ivk}, \mathsf{g_d})\) <br>
+\(\hspace{1.0em}\) <span class="verbatim">if</span> \(\mathsf{protocol} = \mathsf{Orchard}\)<span class="verbatim">, let</span> \(\mathsf{g}\star_{\mathsf{d}} = \mathsf{repr}_{\mathbb{P}}(\mathsf{g_d})\), \(\mathsf{pk}\star_{\mathsf{d}} = \mathsf{repr}_{\mathbb{P}}(\mathsf{pk_d})\) <br>
+\(\hspace{1.0em}\) <span class="verbatim">let</span> \(\text{ψ} = \mathsf{H^{\text{ψ},Orchard}_{rseed}}(\underline{\text{ρ}})\) <span class="verbatim">if</span> \(\mathsf{protocol} = \mathsf{Orchard}\)<span class="verbatim">, or</span> \(\bot\) <span class="verbatim">otherwise</span> <br>
+\(\hspace{1.0em}\) <span class="verbatim">let</span> \(\mathsf{rcm} = \begin{cases}
+\mathsf{Derive\_rcm^{Sapling}_{rseed}}(\mathsf{leadByte}),&amp;\!\!\!\textsf{if } \mathsf{protocol} = \mathsf{Sapling} \\
+\mathsf{Derive\_rcm^{Orchard}_{rseed}}(\mathsf{leadByte}, \mathsf{g}\star_{\mathsf{d}}, \mathsf{pk}\star_{\mathsf{d}}, \mathsf{v}, \underline{\text{ρ}}, \text{ψ}),&amp;\!\!\!\textsf{if } \mathsf{protocol} = \mathsf{Orchard}
+\end{cases}\) <br>
+\(\hspace{1.0em}\) <span class="verbatim">if</span> \(\mathsf{rcm} \geq r_{\mathbb{G}}\)<span class="verbatim">, return</span> \(\bot\)</p>
+</blockquote>
+<p>For § 4.20.2, also delete <span class="verbatim">"where</span> \(\text{ψ} = \mathsf{ToBase^{Orchard}}\big(\mathsf{PRF^{expand}_{rseed}}([9] \,||\, \underline{\text{ρ}})\kern-0.1em\big)\)<span class="verbatim">"</span> from the line that constructs the Orchard note tuple. The reason is that \(\text{ψ}\) is now derived above.</p>
+<p>It is necessary to change the order of operations because the derivation of \(\mathsf{rcm}\) can depend on \(\mathsf{g_d}\) and \(\mathsf{pk_d}\). The definitions of \(\mathsf{pre\_rcm}\) and \(\mathsf{pre\_esk}\) are moved or inlined into § 4.7.2 <span class="verbatim">‘Sending Notes (Sapling)’</span> and § 4.7.3 <span class="verbatim">‘Sending Notes (Orchard)’</span>. Those sections contain the definitions of \(\mathsf{Derive\_rcm^{\{Sapling,Orchard\}}}\) and \(\mathsf{H^{esk,\{Sapling,Orchard\}}}\).</p>
+<p>For § 4.20.3, replace</p>
+<blockquote>
+<p>\(\hspace{1.0em}\) [<strong><span class="verbatim">Canopy</span></strong> <span class="verbatim">onward] if</span> \(\mathsf{leadByte} \neq \mathtt{0x01}\) <span class="verbatim">and</span> \(\mathsf{ToScalar}\big(\mathsf{PRF^{expand}_{rseed}}(\mathsf{pre\_esk})\kern-0.1em\big) \neq \mathsf{esk}\)<span class="verbatim">, return</span> \(\bot\)</p>
+</blockquote>
+<p>with</p>
+<blockquote>
+<p>\(\hspace{1.0em}\) [<strong><span class="verbatim">Canopy</span></strong> <span class="verbatim">onward] if</span> \(\mathsf{leadByte} \neq \mathtt{0x01}\) <span class="verbatim">and</span> \(\mathsf{H^{esk,protocol}_{rseed}}(\underline{\text{ρ}}) \neq \mathsf{esk}\)<span class="verbatim">, return</span> \(\bot\)</p>
+</blockquote>
+<p>(This check is the reason why \(\mathsf{H^{esk,Sapling}}\) has an argument at all.)</p>
+<p>For § 4.20.3, replace</p>
+<blockquote>
+<p>\(\hspace{1.0em}\) <span class="verbatim">let</span> \(\mathsf{rcm} = \begin{cases}
+\mathsf{LEOS2IP}_{256}(\mathsf{rseed}),&amp;\!\!\!\textsf{if } \mathsf{leadByte} = \mathtt{0x01} \\
+\mathsf{ToScalar}\big(\mathsf{PRF^{expand}_{rseed}}(\mathsf{pre\_rcm})\kern-0.1em\big),&amp;\!\!\!\textsf{otherwise}
+\end{cases}\) <br>
+\(\hspace{1.0em}\) <span class="verbatim">if</span> \(\mathsf{rcm} \geq r_{\mathbb{G}}\)<span class="verbatim">, return</span> \(\bot\) <br>
+\(\hspace{1.0em}\) <span class="verbatim">let</span> \(\mathsf{g_d} = \mathsf{DiversifyHash}(\mathsf{d})\)<span class="verbatim">. if (for Sapling)</span> \(\mathsf{g_d} = \bot\) <span class="verbatim">or</span> \(\mathsf{pk_d} \not\in \mathbb{J}^{(r)*}\) <span class="verbatim">(see note below), return</span> \(\bot\)</p>
+</blockquote>
+<p>with</p>
+<blockquote>
+<p>\(\hspace{1.0em}\) <span class="verbatim">let</span> \(\mathsf{g_d} = \mathsf{DiversifyHash}(\mathsf{d})\)<span class="verbatim">. if (for Sapling)</span> \(\mathsf{g_d} = \bot\)<span class="verbatim">, return</span> \(\bot\) <br>
+\(\hspace{1.0em}\) <span class="verbatim">if</span> \(\mathsf{protocol} = \mathsf{Orchard}\)<span class="verbatim">, let</span> \(\mathsf{g}\star_{\mathsf{d}} = \mathsf{repr}_{\mathbb{P}}(\mathsf{g_d})\), \(\mathsf{pk}\star_{\mathsf{d}} = \mathsf{repr}_{\mathbb{P}}(\mathsf{pk_d})\) <br>
+\(\hspace{1.0em}\) <span class="verbatim">let</span> \(\text{ψ} = \mathsf{H^{\text{ψ},Orchard}_{rseed}}(\underline{\text{ρ}})\) <span class="verbatim">if</span> \(\mathsf{protocol} = \mathsf{Orchard}\)<span class="verbatim">, or</span> \(\bot\) <span class="verbatim">otherwise</span> <br>
+\(\hspace{1.0em}\) <span class="verbatim">let</span> \(\mathsf{rcm} = \begin{cases}
+\mathsf{Derive\_rcm^{Sapling}_{rseed}}(\mathsf{leadByte}),&amp;\!\!\!\textsf{if } \mathsf{protocol} = \mathsf{Sapling} \\
+\mathsf{Derive\_rcm^{Orchard}_{rseed}}(\mathsf{leadByte}, \mathsf{g}\star_{\mathsf{d}}, \mathsf{pk}\star_{\mathsf{d}}, \mathsf{v}, \underline{\text{ρ}}, \text{ψ}),&amp;\!\!\!\textsf{if } \mathsf{protocol} = \mathsf{Orchard}
+\end{cases}\) <br>
+\(\hspace{1.0em}\) <span class="verbatim">if</span> \(\mathsf{rcm} \geq r_{\mathbb{G}}\)<span class="verbatim">, return</span> \(\bot\)</p>
+</blockquote>
+<p>and delete <span class="verbatim">"where</span> \(\text{ψ} = \mathsf{ToBase^{Orchard}}\big(\mathsf{PRF^{expand}_{rseed}}([9] \,||\, \underline{\text{ρ}})\kern-0.1em\big)\)<span class="verbatim">"</span>.</p>
+</section>
+
+<section id="§5.3‘constants’">
+<h5>§ 5.3 ‘Constants’</h5>
+<p>Add these definitions, immediately after the definition of \(\ell_{\mathsf{dk}}\):</p>
+<blockquote>
+<p>\(\ell_{\mathsf{qsk}} \;{\small ⦂}\; \mathbb{N} := 256\) <br>
+\(\ell_{\mathsf{qk}} \;{\small ⦂}\; \mathbb{N} := 256\)</p>
+</blockquote>
+</section>
+</section>
+
+<section id="changestozips">
+<h4>Changes to ZIPs</h4>
+
+<section id="zip32">
+<h5>ZIP 32</h5>
+<p>Add a \(\ast\) to the arrows that go to \(\mathsf{ask}\) and \(\mathsf{rivk}\) in the diagram in section <span class="verbatim">‘Orchard internal key derivation’</span> <a class="ref" href="#zip-0032-orchard-internal-key-derivation">[zip-0032-orchard-internal-key-derivation]</a>. Add also this note:</p>
+<blockquote>
+<p>\(\ast\) <span class="verbatim">The derivations of</span> \(\mathsf{ask}\) <span class="verbatim">and</span> \(\mathsf{rivk}\) <span class="verbatim">shown in
+the diagram are not the only possibility</span>. <span class="verbatim">For further detail see
+§ 4.2.3 ‘Orchard Key Components’ in the protocol specification</span>.
+<span class="verbatim">However, if</span> \(\mathsf{ask}\), \(\mathsf{ak}\), \(\mathsf{nk}\), \(\mathsf{rivk}\)<span class="verbatim">,
+and</span> \(\mathsf{rivk\_internal}\) <span class="verbatim">are not generated as in the diagram, then
+it may not be possible to recover the resulting notes as specified in
+[ZIP 2005] in the event that attacks using quantum computers become
+practical</span>.</p>
+</blockquote>
+</section>
+
+<section id="zip212">
+<h5>ZIP 212</h5>
+<p>Add a note immediately after the Abstract heading:</p>
+<blockquote>
+<p><span class="verbatim">This ZIP reflects the changes made to note encryption for the Canopy upgrade</span>.
+<span class="verbatim">It does not include subsequent changes in [ZIP 2005].</span></p>
+</blockquote>
+</section>
+</section>
+</section>
+</section>
+
+<section id="rationale">
+<h2>Rationale</h2>
+
+<section id="cryptographicbackground">
+<h3>Cryptographic background</h3>
+<p>This rationale is written primarily for cryptologists and protocol designers who know the Zcash shielded protocols. We recommend that you first read the slides of these presentations, watch the presentations, or do the two:</p>
+<ul>
+<li><em class="verbatim">Understanding Zcash Security</em> at Zcon3 <a class="ref" href="#zcash-security">[zcash-security]</a></li>
+<li><em class="verbatim">Post-Quantum Zcash</em> at ZconVI <a class="ref" href="#pq-zcash">[pq-zcash]</a></li>
+</ul>
+<p>To understand how the security of hash functions and commitments against a quantum adversary is modelled, we also recommend <a class="ref" href="#Unruh2015">[Unruh2015]</a> and <a class="ref" href="#Unruh2016">[Unruh2016]</a>.</p>
+</section>
+
+<section id="proposedrecoveryprotocol">
+<h3>Proposed Recovery Protocol</h3>
+<p>The details of the protocol in this section can change. This description is intended as an aid to analysis. The question is if the specification changes to be adopted now are likely to be sufficient to support a Recovery Protocol securely.</p>
+<p>In the proposed Recovery Protocol, approximately, the derivations given in the <a href="#flowdiagramfortheorchardprotocol">Flow diagram for the Orchard protocol</a> are enforced. We suggest that you have that diagram open in a different window for reference.</p>
+
+<section id="proposedrecoverystatement">
+<h4>Proposed Recovery Statement</h4>
+<p>Import this definition from § 4.2.3 <span class="verbatim">‘Orchard Key Components’</span> <a class="ref" href="#protocol-updated-orchardkeycomponents">[protocol-updated-orchardkeycomponents]</a>:</p>
+<blockquote>
+<p><span class="verbatim">Define</span> \(\mathsf{H}^{\mathsf{rivk\_ext}}_{\mathsf{qk}}(\mathsf{ak}, \mathsf{nk}) = \mathsf{ToScalar^{Orchard}}\big(\mathsf{PRF^{expand}_{qk}}\big([\mathtt{0x0D}] \,||\, \mathsf{I2LEOSP}_{256}(\mathsf{ak}) \,||\, \mathsf{I2LEOSP}_{256}(\mathsf{nk})\kern-0.1em\big)\kern-0.15em\big)\).</p>
+</blockquote>
+<p>Import this definition from ZIP 32 <a class="ref" href="#zip-0032-orchard-internal-key-derivation">[zip-0032-orchard-internal-key-derivation]</a>:</p>
+<blockquote>
+<p>\(\mathsf{H^{rivk\_int}_{rivk\_ext}}(\mathsf{ak}, \mathsf{nk}) = \mathsf{ToScalar^{Orchard}}\big(\mathsf{PRF^{expand}_{rivk\_ext}}\big([\mathtt{0x83}] \,||\, \mathsf{I2LEOSP}_{256}(\mathsf{ak}) \,||\, \mathsf{I2LEOSP}_{256}(\mathsf{nk})\kern-0.1em\big)\kern-0.15em\big)\)</p>
+</blockquote>
+<p>Import these definitions from § 4.7.3 <span class="verbatim">‘Sending Notes (Orchard)’</span> <a class="ref" href="#protocol-updated-orchardsend">[protocol-updated-orchardsend]</a>:</p>
+<blockquote>
+<p><span class="verbatim">Define</span> \(\mathsf{H^{rcm,Orchard}_{rseed}}(\mathsf{g}\star_{\mathsf{d}}, \mathsf{pk}\star_{\mathsf{d}}, \mathsf{v}, \underline{\text{ρ}}, \text{ψ}) =\)
+\(\mathsf{ToScalar^{Orchard}}\big(\mathsf{PRF^{expand}_{rseed}}(\mathsf{pre\_rcm})\kern-0.1em\big)\)</p>
+<p><span class="verbatim">where</span> \(\mathsf{pre\_rcm} = [\mathtt{0x0B}] \,||\, \mathsf{LEBS2OSP}_{256}(\mathsf{g}\star_{\mathsf{d}}) \,||\, \mathsf{LEBS2OSP}_{256}(\mathsf{pk}\star_{\mathsf{d}}) \,||\, \mathsf{I2LEOSP}_{64}(\mathsf{v}) \,||\, \underline{\text{ρ}} \,||\, \mathsf{I2LEOSP}_{256}(\text{ψ})\).</p>
+<p><span class="verbatim">Define</span> \(\mathsf{H^{\text{ψ},Orchard}_{rseed}}(\underline{\text{ρ}}) = \mathsf{ToBase^{Orchard}}\big(\mathsf{PRF^{expand}_{rseed}}([\mathtt{0x09}] \,||\, \underline{\text{ρ}})\kern-0.1em\big)\).</p>
+</blockquote>
+<p>Import this definition from § 5.4.7.1 <span class="verbatim">‘Spend Authorization Signature (Sapling and Orchard)’</span> <a class="ref" href="#protocol-updated-concretespendauthsig">[protocol-updated-concretespendauthsig]</a>:</p>
+<blockquote>
+<p><span class="verbatim">Define</span> \(\mathcal{G}^{\mathsf{Orchard}} = \mathsf{GroupHash}^{\mathbb{P}}(\texttt{“z.cash:Orchard”}, \texttt{“G”})\).</p>
+</blockquote>
+<p>A valid instance of a Recovery Statement gives the assurance that, for a given primary input:</p>
+<p>\[\begin{array}{rl}
+  \hspace{4.1em} ( \mathsf{rt^{Orchard}} \!\!\!\!&amp;{\small ⦂}\; \{ 0\,..\,q_{\mathbb{P}}-1 \}, \\
+                             \mathsf{rk} \!\!\!\!&amp;{\small ⦂}\; \mathsf{SpendAuthSig^{Orchard}.Public} ), \\
+                             \mathsf{nf} \!\!\!\!&amp;{\small ⦂}\; \mathbb{F}_{q_{\mathbb{P}}}, \\
+                        \mathsf{SigHash} \!\!\!\!&amp;{\small ⦂}\; \mathsf{MessageHash} )
+\end{array}\]</p>
+<p>the prover knows an auxiliary input:</p>
+<p>\[\begin{array}{rl}
+  \hspace{4em}           ( \mathsf{path} \!\!\!\!&amp;{\small ⦂}\; \{ 0\,..\,q_{\mathbb{P}}-1 \}^{[\mathsf{MerkleDepth^{Orchard}}]}, \\
+                            \mathsf{pos} \!\!\!\!&amp;{\small ⦂}\; \{ 0\,..\,2^{\mathsf{MerkleDepth^{Orchard}}}-1 \}, \\
+                         \mathsf{\alpha} \!\!\!\!&amp;{\small ⦂}\; \mathbb{F}_{r_{\mathbb{P}}}, \\
+                \mathsf{ak}^{\mathbb{P}} \!\!\!\!&amp;{\small ⦂}\; \mathbb{P}^*, \\
+                             \mathsf{nk} \!\!\!\!&amp;{\small ⦂}\; \mathbb{F}_{q_{\mathbb{P}}}, \\
+                      \mathsf{rivk\_ext} \!\!\!\!&amp;{\small ⦂}\; \mathbb{F}_{r_{\mathbb{P}}}, \\
+                           \mathsf{rivk} \!\!\!\!&amp;{\small ⦂}\; \mathbb{F}_{r_{\mathbb{P}}}, \\
+    (\mathsf{qk}, \sigma_{\mathsf{qsk}}) \!\!\!\!&amp;{\small ⦂}\; \big(\mathbb{B}^{{\kern-0.1em\tiny\mathbb{Y}}[\ell_{\mathsf{qk}}/8]} \times \mathsf{SoK^{qsk}}\big((\mathsf{qk}), \mathsf{SigHash}\big)\big) \cup \{(\bot, \bot)\}, \\
+                    \sigma_{\mathsf{sk}} \!\!\!\!&amp;{\small ⦂}\; \mathsf{SoK^{sk}}\big((\mathsf{ak}^{\mathbb{P}}, \mathsf{nk}, \mathsf{rivk\_ext}), \mathsf{SigHash}\big) \cup \{\bot\}, \\
+                          \mathsf{rseed} \!\!\!\!&amp;{\small ⦂}\; \mathbb{B}^{{\kern-0.1em\tiny\mathbb{Y}}[32]}, \\
+                            \mathsf{g_d} \!\!\!\!&amp;{\small ⦂}\; \mathbb{P}^*, \\
+                              \mathsf{v} \!\!\!\!&amp;{\small ⦂}\; \{ 0\,..\,2^{\ell_{\mathsf{value}}}-1 \}, \\
+                                \text{ρ} \!\!\!\!&amp;{\small ⦂}\; \mathbb{F}_{q_{\mathbb{P}}} )
+\end{array}\]</p>
+<p>where</p>
+<p>\[\begin{array}{rll}
+  \hspace{1em}\mathsf{BindKeys^{sk}}(\mathsf{sk}, \mathsf{ak}^{\mathbb{P}}, \mathsf{nk}, \mathsf{rivk\_ext}) =
+    \big(&amp;\!\!\!\! \mathsf{ak}^{\mathbb{P}} = [\mathsf{H^{ask}}(\mathsf{sk})]\, \mathcal{G}^{\mathsf{Orchard}} \\
+         &amp;\!\!\!\! \wedge\; \mathsf{nk} = \mathsf{H^{nk}}(\mathsf{sk}) \\
+         &amp;\!\!\!\! \wedge\; \mathsf{rivk\_ext} = \mathsf{H^{rivk\_legacy}}(\mathsf{sk}) \,\big)
+\end{array}\]</p>
+<p>and</p>
+<p>\[\begin{array}{rll}
+  \hspace{1em}\mathsf{SoK^{qsk}.Statement} \!\!\!&amp;=\, \big\{\,\mathsf{qsk} \;{\small ⦂}\; \mathbb{B}^{{\kern-0.1em\tiny\mathbb{Y}}[\ell_{\mathsf{qsk}}/8]} &amp;\!\!\!\!|\;\, \mathsf{qk} = \mathsf{H^{qk}}(\mathsf{qsk}) \,\big\} \\
+  \hspace{1em}\mathsf{SoK^{sk}.Statement}  \!\!\!&amp;=\, \big\{\,\mathsf{sk} \;{\small ⦂}\; \mathbb{B}^{[\ell_{\mathsf{sk}}]} &amp;\!\!\!\!|\;\, \mathsf{BindKeys^{sk}}(\mathsf{sk}, \mathsf{ak}^{\mathbb{P}}, \mathsf{nk}, \mathsf{rivk\_ext}) \,\big\}
+\end{array}\]</p>
+<p>such that these conditions are true:</p>
+<p>\[\begin{array}{l}
+\{\;\,   \mathsf{rk} = \mathsf{SpendAuthSig^{Orchard}.RandomizePublic}(\alpha, \mathsf{ak}^{\mathbb{P}}) \vphantom{\big(}\\
+\wedge\; \mathsf{ak} = \mathsf{Extract}_{\mathbb{P}}(\mathsf{ak}^{\mathbb{P}}) \vphantom{\Big(}\\
+\wedge\; \big((\mathsf{qk}, \sigma_{\mathsf{qsk}}) = (\bot, \bot)\big) \neq \big(\sigma_{\mathsf{sk}} = \bot\big) \vphantom{\big(}\\
+\wedge\; (\mathsf{qk}, \sigma_{\mathsf{qsk}}) \neq (\bot, \bot) \Rightarrow \big(\, \mathsf{SoK^{qsk}.Validate}\big((\mathsf{qk}), \mathsf{SigHash}, \sigma_{\mathsf{qsk}}\big) \kern0.05em\wedge\, \mathsf{rivk\_ext} = \mathsf{H^{rivk\_ext}_{qk}}(\mathsf{ak}, \mathsf{nk})\kern0.05em\big) \vphantom{\Big(}\\
+\wedge\; \sigma_{\mathsf{sk}} \neq \bot \Rightarrow \mathsf{SoK^{sk}.Validate}\big((\mathsf{ak}^{\mathbb{P}}, \mathsf{nk}, \mathsf{rivk\_ext}), \mathsf{SigHash}, \sigma_{\mathsf{sk}}\big) \vphantom{\big(}\\
+\wedge\; \mathsf{rivk} \in \big\{\, \mathsf{rivk\_ext},\, \mathsf{H^{rivk\_int}_{rivk\_ext}}(\mathsf{ak}, \mathsf{nk}) \,\big\} \vphantom{\Big(}\\
+\wedge\; \text{let } \mathsf{ivk} = \mathsf{Commit^{ivk}_{rivk}}(\mathsf{ak}, \mathsf{nk}) \vphantom{\big(}\\
+\wedge\; \mathsf{ivk} \not\in \{0, \bot\} \vphantom{\Big(}\\
+\wedge\; \text{let } \mathsf{pk_d} = [\mathsf{ivk}]\, \mathsf{g_d} \vphantom{\big(}\\
+\wedge\; \text{let } \text{ψ} = \mathsf{H^{\text{ψ},Orchard}_{rseed}}(\underline{\text{ρ}}) \vphantom{\Big(}\\
+\wedge\; \text{let } \mathsf{noterepr} = \big(\mathsf{repr}_{\mathbb{P}}(\mathsf{g_d}), \mathsf{repr}_{\mathbb{P}}(\mathsf{pk_d}), \mathsf{v}, \underline{\text{ρ}}, \text{ψ}\big) \vphantom{\big(}\\
+\wedge\; \text{let } \mathsf{rcm} = \mathsf{H^{rcm,Orchard}_{rseed}}\big(\mathtt{0x03}, \mathsf{noterepr}\big) \vphantom{\Big(}\\
+\wedge\; \text{let } \mathsf{cm} = \mathsf{NoteCommit^{Orchard}_{rcm}}(\mathsf{noterepr}) \vphantom{\big(}\\
+\wedge\; \mathsf{cm} \neq \bot \vphantom{\Big(}\\
+\wedge\; \text{let } \mathsf{cm}_x = \mathsf{Extract}_{\mathbb{P}}(\mathsf{cm}) \vphantom{\big(}\\
+\wedge\; \text{let } \mathsf{leaf} = \mathsf{MerkleCRH}(\mathsf{cm}_x, \text{ρ}) \vphantom{\Big(}\\
+\wedge\; \mathsf{path} \textsf{ is a path to } \mathsf{leaf} \textsf{ in the rehashed commitment tree} \vphantom{\big(}\\
+\wedge\; \mathsf{nf} = \mathsf{DeriveNullifier_{nk}}(\text{ρ}, \text{ψ}, \mathsf{cm}) \vphantom{\Big(}\\
+\}
+\end{array}\]</p>
+<p>and \(\mathsf{nf}\) is the revealed nullifier.</p>
+<p>(It is not necessary to check the derivation of \(\mathsf{g_d}\) from \(\mathsf{d}\).)</p>
+</section>
+
+<section id="cost">
+<h4>Cost</h4>
+<p>Note that in the "\(\mathsf{use\_qsk}\)" case, one BLAKE2b compression is necessary to calculate \(\mathsf{rivk\_ext}\). The condition is that \(\ell_{\mathsf{qk}} \leq 504\) bits, so that the input \(\mathsf{qk} \,||\, [\mathtt{0x0D}] \,||\, \mathsf{ak} \,||\, \mathsf{nk}\) fits in one 128-byte BLAKE2b block. In the "not \(\mathsf{use\_qsk}\)" case, a total of three BLAKE2b compressions are necessary to calculate \(\mathsf{H^{ask}}\), \(\mathsf{H^{nk}}\), and \(\mathsf{H^{rivk\_legacy}}\). These cases are mutually exclusive, and thus it is possible to multiplex the same three compression function instances. Thus the additional cost to support "\(\mathsf{use\_qsk}\)" in addition to "not \(\mathsf{use\_qsk}\)" is very small.</p>
+<p>It is necessary to implement all of the operations below with complete additions. This is true also if they are incomplete in the current Orchard[ZSA] statement/circuit.</p>
+<p>In \(\mathsf{SoK^{sk}}\) and the main circuit:</p>
+<ul>
+<li>7 BLAKE2b-512 compressions:
+<ul>
+<li>3 compressions that are multiplexed between \(\mathsf{H^{rivk\_ext}}\) when \(\mathsf{use\_qsk}\) is true (1 compression), and \(\mathsf{H^{ask}}\) + \(\mathsf{H^{nk}}\) + \(\mathsf{H^{rivk\_legacy}}\) when \(\mathsf{use\_qsk}\) is false (3 compressions)</li>
+<li>1 to calculate \(\mathsf{H^{rivk\_int}}\)</li>
+<li>1 to calculate \(\mathsf{H^{\text{ψ}}}\)</li>
+<li>2 to calculate \(\mathsf{H^{rcm}}\)</li>
+</ul></li>
+<li>1 use of \(\mathsf{Commit^{ivk}}\) (\(\mathsf{SinsemillaShortCommit}\))</li>
+<li>1 use of \(\mathsf{NoteCommit}\) (\(\mathsf{SinsemillaCommit}\))</li>
+<li>1 full-width fixed-base Pallas scalar multiplication, \([\mathsf{ask}]\, \mathcal{G}^{\mathsf{Orchard}}\)</li>
+<li>1 full-width variable-base Pallas scalar multiplication, \([\mathsf{ivk}]\, \mathsf{g_d}\)</li>
+<li>1 Merkle tree path check</li>
+<li>1 additional use of \(\mathsf{MerkleCRH}\) to calculate \(\mathsf{leaf}\).</li>
+</ul>
+<p>In \(\mathsf{SoK^{qsk}}\):</p>
+<ul>
+<li>1 BLAKE3 compression for \(\mathsf{H^{qk}}\) (with the \(\mathsf{derive\_key}\) context key precalculated as a constant)</li>
+</ul>
+<p>plus, possibly, <a href="#linking-commitments">linking commitments</a> between the circuits.</p>
+<p>The expensive parts of this are the 7 BLAKE2b compressions.</p>
+</section>
+</section>
+
+<section id="securityanalysis">
+<h3>Security analysis</h3>
+<p>We now examine the security of the Orchard protocol against a discrete-logarithm-breaking adversary. By definition, discrete-logarithm-breaking adversaries include quantum adversaries. Similar attacks apply to the Sapling protocol.</p>
+<p>Assume that the proof system was replaced by one that is post-quantum knowledge-sound.</p>
+
+<section id="repairingthenotecommitmentmerkletree">
+<h4>Repairing the note commitment Merkle tree</h4>
+<p>\(\mathsf{MerkleCRH}\) is instantiated with \(\mathsf{SinsemillaHash}\) <a class="ref" href="#protocol-updated-concretesinsemillahash">[protocol-updated-concretesinsemillahash]</a>. Its collision resistance depends on the Discrete Logarithm Relation Problem on the Pallas curve <a class="ref" href="#protocol-updated-sinsemillasecurity">[protocol-updated-sinsemillasecurity]</a>. Thus it is not post-quantum collision-resistant and does not have the collapsing property. But the note commitment tree is public. Thus it is possible to hash all of its leaves again with a collapsing hash function, to construct a new Merkle tree. Assume that this was done.</p>
+<blockquote>
+<p>The post-quantum security of Merkle trees is proven under reasonable assumptions in <a class="ref" href="#CMSZ2021">[CMSZ2021]</a>, <a class="ref" href="#GM2022">[GM2022]</a>, and <a class="ref" href="#CDDGS2025">[CDDGS2025]</a>. There, Merkle trees are considered as position-binding vector commitments. This is the property that is necessary for Zcash <a class="ref" href="#zcash-security">[zcash-security]</a>.</p>
+</blockquote>
+<p class="note">Note: When we hash the commitment tree again, we can include \(\text{ρ}\) and also \(\mathsf{cm}_x\) for each note. (That is, the layer that is the leaf layer at this time becomes \(\mathsf{MerkleCRH}(\text{ρ}, \mathsf{cm}_x)\), where \(\mathsf{MerkleCRH}\) is a collapsing function.) It is possible that this change is not necessary. Its only effect is to remove possible complications that duplicate commitments for the same note can cause.</p>
+</section>
+
+<section id="attacksagainstbindingofnotecommitments">
+<h4>Attacks against binding of note commitments</h4>
+<p>There is still a problem: \(\mathsf{NoteCommit}\) does not have the binding property against a discrete-logarithm-breaking adversary. With the discrete logarithm relations between bases, we can easily write a linear equation in the scalar field. This equation has multiple solutions of the inputs for a given commitment.</p>
+<p>Thus an adversary can find two different notes that correspond to openings of \(\mathsf{NoteCommit}\) on the same commitment. The adversary creates one note as an output and spends the other note. The other note <span class="kw" data-bcp14="may" tabindex="0">can</span> have a greater value, or a value in a different ZSA asset. This breaks the Balance property.</p>
+</section>
+
+<section id="repairingnotecommitments">
+<h4>Repairing note commitments</h4>
+<p>We prefer to repair this problem with no change to \(\mathsf{NoteCommit}\) itself. As an alternative, we change the calculation of \(\mathsf{rcm}\). The value \(\mathsf{rcm}\) becomes a hash of \(\mathsf{rseed}\) and \(\mathsf{noterepr} = (\mathsf{g}\star_{\mathsf{d}}, \mathsf{pk}\star_{\mathsf{d}}, \mathsf{v}, \underline{\text{ρ}}, \text{ψ})\), as detailed in the <a href="#specification">Specification</a> section. Specifically, when \(\mathsf{leadByte} = \mathtt{0x03}\) we have:</p>
+<p>\[\hspace{2em}\mathsf{rcm} = \mathsf{H^{rcm}_{rseed}}(\mathsf{noterepr}) = \mathsf{ToScalar}(\mathsf{PRF^{expand}_{rseed}}(\mathsf{pre\_rcm}))\]</p>
+<p>\[\text{where } \mathsf{pre\_rcm} = [\mathtt{0x0B}] \,||\, \mathsf{encode}(\mathsf{noterepr})\]</p>
+</section>
+
+<section id="informalsecurityargumentforbindingofnotecommitments">
+<h4>Informal security argument for binding of note commitments</h4>
+<p>For the formal versions of these arguments and their adaptation to the post-quantum setting, refer to these items below:</p>
+<ul>
+<li>the <a href="#thm-key-binding-rom">key-binding</a> theorem</li>
+<li>the <a href="#thm-spendability-collide">Spendability</a> theorem</li>
+<li>the <a href="#adaptationtothequantumsetting">Adaptation to the quantum setting</a> section.</li>
+</ul>
+<p>We can think of the output of \(\mathsf{NoteCommit_{rcm}}\) for \(\mathsf{notetuple} = (\mathsf{rseed}, \mathsf{noterepr})\) as a point addition. The two terms of the addition are a randomization term \([\mathsf{H^{rcm}_{rseed}}(\mathsf{noterepr})]\, \mathcal{R}\), and some other function of \(\mathsf{notetuple}\).</p>
+<p>Without loss of generality, we can write that function as \([\mathsf{f}(\mathsf{notetuple})]\, \mathcal{R}\). To do this, we expand each of the Sinsemilla bases \(\mathcal{C}_j = \mathcal{Q}(D) \textsf{ or } \mathcal{S}(j)\) used by <a href="https://zips.z.cash/protocol/protocol.pdf#concretesinsemillahash">\(\mathsf{SinsemillaHashToPoint}\)</a> as \(\mathcal{C}_j = [c_j]\, \mathcal{R}\) for some \(c_j\). That is, the note commitment for \(\mathsf{notetuple}\) is</p>
+<p>\[[\mathsf{H^{rcm}_{rseed}}(\mathsf{noterepr}) + \mathsf{f}(\mathsf{notetuple})]\, \mathcal{R}\textsf{.}\]</p>
+<p>We model \(\mathsf{H^{rcm}}\) as a random oracle that is independent of \(\mathsf{f}\) and has uniform output on \(\mathbb{F}_{r_{\mathbb{P}}}\). This is reasonable because \(\mathsf{H^{rcm}}\) cannot depend on any of the \(c_j\). Also, in any case, \(\mathsf{H^{rcm}}\) is instantiated with BLAKE2b. BLAKE2b is a conventional hash function that is not related to the Pallas curve.</p>
+<blockquote>
+<p>\(\mathsf{NoteCommit}\) has \(\text{ψ} = \mathsf{H}^{\text{ψ}}_{\mathsf{rseed}}(\text{ρ})\) as an input. This fact has no effect on the analysis if \(\mathsf{H^{rcm}}\) and \(\mathsf{H}^{\text{ψ}}\) can be treated as independent. In practice, the two are defined in terms of \(\mathsf{PRF^{expand}}\), but with strict domain separation. Thus the assumption of independence is reasonable while BLAKE2b-512 can be modelled as a random oracle.</p>
+<p>Note that more than one BLAKE2b input block is necessary for the input to \(\mathsf{H^{rcm}}\). Thus it is necessary for our argument that a HAIFA sponge can be modelled as a random oracle. The justification for this is in <a class="ref" href="#ACMT2025">[ACMT2025]</a>. It is possible that better-than-generic quantum attacks against BLAKE2b-512 exist, but to our knowledge none are published.</p>
+<p>In practice, we think that it is reasonable to assume that BLAKE2b-512 has the properties that are necessary for \(\mathsf{H^{rcm}}\) to be a collapsing function. The reduction of the 512-bit BLAKE2b output modulo \(r_{\mathbb{P}} \approx 2^{254}\) cannot cause a problem.</p>
+</blockquote>
+<p>For each \(\mathsf{H^{rcm}}\) oracle query, the adversary selects \(\mathsf{notetuple} = (\mathsf{rseed}, \mathsf{noterepr})\) and gets a "random" \(\mathsf{rcm} = \mathsf{H^{rcm}_{rseed}}(\mathsf{noterepr})\).</p>
+<p>We have \(\mathsf{cm}_x = \mathsf{Extract}_{\mathbb{P}}([\mathsf{H^{rcm}_{rseed}}(\mathsf{noterepr}) + \mathsf{f}(\mathsf{notetuple})]\, \mathcal{R})\).</p>
+<p>Over all Pallas curve points \(P\), the number of outputs of \(\mathsf{Extract}_{\mathbb{P}}(P)\) is \((\mathbb{F}_{r_\mathbb{P}} + 1)/2 \approx 2^{253}\). There is one output for each possible \(x\)-coordinate of Pallas curve points. There is one more output for the zero point \(\mathcal{O}_{\mathbb{P}}\). The zero point is mapped to \(0\).</p>
+<blockquote>
+<p>Only one point maps to \(0\), but two points map to each other possible output of \(\mathsf{Extract}_{\mathbb{P}}\). That difference has a negligible effect.</p>
+</blockquote>
+<p>There are two values of \(\mathsf{cm}\) that match \(\mathsf{cm}_x\) in their \(x\)-coordinate. The output of \(\mathsf{NoteCommit_{rcm}}\) for \(\mathsf{notetuple}\) has the form \(\mathsf{cm} = [\mathsf{f}(\mathsf{notetuple}) + \mathsf{rcm}]\, \mathcal{R}\). Thus, for any given note, we have exactly two values of \(\mathsf{rcm}\) that pass the commitment check.</p>
+<p>Assume that there are \(N\) legitimate notes in the tree. The adversary tries to find a note that passes the commitment check but is not actually a note in the tree. By the argument above, the distribution of \(\mathsf{rcm}\) is indistinguishable from uniform-random on \(\mathbb{F}_{r_\mathbb{P}}\). Thus the success probability for each attempt in a classical search is \(2N/r_{\mathbb{P}}\), where \(r_{\mathbb{P}}\) is the order of the Pallas curve. That probability is negligible because \(N \leq 2^{32} \ll r_{\mathbb{P}}\).</p>
+<p>The argument is not complete at this point. We must also prove that the nullifier is calculated deterministically for a given note.</p>
+<p>All of the inputs to \(\mathsf{DeriveNullifier}\) <strong>except</strong> \(\mathsf{nk}\) are values that we committed to in the protocol up to this point. By the same argument that is used pre-quantumly, there is only one \(\mathsf{ivk}\) for a given \((\mathsf{g_d}, \mathsf{pk_d})\). Thus, to use the existing protocol with no change for this part, it is necessary to prove a statement. The statement is that there is only one \(\mathsf{nk}\) (that is feasible to find) such that \(\mathsf{Commit^{ivk}_{rivk}}(\mathsf{ak}, \mathsf{nk}) = \mathsf{ivk}\).</p>
+<p>Unfortunately, that statement is not true. \(\mathsf{Commit^{ivk}}\) is instantiated by \(\mathsf{SinsemillaShortCommit}\), and \(\mathsf{SinsemillaShortCommit}\) is not post-quantum binding.</p>
+<p>There are two cases. The applicable case depends on the witness branch that the adversary uses. (The adversary can select one of the two branches to attack, or attack the two at the same time.)</p>
+<ul>
+<li><p>Case \(\mathsf{sk} \neq \bot\): The spender <span class="kw" data-bcp14="must" tabindex="0">must</span> prove knowledge of \(\mathsf{sk}\). The spender <span class="kw" data-bcp14="must" tabindex="0">must</span> also prove that \(\mathsf{ak}\), \(\mathsf{nk}\), and \(\mathsf{rivk}\) are derived correctly from \(\mathsf{sk}\). This is sufficient because post-quantum hashes are used in the derivations (and \(\mathsf{ask} \mapsto \mathsf{ak}\) is deterministic).</p>
+<p>In particular, \(\mathsf{ivk}\) is an essentially random function of \(\mathsf{sk}\). Thus we expect that an adversary has no better attack than a search for values of \(\mathsf{sk}\), to find one that reproduces a given \(\mathsf{ivk}\). The value \(\mathsf{ivk}\) <span class="kw" data-bcp14="must" tabindex="0">must</span> be an \(x\)-coordinate of a Pallas curve point. (Refer to the note at the end of <a href="https://zips.z.cash/protocol/protocol.pdf#orchardkeycomponents"><span class="verbatim">§ 4.2.3 Orchard Key Components</span></a>.)</p>
+<p>Thus \(\mathsf{ivk}\) can have \((r_{\mathbb{P}}-1)/2\) values. Thus, if there are \(T\) targets, the success probability for each attempt in a classical search is \(2T/(r_{\mathbb{P}}-1)\). This probability is negligible if \(T \ll r_{\mathbb{P}}\).</p></li>
+<li><p>Case \(\mathsf{qk} \neq \bot\): This case is almost the same. The difference is that \(\mathsf{ivk}\) is now an essentially random function of \((\mathsf{nk}, \mathsf{ak}, \mathsf{qk})\). The success probability in terms of \(T\) is also the same as for the \(\mathsf{sk} \neq \bot\) case.</p></li>
+</ul>
+<p>The security argument above has this result. Assume that we also check the uses of \(\mathsf{H^{rcm}}\) and \(\mathsf{H}^{\text{ψ}}\) in the post-quantum <a href="#proposedrecoverystatement">Recovery Statement</a>. Then Orchard-protocol note commitments can be considered binding on the note tuple \((\mathsf{rseed}, \mathsf{noterepr})\).</p>
+<p>Note the argument that is related to <a href="https://zips.z.cash/protocol/protocol.pdf#thmsinsemillaex">Theorem 5.4.4</a> in the protocol specification. That argument has these parts:</p>
+<ul>
+<li><span class="verbatim">"</span>\(\mathsf{SinsemillaHashToPoint}(\ldots) = \bot\) <span class="verbatim">yields a nontrivial discrete logarithm relation."</span></li>
+<li class="verbatim">"Since by assumption it is hard to find a nontrivial discrete logarithm relation, we can argue that it is safe to use incomplete additions when computing Sinsemilla inside a circuit."</li>
+</ul>
+<p>That argument is not applicable when it is necessary to defend against a discrete-logarithm-breaking adversary or a quantum adversary. Thus it will be necessary to use complete curve additions to implement Sinsemilla in the post-quantum <a href="#proposedrecoverystatement">Recovery Statement</a>.</p>
+</section>
+
+<section id="securityargumentforkeybinding">
+<h4>Security argument for key binding</h4>
+<p>The security of the Orchard shielded protocol against several attacks depends on the binding of cryptographic keys to the \(\mathsf{ivk}\) of a recoverable note. For different Orchard-protocol properties, it is necessary to pin different components of the key witness:</p>
+<ul>
+<li><strong>Nullifier-binding</strong>: \(\mathsf{nk}\) is uniquely determined by \(\mathsf{ivk}\). Nullifier-binding is used by the Balance argument and by the <a href="#securityargumentforspendability">Spendability argument</a> below. In the Spendability argument, it is used through the <a href="#lemma-nf-pinning">\(\mathsf{nf}\)-pinning lemma</a>.</li>
+<li><strong>Spend Authorization</strong>: \(\mathsf{ak}\) (up to \(y\)-sign of \(\mathsf{ak}^{\mathbb{P}}\)) and \(\mathsf{qk}\) are uniquely determined by \(\mathsf{ivk}\). This includes the unique determination of the tag of \(\mathsf{qk\_or\_sk}\). That is, it includes the determination of the branch, \(\mathsf{QK}\) or \(\mathsf{SK}\), that produced the \(\mathsf{ivk}\).</li>
+</ul>
+<p>The determination of \(\mathsf{qk}\) <span class="kw" data-bcp14="must" tabindex="0">must</span> fix the branch itself, and not only the value of \(\mathsf{qk}\) in the \(\mathsf{QK}\) branch. Think of an address generated with \(\mathsf{use\_qsk} = \mathsf{true}\). The owner of such an address authorizes recovery by a proof of knowledge of \(\mathsf{qsk}\) through \(\mathsf{SoK^{qsk}}\). Assume that this address shared its \(\mathsf{ivk}\) with an \(\mathsf{sk}\)-branch witness. An adversary who holds an applicable \(\mathsf{sk}\) can then recover the note through the \(\mathsf{sk}\)-branch of the <a href="#proposedrecoverystatement">Recovery Statement</a>. The adversary authorizes the spend with \(\mathsf{SoK^{sk}}\) and never shows knowledge of \(\mathsf{qsk}\).</p>
+<p>For a discrete-logarithm-breaking adversary, the accompanying RedDSA signature over \(\mathsf{ak}\) is no protection. Against such an adversary, this breaks Spend Authorization for such addresses. Thus it is a requirement of the argument to exclude these cross-branch collisions (the two \(\mathsf{qk}\)-values pinned, \(\bot\) included). It is not incidental strength.</p>
+<p>The formal key-binding condition given below applies to all of these in the same way. A key-binding break is a pair of different witnesses that share the same \(\mathsf{ivk}\). Each witness contains the full key tuple, that is, \((\mathsf{ak}, \mathsf{nk}, \mathsf{rivk})\) plus the one of \(\mathsf{qk}\) or \(\mathsf{sk}\) that is in use. If key binding fails, each of these arguments loses its related pinning step:</p>
+<ul>
+<li>the Balance argument</li>
+<li>the Spendability argument</li>
+<li>the Spend Authorization argument.</li>
+</ul>
+<p>For note commitments, it was reasonable to get quantum recoverability only for Ironwood-pool notes that are newly output. Compared to that situation, there is a complication here. Addresses <span class="kw" data-bcp14="may" tabindex="0">can</span> be used over the long term. It <span class="kw" data-bcp14="may" tabindex="0">can</span> be undesirable to change to new addresses, or to make sure that funds are not sent to old addresses.</p>
+<p>Fortunately, the Orchard protocol was specified such that each of \(\mathsf{ak}\), \(\mathsf{nk}\), and \(\mathsf{rivk}\) is derived from \(\mathsf{sk}\) through \(\mathsf{PRF^{expand}}\). \(\mathsf{PRF^{expand}}\) is assumed to be a collapsing function. (\(\mathsf{rivk}\) is derived differently for an "internal IVK", but that derivation is also through \(\mathsf{PRF^{expand}}\).)</p>
+<p>\(\mathsf{Commit^{ivk}}\) is instantiated through Sinsemilla. Classically, the binding of \(\mathsf{Commit^{ivk}}\) fails against a discrete-logarithm-breaking adversary, as for \(\mathsf{NoteCommit}\). We use essentially the same repair as for \(\mathsf{NoteCommit}\). Here, the \(\mathsf{rivk}\)-derivation hashes have the function that \(\mathsf{H^{rcm}}\) has there. The derivation of \(\mathsf{rivk}\) is checked in the Recovery Statement:</p>
+<p>The witness contains the branch as a tagged union \(\mathsf{qk\_or\_sk} \;{\small ⦂}\; \mathsf{QK}\big(\mathbb{B}^{{\kern-0.1em\tiny\mathbb{Y}}[\ell_{\mathsf{qk}}/8]}\big) \mid \mathsf{SK}\big(\mathbb{B}^{[\ell_{\mathsf{sk}}]}\big)\), as in the sum type of the formalization. Thus exactly one branch is present for each witness, by construction. This is equivalent to case-splitting by \(\mathsf{use\_qsk}\).</p>
+<ul>
+<li>In the \(\mathsf{QK}\) branch, \(\mathsf{rivk\_ext} = \mathsf{H^{rivk\_ext}_{qk}}(\mathsf{ak}, \mathsf{nk})\).</li>
+<li>In the \(\mathsf{SK}\) branch, \(\mathsf{rivk\_ext} = \mathsf{H^{rivk\_legacy}}(\mathsf{sk})\). \(\mathsf{ak}\) and \(\mathsf{nk}\) are also derived from \(\mathsf{sk}\), through \(\mathsf{H^{ask}}\) and \(\mathsf{H^{nk}}\).</li>
+</ul>
+<p>In each of the two cases, \(\mathsf{rivk}\) is then one of two values. It is \(\mathsf{rivk\_ext}\) directly (external IVK), or it is \(\mathsf{H^{rivk\_int}_{rivk\_ext}}(\mathsf{ak}, \mathsf{nk})\) (internal IVK). All of these hashes are modelled as independent random oracles for the key-binding argument.</p>
+<p>As in the <a href="#proposedrecoverystatement">Recovery Statement</a>, we have:</p>
+<p>\[\begin{array}{rll}
+  \hspace{1em}\mathsf{BindKeys^{sk}}(\mathsf{sk}, \mathsf{ak}^{\mathbb{P}}, \mathsf{nk}, \mathsf{rivk\_ext}) =
+    \big(&amp;\!\!\!\! \mathsf{ak}^{\mathbb{P}} = [\mathsf{H^{ask}}(\mathsf{sk})]\, \mathcal{G}^{\mathsf{Orchard}} \\
+         &amp;\!\!\!\! \wedge\; \mathsf{nk} = \mathsf{H^{nk}}(\mathsf{sk}) \\
+         &amp;\!\!\!\! \wedge\; \mathsf{rivk\_ext} = \mathsf{H^{rivk\_legacy}}(\mathsf{sk}) \,\big)
+\end{array}\]</p>
+<p>Let the key-binding condition on a witness \(w = (\mathsf{ivk}, \mathsf{ak}^{\mathbb{P}}, \mathsf{nk}, \mathsf{rivk\_ext}, \mathsf{rivk}, \mathsf{qk\_or\_sk})\) be:</p>
+<p>\[\begin{array}{l}
+\;\;\;   \text{match } \mathsf{qk\_or\_sk} \text{ with } \begin{cases}
+           \mathsf{QK}(\mathsf{qk}) \!\!\!&amp;\Rightarrow \mathsf{rivk\_ext} = \mathsf{H^{rivk\_ext}_{qk}}(\mathsf{ak}, \mathsf{nk}) \\
+           \mathsf{SK}(\mathsf{sk}) \!\!\!&amp;\Rightarrow \mathsf{BindKeys^{sk}}(\mathsf{sk}, \mathsf{ak}^{\mathbb{P}}, \mathsf{nk}, \mathsf{rivk\_ext}) \vphantom{\Big(}
+         \end{cases} \\
+\wedge\; \mathsf{rivk} \in \big\{\, \mathsf{rivk\_ext},\, \mathsf{H^{rivk\_int}_{rivk\_ext}}(\mathsf{ak}, \mathsf{nk}) \,\big\} \\
+\wedge\; \mathsf{ivk} = \mathsf{Commit^{ivk}_{rivk}}(\mathsf{ak}, \mathsf{nk}) \\
+\wedge\; \mathsf{ivk} \not\in \{0, \bot\}
+\end{array}\]</p>
+<p>where \(\mathsf{ak} = \mathsf{Extract}_{\mathbb{P}}(\mathsf{ak}^{\mathbb{P}})\).</p>
+<p>The predicate intentionally has no constraint on the \(y\)-sign of \(\mathsf{ak}^{\mathbb{P}}\). This is consistent with a design decision of the Orchard protocol: \(\mathsf{ak}\) is used as one \(\mathbb{F}_{q_{\mathbb{P}}}\) element, the \(x\)-coordinate \(\mathsf{Extract}_{\mathbb{P}}(\mathsf{ak}^{\mathbb{P}})\). With this decision, point-decompression is not necessary in places that consume \(\mathsf{ak}\). The cost is a factor-of-2 decrease in concrete binding security. Accordingly, in the break event below, witnesses are identified up to the \(y\)-sign of \(\mathsf{ak}^{\mathbb{P}}\).</p>
+<p>The flags \(\mathsf{use\_qsk}\) and \(\mathsf{is\_internal\_rivk}\) are in the protocol diagram. They are not in this witness, and they are also not in the formal Recovery Statement above. Their functions are absorbed into the structural form of the witness:</p>
+<ul>
+<li>\(\mathsf{use\_qsk}\) is encoded in the tag of \(\mathsf{qk\_or\_sk}\): the witness contains exactly one of the two branches by construction. (This is enforced by the tagged form, not by a \(\bot\)-exclusion constraint.) The branch-specific constraint applies to the branch that is present.</li>
+<li>\(\mathsf{is\_internal\_rivk}\) is encoded in \(\mathsf{rivk} \in \big\{\mathsf{rivk\_ext},\, \mathsf{H^{rivk\_int}_{rivk\_ext}}(\mathsf{ak}, \mathsf{nk})\big\}\): the two \(\mathsf{rivk}\) derivations are admitted at the same time.</li>
+</ul>
+<p>This formulation is strictly stronger than a flag-conditioned formulation. A key-binding break can have \(w_1\) and \(w_2\) in different branches across each of the two flags, if the two witnesses produce the same \(\mathsf{ivk}\). For example, \(w_1\) can be in the \(\mathsf{QK}\) branch and \(w_2\) in the \(\mathsf{SK}\) branch. As a second example, \(w_1\) can have external \(\mathsf{rivk}\) and \(w_2\) internal \(\mathsf{rivk}\). In a flag-based formulation, only same-branch breaks are forbidden.</p>
+<p>For the \(\mathsf{use\_qsk}\) flag, this extra strength is necessary for Spend Authorization, and is not only incidental. With this strength, the \(\mathsf{qk}\)-versus-\(\mathsf{sk}\) cross-branch collision described above is forbidden. For \(\mathsf{is\_internal\_rivk}\), it is additional robustness.</p>
+<p>A <strong>key-binding break</strong> is a pair of witnesses \((w_1, w_2)\) that have a shared \(\mathsf{ivk}\) and satisfy the key-binding condition, and that have different \((\mathsf{ak}, \mathsf{nk}, \mathsf{rivk}, \mathsf{qk\_or\_sk})\) projections. That is, \(w_1\) and \(w_2\) are different in some component other than the \(y\)-sign of \(\mathsf{ak}^{\mathbb{P}}\).</p>
+<p>The random oracles used in the key-binding condition are:</p>
+<ul>
+<li>\(\mathsf{H^{rivk\_ext}}\)</li>
+<li>\(\mathsf{H^{rivk\_legacy}}\)</li>
+<li>\(\mathsf{H^{rivk\_int}}\)</li>
+<li>\(\mathsf{H^{ask}}\)</li>
+<li>\(\mathsf{H^{nk}}\).</li>
+</ul>
+<p>Let \(\varepsilon_{\mathsf{kb}}(\mathcal{A}, q_{\mathsf{kb}})\) be the probability that \(\mathcal{A}\) outputs a key-binding break. This probability is over the randomness of \(\mathcal{A}\) and a maximum of \(q_{\mathsf{kb}}\) queries in total to these random oracles. Here, the derivation inputs of the output witnesses of \(\mathcal{A}\) are counted in \(q_{\mathsf{kb}}\) as some of its queries. This convention is without loss of generality, by the <a href="#kb-query-accounting">accounting normalization</a> in the proof.</p>
+<p id="thm-key-binding-rom"><strong>Theorem (key-binding, classical ROM).</strong> Let \(\mathcal{A}\) be a classical adversary that makes a maximum of \(q_{\mathsf{kb}}\) total queries to the random oracles used in the key-binding condition. Then \(\varepsilon_{\mathsf{kb}}(\mathcal{A}, q_{\mathsf{kb}}) \leq \frac{q_{\mathsf{kb}}(q_{\mathsf{kb}}-1)}{r_{\mathbb{P}}}\).</p>
+<p><strong>Proof sketch.</strong></p>
+<p><em>Algebraic setup.</em> By § 5.4.1.10 <span class="verbatim">“Sinsemilla commitments”</span>,</p>
+<p>\[\mathsf{Commit^{ivk}_{rivk}}(\mathsf{ak}, \mathsf{nk}) =
+\mathsf{Extract}_{\mathbb{P}}\big(M' + [\mathsf{rivk}]\, \mathcal{S}\big)\textsf{,}\]</p>
+<p>where \(\mathcal{S}\) is the rivk-randomization base</p>
+<p>\[\mathcal{S} := \mathsf{GroupHash}^{\mathbb{P}}(\texttt{“z.cash:Orchard-CommitIvk-r”}, \texttt{“”})\textsf{,}\]</p>
+<p>and</p>
+<p>\[M' := \mathsf{SinsemillaHashToPoint}\big(\texttt{“z.cash:Orchard-CommitIvk-M”},\;
+\mathsf{I2LEBSP}_{\ell^{\mathsf{Orchard}}_{\mathsf{base}}}(\mathsf{ak}) \,\Vert\,
+\mathsf{I2LEBSP}_{\ell^{\mathsf{Orchard}}_{\mathsf{base}}}(\mathsf{nk})\big)\textsf{.}\]</p>
+<p>We expand the Sinsemilla bases used in \(\mathsf{SinsemillaHashToPoint}\) as scalar multiples of \(\mathcal{S}\). Then, without loss of generality, we have \(M' = [h(\mathsf{ak}, \mathsf{nk})]\, \mathcal{S}\) for a Pedersen-like deterministic scalar hash \(h\). Thus</p>
+<p>\[\mathsf{Commit^{ivk}_{rivk}}(\mathsf{ak}, \mathsf{nk}) =
+\mathsf{Extract}_{\mathbb{P}}\big([h(\mathsf{ak}, \mathsf{nk}) + \mathsf{rivk}]\, \mathcal{S}\big)\textsf{.}\]</p>
+<p>Because of domain separation in the BLAKE2b instantiations of the protocol, \(h\) does not query any of these oracles:</p>
+<ul>
+<li>\(\mathsf{H^{rivk\_ext}}\)</li>
+<li>\(\mathsf{H^{rivk\_legacy}}\)</li>
+<li>\(\mathsf{H^{rivk\_int}}\)</li>
+<li>\(\mathsf{H^{ask}}\)</li>
+<li>\(\mathsf{H^{nk}}\).</li>
+</ul>
+<p>\(h\) depends only on fixed Sinsemilla bases and on \((\mathsf{ak}, \mathsf{nk})\).</p>
+<p>By the same \(y^2 = Y(x)\) argument that is used in the Spendability proof, a key-binding break implies the relation below. (§ 5.4.9.7 is used for the \(\mathsf{Extract}_{\mathbb{P}}\)-style \(x\)-coordinate convention.)</p>
+<p>\[h(\mathsf{ak}, \mathsf{nk}) + \mathsf{rivk} \equiv \pm\big(h(\mathsf{ak}', \mathsf{nk}') + \mathsf{rivk}'\big) \pmod{r_{\mathbb{P}}}\textsf{.}\]</p>
+<p>Define \(\mathsf{G}(w) := h(\mathsf{ak}, \mathsf{nk}) + \mathsf{rivk} \pmod{r_{\mathbb{P}}}\) for a witness \(w\), and let \(G_i := \mathsf{G}(w_i)\) for \(i \in \{1, 2\}\). The break condition is \(G_1 \equiv \pm G_2 \pmod{r_{\mathbb{P}}}\).</p>
+<p><em>Final-random-oracle structure.</em> For each witness \(w_i\) that satisfies the key-binding condition, \(\mathsf{rivk}_i\) is the output of a <em>final random oracle</em> \(O_i \in \{\mathsf{H^{rivk\_ext}}, \mathsf{H^{rivk\_legacy}}, \mathsf{H^{rivk\_int}}\}\) at a <em>final input</em> \(x_i\). The oracle and the input are determined by the branch and the IVK selection of the witness:</p>
+<ul>
+<li>qk-branch, external IVK: \(O_i = \mathsf{H^{rivk\_ext}}\), \(x_i = (\mathsf{qk}_i, \mathsf{ak}_i, \mathsf{nk}_i)\).</li>
+<li>sk-branch, external IVK: \(O_i = \mathsf{H^{rivk\_legacy}}\), \(x_i = \mathsf{sk}_i\).</li>
+<li>qk-branch, internal IVK: \(O_i = \mathsf{H^{rivk\_int}}\), \(x_i = (\mathsf{rivk\_ext}_i, \mathsf{ak}_i, \mathsf{nk}_i)\) where \(\mathsf{rivk\_ext}_i = \mathsf{H^{rivk\_ext}_{qk_i}}(\mathsf{ak}_i, \mathsf{nk}_i)\).</li>
+<li>sk-branch, internal IVK: \(O_i = \mathsf{H^{rivk\_int}}\), \(x_i = (\mathsf{rivk\_ext}_i, \mathsf{ak}_i, \mathsf{nk}_i)\) where \(\mathsf{rivk\_ext}_i = \mathsf{H^{rivk\_legacy}}(\mathsf{sk}_i)\).</li>
+</ul>
+<p>In each case, \(G_i = h(\mathsf{ak}_i, \mathsf{nk}_i) + O_i(x_i) \pmod{r_{\mathbb{P}}}\). The deterministic shift \(h\) is independent of the responses of \(O_i\) (because \(h\) is non-querying).</p>
+<p><em>The shifted combined oracle.</em> Treat the three rivk-derivation oracles (\(\mathsf{H^{rivk\_ext}}\), \(\mathsf{H^{rivk\_legacy}}\), \(\mathsf{H^{rivk\_int}}\)) as one combined oracle \(\mathsf{H}^*\) on the disjoint union of their input domains. By domain separation, the outputs that each instance contributes are uniform on \(\mathbb{F}_{r_{\mathbb{P}}}\) and independent of the other instances. \(\mathsf{H^{ask}}\) and \(\mathsf{H^{nk}}\) are <em>not</em> part of \(\mathsf{H}^*\): they are used only through the shifts below, and their output types are different.</p>
+<p>For a combined input \(x\), define the shift \(s(x) := h(\mathsf{ak}, \mathsf{nk})\), where \((\mathsf{ak}, \mathsf{nk})\) is read from the input. For \(\mathsf{H^{rivk\_ext}}\) inputs and \(\mathsf{H^{rivk\_int}}\) inputs, \((\mathsf{ak}, \mathsf{nk})\) is read directly. For an \(\mathsf{H^{rivk\_legacy}}\) input \(\mathsf{sk}\), it is read through \(\mathsf{ak} = \mathsf{Extract}_{\mathbb{P}}\big([\mathsf{H^{ask}}(\mathsf{sk})]\, \mathcal{G}^{\mathsf{Orchard}}\big)\), \(\mathsf{nk} = \mathsf{H^{nk}}(\mathsf{sk})\).</p>
+<p>Thus \(s\) is a function of the input and of the \(\mathsf{H^{ask}}\)/\(\mathsf{H^{nk}}\) oracles only. Because \(h\) is non-querying, \(s\) never depends on the rivk-derivation responses. Define the <em>shifted</em> combined oracle</p>
+<p>\[\mathsf{H}^s(x) := s(x) + \mathsf{H}^*(x) \pmod{r_{\mathbb{P}}}\textsf{.}\]</p>
+<p>For each witness that satisfies the key-binding condition, we have \(G_i = \mathsf{H}^s(x_i)\) from the derivation constraints. Thus the break condition is a ±-collision of \(\mathsf{H}^s\) at the pair \((x_1, x_2)\).</p>
+<p><em>Distinct final inputs.</em> It is not necessary for the final inputs \(x_1, x_2\) of a break to be different, but the case \(x_1 = x_2\) is fully deterministic. The witnesses can decode differently, one external and one internal. In that case, their final inputs are in disjoint summands of the combined domain, and thus \(x_1 = x_2\) is fully impossible.</p>
+<p>If the two witnesses are externally decoded, equal final inputs make the witnesses the same on all fields constrained by the key-binding condition. That contradicts distinctness. (Equal \(\mathsf{H^{rivk\_ext}}\) inputs determine \((\mathsf{qk}, \mathsf{ak}, \mathsf{nk})\), and from these, \(\mathsf{rivk\_ext} = \mathsf{rivk}\). Equal \(\mathsf{H^{rivk\_legacy}}\) inputs determine \(\mathsf{sk}\), and from \(\mathsf{sk}\), all other values, through \(\mathsf{H^{ask}}\) and \(\mathsf{H^{nk}}\).)</p>
+<p>Thus the two witnesses are internally decoded. They share \((\mathsf{ak}, \mathsf{nk}, \mathsf{rivk\_ext}, \mathsf{rivk})\) and are different only in their branch data. Then \(\mathsf{rivk\_ext}_1 = \mathsf{rivk\_ext}_2\) is an equality of \(\mathsf{H}^*\) outputs at the two <em>upstream</em> (rivk_ext-derivation) inputs. The different branch data make these inputs different.</p>
+<p>The shifts at those inputs agree: the two are equal to \(h(\mathsf{ak}, \mathsf{nk})\), from the derivation constraints on the \(\mathsf{sk}\) side. Thus this is again a ±-collision of \(\mathsf{H}^s\), at different inputs.</p>
+<p>In each case: <strong>a key-binding break gives a ±-collision of \(\mathsf{H}^s\) at two different inputs among the queries of the adversary</strong>. This is true under the convention that \(q_{\mathsf{kb}}\) includes, as queries, the derivation inputs of the output witnesses of the adversary.</p>
+<p id="kb-query-accounting">This convention is without loss of generality. Replace \(\mathcal{A}\) by the adversary that does these steps:</p>
+<ol>
+<li>It runs \(\mathcal{A}\).</li>
+<li>It queries the derivation inputs of the output witnesses of \(\mathcal{A}\) (a maximum of 4 inputs). These inputs are the final input and the rivk_ext-derivation input of each witness.</li>
+<li>It returns the output with no change.</li>
+</ol>
+<p>This "reasonable adversary" normalization <a class="ref" href="#BS2023">[BS2023]</a> has these effects:</p>
+<ul>
+<li>The output distribution does not change, and thus the break probability does not change.</li>
+<li>The collision inputs are among the queries by construction.</li>
+<li>A maximum of 4 is added to \(q_{\mathsf{kb}}\).</li>
+</ul>
+<p>Note that the external/internal decode is by value (\(\mathsf{rivk} \overset{?}{=} \mathsf{rivk\_ext}\)), and not by the derivation method of the witness. At a fixpoint \(\mathsf{H^{rivk\_int}_{rivk\_ext}}(\mathsf{ak}, \mathsf{nk}) = \mathsf{rivk\_ext}\), an internally-derived witness decodes as external. The value of \(\mathsf{rivk}\) is the same for the two readings, and in the accounting, pairs are partitioned by the decode.</p>
+<p><em>Sequential collision bound.</em> The adversary selects each query adaptively. Thus we reveal the oracle responses in query order, and do not fix a pair in advance. Before the \(j\)-th query \(x_j\) to \(\mathsf{H}^*\), condition on the transcript up to that point. That transcript consists of the \(\mathsf{H^{ask}}\)/\(\mathsf{H^{nk}}\) responses and the \(j-1\) recorded \(\mathsf{H}^*\) responses. (The \(\mathsf{H^{ask}}\)/\(\mathsf{H^{nk}}\) responses fix the shifts \(s(\cdot)\).)</p>
+<p>Under each such conditioning, the fresh response \(\mathsf{H}^*(x_j)\) is uniform on \(\mathbb{F}_{r_{\mathbb{P}}}\). For each recorded input \(x_i\) and each sign, there is exactly one value of \(\mathsf{H}^*(x_j)\) with \(\mathsf{H}^s(x_j) \equiv \pm \mathsf{H}^s(x_i) \pmod{r_{\mathbb{P}}}\). Thus the fresh response completes a shifted ±-collision with a probability that is a maximum of \(2(j-1)/r_{\mathbb{P}}\). Because the conditioning is on the transcript itself, this is true for any selection of \(x_j\) from the transcript. The sum over the queries is</p>
+<p>\[\varepsilon_{\mathsf{kb}}(\mathcal{A}, q_{\mathsf{kb}}) \leq \sum_{j=1}^{q_{\mathsf{kb}}} \frac{2(j-1)}{r_{\mathbb{P}}} = \frac{q_{\mathsf{kb}}(q_{\mathsf{kb}}-1)}{r_{\mathbb{P}}}\textsf{.}\]</p>
+<p>(Queries to \(\mathsf{H^{ask}}\) or \(\mathsf{H^{nk}}\) are not \(\mathsf{H}^*\) inputs and cannot complete a collision. Thus it is conservative to count them in \(q_{\mathsf{kb}}\).)</p>
+</section>
+</section>
+
+<section id="securityargumentforspendability">
+<h3>Security argument for Spendability</h3>
+<p>DeriveNullifier is based on a Pedersen hash. In the current Orchard protocol, it is infeasible to find two different Orchard-protocol notes that have the same nullifier. This property depends on the collision resistance of that hash. That collision resistance does not hold against a discrete-logarithm-breaking adversary.</p>
+<p>Is it thus possible to break Spendability for the given Recovery Statement? The answer is no, but the argument is somewhat complicated.</p>
+<p>Each function in the Recovery Statement is deterministic. Thus the free variables that the adversary can control are the sources of the derivation digraph in that statement and one of \(\mathsf{SoK^{sk}}\) or \(\mathsf{SoK^{qk}}\). That is, the adversary can control all of</p>
+<p>\[(\text{ρ}, \mathsf{g_d}, \mathsf{rseed}, \mathsf{sk}, \mathsf{nk}, \mathsf{ak}, \mathsf{qk}, \mathsf{qsk}, \mathsf{rivk})\]</p>
+<p>on the condition that exactly one of \(\mathsf{sk}\) and \(\mathsf{qk}\) is present, as given by the \(\mathsf{qk\_or\_sk}\) tagged union. The selection between external IVK and internal IVK is encoded in the value of \(\mathsf{rivk}\). (That value is \(\mathsf{rivk\_ext}\) or \(\mathsf{H^{rivk\_int}_{rivk\_ext}}(\mathsf{ak}, \mathsf{nk})\).)</p>
+<p>We analyze \(\mathsf{DeriveNullifier}\) as a function of these controllable inputs. The definition of \(\mathsf{DeriveNullifier}\) in § 4.16 <span class="verbatim">‘Computing ρ values and Nullifiers’</span> is:</p>
+<p>\[\mathsf{DeriveNullifier_{nk}}(\text{ρ}, \text{ψ}, \mathsf{cm}) :=
+    \mathsf{Extract}_{\mathbb{P}}\Big(
+      \big[(\mathsf{PRF^{nf}_{nk}}(\text{ρ}) + \text{ψ}) \bmod q_{\mathbb{P}}\big]\, \mathcal{K}
+      + \mathsf{cm}
+    \Big)\]</p>
+<p>Also, from <a href="#repairingnotecommitments">Repairing note commitments</a>, we have</p>
+<p>\[\mathsf{cm} = [\mathsf{H^{rcm}_{rseed}}(\mathsf{noterepr})
+     + \mathsf{f}(\mathsf{rseed}, \mathsf{noterepr})]\, \mathcal{R}\textsf{.}\]</p>
+<p>Let \(K_{\kern-.08em\mathcal{R}}\) be the discrete logarithm of \(\mathcal{K}\) with respect to \(\mathcal{R}\). This value is well-defined and nonzero: \(\mathcal{R}\) generates the prime-order Pallas group. Thus each non-identity Pallas point has a unique nonzero discrete logarithm with respect to \(\mathcal{R}\). Also, \(\mathcal{K}\) is non-identity by construction.</p>
+<p>As stated before, \(\text{ψ}\) is determined by \(\mathsf{rseed}\) through \(\text{ψ} = \mathsf{H}^{\text{ψ}}_{\mathsf{rseed}}(\text{ρ})\). The nullifier that corresponds to \((\mathsf{nk}, \text{ρ}, \mathsf{rseed}, \mathsf{noterepr})\) is then</p>
+<p>\[\mathsf{Extract}_{\mathbb{P}}\Big(
+    \big[
+      \big((\mathsf{PRF^{nf}_{nk}}(\text{ρ}) + \text{ψ}) \bmod q_{\mathbb{P}}\big) \cdot K_{\kern-.08em\mathcal{R}}
+      + \mathsf{H^{rcm}_{rseed}}(\mathsf{noterepr}) + \mathsf{f}(\mathsf{rseed}, \mathsf{noterepr})
+    \big]\, \mathcal{R}
+  \Big)\textsf{.}\]</p>
+<p>We model \(\mathsf{H^{rcm}}\) as a random oracle that has output uniform on \(\mathbb{F}_{r_{\mathbb{P}}}\). The functions \(\mathsf{f}\), \(\mathsf{H}^{\text{ψ}}\), and \(\mathsf{PRF^{nf}}\) are deterministic functions of \(\mathsf{notetuple} = (\mathsf{rseed}, \mathsf{noterepr})\) that <strong>do not query \(\mathsf{H^{rcm}}\)</strong>: \(\mathsf{f}(\mathsf{notetuple})\) is the Sinsemilla-base lift. \(\mathsf{H}^{\text{ψ}}\) and \(\mathsf{PRF^{nf}}\) are conventional hash functions.</p>
+<blockquote>
+<p>The non-querying constraint excludes instantiations that make the problem trivial, such as \(\mathsf{f}({\small •}) = -\mathsf{H^{rcm}}({\small •})\). In the concrete protocol, this constraint corresponds to two facts. The first fact is that \(\mathsf{f}\) depends only on fixed Sinsemilla bases. The second fact is that the hashes \(\mathsf{H}^{\text{ψ}}\), \(\mathsf{PRF^{nf}}\), and \(\mathsf{H^{rcm}}\) have different domain separators. Thus these hashes can be considered unrelated to each other.</p>
+</blockquote>
+<p>A key-binding break is as defined above in the <a href="#securityargumentforkeybinding">Security argument for key binding</a>.</p>
+<p>Let \(\varepsilon_{\mathsf{kb}}(\mathcal{A}, q_{\mathsf{kb}})\) be the probability that \(\mathcal{A}\) outputs a key-binding break. This probability is over the randomness of \(\mathcal{A}\) and a maximum of \(q_{\mathsf{kb}}\) queries to the random oracles used in the key-binding argument. (The derivation inputs of the output witnesses are counted in \(q_{\mathsf{kb}}\) as queries, as in the <a href="#kb-query-accounting">accounting normalization</a>.) \(\varepsilon_{\mathsf{kb}}(\mathcal{A}, q_{\mathsf{kb}})\) is bounded separately by that argument. The bound below is unconditional, but it is useful only to the extent that \(\varepsilon_{\mathsf{kb}}(\mathcal{A}, q_{\mathsf{kb}})\) is small.</p>
+<p>We give a reduction-based argument about any classical adversary \(\mathcal{A}\) in the Random Oracle Model. The adversary tries to find two valid <a href="#proposedrecoverystatement">Recovery Statement</a> witnesses that have different note tuples and colliding nullifiers. By the argument, such an adversary succeeds with a probability that is a maximum of \(\frac{q_{\mathsf{rcm}}(q_{\mathsf{rcm}}-1)}{r_{\mathbb{P}}} + \varepsilon_{\mathsf{kb}}(\mathcal{A}, q_{\mathsf{kb}})\). Here, \(q_{\mathsf{rcm}}\) is the number of queries that \(\mathcal{A}\) makes to \(\mathsf{H^{rcm}}\), and \(q_{\mathsf{kb}}\) is as defined above. The bound depends only on \(q_{\mathsf{rcm}}\) and on \(\varepsilon_{\mathsf{kb}}(\mathcal{A}, q_{\mathsf{kb}})\), not on running time.</p>
+<p>The components \(\mathsf{rseed}, \mathsf{noterepr}\) are fields of \(\mathsf{notetuple}\) by definition. Also, \(\text{ρ}\), \(\mathsf{g_d}\), \(\mathsf{pk_d}\), and \(\text{ψ}\) are fields of \(\mathsf{noterepr}\), and thus of \(\mathsf{notetuple}\).</p>
+<p id="lemma-ivk-pinning"><strong>\(\mathsf{ivk}\)-pinning lemma.</strong> For any valid Recovery Statement witness \(w\) with \(\mathsf{notetuple} = (\mathsf{rseed}, \mathsf{noterepr})\), the value \(\mathsf{ivk} = \log_{\mathsf{g_d}}(\mathsf{pk_d})\) is well-defined. The reason is that \(\mathsf{g_d} \neq \mathcal{O}_{\mathbb{P}}\) on the prime-order Pallas curve and \(\mathsf{ivk} \in [0, q_{\mathbb{P}}) \subseteq [0, r_{\mathbb{P}})\). Thus \(\mathsf{ivk}\) is uniquely determined by \(\mathsf{notetuple}\).</p>
+<p id="lemma-nf-pinning"><strong>\(\mathsf{nf}\)-pinning lemma.</strong> Assume that the output \((w_1, w_2)\) of \(\mathcal{A}\) does not contain a key-binding break. Then for each \(i \in \{1, 2\}\), \(\mathsf{nf}_i\) is uniquely determined by \(\mathsf{notetuple}_i\). The reasons are as follows:</p>
+<ul>
+<li>By the conditioning, \((\mathsf{ak}_i, \mathsf{nk}_i, \mathsf{rivk}_i)\) is the only opening of \(\mathsf{ivk}_i\) that is in the output of \(\mathcal{A}\). Thus \(\mathsf{nk}_i\) is a function of \(\mathsf{ivk}_i\). By the \(\mathsf{ivk}\)-pinning lemma, \(\mathsf{ivk}_i\) is a function of \(\mathsf{notetuple}_i\).</li>
+<li>\(\text{ρ}_i\) is a field of \(\mathsf{notetuple}_i\).</li>
+<li>The remaining \(\mathsf{DeriveNullifier}\) inputs \(\text{ψ}_i\) and \(\mathsf{cm}_i\) are determined by \(\mathsf{notetuple}_i\) through the deterministic derivations of the Recovery Statement.</li>
+</ul>
+<p>The argument here is about nullifier-binding. It is an argument that \(\mathsf{nf}\) binds the note tuple \((\mathsf{rseed}, \mathsf{noterepr})\), with \(\mathsf{H^{rcm}}\) modelled as a random oracle and under the <a href="#thm-key-binding-rom">key-binding theorem</a>.</p>
+<p id="thm-spendability"><strong>Theorem (distinct-notetuple Spendability, classical ROM).</strong> Let \(\mathcal{A}\) be a classical adversary that has oracle access to \(\mathsf{H^{rcm}}\) and makes a maximum of \(q_{\mathsf{rcm}}\) oracle queries. \(\mathsf{H^{rcm}}\) has output uniform on \(\mathbb{F}_{r_{\mathbb{P}}}\). In the <em>Spendability-collision</em> game, \(\mathcal{A}\) outputs two Recovery Statement witnesses \(w_1, w_2\) that satisfy these conditions:</p>
+<dl>
+<dt id="thm-spendability-validity">Validity of witnesses</dt>
+<dd>The two witnesses satisfy the <a href="#proposedrecoverystatement">Proposed Recovery Statement</a>.</dd>
+<dt id="thm-spendability-distinct">Distinct note tuples</dt>
+<dd>The \(\mathsf{H^{rcm}}\)-input tuples \(\mathsf{notetuple}_i := (\mathsf{rseed}_i, \mathsf{noterepr}_i)\) satisfy \(\mathsf{notetuple}_1 \neq \mathsf{notetuple}_2\).</dd>
+<dt id="thm-spendability-collide">Colliding nullifiers</dt>
+<dd>\(\mathsf{nf}_1 = \mathsf{nf}_2\).</dd>
+</dl>
+<p>Then \(\mathcal{A}\) wins this game with a probability that is a maximum of</p>
+<p>\[\Big({\textstyle{q_{\mathsf{rcm}}} \atop \textstyle{2}}\Big) \cdot \frac{2}{r_{\mathbb{P}}}
+    + \varepsilon_{\mathsf{kb}}(\mathcal{A}, q_{\mathsf{kb}})
+  = \frac{q_{\mathsf{rcm}}(q_{\mathsf{rcm}}-1)}{r_{\mathbb{P}}} + \varepsilon_{\mathsf{kb}}(\mathcal{A}, q_{\mathsf{kb}})\textsf{,}\]</p>
+<p>This probability is taken over the responses of the random oracle and any internal randomness of \(\mathcal{A}\).</p>
+<p>This bound is essentially tight against classical generic adversaries. Maurer <a class="ref" href="#Maurer2002">[Maurer2002]</a> (Section 2, p. 5) gives a matching upper bound of \({k \choose 2}/N\). This is a bound on the success probability of any classical algorithm that tries to find a collision against a random oracle. The random oracle has an \(N\)-element output space, and \(k\) queries are used.</p>
+<p>The bound of Maurer applies to the <strong>equality</strong> event \(F_i = F_j\). Our win condition includes \(F_i = \pm F_j\) (two winning configurations for each pair, not one).</p>
+<p>When the bound of Maurer is applied with \(N = r_{\mathbb{P}}\) (the \(\mathsf{H^{rcm}}\) output space), the result is \({q_{\mathsf{rcm}} \choose 2}/r_{\mathbb{P}}\) for the equality event. When this is doubled for the sign relaxation, the result is our \(\frac{q_{\mathsf{rcm}}(q_{\mathsf{rcm}}-1)}{r_{\mathbb{P}}}\) bound.</p>
+<p>Classical parallel collision search <a class="ref" href="#Bernstein2009">[Bernstein2009]</a> (top of p. 8) reaches the equality-event regime up to a constant factor. The same adversaries reach a constant fraction of the doubled bound for the \(\pm\)-equivalence event.</p>
+<p><strong>Proof sketch.</strong> \(\mathcal{A}\) makes a maximum of \(q_{\mathsf{rcm}}\) queries to \(\mathsf{H^{rcm}}\) before it outputs \((w_1, w_2)\). This output satisfies <a href="#thm-spendability-validity"><strong>Validity of witnesses</strong></a>, <a href="#thm-spendability-distinct"><strong>Distinct note tuples</strong></a>, and <a href="#thm-spendability-collide"><strong>Colliding nullifiers</strong></a>. The probability that \((w_1, w_2)\) contains a key-binding break is a maximum of \(\varepsilon_{\mathsf{kb}}(\mathcal{A}, q_{\mathsf{kb}})\). Condition on the complement.</p>
+<p><em>Algebraic setup.</em> Under this conditioning, define</p>
+<p>\[\mathsf{F}(\mathsf{notetuple}) := \mathsf{H^{rcm}}(\mathsf{notetuple}) +
+\mathsf{f}(\mathsf{notetuple}) + \big((\mathsf{PRF^{nf}_{nk}}(\text{ρ}) +
+\text{ψ}) \bmod q_{\mathbb{P}}\big) \cdot K_{\kern-.08em\mathcal{R}}
+\pmod{r_{\mathbb{P}}}\]</p>
+<p>where \(\mathsf{rseed}, \text{ρ}, \text{ψ}\) are fields of \(\mathsf{notetuple}\). \(\mathsf{nk}\) is determined by \(\mathsf{notetuple}\) through the key-binding leg of the <a href="#lemma-nf-pinning">\(\mathsf{nf}\)-pinning lemma</a>. Let \(F_i := \mathsf{F}(\mathsf{notetuple}_i)\) for \(i \in \{1, 2\}\).</p>
+<p>\(\mathsf{Extract}_{\mathbb{P}}\) (§ 5.4.9.7 <span class="verbatim">'Coordinate Extractor for Pallas'</span> <a class="ref" href="#protocol-updated-concreteextractorpallas">[protocol-updated-concreteextractorpallas]</a>) is the \(x\)-coordinate of its argument for non-identity points, and the identity maps to \(0\). Pallas has the form \(y^2 = Y(x)\) and no Pallas point has \(x\)-coordinate \(0\). Thus the collision \(\mathsf{nf}_1 = \mathsf{nf}_2\) holds if and only if \(F_1 \equiv \pm F_2 \pmod{r_{\mathbb{P}}}\).</p>
+<p><em>Independence claim per pair.</em> By <a href="#thm-spendability-distinct"><strong>Distinct note tuples</strong></a>, \(\mathsf{notetuple}_1 \neq \mathsf{notetuple}_2\). Thus the \(\mathsf{H^{rcm}}\) outputs at \(\mathsf{notetuple}_1, \mathsf{notetuple}_2\) are independent uniform on \(\mathbb{F}_{r_{\mathbb{P}}}\). The deterministic shifts (\(\mathsf{f}\) and the \(\mathsf{PRF^{nf}}\) contribution scaled by \(K_{\kern-.08em\mathcal{R}}\)) do not query \(\mathsf{H^{rcm}}\), and thus they are independent of its responses. Thus \(F_1\) and \(F_2\) are independent uniform on \(\mathbb{F}_{r_{\mathbb{P}}}\).</p>
+<p><em>Bounding the win probability.</em> The win condition \(F_1 \equiv \pm F_2\) is a linear constraint on a pair of independent uniform variables. It is satisfied with a probability that is a maximum of \(2/r_{\mathbb{P}}\) (one for each sign). There are a maximum of \({q_{\mathsf{rcm}} \choose 2}\) pairs of different \(\mathsf{H^{rcm}}\) queries. With a union bound over these pairs, we get:</p>
+<p>\[\Pr[\text{win} \mid \neg\,\text{break}] \leq \frac{q_{\mathsf{rcm}}(q_{\mathsf{rcm}}-1)}{r_{\mathbb{P}}}\textsf{.}\]</p>
+<p>We decompose on the occurrence or non-occurrence of a key-binding break, and apply \(\Pr[\text{win}] \leq \Pr[\text{win} \mid \neg\,\text{break}] + \Pr[\text{break}]\):</p>
+<p>\[\Pr[\text{win}] \leq \frac{q_{\mathsf{rcm}}(q_{\mathsf{rcm}}-1)}{r_{\mathbb{P}}} + \varepsilon_{\mathsf{kb}}(\mathcal{A}, q_{\mathsf{kb}})\textsf{.}\]</p>
+<p>This completes the classical-ROM proof.</p>
+<p>By the <a href="#thm-key-binding-rom">key-binding theorem</a>, \(\varepsilon_{\mathsf{kb}}(\mathcal{A}, q_{\mathsf{kb}}) \leq \frac{q_{\mathsf{kb}}(q_{\mathsf{kb}}-1)}{r_{\mathbb{P}}}\). After substitution, the result is as follows. Let \(\mathcal{A}\) be an adversary that makes a maximum of \(q_{\mathsf{rcm}}\) queries to \(\mathsf{H^{rcm}}\) and a maximum of \(q_{\mathsf{kb}}\) queries to the key-binding random oracles. Then \(\mathcal{A}\) wins the Spendability-collision game with a probability that is a maximum of \(\frac{q_{\mathsf{rcm}}(q_{\mathsf{rcm}}-1)}{r_{\mathbb{P}}} \;+\; \frac{q_{\mathsf{kb}}(q_{\mathsf{kb}}-1)}{r_{\mathbb{P}}}\).</p>
+<p>For the post-quantum lift of this bound and of the <a href="#thm-key-binding-rom">key-binding bound</a> above, refer to the next section.</p>
+</section>
+
+<section id="adaptationtothequantumsetting">
+<h3>Adaptation to the quantum setting</h3>
+<p>The classical-ROM proofs above are the proofs for <a href="#thm-key-binding-rom">key binding</a> and <a href="#thm-spendability-collide">Spendability</a>. These proofs depend on the collision resistance of \(\mathsf{H^{rcm}}\) and of the different \(\mathsf{rivk}\)-derivation hashes. The natural quantum analog is the <strong>collapsing</strong> property. Unruh introduced this property <a class="ref" href="#Unruh2015">[Unruh2015]</a> <a class="ref" href="#Unruh2016">[Unruh2016]</a>.</p>
+<p>The property is as follows. A quantum adversary can hold a <strong>superposition</strong> over several preimages of a fixed output. Such an adversary still cannot tell, by any later measurement, the preimage that it now has. This is the correct property for our reductions. In each proof above, the cases are split by the oracle query that produced the colliding output. That case analysis operates the same classically and quantumly only if the underlying hash "collapses" the superposition of the adversary to one classical preimage.</p>
+<p>Later work analyzed if standard hash-function constructions inherit the collapsing property from their compression function:</p>
+<ul>
+<li>Unruh <a class="ref" href="#Unruh2016">[Unruh2016]</a> proved this for Merkle–Damgård (with a padding restriction).</li>
+<li>Czajkowski et al. <a class="ref" href="#CBHSU2017">[CBHSU2017]</a> proved this for the <strong>sponge</strong> construction (the absorb-then-squeeze paradigm used by SHA-3 / Keccak). The authors of <a class="ref" href="#ACMT2025">[ACMT2025]</a> made the sponge result stronger through the related notion of quantum indifferentiability.</li>
+<li>Fehr <a class="ref" href="#Fehr2018">[Fehr2018]</a> gave a unified algebraic framework. With this framework, these results are recovered and the collapsing property of HAIFA is proved. HAIFA is a Merkle–Damgård variant with a per-iteration salt and counter.</li>
+<li>Gunsing and Mennink <a class="ref" href="#GM2022">[GM2022]</a> extended this type of analysis to tree-hash constructions. These constructions are relevant for the note-commitment tree of the Recovery Protocol.</li>
+</ul>
+<p>BLAKE2b uses HAIFA. Thus, by the theorem of Fehr, the modelling of \(\mathsf{H^{rcm}}\) as collapsing reduces to the modelling of the compression function of BLAKE2b as collapsing. For arbitrary-length inputs, the theorem of Fehr has the "iv-preimage resistance" side condition. This condition is automatically satisfied if the compression function is modelled as a random oracle. The classical-ROM analyses above are also based on that modelling assumption.</p>
+<p>By the argument in <a class="ref" href="#Bernstein2009">[Bernstein2009]</a>, the best known <strong>generic</strong> quantum attack on a hash function is the classical attack of <a class="ref" href="#vOW1999">[vOW1999]</a>. (In particular, the Brassard–Høyer–Tapp algorithm <a class="ref" href="#BHT1997">[BHT1997]</a> is fully unimplementable for a 253-bit output size. To get the claimed speed-up, it is necessary to run the algorithm of Grover with a specific quantum circuit. That circuit does random accesses to a \(2^{92.3}\)-bit quantum memory.) Thus a hash function that has an output size of 253 bits can still be a collapsing function.</p>
+<p>\(\mathsf{Extract}_{\mathbb{P}}\) does not interfere with the QROM lift: it is a deterministic 2-to-1 map on non-identity Pallas points. (\(P\) and \(-P\) map to the same \(x\)-coordinate.) It does not query \(\mathsf{H^{rcm}}\) or any other random oracle. Thus it composes with the underlying random oracle in the same way classically and quantumly.</p>
+<p>The factor of 2 from the 2-to-1 reduction is already absorbed into the break-probability bound. (Each \(\mathsf{cm}_x\) has exactly two valid \(\mathsf{cm}\) values, and thus exactly two valid \(\mathsf{rcm}\) values, as stated in the Spendability proof above.)</p>
+<p>This factor-of-2 absorption depends on a property of the <a href="https://en.wikipedia.org/wiki/Fiber_%28mathematics%29">fibres</a> \(\{P, -P\}\) of \(\mathsf{Extract}_{\mathbb{P}}\): they form a <strong>uniform</strong> partition of the non-identity points of \(\mathbb{P}\). Because of the free \(\mathbb{Z}/2\) negation action, each fibre for non-identity points has a size of exactly 2. Because of this property, \(r_{\mathbb{P}} \to r_{\mathbb{P}}/2\) can be substituted cleanly in birthday-style bounds. Such a substitution is not possible with a non-uniform mapping.</p>
+
+<section id="qromliftofthesecurityarguments">
+<h4>QROM lift of the security arguments</h4>
+<p>The classical-ROM reductions for <a href="#thm-spendability-collide">Spendability</a> and for <a href="#thm-key-binding-rom">key binding</a> satisfy the standard conditions for a "clean" lift to the quantum random-oracle model:</p>
+<ul>
+<li><em>Straight-line.</em> The two reductions do not rewind the adversary and do not measure intermediate state. The two reductions inspect the classical output of the adversary and bound the probability over the randomness of the random oracles. Thus rewinding-based QROM techniques <a class="ref" href="#CMSZ2021">[CMSZ2021]</a> <a class="ref" href="#CDDGS2025">[CDDGS2025]</a> are not necessary.</li>
+<li><em>No adaptive reprogramming.</em> The two reductions always treat their random oracles as fixed random functions. The two reductions do not reprogram responses to adversary-queried inputs.</li>
+</ul>
+<p><strong>Concrete QROM bounds.</strong> By the compressed-oracle technique of Zhandry <a class="ref" href="#Zhandry2018">[Zhandry2018]</a>, the classical \(q^2 / N\) collision probability transfers to \(O(q^3 / N)\) in QROM. (Refer also to <a class="ref" href="#CFHL2021">[CFHL2021]</a> for a classical-style derivation.) That is, assume an adversary that makes a maximum of \(q\) quantum queries to a random oracle with an output space of size \(N\). Such an adversary finds a collision with probability \(O(q^3 / N)\). When this is applied to our reductions:</p>
+<ul>
+<li>\(\varepsilon^{\mathsf{QROM}}_{\mathsf{Spendability}} \leq O\!\left(q_{\mathsf{rcm}}^3 / r_{\mathbb{P}}\right) + \varepsilon^{\mathsf{QROM}}_{\mathsf{kb}}\).</li>
+<li>\(\varepsilon^{\mathsf{QROM}}_{\mathsf{kb}} \leq O\!\left(q_{\mathsf{kb}}^3 / r_{\mathbb{P}}\right)\).</li>
+</ul>
+<p>These are worst-case theoretical bounds. To saturate them, it is necessary for an adversary to mount a BHT-style attack, and such an attack is unimplementable for a 253-bit output. (As discussed above, a quantum circuit that randomly accesses a \(2^{92.3}\)-bit quantum memory is necessary for the BHT algorithm.) In practice, the achievable bound stays near the classical \(q^2 / r_{\mathbb{P}}\), because the best <strong>known</strong> generic quantum attack is the classical attack of <a class="ref" href="#vOW1999">[vOW1999]</a>. Bernstein <a class="ref" href="#Bernstein2009">[Bernstein2009]</a> carefully identifies this attack as best-known, and not as provably best.</p>
+<p>For the parameters that are relevant to Zcash (\(q_{\mathsf{rcm}}, q_{\mathsf{kb}} \ll 2^{60}\) and \(r_{\mathbb{P}} \approx 2^{254}\)), the \(O(q^3 / r_{\mathbb{P}})\) worst-case bound is a maximum of \(\sim 2^{-74}\). The practically achievable \(O(q^2 / r_{\mathbb{P}})\) bound stays nearer to \(\sim 2^{-134}\).</p>
+</section>
+</section>
+
+<section id="effectsofdiscrete-logarithm-breakingattacksbeforetheswitchtotherecoveryprotocol">
+<h3>Effects of discrete-logarithm-breaking attacks before the switch to the Recovery Protocol</h3>
+<p>A practical discrete-logarithm-breaking attack compromises the cryptographic primitives that are the base of the shielded protocols of Zcash. Such an attack can come from a sufficiently large quantum computer that runs the algorithm of Shor. It can also come from a major advance in classical cryptanalysis of the discrete logarithm problem or the Diffie–Hellman problem.</p>
+<p>Note commitments and value commitments in the Orchard[ZSA] and Sapling protocols are Pedersen-style and lose binding. The proof systems used in the shielded protocols lose soundness. (These are Halo 2 over Vesta in Orchard[ZSA], and Groth16 over BLS12-381 in Sapling or Sprout.) The RedDSA binding signatures and spend authorization signatures in Orchard[ZSA] and Sapling can be forged.</p>
+<p>The note commitments of Sprout are SHA-256-based and survive a discrete logarithm break. But the broken proof system is sufficient to forge JoinSplit statements, and the Ed25519 spend authorization signatures and JoinSplit signatures can be forged. In addition, the ECDSA signatures used for transparent spend authentication can be forged.</p>
+<p>The combined effect is severe. An adversary can:</p>
+<ul>
+<li>break <strong>Balance</strong> for <em>any current shielded pool</em> by forgery of Groth16 or Halo 2 proofs of balanced transactions;</li>
+<li>break <strong>Balance</strong> (as an alternative) for the <em>Sapling</em>, <em>Orchard</em>, or <em>Ironwood pools</em> by forgery of value-commitment openings or binding signatures;</li>
+<li>break <strong>Spend authentication</strong> for <em>any current shielded pool</em> (that is, steal funds, independently of a Balance break). To do this, the adversary forges alternative note witnesses for any commitment on chain, or forges Groth16 or Halo 2 proofs of valid spends;</li>
+<li>break <strong>Spend authentication</strong> (as an alternative) for the <em>Sapling</em>, <em>Orchard</em>, or <em>Ironwood</em> pools by forgery of RedJubjub or RedPallas spend authorization signatures;</li>
+<li>break <strong>Spend authentication</strong> for the <em>transparent pool</em> by forgery of ECDSA-over-secp256k1 signatures used in scripts. The condition is that the public key was revealed. (That is, funds were spent from the address before, or an attack is possible between the exposure of a transaction and its confirmation.)</li>
+<li>break <strong>Spendability</strong> for <em>any current shielded pool</em> through roadblock attacks or Faerie Gold attacks, and thus prevent users from spending their own funds;</li>
+<li>break <strong>Privacy</strong> of note plaintexts for <em>any current shielded pool</em>. To do this, the adversary finds the \(\mathsf{ivk}\) or \(\mathsf{sk_{enc}}\) for any <strong>known</strong> shielded receiver address, or breaks the Diffie–Hellman-based note encryption (again only for a <strong>known</strong> shielded receiver address).</li>
+</ul>
+<p>These attacks can be done after only one discrete logarithm is found:</p>
+<ul>
+<li>attacks against <strong>Balance</strong> for any current shielded pool</li>
+<li>attacks against <strong>Spend authentication</strong> and <strong>Spendability</strong> for any shielded address (possibly an unknown address).</li>
+</ul>
+<p>(More precisely, one logarithm on BLS12-381 is sufficient for attacks against Sprout and Sapling. One logarithm on Pallas/Vesta is sufficient for attacks against Orchard and Ironwood.)</p>
+<p>Note that <em>any current shielded pool</em> includes the <em>Ironwood pool</em>. With the Quantum Recoverability feature of the <em>Ironwood pool</em>, the Orchard protocol is still not secure against quantum attacks. It is still imperative that Zcash switches off the Orchard, Sapling, and Sprout protocols <strong>before</strong> attacks that use quantum computers become feasible.</p>
+<p>If a balance violation occurs in a pool before its protocol is switched off, the violation is not necessarily detected. The only constraint on such attacks is the ZIP 209 turnstile mechanism <a class="ref" href="#zip-0209">[zip-0209]</a>. If there is evidence that a balance violation occurred, confidence in Zcash as a whole can possibly be undermined in spite of the turnstile constraints. (This applies especially if the violation was in the largest pool. At this time, the largest pool is the <em>Orchard pool</em>.)</p>
+<p>Thus it will be essential to make sure that the pre-quantum protocols are switched off in good time. That time is a long time before cryptographically relevant quantum computers can possibly become available.</p>
+<p>Attacks on transparent spend authentication are not addressed in this ZIP. <a class="ref" href="#Google2025">[Google2025]</a> contains a discussion of these attacks in the context of Bitcoin. For Zcash, <span class="kw" data-bcp14="should" tabindex="0">note</span> that Zcash wallets never supported P2PK scripts or legacy P2MS (non-P2SH) scripts. But Zcash is vulnerable to "on-spend" attacks in a way that is similar to Bitcoin. An additional consideration is that some Zcash wallets can be more likely to use transparent addresses again.</p>
+<p>The discussion of Segwit in <a class="ref" href="#Google2025">[Google2025]</a> is not relevant to Zcash. The possibility of Quantum Recoverability support for a subset of transparent addresses is discussed in <a class="ref" href="#zips-issue1302">[zips-issue1302]</a>.</p>
+</section>
+
+<section id="effectsofdiscrete-logarithm-breakingattacksaftertheswitchtotherecoveryprotocol">
+<h3>Effects of discrete-logarithm-breaking attacks after the switch to the Recovery Protocol</h3>
+<p>For this section, we assume that these legacy protocols will be switched off:</p>
+<ul>
+<li>Orchard</li>
+<li>OrchardZSA (if deployed)</li>
+<li>Sapling</li>
+<li>Sprout.</li>
+</ul>
+<p>All funds that stay in the <em>Orchard</em>, <em>Sapling</em>, and <em>Sprout pools</em> then become permanently unspendable.</p>
+<p>It is expected that, from the <em>Ironwood pool</em> onward, all future pools will be quantum-recoverable.</p>
+<p>It is possible to activate the Recovery Protocol before the legacy protocols are switched off. But the benefit for the protocol as a whole comes only after the legacy protocols are switched off.</p>
+<p>Balance attacks, Spend authentication attacks, and Spendability attacks have an effect on these pools:</p>
+<ul>
+<li>the <em>Sprout</em> pool (if ZIP 2003 is not deployed first <a class="ref" href="#zip-2003">[zip-2003]</a>)</li>
+<li>the <em>Sapling</em> pool</li>
+<li>the <em>Orchard</em> pool</li>
+<li>the <em>Ironwood</em> pool</li>
+<li>any future pool that uses discrete-logarithm-based cryptography.</li>
+</ul>
+<p>These attacks are possible only while it is still possible to spend with the related legacy protocols.</p>
+<p>If the transparent protocol is not switched off, the situation for transparent spend authentication does not change. Balance for the transparent protocol cannot be violated directly by a discrete-logarithm break. (But funds created by a balance violation in a shielded pool can be moved into the transparent pool. The turnstile limit of that shielded pool is the maximum.)</p>
+<p>The changes made by ZIP 2005 are intended to address only these properties for <em>Ironwood-pool</em> notes:</p>
+<ul>
+<li>Balance preservation</li>
+<li>Spend authentication</li>
+<li>Spendability.</li>
+</ul>
+<p>The situation for Privacy does not change for any pool.</p>
+<p>In particular, the note encryption for the <em>Ironwood</em>, <em>Orchard</em>, <em>Sapling</em>, and <em>Sprout pools</em> is subject to "Harvest Now, Decrypt Later" attacks. That is, a discrete-logarithm-breaking attack can be tried while an adversary has the ciphertext and also the receiver address. (The ciphertext is published on the block chain.) Other protocol changes are under consideration to decrease this risk for future transfers.</p>
+<p>Because of the zero-knowledge property, Groth16 and Halo 2 proofs do not leak more information that is relevant to Privacy when addresses are unknown. The same is true of Sapling or Orchard[ZSA] spend authentication signatures, because of key rerandomization.</p>
+</section>
+
+<section id="attacksaddressedbytherecoveryprotocol">
+<h3>Attacks addressed by the Recovery Protocol</h3>
+<p>The \(\mathsf{BindKeys}\) constraint of the Recovery Statement pins the key witness through \(\mathsf{PRF^{expand}}\) (modelled as collapsing), and not through discrete-logarithm hardness. Thus, if no mistakes are made in the design or instantiation, this is <span class="kw" data-bcp14="should" tabindex="0">expected</span>: to do fresh Balance, Spend authentication, or Spendability attacks against the Recovery Protocol, it is necessary to break post-quantum binding. It is not sufficient to break only discrete logarithms. Thus funds in <em>Ironwood-pool</em> notes can be spent through the Recovery Protocol after the switch.</p>
+<p>But it is possible that the adversary attacked Spendability (for example, through a roadblock attack) or Spend authorization before the switch to the Recovery Protocol. Such an attack can have an effect on the ability of the legitimate holder to spend the funds after the switch. The window between the activation height of this ZIP and the switch is the critical exposure period for recoverable <em>Ironwood-pool</em> funds.</p>
+<p>Note that we can precisely identify the set of note commitments for recoverable notes, although we cannot decrypt them. The recoverable notes are exactly the <em>Ironwood-pool</em> notes. Thus their commitments are exactly the commitments in the note commitment tree of the <em>Ironwood pool</em> <a class="ref" href="#zip-0229">[zip-0229]</a>.</p>
+<p>In the same way, we can identify the precise set of nullifiers for recoverable notes: they are exactly the <em>Ironwood-pool</em> nullifiers. These nullifiers form a nullifier set that is separate from the nullifier set of the <em>Orchard pool</em> <a class="ref" href="#zip-0229">[zip-0229]</a>.</p>
+<p>In the Recovery Statement, we also know that the note that is spent is recoverable.</p>
+</section>
+</section>
+
+<section id="deployment">
+<h2>Deployment</h2>
+<p>The activation height of this ZIP is the NU6.3 ACTIVATION_HEIGHT <a class="ref" href="#zip-0258">[zip-0258]</a>.</p>
+<p>To the knowledge of the author of this ZIP, all existing Zcash wallets already derive \((\mathsf{ak}, \mathsf{nk}, \mathsf{rivk})\) from a spending key \(\mathsf{sk}\) in one way. That way is the way specified for the \(\mathsf{use\_qsk} = \mathsf{false}\) case in § 4.2.3 <span class="verbatim">‘Orchard Key Components’</span> <a class="ref" href="#protocol-updated-orchardkeycomponents">[protocol-updated-orchardkeycomponents]</a>.</p>
+<p>The \(\mathsf{use\_qsk} = \mathsf{true}\) case is necessary for FROST distributed key generation. There is no significant existing deployment of FROST. Thus we can <a href="https://github.com/zcash/zips/pull/895/files">write this into ZIP 312</a> from the start.</p>
+<p>The new part of the protocol is the different input for \(\mathsf{pre\_rcm}\). A separate pq-binding commitment was a possible alternative. But \(\mathsf{H^{rcm}}\) is already pq-binding, and thus this method has fewer components. With this method, we also do not have to make a security compromise, and we can use 256-bit cryptovalues for integrity and also for randomization. With a different method, that is difficult.</p>
+<p>Two options were considered for deployment:</p>
+<ol>
+<li>Deploy this change before the next network upgrade. The time to deployment is shortest with this option if there is a significant time before the next network upgrade. An activation height is still necessary. Its purpose is to identify a height. Wallets <span class="kw" data-bcp14="must" tabindex="0">must</span> scan again from that height if they do not have all their recoverable notes because of late deployment.</li>
+<li>Deploy this change at the same time as the next network upgrade (NU6.3), at the same time as v6 transactions.</li>
+</ol>
+<p>The second option was selected. (The first option was the plan until the Orchard circuit soundness vulnerability was discovered.) With deployment at a network upgrade, the set of recoverable notes is easy to identify (they are exactly the <em>Ironwood-pool</em> notes). With such deployment, the case for the migration of funds out of the <em>Orchard pool</em> is also stronger: a user who migrates gets quantum recoverability and also the improvement in supply-integrity confidence from NU6.3.</p>
+<p>This change is enforced from NU6.3: each <em>Ironwood-pool</em> output note is a recoverable note, and no <em>Sapling</em> or <em>Orchard-pool</em> output note is a recoverable note <a class="ref" href="#zip-0229">[zip-0229]</a>. When a compliant wallet receives a <em>Sapling</em> or <em>Orchard-pool</em> note, the related funds are not recoverable. To make them recoverable, it is necessary to send them to the <em>Ironwood pool</em>.</p>
+<p class="note">Note: If we give priority to the spending of non-recoverable notes, it is conceivable that an adversary can exploit this to improve <a href="https://github.com/zcash/zcash/issues/4332">arity leakage attacks</a>. But adversaries can already select note values to manipulate the note selection algorithm to some extent.</p>
+</section>
+
+<section id="source-errata">
+<h2>Source errata</h2>
+<ul>
+<li>Line 1163: <code class="erratum">\mathsf{SinsimillaHash}</code> has a spelling error in the function name. The repaired form is <code>\mathsf{SinsemillaHash}</code>.</li>
+<li>Line 1224: <code class="erratum">\mathsf{HashToSinsimillaPoint}</code> has the same spelling error, and its words are in an incorrect order. The repaired form is <code>\mathsf{SinsemillaHashToPoint}</code>. This is the name of the function on lines 1327 and 1504 of the source.</li>
+<li>Line 1830: <code class="erratum">\pmod{r_{\mathbb{P}}}&#36;&#36;,</code> has a comma after the closing delimiter of the display math. On this page, the comma is not included.</li>
+</ul>
+</section>
+
+<section id="references" class="verbatim">
+<h2>References</h2>
+<dl class="refs">
+<dt id="BCP14">[BCP14]</dt>
+<dd><a href="https://www.rfc-editor.org/info/bcp14">Information on BCP 14 — "RFC 2119: Key words for use in RFCs to Indicate Requirement Levels" and "RFC 8174: Ambiguity of Uppercase vs Lowercase in RFC 2119 Key Words"</a></dd>
+<dt id="protocol-base">[protocol-base]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#2026.7.0">Zcash Protocol Specification, Version 2026.7.0 [NU6.2]</a></dd>
+<dt id="protocol-updated">[protocol-updated]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#2026.8.0">Zcash Protocol Specification, Version 2026.8.0 [NU6.3]</a></dd>
+<dt id="protocol-updated-networks">[protocol-updated-networks]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#networks">Zcash Protocol Specification, Version 2026.8.0 [NU6.3]. Section 3.12: Mainnet and Testnet</a></dd>
+<dt id="protocol-orchardkeycomponents">[protocol-orchardkeycomponents]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#orchardkeycomponents">Zcash Protocol Specification, Version 2026.7.0 [NU6.2]. Section 4.2.3: Orchard Key Components</a></dd>
+<dt id="protocol-updated-orchardkeycomponents">[protocol-updated-orchardkeycomponents]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#orchardkeycomponents">Zcash Protocol Specification, Version 2026.8.0 [NU6.3]. Section 4.2.3: Orchard Key Components</a></dd>
+<dt id="protocol-saplingsend">[protocol-saplingsend]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#saplingsend">Zcash Protocol Specification, Version 2026.7.0 [NU6.2]. Section 4.7.2: Sending Notes (Sapling)</a></dd>
+<dt id="protocol-orchardsend">[protocol-orchardsend]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#orchardsend">Zcash Protocol Specification, Version 2026.7.0 [NU6.2]. Section 4.7.3: Sending Notes (Orchard)</a></dd>
+<dt id="protocol-updated-orchardsend">[protocol-updated-orchardsend]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#orchardsend">Zcash Protocol Specification, Version 2026.8.0 [NU6.3]. Section 4.7.3: Sending Notes (Orchard)</a></dd>
+<dt id="protocol-saplingandorchardinband">[protocol-saplingandorchardinband]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#saplingandorchardinband">Zcash Protocol Specification, Version 2026.7.0 [NU6.2]. Section 4.20: In-band secret distribution (Sapling and Orchard)</a></dd>
+<dt id="protocol-constants">[protocol-constants]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#constants">Zcash Protocol Specification, Version 2026.7.0 [NU6.2]. Section 5.3: Constants</a></dd>
+<dt id="protocol-updated-concretesinsemillahash">[protocol-updated-concretesinsemillahash]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#concretesinsemillahash">Zcash Protocol Specification, Version 2026.8.0 [NU6.3]. Section 5.4.1.9: Sinsemilla Hash Function</a></dd>
+<dt id="protocol-updated-sinsemillasecurity">[protocol-updated-sinsemillasecurity]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#sinsemillasecurity">Zcash Protocol Specification, Version 2026.8.0 [NU6.3]. Section 5.4.1.9: Sinsemilla Hash Function — Security argument</a></dd>
+<dt id="protocol-updated-concretespendauthsig">[protocol-updated-concretespendauthsig]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#concretespendauthsig">Zcash Protocol Specification, Version 2026.8.0 [NU6.3]. Section 5.4.7.1: Spend Authorization Signature (Sapling and Orchard)</a></dd>
+<dt id="protocol-updated-concreteextractorpallas">[protocol-updated-concreteextractorpallas]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#concreteextractorpallas">Zcash Protocol Specification, Version 2026.8.0 [NU6.3]. Section 5.4.9.7: Coordinate Extractor for Pallas</a></dd>
+<dt id="zip-0032-sapling-child-key-derivation">[zip-0032-sapling-child-key-derivation]</dt>
+<dd><a href="zip-0032.html#sapling-child-key-derivation">ZIP 32: Shielded Hierarchical Deterministic Wallets — Sapling child key derivation</a></dd>
+<dt id="zip-0032-sapling-internal-key-derivation">[zip-0032-sapling-internal-key-derivation]</dt>
+<dd><a href="zip-0032.html#sapling-internal-key-derivation">ZIP 32: Shielded Hierarchical Deterministic Wallets — Sapling internal key derivation</a></dd>
+<dt id="zip-0032-orchard-child-key-derivation">[zip-0032-orchard-child-key-derivation]</dt>
+<dd><a href="zip-0032.html#orchard-child-key-derivation">ZIP 32: Shielded Hierarchical Deterministic Wallets — Orchard child key derivation</a></dd>
+<dt id="zip-0032-orchard-internal-key-derivation">[zip-0032-orchard-internal-key-derivation]</dt>
+<dd><a href="zip-0032.html#orchard-internal-key-derivation">ZIP 32: Shielded Hierarchical Deterministic Wallets — Orchard internal key derivation</a></dd>
+<dt id="slip-0039">[slip-0039]</dt>
+<dd><a href="https://github.com/satoshilabs/slips/blob/master/slip-0039.md">SLIP-0039: Shamir's Secret-Sharing for Mnemonic Codes</a></dd>
+<dt id="zip-0200">[zip-0200]</dt>
+<dd><a href="zip-0200.html">ZIP 200: Network Upgrade Mechanism</a></dd>
+<dt id="zip-0209">[zip-0209]</dt>
+<dd><a href="zip-0209.html">ZIP 209: Prohibit Out-of-Range Chain Value Pool Balances</a></dd>
+<dt id="zip-0226">[zip-0226]</dt>
+<dd><a href="zip-0226.html">ZIP 226: Transfer and Burn of Zcash Shielded Assets</a></dd>
+<dt id="zip-0226-split-notes">[zip-0226-split-notes]</dt>
+<dd><a href="zip-0226.html#split-notes">ZIP 226: Transfer and Burn of Zcash Shielded Assets — Split Notes</a></dd>
+<dt id="zip-0227">[zip-0227]</dt>
+<dd><a href="zip-0227.html">ZIP 227: Issuance of Zcash Shielded Assets</a></dd>
+<dt id="zip-0231">[zip-0231]</dt>
+<dd><a href="zip-0231.html">ZIP 231: Memo Bundles</a></dd>
+<dt id="zip-0312">[zip-0312]</dt>
+<dd><a href="zip-0312.html">ZIP 312: FROST for Spend Authorization Multisignatures</a></dd>
+<dt id="zip-0312-key-generation">[zip-0312-key-generation]</dt>
+<dd><a href="zip-0312.html#key-generation">ZIP 312: FROST for Spend Authorization Multisignatures — Key Generation</a></dd>
+<dt id="zip-0312-threat-model">[zip-0312-threat-model]</dt>
+<dd><a href="zip-0312.html#threat-model">ZIP 312: FROST for Spend Authorization Multisignatures — Threat Model</a></dd>
+<dt id="zip-2003">[zip-2003]</dt>
+<dd><a href="zip-2003.html">ZIP 2003: Disallow version 4 transactions</a></dd>
+<dt id="zcash-security">[zcash-security]</dt>
+<dd>Understanding Zcash Security (<a href="https://www.youtube.com/watch?v=f6UToqiIdeY">video</a>, <a href="https://raw.githubusercontent.com/daira/zcash-security/main/zcash-security.pdf">slides</a>). Presentation by Daira-Emma Hopwood at Zcon3.</dd>
+<dt id="pq-zcash">[pq-zcash]</dt>
+<dd>Post-Quantum Zcash (<a href="https://www.youtube.com/watch?v=T2B5f297d-Y">video</a>, <a href="https://docs.google.com/presentation/d/1BHBiSOEO5zt40KWBbRXVMGIIuAcT2hfPWZQ3pT_8tm8/edit?slide=id.g335164f3026_0_113#slide=id.g335164f3026_0_113">slides</a>). Presentation by Daira-Emma Hopwood at ZconVI.</dd>
+<dt id="BHT1997">[BHT1997]</dt>
+<dd><a href="https://arxiv.org/abs/quant-ph/9705002">Quantum Algorithm for the Collision Problem. Gilles Brassard, Peter Høyer, and Alain Tapp.</a> Also published in LATIN 1998, LNCS vol. 1380, pp. 163–169.</dd>
+<dt id="vOW1999">[vOW1999]</dt>
+<dd><a href="https://link.springer.com/article/10.1007/PL00003816">Parallel collision search with cryptanalytic applications. Paul C. van Oorschot and Michael Wiener.</a></dd>
+<dt id="Bernstein2009">[Bernstein2009]</dt>
+<dd><a href="https://cr.yp.to/hash/collisioncost-20090517.pdf">Cost analysis of hash collisions: Will quantum computers make SHARCS obsolete? Daniel J. Bernstein.</a> Presented at SHARCS 2009.</dd>
+<dt id="BLAKE3">[BLAKE3]</dt>
+<dd><a href="https://github.com/BLAKE3-team/BLAKE3-specs/blob/master/blake3.pdf">BLAKE3: One Function, Fast Everywhere. Jack O'Connor, Jean-Philippe Aumasson, Samuel Neves, and Zooko Wilcox, 2020.</a> See § 2.1.2 for the <code>derive_key</code> mode.</dd>
+<dt id="Maurer2002">[Maurer2002]</dt>
+<dd><a href="https://crypto.ethz.ch/publications/files/Maurer02.pdf">Indistinguishability of Random Systems. Ueli Maurer.</a> Also published in Advances in Cryptology — EUROCRYPT 2002, LNCS vol. 2332, pp. 110–132.</dd>
+<dt id="Unruh2015">[Unruh2015]</dt>
+<dd><a href="https://eprint.iacr.org/2015/361">Computationally binding quantum commitments. Dominique Unruh.</a> Also published in EUROCRYPT 2016, LNCS vol. 9666.</dd>
+<dt id="Unruh2016">[Unruh2016]</dt>
+<dd><a href="https://eprint.iacr.org/2016/508">Collapse-binding quantum commitments without random oracles. Dominique Unruh.</a> Also published in ASIACRYPT 2016, LNCS vol. 10032.</dd>
+<dt id="CBHSU2017">[CBHSU2017]</dt>
+<dd><a href="https://eprint.iacr.org/2017/771">Post-quantum security of the sponge construction. Jan Czajkowski, Leon Groot Bruinderink, Andreas Hülsing, Christian Schaffner, and Dominique Unruh.</a> Also published in PQCrypto 2018, LNCS vol. 10786.</dd>
+<dt id="Fehr2018">[Fehr2018]</dt>
+<dd><a href="https://eprint.iacr.org/2018/887">Classical Proofs for the Quantum Collapsing Property of Classical Hash Functions. Serge Fehr.</a> Also published in TCC 2018, LNCS vol. 11240, pp. 315–338.</dd>
+<dt id="Zhandry2018">[Zhandry2018]</dt>
+<dd><a href="https://eprint.iacr.org/2018/276">How to Record Quantum Queries, and Applications to Quantum Indifferentiability. Mark Zhandry.</a> Also published in CRYPTO 2019, LNCS vol. 11693.</dd>
+<dt id="CFHL2021">[CFHL2021]</dt>
+<dd><a href="https://eprint.iacr.org/2020/1305">On the Compressed-Oracle Technique, and Post-Quantum Security of Proofs of Sequential Work. Kai-Min Chung, Serge Fehr, Yu-Hsuan Huang, and Tai-Ning Liao.</a>. Also published in EUROCRYPT 2021, LNCS vol. 12826.</dd>
+<dt id="CMSZ2021">[CMSZ2021]</dt>
+<dd><a href="https://eprint.iacr.org/2021/334">Post-Quantum Succinct Arguments: Breaking the Quantum Rewinding Barrier. Alessandro Chiesa, Fermi Ma, Nicholas Spooner, and Mark Zhandr.</a> Also published in FOCS 2021.</dd>
+<dt id="GM2022">[GM2022]</dt>
+<dd><a href="https://eprint.iacr.org/2022/248">Collapseability of Tree Hashes. Aldo Gunsing and Bart Mennink.</a> Also published in PQCrypto 2020, LNCS vol. 12100, pp. 524–544.</dd>
+<dt id="CDDGS2025">[CDDGS2025]</dt>
+<dd><a href="https://eprint.iacr.org/2025/947">Quantum Rewinding for IOP-Based Succinct Arguments. Alessandro Chiesa, Marcel Dall'Agnol, Zijing Di, Ziyi Guan, and Nicholas Spooner.</a></dd>
+<dt id="ACMT2025">[ACMT2025]</dt>
+<dd><a href="https://eprint.iacr.org/2025/731">The Sponge is Quantum Indifferentiable. Gorjan Alagic, Joseph Carolan, Christian Majenz, and Saliha Tokat.</a></dd>
+<dt id="BS2023">[BS2023]</dt>
+<dd><a href="https://toc.cryptobook.us/">A Graduate Course in Applied Cryptography (Version 0.6). Dan Boneh and Victor Shoup.</a> See the "reasonable adversary" step in the proof of Theorem 8.4 (Davies–Meyer).</dd>
+<dt id="Google2025">[Google2025]</dt>
+<dd><a href="https://quantumai.google/static/site-assets/downloads/cryptocurrency-whitepaper.pdf">Securing Elliptic Curve Cryptocurrencies against Quantum Vulnerabilities: Resource Estimates and Mitigations. Ryan Babbush, Adam Zalcman, Craig Gidney, Michael Broughton, Tanuj Khattar, Hartmut Neven, Thiago Bergamaschi, Justin Drake, and Dan Boneh</a></dd>
+<dt id="zip-0229">[zip-0229]</dt>
+<dd><a href="zip-0229.html">ZIP 229: Version 6 Transaction Format</a></dd>
+<dt id="zip-0258">[zip-0258]</dt>
+<dd><a href="zip-0258.html">Deployment of the NU6.3 Network Upgrade)</a></dd>
+<dt id="zips-issue1302">[zips-issue1302]</dt>
+<dd><a href="https://github.com/zcash/zips/issues/1302">zcash/zips issue 1302: [ZIP 2007] Quantum recoverability of a subset of the transparent protocol</a></dd>
+</dl>
+</section>
+</main>
+</body>
+</html>
+

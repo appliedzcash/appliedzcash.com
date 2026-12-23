@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="ste-source" content="zips/zip-0226.rst@c41951cc43">
+<title>ZIP 226: Transfer and Burn of Zcash Shielded Assets (STE)</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.33/dist/katex.min.css" integrity="sha384-fgYS3VC1089n2J3rVcEbXDHlnDLQ9B2Y1hvpQ720q1NvxCduQqT4JoGc4u2QCnzE" crossorigin="anonymous">
+<link rel="stylesheet" href="../style.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.33/dist/katex.min.js" integrity="sha384-YPHNAPyrxGS8BNnA7Q4ommqra8WQPEjooVSLzFgwgs8OXJBvadbyvx4QpfiFurGr" crossorigin="anonymous"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.33/dist/contrib/auto-render.min.js" integrity="sha384-JKXHIJf8PKPyDFptuKZoUyMRQJAmQKj4B4xyOca62ebJhciMYGiDdq/9twUUWyZH" crossorigin="anonymous" onload="renderMathInElement(document.body);"></script>
+</head>
+<body>
+<header class="site-head"><a href="../index.html">Zcash in Simplified Technical English</a></header>
+<main>
+<p class="ste-note">This page is the Simplified Technical English version of ZIP 226. The <a href="https://zips.z.cash/zip-0226">source ZIP</a> is the normative text. Read the <a href="../rules.html">writing rules</a> to understand the marked words.</p>
+
+<h1>ZIP 226: Transfer and Burn of Zcash Shielded Assets</h1>
+
+<pre>ZIP: 226
+Title: Transfer and Burn of Zcash Shielded Assets
+Owners: Pablo Kogan &lt;pablo@qed-it.com&gt;
+        Vivek Arte &lt;vivek@qed-it.com&gt;
+        Daira-Emma Hopwood &lt;daira@jacaranda.org&gt;
+        Jack Grigg &lt;thestr4d@gmail.com&gt;
+Credits: Daniel Benarroch
+         Aurelien Nicolas
+         Deirdre Connolly
+         Teor
+Status: Draft
+Category: Consensus
+Created: 2022-05-01
+License: MIT
+Discussions-To: &lt;https://github.com/zcash/zips/issues/618&gt;
+Pull-Request: &lt;https://github.com/zcash/zips/pull/680&gt;</pre>
+
+<section id="terminology">
+<h2>Terminology</h2>
+<p>On this page, STE words are in the place of the BCP 14 key words of the source. Refer to the <a href="../rules.html#keywords">key word table</a>.</p>
+<p>The definition of the term "network upgrade" in this document is in ZIP 200. <a class="ref" href="#zip-0200">[zip-0200]</a></p>
+<p>The character § is used for references to sections of the Zcash Protocol Specification. <a class="ref" href="#protocol">[protocol]</a></p>
+<p>The definitions of the terms "Orchard" and "Action" in this document are in ZIP 224. <a class="ref" href="#zip-0224">[zip-0224]</a></p>
+<p>The definitions of the terms "Asset" and "Custom Asset" in this document are in ZIP 227. <a class="ref" href="#zip-0227">[zip-0227]</a></p>
+<p>We define these additional terms:</p>
+<dl>
+<dt>Split Input</dt>
+<dd>A Split Input is an Action input. It is used to make sure that the output note of that Action is of a validly issued \(\mathsf{AssetBase}\) (refer to <a class="ref" href="#zip-0227-assetidentifier">[zip-0227-assetidentifier]</a>). It is used when there is no corresponding real input note, in situations where the number of outputs is greater than the number of inputs. Refer to the formal definition in <a href="#split-notes">Split Notes</a>.</dd>
+<dt>Split Action</dt>
+<dd>A Split Action is an Action that contains a Split Input.</dd>
+</dl>
+</section>
+
+<section id="abstract">
+<h2>Abstract</h2>
+<p>This ZIP (ZIP 226) and ZIP 227 <a class="ref" href="#zip-0227">[zip-0227]</a> together contain the proposal for the Orchard Zcash Shielded Assets (OrchardZSA) protocol. The OrchardZSA protocol is an extension of the Orchard protocol. With this extension, these operations on custom Assets are possible on the Zcash chain:</p>
+<ul>
+<li>issuance</li>
+<li>transfer</li>
+<li>burn</li>
+</ul>
+<p>The definition of the issuance of such Assets is in ZIP 227 <a class="ref" href="#zip-0227">[zip-0227]</a>. The definition of the transfer and burn of such Assets is in this ZIP (ZIP 226). The proposed OrchardZSA protocol is a modification to the Orchard protocol. But it was designed with adaptation to possible future shielded protocols in mind.</p>
+<p>The definition of this ZIP is relative to the Zcash protocol with the changes specified in ZIP 2005 <a class="ref" href="#zip-2005">[zip-2005]</a> applied. The expectation is that ZIP 2005 (Orchard Quantum Recoverability) is deployed before any ZSA activation. This document has references to these items:</p>
+<ul>
+<li>\(\mathsf{H^{rcm,Orchard}}\)</li>
+<li>\(\mathsf{H^{\text{ψ},Orchard}}\)</li>
+<li>recoverable note plaintexts</li>
+<li>related constructs</li>
+</ul>
+<p>These items have the meaning that is defined in the ZIP 2005 modifications to the protocol specification.</p>
+</section>
+
+<section id="motivation">
+<h2>Motivation</h2>
+<p>At this time, none of the deployed Zcash transfer protocols has support for Custom Assets. With multi-asset support on the Zcash chain, a large number of applications will become possible. The ecosystem will also become better, with application developers and Asset custody institutions for issuance and bridging purposes. This ZIP is built on the issuance mechanism that is introduced in ZIP 227 <a class="ref" href="#zip-0227">[zip-0227]</a>.</p>
+</section>
+
+<section id="overview">
+<h2>Overview</h2>
+<p>To represent different Assets, it is necessary to define a data field that is a unique representation of the applicable Asset. We call this data field the Asset Identifier \(\mathsf{AssetId}\). This Asset Identifier maps to an Asset Base \(\mathsf{AssetBase}\) that is stored in OrchardZSA notes. The formal definitions of these terms are in ZIP 227 <a class="ref" href="#zip-0227">[zip-0227]</a>.</p>
+<p>The Asset Identifier (by means of the Asset UUID and the Asset Base) will be used to enforce that the balance of an Action Description <a class="ref" href="#protocol-actions">[protocol-actions]</a> <a class="ref" href="#protocol-actionencodingandconsensus">[protocol-actionencodingandconsensus]</a> is preserved across Assets (refer to the Orchard Binding Signature <a class="ref" href="#protocol-orchardbalance">[protocol-orchardbalance]</a>). By extension, it will also be used to enforce that the balance of an Orchard transaction is preserved across Assets.</p>
+<p>That is, the sum of all the \(\mathsf{value^{net}}\) from each Action Description <span class="kw" data-bcp14="must" tabindex="0">must</span> be balanced <strong>only with respect to the same Asset Identifier</strong>. Each \(\mathsf{value^{net}}\) is calculated as \(\mathsf{value^{old}} - \mathsf{value^{new}}\). This is especially important because we will let different Action Descriptions transfer notes of different Asset Identifiers. In such a transfer, the overall balance is checked, but the transferred Assets (or the number of different Assets) are not revealed.</p>
+<p>We propose to get this result as Jack Grigg and Daira-Emma Hopwood initially proposed <a class="ref" href="#initial-zsa-issue">[initial-zsa-issue]</a> <a class="ref" href="#generalized-value-commitments">[generalized-value-commitments]</a>. The method is to change the value base point, \(\mathcal{V}^{\mathsf{Orchard}}\), in the Homomorphic Pedersen Commitment. This commitment is used to derive the value commitment, \(\mathsf{cv^{net}}\), of the <em>net value</em> in an Orchard Action.</p>
+<p>In a single transaction, all value commitments are balanced. Thus there <span class="kw" data-bcp14="must" tabindex="0">must</span> be as many different value base points as there are Asset Identifiers for a given shielded protocol used in a transaction. We propose to make the Asset Base an auxiliary input to the proof for each Action statement <a class="ref" href="#protocol-actionstatement">[protocol-actionstatement]</a>. This input is already represented as a point on the Pallas curve. Then, in the circuit, <span class="kw" data-bcp14="should" tabindex="0">check</span> that the same Asset Base is used:</p>
+<ul>
+<li>in the old note commitment and the new note commitment <a class="ref" href="#protocol-concretesinsemillacommit">[protocol-concretesinsemillacommit]</a>, <strong>and</strong></li>
+<li>as the base point in the value commitment <a class="ref" href="#protocol-concretehomomorphiccommit">[protocol-concretehomomorphiccommit]</a>.</li>
+</ul>
+<p>This makes sure of two properties:</p>
+<ol>
+<li>The input and output notes are of the same Asset Base.</li>
+<li>Only Actions with the same Asset Base will balance out in the Orchard binding signature.</li>
+</ol>
+<p>To make sure that the transfers are secure, we give a new definition of input dummy notes <a class="ref" href="#protocol-orcharddummynotes">[protocol-orcharddummynotes]</a> for Custom Assets. We will explain this below. The reason is as follows. It is necessary to enforce that the \(\mathsf{AssetBase}\) of the output note of that Split Action is the output of a valid \(\mathsf{ZSAValueBase}\) calculation. The definition of this calculation is in ZIP 227 <a class="ref" href="#zip-0227">[zip-0227]</a>.</p>
+<p>We include the ability to pause the ZSA functionality, by means of an \(\mathsf{enableZSA}\) boolean flag. When this flag is set to false, the proof will fail for any non-native Asset. Thus it is impossible to do transactions that involve Custom Assets. When this flag is set to true, the circuit will accept transactions that involve Custom Assets. This is subject to the values of the \(\mathsf{enableSpendsOrchard}\) and \(\mathsf{enableOutputsOrchard}\) flags, similar to the vanilla Orchard setting.</p>
+<p>Finally, in this ZIP we also describe the <em>burn</em> mechanism. This mechanism is a direct extension of the transfer mechanism. The mechanism of the burn process is similar to the mechanism that is used in Orchard to unshield ZEC. The \(\mathsf{valueBalance}\) of the applicable Asset is used for the burn process. The burn of Assets is useful for many purposes. These purposes include bridging, and the removal of supply of Assets.</p>
+</section>
+
+<section id="privacy-implications">
+<h2>Privacy Implications</h2>
+<ul>
+<li>After the protocol upgrade, the Orchard shielded pool will be shared by the Orchard protocol and the OrchardZSA protocol.</li>
+<li>It is not necessary to disable the Orchard protocol when the OrchardZSA protocol is deployed. The two protocols can exist together and can be addressed through different transaction versions (v5 for Orchard and v6 for OrchardZSA). Because of this, Orchard note commitments can be distinguished from OrchardZSA note commitments. This is true if the two protocols are active at the same time, and also if they are not.</li>
+<li>OrchardZSA note commitments for the native asset (ZEC) are indistinguishable from OrchardZSA note commitments for non-native Assets.</li>
+<li>When new Assets are included, we want to keep the amount and the identifiers of Assets private. This is achieved with the design.</li>
+</ul>
+</section>
+
+<section id="specification">
+<h2>Specification</h2>
+<p>Most of the protocol stays the same as the Orchard protocol that was released with NU5. The exceptions are as follows.</p>
+
+<section id="asset-identifiers">
+<h3>Asset Identifiers</h3>
+<p>For each new Asset, there <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be a new and unique Asset Identifier. Each Asset is defined by an <em>Asset description</em>, \(\mathsf{asset\_desc}\). The Asset description is a global byte string (its scope is all future versions of Zcash). These items are derived from this Asset description and the issuance validating key of the issuer, as defined in ZIP 227 <a class="ref" href="#zip-0227">[zip-0227]</a>:</p>
+<ul>
+<li>the specific Asset Identifier, \(\mathsf{AssetId}\)</li>
+<li>the Asset UUID</li>
+<li>the Asset Base (\(\!\mathsf{AssetBase}\))</li>
+</ul>
+<p>This Asset Base will be the base point of the value commitment for the specific Custom Asset. Note that the Asset Base of the ZEC Asset will stay the original value base point, \(\mathcal{V}^{\mathsf{Orchard}}\).</p>
+
+<section id="rationale-for-asset-identifiers">
+<h4>Rationale for Asset Identifiers</h4>
+<p>In future network upgrades and protocol upgrades, the same Asset description string can continue to be used. It is possible that the string then maps into a different shielded pool. In that case, <span class="kw" data-bcp14="should" tabindex="0">we recommend that</span> nodes know how to convert these items from one shielded pool to a different shielded pool:</p>
+<ul>
+<li>the Asset Identifier</li>
+<li>the Asset UUID</li>
+<li>the Asset Base</li>
+</ul>
+<p>This includes how to make sure, during the conversion, that there are no balance violations <a class="ref" href="#zip-0209">[zip-0209]</a>.</p>
+<p>We prevent a possible malleability attack on the Asset Identifier. To do this, we make sure that the output notes are given an Asset Base that exists on the global state.</p>
+</section>
+</section>
+
+<section id="note-structure-and-commitment">
+<h3>Note Structure and Commitment</h3>
+<p>An OrchardZSA note is different from an Orchard note <a class="ref" href="#protocol-notes">[protocol-notes]</a> because it also includes the Asset Base, \(\mathsf{AssetBase}\). Thus an OrchardZSA note is a tuple \((\mathsf{d}, \mathsf{pk_d}, \mathsf{v}, \mathsf{AssetBase}, \text{ρ}, \text{ψ}, \mathsf{rcm})\), where</p>
+<ul>
+<li>\(\mathsf{AssetBase} : \mathbb{P}^*\) is the unique element of the Pallas group <a class="ref" href="#protocol-pallasandvesta">[protocol-pallasandvesta]</a> that is the identifier of each Asset in the Orchard protocol. It is defined as the Asset Base in ZIP 227 <a class="ref" href="#zip-0227-assetidentifier">[zip-0227-assetidentifier]</a>. It is a valid group element that is not the identity and is not \(\bot\). The definition of the byte representation of the Asset Base is \(\mathsf{asset\_base} : \mathbb{B}^{\mathbb{Y}^{[\ell_{\mathbb{P}}/8]}} := \mathsf{LEBS2OSP}_{\ell_{\mathbb{P}}}(\mathsf{repr}_{\mathbb{P}}(\mathsf{AssetBase}))\).</li>
+<li>The remaining terms are as defined in §3.2 <span class="verbatim">‘Notes’</span> <a class="ref" href="#protocol-notes">[protocol-notes]</a>.</li>
+</ul>
+<p>Note that a canonical encoding is an assumption of the text above. This assumption is true for the Pallas group. But it <span class="kw" data-bcp14="may" tabindex="0">can</span> be false for future shielded protocols.</p>
+<p>Let \(\mathsf{Note^{OrchardZSA}}\) be the type of an OrchardZSA note, that is</p>
+<p>\[\mathsf{Note^{OrchardZSA}} := \mathbb{B}^{[\ell_{\mathsf{d}}]} \times \mathsf{KA}^{\mathsf{Orchard}}.\mathsf{Public} \times \{0 .. 2^{\ell_{\mathsf{value}}} - 1\} \times \mathbb{P}^* \times \mathbb{F}_{q_{\mathbb{P}}} \times \mathbb{F}_{q_{\mathbb{P}}} \times \mathsf{NoteCommit^{Orchard}.Trapdoor},\]</p>
+<p>where \(\mathbb{P}^*\) is the Pallas group without the identity element. The other types are as defined in §3.2 <span class="verbatim">‘Notes’</span> <a class="ref" href="#protocol-notes">[protocol-notes]</a>.</p>
+<p class="note">Non-normative note: In its type and its definition, the OrchardZSA note is a tuple of all the components of an Orchard note. The Asset Base is an addition into the tuple.</p>
+<p>We define the note commitment scheme \(\mathsf{NoteCommit^{OrchardZSA}_{rcm}}\) as follows:</p>
+<ul>
+<li>\(\mathsf{NoteCommit}^{\mathsf{OrchardZSA}} : \mathsf{NoteCommit^{Orchard}.Trapdoor}\hspace{-1em}\)
+\(\hspace{1em}\times\, \mathbb{B}^{[\ell_{\mathbb{P}}]}\hspace{-1em}\)
+\(\hspace{1em}\times\, \mathbb{B}^{[\ell_{\mathbb{P}}]}\hspace{-1em}\)
+\(\hspace{1em}\times\, \{0 .. 2^{\ell_{\mathsf{value}}} - 1\}\hspace{-1em}\)
+\(\hspace{1em}\times\, \mathbb{F}_{q_{\mathbb{P}}}\hspace{-1em}\)
+\(\hspace{1em}\times\, \mathbb{F}_{q_{\mathbb{P}}}\hspace{-1em}\)
+\(\hspace{1em}\times\, \mathbb{P}^* \to \mathsf{NoteCommit^{Orchard}.Output}\)</li>
+</ul>
+<p>where \(\mathbb{P}, \ell_{\mathbb{P}}, q_{\mathbb{P}}\) are as defined for the Pallas curve <a class="ref" href="#protocol-pallasandvesta">[protocol-pallasandvesta]</a>. Also, \(\mathsf{NoteCommit^{Orchard}.\{Trapdoor, Output\}}\) are as defined in §4.1.8 <span class="verbatim">‘Commitment’</span> <a class="ref" href="#protocol-abstractcommit">[protocol-abstractcommit]</a>. The note commitment scheme defined in §5.4.8.4 <span class="verbatim">‘Sinsemilla Commitments’</span> <a class="ref" href="#protocol-concretesinsemillacommit">[protocol-concretesinsemillacommit]</a> is used for this as follows:</p>
+<p>\[\mathsf{NoteCommit^{OrchardZSA}_{rcm}}(\mathsf{g_d}\star, \mathsf{pk_d}\star, \mathsf{v}, \text{ρ}, \text{ψ}, \mathsf{AssetBase}) :=
+  \begin{cases}
+    \mathsf{NoteCommit^{Orchard}_{rcm}}(\mathsf{g_d}\star, \mathsf{pk_d}\star, \mathsf{v}, \text{ρ}, \text{ψ}), &amp;\!\!\textsf{if } \mathsf{AssetBase} = \mathcal{V}^{\mathsf{Orchard}} \\
+    \mathsf{cm_{ZSA}} &amp;\!\!\textsf{otherwise}
+  \end{cases}\]</p>
+<p>where:</p>
+<ul>
+<li>\(\mathsf{cm_{ZSA}} := \mathsf{SinsemillaHashToPoint}(\texttt{“z.cash:ZSA-NoteCommit-M”},\hspace{-6em}\)
+\(\hspace{6em}\mathsf{g_{d}\star} \,||\, \mathsf{pk_{d}\star} \,||\, \mathsf{I2LEBSP_{64}(v)} \,||\, \mathsf{I2LEBSP}_{\ell^{\mathsf{Orchard}}_{\mathsf{base}}}(\text{ρ})\hspace{-6em}\)
+\(\hspace{6em}\,||\, \mathsf{I2LEBSP}_{\ell^{\mathsf{Orchard}}_{\mathsf{base}}}(\text{ψ}) \,||\, \mathsf{asset\_base})\hspace{-4em}\)
+\(\hspace{4em}\,+\; [\mathsf{rcm}]\,\mathsf{GroupHash}^{\mathbb{P}}(\texttt{“z.cash:Orchard-NoteCommit-r”}, \texttt{“”})\)</li>
+</ul>
+<p>Note that:</p>
+<ul>
+<li>\(\mathsf{repr}_{\mathbb{P}}\) and \(\mathsf{GroupHash}^{\mathbb{P}}\) are as defined for the Pallas curve <a class="ref" href="#protocol-pallasandvesta">[protocol-pallasandvesta]</a>,</li>
+<li>\(\ell^{\mathsf{Orchard}}_{\mathsf{base}}\) is as defined in §5.3 <span class="verbatim">‘Constants’</span> <a class="ref" href="#protocol-constants">[protocol-constants]</a>, and</li>
+<li>\(\mathsf{I2LEBSP}\) is as defined in §5.1 <span class="verbatim">‘Integers, Bit Sequences, and Endianness’</span> <a class="ref" href="#protocol-endian">[protocol-endian]</a>.</li>
+</ul>
+<p>The nullifier is generated in the same manner as in the Orchard protocol §4.16 <span class="verbatim">‘Computing ρ values and Nullifiers’</span> <a class="ref" href="#protocol-rhoandnullifiers">[protocol-rhoandnullifiers]</a>.</p>
+<p>The OrchardZSA note plaintext includes the components in the Orchard note plaintext <a class="ref" href="#protocol-notept">[protocol-notept]</a>. It also includes the Asset Base \(\mathsf{asset\_base} : \mathbb{B}^{[\ell_{\mathbb{P}}]}\). The explicit encoding of the note plaintext is given in ZIP 230 <a class="ref" href="#zip-0230-orchard-note-plaintext">[zip-0230-orchard-note-plaintext]</a>.</p>
+<p>When § 4.7.3 <span class="verbatim">'Sending Notes (Orchard)'</span> <a class="ref" href="#protocol-orchardsend">[protocol-orchardsend]</a> or § 4.8.3 <span class="verbatim">'Dummy Notes (Orchard)'</span> <a class="ref" href="#protocol-orcharddummynotes">[protocol-orcharddummynotes]</a> is used directly or indirectly to calculate \(\text{ρ}\) and \(\text{ψ}\) for an OrchardZSA note, \(\mathsf{leadByte}\) <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be set to {{ZSALEADBYTE}}.</p>
+<p>The explicit order of addition of the note commitments to the note commitment tree is specified in ZIP 227 <a class="ref" href="#zip-0227-note-commitment-order">[zip-0227-note-commitment-order]</a>.</p>
+
+<section id="rationale-for-note-commitment">
+<h4>Rationale for Note Commitment</h4>
+<p>In the OrchardZSA protocol, the instance of the note commitment scheme, \(\mathsf{NoteCommit^{OrchardZSA}_{rcm}}\), is different from the Orchard note commitment \(\mathsf{NoteCommit^{Orchard}_{rcm}}\). The difference is that for Custom Assets, the Asset Base will be added as an input to the commitment calculation. When the Asset is the ZEC Asset, the commitment is calculated identically to the Orchard note commitment. In that case, the ZEC Asset Base is not used as an input. As we will see, because of the nested structure of the Sinsemilla-based commitment <a class="ref" href="#protocol-concretesinsemillacommit">[protocol-concretesinsemillacommit]</a>, we can add the Asset Base as a final recursive step.</p>
+<p>The note commitment output is still indistinguishable from the original Orchard ZEC note commitments, by definition of the Sinsemilla hash function <a class="ref" href="#protocol-concretesinsemillahash">[protocol-concretesinsemillahash]</a>. Thus OrchardZSA note commitments will be added to the same Orchard Note Commitment Tree. In essence, we have:</p>
+<p>\[\mathsf{NoteCommit^{OrchardZSA}_{rcm}}(\mathsf{repr}_{\mathbb{P}}(\mathsf{g_d}), \mathsf{repr}_{\mathbb{P}}(\mathsf{pk_d}), \mathsf{v}, \text{ρ}, \text{ψ}, \mathsf{AssetBase}) \in \mathsf{NoteCommit^{Orchard}.Output}\]</p>
+<p>This definition can be seen as a generalization of the Orchard note commitment. With this definition, it will be possible to keep a single commitment instance for the note commitment. This instance will be used for pre-ZSA Orchard notes and for OrchardZSA notes.</p>
+</section>
+</section>
+
+<section id="value-commitment">
+<h3>Value Commitment</h3>
+<p>In the OrchardZSA protocol, the value of different Asset Identifiers in a given transaction will be committed with a <strong>different value base point</strong>. The value commitment becomes:</p>
+<p>\[\mathsf{cv^{net}} := \mathsf{ValueCommit^{OrchardZSA}_{rcv}}(\mathsf{AssetBase_{AssetId}}, \mathsf{v^{net}_{AssetId}}) = [\mathsf{v^{net}_{AssetId}}]\,\mathsf{AssetBase_{AssetId}} + [\mathsf{rcv}]\,\mathcal{R}^{\mathsf{Orchard}}\]</p>
+<p>where \(\mathsf{v^{net}_{AssetId}} = \mathsf{v^{old}_{AssetId}} - \mathsf{v^{new}_{AssetId}}\) such that</p>
+<ul id="asset-base">
+<li>\(\mathsf{v^{old}_{AssetId}}\) and \(\mathsf{v^{new}_{AssetId}}\) are the values of the old note and the new note of Asset Identifier \(\mathsf{AssetId}\) respectively,</li>
+<li>\(\mathsf{AssetBase_{AssetId}}\) is defined in ZIP 227 <a class="ref" href="#zip-0227">[zip-0227]</a>, and</li>
+<li>\(\mathcal{R}^{\mathsf{Orchard}} := \mathsf{GroupHash^{\mathbb{P}}}(\texttt{“z.cash:Orchard-cv”}, \texttt{“r”})\), as in the Orchard protocol.</li>
+</ul>
+<p>For ZEC, we define \(\mathsf{AssetBase}_{\mathsf{AssetId}} := \mathcal{V}^{\mathsf{Orchard}}\) so that the value commitment for ZEC notes is calculated identically to the Orchard protocol deployed in NU5 <a class="ref" href="#zip-0224">[zip-0224]</a>. Thus \(\mathsf{ValueCommit^{Orchard}_{rcv}}(\mathsf{v})\) as defined in <a class="ref" href="#zip-0224">[zip-0224]</a> is used as \(\mathsf{ValueCommit^{OrchardZSA}_{rcv}}(\mathcal{V}^{\mathsf{Orchard}}, \mathsf{v})\) here.</p>
+
+<section id="rationale-for-value-commitment">
+<h4>Rationale for Value Commitment</h4>
+<p>In the Orchard Protocol, a Homomorphic Pedersen Commitment <a class="ref" href="#protocol-concretehomomorphiccommit">[protocol-concretehomomorphiccommit]</a> is used to do the value commitment. Its base points \(\mathcal{V}^{\mathsf{Orchard}}\) and \(\mathcal{R}^{\mathsf{Orchard}}\) are fixed, because the values are a representation of the amount of ZEC that is transferred.</p>
+<p>With different value base points for different Assets, the final balance of the transaction can be calculated securely. In this calculation, each Asset Identifier is balanced independently. This is necessary because different Assets are not intended to be mutually fungible.</p>
+</section>
+</section>
+
+<section id="burn-mechanism">
+<h3>Burn Mechanism</h3>
+<p>The burn mechanism is a transparent extension to the transfer protocol. With this mechanism, the holder can "destroy" a specific amount of any Custom Asset. In the burn mechanism, Assets are <em>not</em> sent to a non-spendable address. The only effect is a decrease in the total number of units of a given Custom Asset in circulation.</p>
+<p>The burn mechanism is enforced at the consensus level, with an extension of the value balance mechanism that is used for ZEC Assets. After a burn, it is globally provable that a given amount of a Custom Asset was destroyed. Note that, in the OrchardZSA Protocol, the Native Asset (that is, ZEC or TAZ) cannot be burnt.</p>
+<p>In the <a href="#orchardzsa-transaction-structure">OrchardZSA Transaction Structure</a>, there is now an \(\mathsf{assetBurn}\) set. For each Custom Asset (represented by its \(\mathsf{AssetBase}\)) that is burnt in the transaction, the sender adds the tuple \((\mathsf{AssetBase}, \mathsf{v})\) to \(\mathsf{assetBurn}\). Here, \(\mathsf{v}\) is the amount of the Custom Asset that the sender wants to burn.</p>
+<p>We define a constant \(\mathsf{MAX\_BURN\_VALUE} := 2^{63} - 1\). This constant is the maximum amount of a given Custom Asset that can be burnt in a transaction. We denote the cardinality of the \(\mathsf{assetBurn}\) set in a transaction by \(L\).</p>
+<p>With this information, the validator of the transaction can calculate the value commitment with the corresponding Asset Base, as described in <a href="#value-balance-verification">Value Balance Verification</a>. This makes sure that the values are all balanced out on a per-Asset basis in the transaction.</p>
+
+<section id="additional-consensus-rules-for-the-assetburn-set">
+<h4>Additional Consensus Rules for the assetBurn set</h4>
+<ol>
+<li>It <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be true that for each \((\mathsf{AssetBase}, \mathsf{v}) \in \mathsf{assetBurn}, \mathsf{AssetBase} \neq \mathcal{V}^{\mathsf{Orchard}}\). That is, the Native Asset cannot be burnt by this mechanism.</li>
+<li>It <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be true that for each \((\mathsf{AssetBase}, \mathsf{v}) \in \mathsf{assetBurn}, \mathsf{v} &gt; 0\) and \(\mathsf{v} \leq \mathsf{MAX\_BURN\_VALUE}\).</li>
+<li>There <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be no duplication of Custom Assets in the \(\mathsf{assetBurn}\) set. That is, each \(\mathsf{AssetBase}\) has a maximum of one entry in \(\mathsf{assetBurn}\).</li>
+</ol>
+<p>The other consensus rule changes for the OrchardZSA protocol are specified in ZIP 227 <a class="ref" href="#zip-0227-consensus">[zip-0227-consensus]</a>.</p>
+<p class="note">Note: The transparent protocol will not be changed with this ZIP to adapt to a multiple Asset structure. This means that it will not be possible to unshield Custom Assets, unless this is made possible by future changes to the consensus rules.</p>
+</section>
+
+<section id="rationale-for-max-burn-value">
+<h4>Rationale for MAX_BURN_VALUE</h4>
+<p>The maximum amount of any Custom Asset that can be burnt in a transaction is set to \(\mathsf{MAX\_BURN\_VALUE}\). The purpose is to prevent incompatibility with other valueBalance fields. These fields are signed 64-bit integers. With this maximum, compatibility will also be possible with future Custom-asset-specific value balances in later pools. This applies to pools that have support for the transfer of ZSAs from the Orchard pool through a turnstile.</p>
+</section>
+</section>
+
+<section id="value-balance-verification">
+<h3>Value Balance Verification</h3>
+<p>To verify the balance of the different Assets, the verifier <span class="kw" data-bcp14="MUST" tabindex="0">must</span> do a process similar to the process for the Orchard protocol <a class="ref" href="#protocol-orchardbalance">[protocol-orchardbalance]</a>. The verifier <span class="kw" data-bcp14="MUST" tabindex="0">must</span> also include the burn information in this process.</p>
+<p>For a total of \(n\) Actions in a transfer, the prover <span class="kw" data-bcp14="MUST" tabindex="0">must</span> still sign the SIGHASH transaction hash with the binding signature key \(\mathsf{bsk} = \sum_{i=1}^{n} \mathsf{rcv}_i\).</p>
+<p>The verifier <span class="kw" data-bcp14="MUST" tabindex="0">must</span> calculate the value balance verification equation:</p>
+<p>\[\mathsf{bvk} = (\sum_{i=1}^{n}  \mathsf{cv}^{\mathsf{net}}_i) - \mathsf{ValueCommit_0^{OrchardZSA}(\mathcal{V}^{\mathsf{Orchard}}, v^{balanceOrchard})} - \sum_{(\mathsf{AssetBase}, \mathsf{v}) \in \mathsf{assetBurn}} \mathsf{ValueCommit_0^{OrchardZSA}}(\mathsf{AssetBase}, \mathsf{v})\]</p>
+<p>After the verifier calculates \(\mathsf{bvk}\), the verifier <span class="kw" data-bcp14="MUST" tabindex="0">must</span> use it to verify the binding signature on the SIGHASH transaction hash.</p>
+
+<section id="rationale-for-value-balance-verification">
+<h4>Rationale for Value Balance Verification</h4>
+<p>We assume \(n\) Actions in a transfer. Among these \(n\) Actions, we also distinguish (for clarity) between Actions related to ZEC and Actions related to Custom Assets. We denote the set of indices of Actions that are related to ZEC by \(S_{\mathsf{ZEC}} \subseteq \{1 .. n\}\). We denote the set of indices of Actions that are related to Custom Assets by \(S_{\mathsf{CA}} = \{1 .. n\} \setminus S_{\mathsf{ZEC}}\).</p>
+<p>The right hand side of the value balance verification equation can be expanded to:</p>
+<p>\[((\sum_{i \in S_{\mathsf{ZEC}}} \mathsf{cv}^{\mathsf{net}}_i) + (\sum_{j \in S_{\mathsf{CA}}} \mathsf{cv}^{\mathsf{net}}_j)) - ([\mathsf{v^{balanceOrchard}}]\,\mathcal{V}^{\mathsf{Orchard}} + [0]\,\mathcal{R}^{\mathsf{Orchard}}) - (\sum_{(\mathsf{AssetBase}, \mathsf{v}) \in \mathsf{assetBurn}} [\mathsf{v}]\,\mathsf{AssetBase} + [0]\,\mathcal{R}^{\mathsf{Orchard}})\]</p>
+<p>This equation contains the balance check of the Orchard protocol <a class="ref" href="#protocol-orchardbalance">[protocol-orchardbalance]</a>. With ZSA, transfer Actions for Custom Assets <span class="kw" data-bcp14="must" tabindex="0">must</span> also be balanced across Asset Bases. All Custom Assets are contained in the shielded pool, and cannot be unshielded through a regular transfer. Custom Assets can be burnt. In the burn mechanism, the amount and the identifier of the burnt Asset are revealed in the \(\mathsf{assetBurn}\) set. Thus, for a correctly created transaction, we will get \(\sum_{j \in S_{\mathsf{CA}}} \mathsf{cv}^{\mathsf{net}}_j - \sum_{(\mathsf{AssetBase}, \mathsf{v}) \in \mathsf{assetBurn}} [\mathsf{v}]\,\mathsf{AssetBase} = \sum_{j \in S_{\mathsf{CA}}} [\mathsf{rcv}^{\mathsf{net}}_j]\,\mathcal{R}^{\mathsf{Orchard}}\).</p>
+<p>When the Asset is not burnt, the net balance of the input and output values is zero. In that case, there will be no addition to the \(\mathsf{assetBurn}\) vector. Thus the relationship between \(\mathsf{bvk}\) and \(\mathsf{bsk}\) will be true if and only if these two conditions are true:</p>
+<ul>
+<li>For each Custom Asset, the sum of the net values of the applicable Actions is equal to the corresponding \(\mathsf{v}_k\) value (or is equal to \(0\) if that Asset is not in the \(\mathsf{assetBurn}\) set).</li>
+<li>For ZEC, the sum of the net values of the applicable Actions is equal to the \(\mathsf{v^{balanceOrchard}}\) value.</li>
+</ul>
+<p>As in the Orchard protocol, the binding signature verification key, \(\mathsf{bvk}\), will only be valid (and thus the signature will be verified correctly) if the sum of the committed values is zero. But in this protocol, the sum of the committed values <span class="kw" data-bcp14="must" tabindex="0">must</span> be zero <strong>for each Asset Base</strong>. The reason is that the addition of Pedersen commitments is homomorphic only with respect to the same value base point.</p>
+</section>
+</section>
+
+<section id="split-notes">
+<h3>Split Notes</h3>
+<p>A Split Input is a copy of a previously issued input note (that is, a note that was previously included in the Merkle tree), with the changes that follow:</p>
+<ul>
+<li>A \(\mathsf{split\_flag}\) boolean is set to 1.</li>
+<li>The value of the note is replaced with the value 0 during the calculation of the value commitment.</li>
+</ul>
+<p>Input notes are sometimes split into two (or more) output notes. The reason is that, in most cases, not all the value in a single note is sent to a single output.</p>
+<p>Sometimes the number of input notes of a particular Asset Base is less than the necessary number of output notes for the same Asset Base. In that case, the sender creates Split Inputs of the same Asset Base as padding for the input-less Actions. Note that it is not important to us if the sender owns the previously issued note that is copied to create a Split Input. It is also not important to us if that note was nullified before.</p>
+<p>It is necessary for wallets and other implementations to select from the options that follow. The purpose is to make sure that the Asset Base is preserved for the output note of a Split Action:</p>
+<ol>
+<li>The Split Input note can be another note that contains the same Asset Base and that is spent by this transaction (but not by this Split Input).</li>
+<li>The Split Input note can be a different unspent note that contains the same Asset Base (note that the note will not actually be spent).</li>
+<li>The Split Input note can be an already spent note that contains the same Asset Base (note that we set the value to zero in the circuit, and thus we prevent double spending).</li>
+</ol>
+<p>For Split Notes, the nullifier is generated as follows:</p>
+<p>\[\mathsf{nf_{old}} = \mathsf{Extract}_{\mathbb{P}} ([(\mathsf{PRF^{nfOrchard}_{nk}} (\text{ρ}^{\mathsf{old}}) + \text{ψ}^{\mathsf{nf}}) \bmod q_{\mathbb{P}}]\,\mathcal{K}^\mathsf{Orchard} + \mathsf{cm^{old}} + \mathcal{L}^\mathsf{Orchard})\]</p>
+<p>where:</p>
+<ul>
+<li>\(\text{ψ}^{\mathsf{nf}}\) is calculated as \(\mathsf{ToBase^{Orchard}}\big(\mathsf{PRF^{expand}_{rseed\_nf}}([\mathtt{0x0A}] \,||\, \underline{\text{ρ}^{\mathsf{old}}})\kern-0.1em\big)\) for \(\mathsf{rseed\_nf}\) sampled uniformly at random on \(\mathbb{B}^{{\kern-0.1em\tiny\mathbb{Y}}[32]}\),</li>
+<li>\(\mathcal{K}^{\mathsf{Orchard}}\) is the Orchard Nullifier Base as defined in §4.16 <span class="verbatim">‘Computing ρ values and Nullifiers’</span> <a class="ref" href="#protocol-rhoandnullifiers">[protocol-rhoandnullifiers]</a>, and</li>
+<li>\(\mathcal{L}^{\mathsf{Orchard}} := \mathsf{GroupHash^{\mathbb{P}}}(\texttt{“z.cash:Orchard”}, \texttt{“L”})\).</li>
+</ul>
+<p>The first-byte domain separator \(\mathtt{0x0A}\) for \(\mathsf{PRF^{expand}}\) is reserved by ZIP 2005 <a class="ref" href="#zip-2005">[zip-2005]</a> for this use.</p>
+
+<section id="rationale-for-split-notes">
+<h4>Rationale for Split Notes</h4>
+<p>In the Orchard protocol, each Action is a representation of an input and an output. Thus, to send one input to multiple outputs, a transaction <span class="kw" data-bcp14="must" tabindex="0">must</span> have multiple inputs. In the Orchard protocol, <em>dummy spend notes</em> <a class="ref" href="#protocol-orcharddummynotes">[protocol-orcharddummynotes]</a> are given to the Actions that have no assigned input notes.</p>
+<p>A modification to the Orchard technique is necessary for the OrchardZSA protocol with multiple Asset Identifiers. The reason is that the output note of the split Actions <em>cannot</em> contain <em>just any</em> Asset Base. We <span class="kw" data-bcp14="must" tabindex="0">must</span> enforce that it is an actual output of a GroupHash calculation. (In fact, we want it to be of the same Asset Base as the original input note. But the correct balancing is done by means of the binding signature.)</p>
+<p>Without this enforcement, the prover can input a multiple (or a linear combination) of an existing Asset Base. With that input, the prover can attack the network with an overflow of the ZEC value balance, and thus counterfeit ZEC funds.</p>
+<p>Thus, for Custom Assets, we enforce a condition on <em>each</em> input note to an OrchardZSA Action. The note <span class="kw" data-bcp14="must" tabindex="0">must</span> be proven to exist in the set of note commitments in the note commitment tree. We then enforce that this real note is “unspendable”. That is, its value will be set to zero in split Actions and the nullifier will be randomized. Thus the note is not spendable in the specific Action.</p>
+<p>Then, because of the proof itself, it is certain that the output note is of the same Asset Base as the input note. In the circuit, the split note functionality will be activated by a boolean private input to the proof (also known as the \(\mathsf{split\_flag}\) boolean). This makes sure that the value base points of all output notes of a transfer are actual outputs of a GroupHash. The reason is that they originate in the Issuance protocol, and the Issuance protocol is publicly verified.</p>
+<p>Note that the Orchard dummy note functionality stays in use for ZEC notes. The Split Input technique is used to give support for Custom Assets.</p>
+</section>
+</section>
+
+<section id="circuit-statement">
+<h3>Circuit Statement</h3>
+<p>Each <em>OrchardZSA Action statement</em> is almost the same as the Orchard Action statement <a class="ref" href="#protocol-actionstatement">[protocol-actionstatement]</a>. The exceptions are a small number of additions that make sure that the Asset Identifier system is secure. We give the details of these changes below.</p>
+<p>The details of all modifications in the Circuit are in <a class="ref" href="#circuit-modifications">[circuit-modifications]</a>.</p>
+
+<section id="asset-base-equality">
+<h4>Asset Base Equality</h4>
+<p>The constraints that follow <span class="kw" data-bcp14="must" tabindex="0">must</span> be added to make sure that the input note and the output note are of the same \(\mathsf{AssetBase}\):</p>
+<ul>
+<li>The Asset Base, \(\mathsf{AssetBase}\), for the note is witnessed once, as an auxiliary input.</li>
+<li>In the Old note commitment integrity constraint in the Orchard Action statement <a class="ref" href="#protocol-actionstatement">[protocol-actionstatement]</a>, \(\mathsf{NoteCommit^{Orchard}_{rcm^{old}}}(\mathsf{repr}_{\mathbb{P}}(\mathsf{g_d^{old}}), \mathsf{repr}_{\mathbb{P}}(\mathsf{pk_d^{old}}), \mathsf{v^{old}}, \text{ρ}^{\mathsf{old}}, \text{ψ}^{\mathsf{old}})\) is replaced with \(\mathsf{NoteCommit^{OrchardZSA}_{rcm^{old}}}(\mathsf{repr}_{\mathbb{P}}(\mathsf{g_d^{old}}), \mathsf{repr}_{\mathbb{P}}(\mathsf{pk_d^{old}}), \mathsf{v^{old}}, \text{ρ}^{\mathsf{old}}, \text{ψ}^{\mathsf{old}}, \mathsf{AssetBase})\).</li>
+<li>In the New note commitment integrity constraint in the Orchard Action statement <a class="ref" href="#protocol-actionstatement">[protocol-actionstatement]</a>, \(\mathsf{NoteCommit^{Orchard}_{rcm^{new}}}(\mathsf{repr}_{\mathbb{P}}(\mathsf{g_d^{new}}), \mathsf{repr}_{\mathbb{P}}(\mathsf{pk_d^{new}}), \mathsf{v^{new}}, \text{ρ}^{\mathsf{new}}, \text{ψ}^{\mathsf{new}})\) is replaced with \(\mathsf{NoteCommit^{OrchardZSA}_{rcm^{new}}}(\mathsf{repr}_{\mathbb{P}}(\mathsf{g_d^{new}}), \mathsf{repr}_{\mathbb{P}}(\mathsf{pk_d^{new}}), \mathsf{v^{new}}, \text{ρ}^{\mathsf{new}}, \text{ψ}^{\mathsf{new}}, \mathsf{AssetBase})\).</li>
+</ul>
+<p>To make the evaluation of the note commitment easier, we add a boolean \(\mathsf{is\_native\_asset}\) as an auxiliary witness. We also add some constraints to verify these two conditions:</p>
+<ul>
+<li>This variable is activated (that is, \(\mathsf{is\_native\_asset} = 1\)) if the Asset Base is equal to \(\mathcal{V}^{\mathsf{Orchard}}\).</li>
+<li>This variable is not activated (that is, \(\mathsf{is\_native\_asset} = 0\)) if the Asset Base is not equal to \(\mathcal{V}^{\mathsf{Orchard}}\).</li>
+</ul>
+</section>
+
+<section id="the-mathsf-enablezsa-flag">
+<h4>The \(\mathsf{enableZSA}\) Flag</h4>
+<p>The constraints that follow <span class="kw" data-bcp14="must" tabindex="0">must</span> be added to disable transactions that involve Custom Assets when the \(\mathsf{enableZSA}\) flag is set to false:</p>
+<ul>
+<li>If \(\mathsf{enableZSA}\) is not activated (that is, \(\mathsf{enableZSA} = 0\)), then constrain \(\mathsf{is\_native\_asset} = 1\), because the \(\mathsf{AssetBase}\) <span class="kw" data-bcp14="must" tabindex="0">must</span> be equal to the native asset.</li>
+</ul>
+</section>
+
+<section id="value-commitment-correctness">
+<h4>Value Commitment Correctness</h4>
+<p>The constraints that follow <span class="kw" data-bcp14="must" tabindex="0">must</span> be added to make sure that the value commitment is calculated with the witnessed Asset Base:</p>
+<ul>
+<li>The fixed-base multiplication constraint between the value and the value base point of the value commitment, \(\mathsf{cv}\), is replaced. The replacement is a variable-base multiplication between the two.</li>
+<li>The witness to the value base point (as defined in the <a href="#asset-base">asset base</a> equation) is the auxiliary input \(\mathsf{AssetBase}\).</li>
+</ul>
+</section>
+
+<section id="asset-identifier-consistency-for-split-actions">
+<h4>Asset Identifier Consistency for Split Actions</h4>
+<p>Senders <span class="kw" data-bcp14="must" tabindex="0">must</span> not be able to change the Asset Base for the output note in a Split Action. We do this with the constraints that follow:</p>
+<ul>
+<li><span class="kw" data-bcp14="should" tabindex="0">Change</span> the Value Commitment Integrity:
+<ul>
+<li>Replace the input note value with a generic value, \(\mathsf{v}'\), as \(\mathsf{cv^{net}} = \mathsf{ValueCommit^{OrchardZSA}_{rcv}}(\mathsf{AssetBase}, \mathsf{v}' - \mathsf{v^{new}})\)</li>
+</ul>
+</li>
+<li>Add a boolean \(\mathsf{split\_flag}\) variable as an auxiliary witness. Activate this variable (\(\mathsf{split\_flag} = 1\)) if the applicable Action has a Split Input. Use \(\mathsf{split\_flag} = 0\) if an input note is actually spent in the Action:
+<ul>
+<li>If \(\mathsf{split\_flag} = 1\) then constrain \(\mathsf{v}' = 0\). If not, constrain \(\mathsf{v}' = \mathsf{v^{old}}\) from the auxiliary input.</li>
+<li>If \(\mathsf{split\_flag} = 1\) then constrain \(\mathsf{is\_native\_asset} = 0\), because split notes are only available for Custom Assets.</li>
+</ul>
+</li>
+<li>In the Merkle Path Validity, <span class="kw" data-bcp14="should" tabindex="0">check</span> that the note commitment exists, as usual (and not as with dummy notes):
+<ul>
+<li>Check for all notes except dummy notes that \((\mathsf{path}, \mathsf{pos})\) is a valid Merkle path of depth \(\mathsf{MerkleDepth^{Orchard}}\), from \(\mathsf{cm^{old}}\) to the anchor \(\mathsf{rt^{Orchard}}\).</li>
+<li>The new constraint is \(\underbrace{(\mathsf{v^{old}} = 0 \land \mathsf{is\_native\_asset} = 1)}_\text{It is a dummy note} \lor \underbrace{(\mathsf{Valid\,Merkle\,Path})}_\text{The Merkle Path is valid}\).</li>
+</ul>
+</li>
+<li>The Nullifier Integrity will be changed to prevent the identification of notes as defined in the <a href="#split-notes">Split Notes</a> section.</li>
+</ul>
+</section>
+
+<section id="backwards-compatibility-with-zec-notes">
+<h4>Backwards Compatibility with ZEC Notes</h4>
+<p>The input note in the old note commitment integrity check <span class="kw" data-bcp14="must" tabindex="0">must</span> either include an Asset Base (OrchardZSA note) or not include one (pre-ZSA Orchard note). If the note is a pre-ZSA Orchard note, the note commitment is calculated in the original Orchard manner <a class="ref" href="#protocol-abstractcommit">[protocol-abstractcommit]</a>. If the note is an OrchardZSA note, the note commitment is calculated as defined in the <a href="#note-structure-and-commitment">Note Structure and Commitment</a> section.</p>
+</section>
+</section>
+
+<section id="orchardzsa-transaction-structure">
+<h3>OrchardZSA Transaction Structure</h3>
+<p>The description of the transaction format for v6 transactions is in ZIP 230 <a class="ref" href="#zip-0230">[zip-0230]</a>. The ZSA-related changes in v6 include:</p>
+<ul>
+<li>updates to the transaction structure <a class="ref" href="#zip-0230-transaction-format">[zip-0230-transaction-format]</a> and the sighash digest calculation <a class="ref" href="#zip-0246">[zip-0246]</a>;</li>
+<li>new note plaintext formats for Sapling outputs and Orchard outputs <a class="ref" href="#zip-0230-note-plaintexts">[zip-0230-note-plaintexts]</a>, with corresponding changes to the note decryption algorithms for incoming and outgoing viewing keys <a class="ref" href="#zip-2005">[zip-2005]</a>.</li>
+</ul>
+
+<section id="implications-for-wallets">
+<h4>Implications for Wallets</h4>
+<p>The specification and the motivation of the requirements on wallets that follow are in ZIP 230 <a class="ref" href="#zip-0230-implications-for-wallets">[zip-0230-implications-for-wallets]</a>:</p>
+<ul>
+<li>From NU7 activation, <span class="kw" data-bcp14="should" tabindex="0">we recommend that</span> <em>all</em> wallets send only v6 transactions. If wallets do not do this, the main consequence related to ZSAs is as follows. Users do not get the privacy benefit of indistinguishability between native and non-native assets in the Orchard shielded pool. The reason is that, with v5 transactions, it is possible to transact only in the native ZEC asset. For other consequences, refer to ZIP 230.</li>
+<li><span class="kw" data-bcp14="should" tabindex="0">We recommend that</span> <em>all</em> wallets are ready to receive funds in outputs of v6 transactions as soon as ZSAs activate. If a wallet is not ready, the consequence is that funds sent to Orchard addresses of that wallet can be temporarily inaccessible. This can continue until the wallet is upgraded to fully support v6 and to rescan outputs since v6 activation.</li>
+</ul>
+</section>
+</section>
+
+<section id="sighash-modifications-relative-to-zip-244">
+<h3>Sighash modifications relative to ZIP 244 <a class="ref" href="#zip-0244">[zip-0244]</a></h3>
+<p>The sighash algorithm that applies to v6 transactions is different from the sighash algorithm defined in ZIP 244 <a class="ref" href="#zip-0244">[zip-0244]</a>. The difference is a change to the Orchard bundle in the tree hash, to agree with the corresponding OrchardZSA changes. Refer to ZIP 246 <a class="ref" href="#zip-0246">[zip-0246]</a> for details.</p>
+</section>
+
+<section id="transaction-fees">
+<h3>Transaction Fees</h3>
+<p>The fee mechanism for the upgrades proposed in this ZIP will agree with the mechanism described in ZIP 317 for the OrchardZSA protocol upgrade. The description is in ZIP 227 <a class="ref" href="#zip-0227-orchardzsa-fee-calculation">[zip-0227-orchardzsa-fee-calculation]</a>.</p>
+</section>
+
+<section id="backward-compatibility">
+<h3>Backward Compatibility</h3>
+<p>To have backward compatibility with the ZEC notes, we designed the circuit to support ZEC notes and OrchardZSA notes. As we specify above, there are three main reasons why we can do this:</p>
+<ul>
+<li>Note commitments for ZEC notes will stay the same. But note commitments for Custom Assets will be calculated with the \(\mathsf{AssetBase}\) value also.</li>
+<li>The existing Orchard shielded pool will continue to be used for the new OrchardZSA notes after the upgrade.</li>
+<li>The value commitment is abstracted so that the value base-point can be a variable private input to the proof.</li>
+<li>The ZEC-based Actions will still include dummy input notes. But the OrchardZSA Actions will include split input notes and will not include dummy input notes.</li>
+</ul>
+</section>
+</section>
+
+<section id="deployment">
+<h2>Deployment</h2>
+<p>At this time, the Zcash Shielded Assets protocol is not scheduled for deployment in a specific Network Upgrade.</p>
+</section>
+
+<section id="test-vectors">
+<h2>Test Vectors</h2>
+<ul>
+<li><a href="https://github.com/QED-it/zcash-test-vectors">https://github.com/QED-it/zcash-test-vectors</a></li>
+</ul>
+</section>
+
+<section id="reference-implementation">
+<h2>Reference Implementation</h2>
+<ul>
+<li><a href="https://github.com/QED-it/zcash">https://github.com/QED-it/zcash</a> (in <code>zcashd</code>)</li>
+<li><a href="https://github.com/QED-it/orchard">https://github.com/QED-it/orchard</a> (in <code>orchard</code>)</li>
+<li><a href="https://github.com/QED-it/librustzcash">https://github.com/QED-it/librustzcash</a> (in <code>librustzcash</code>)</li>
+<li><a href="https://github.com/QED-it/halo2">https://github.com/QED-it/halo2</a> (in <code>halo2</code>)</li>
+</ul>
+</section>
+
+<section id="source-errata">
+<h2>Source errata</h2>
+<p>The source has these typos in math. This page has the repaired forms.</p>
+<ul>
+<li>Line 334: <code class="erratum">\mathsf{AsssetBase}</code> has one letter "s" too many. The repaired form is <code>\mathsf{AssetBase}</code>.</li>
+<li>Line 351: <code class="erratum">\mathsf{ValueCommit_rcv^{OrchardZSA}}</code> has no braces around the subscript. The repaired form is <code>\mathsf{ValueCommit^{OrchardZSA}_{rcv}}</code>, as in the other sections of the source.</li>
+</ul>
+</section>
+
+<section id="references" class="verbatim">
+<h2>References</h2>
+<dl class="refs">
+<dt id="BCP14">[BCP14]</dt>
+<dd><a href="https://www.rfc-editor.org/info/bcp14">Information on BCP 14 — "RFC 2119: Key words for use in RFCs to Indicate Requirement Levels" and "RFC 8174: Ambiguity of Uppercase vs Lowercase in RFC 2119 Key Words"</a></dd>
+<dt id="zip-0200">[zip-0200]</dt>
+<dd><a href="zip-0200.html">ZIP 200: Network Upgrade Mechanism</a></dd>
+<dt id="zip-0209">[zip-0209]</dt>
+<dd><a href="zip-0209.html">ZIP 209: Prohibit Out-of-Range Chain Value Pool Balances</a></dd>
+<dt id="zip-0224">[zip-0224]</dt>
+<dd><a href="zip-0224.html">ZIP 224: Orchard</a></dd>
+<dt id="zip-0227">[zip-0227]</dt>
+<dd><a href="zip-0227.html">ZIP 227: Issuance of Zcash Shielded Assets</a></dd>
+<dt id="zip-0227-assetidentifier">[zip-0227-assetidentifier]</dt>
+<dd><a href="zip-0227.html#specification-asset-identifier-asset-uuid-and-asset-base">ZIP 227: Issuance of Zcash Shielded Assets — Specification: Asset Identifier</a></dd>
+<dt id="zip-0227-consensus">[zip-0227-consensus]</dt>
+<dd><a href="zip-0227.html#specification-consensus-rule-changes">ZIP 227: Issuance of Zcash Shielded Assets — Specification: Consensus Rule Changes</a></dd>
+<dt id="zip-0227-note-commitment-order">[zip-0227-note-commitment-order]</dt>
+<dd><a href="zip-0227.html#addition-to-the-note-commitment-tree">ZIP 227: Issuance of Zcash Shielded Assets — Addition to the Note Commitment Tree</a></dd>
+<dt id="zip-0227-orchardzsa-fee-calculation">[zip-0227-orchardzsa-fee-calculation]</dt>
+<dd><a href="zip-0227.html#changes-to-zip-317">ZIP 227: Issuance of Zcash Shielded Assets — Changes to ZIP 317</a></dd>
+<dt id="zip-0230">[zip-0230]</dt>
+<dd><a href="zip-0230.html">ZIP 230: Version 6 Transaction Format</a></dd>
+<dt id="zip-0230-transaction-format">[zip-0230-transaction-format]</dt>
+<dd><a href="zip-0230.html#transaction-format">ZIP 230: Version 6 Transaction Format — Transaction Format</a></dd>
+<dt id="zip-0230-note-plaintexts">[zip-0230-note-plaintexts]</dt>
+<dd><a href="zip-0230.html#note-plaintexts">ZIP 230: Version 6 Transaction Format — Note Plaintexts</a></dd>
+<dt id="zip-0230-orchard-note-plaintext">[zip-0230-orchard-note-plaintext]</dt>
+<dd><a href="zip-0230.html#orchard-note-plaintext">ZIP 230: Version 6 Transaction Format — Orchard Note Plaintext</a></dd>
+<dt id="zip-0230-implications-for-wallets">[zip-0230-implications-for-wallets]</dt>
+<dd><a href="zip-0230.html#implications-for-wallets">ZIP 230: Version 6 Transaction Format — Implications for Wallets</a></dd>
+<dt id="zip-0244">[zip-0244]</dt>
+<dd><a href="zip-0244.html">ZIP 244: Transaction Identifier Non-Malleability</a></dd>
+<dt id="zip-0246">[zip-0246]</dt>
+<dd><a href="zip-0246.html">ZIP 246: Digests for the Version 6 Transaction Format</a></dd>
+<dt id="zip-0307">[zip-0307]</dt>
+<dd><a href="zip-0307.html">ZIP 307: Light Client Protocol for Payment Detection</a></dd>
+<dt id="zip-2005">[zip-2005]</dt>
+<dd><a href="zip-2005.html">ZIP 2005: Orchard Quantum Recoverability</a></dd>
+<dt id="protocol">[protocol]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf">Zcash Protocol Specification, Version 2025.6.2 [NU6.1] or later.</a></dd>
+<dt id="protocol-notes">[protocol-notes]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#notes">Zcash Protocol Specification, Version 2025.6.2 [NU6.1]. Section 3.2: Notes</a></dd>
+<dt id="protocol-actions">[protocol-actions]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#actions">Zcash Protocol Specification, Version 2025.6.2 [NU6.1]. Section 3.7: Action Transfers and their Descriptions</a></dd>
+<dt id="protocol-abstractcommit">[protocol-abstractcommit]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#abstractcommit">Zcash Protocol Specification, Version 2025.6.2 [NU6.1]. Section 4.1.8: Commitment</a></dd>
+<dt id="protocol-orchardsend">[protocol-orchardsend]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#orchardsend">Zcash Protocol Specification, Version 2025.6.2 [NU6.1]. Section 4.7.3: Sending Notes (Orchard)</a></dd>
+<dt id="protocol-orcharddummynotes">[protocol-orcharddummynotes]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#orcharddummynotes">Zcash Protocol Specification, Version 2025.6.2 [NU6.1]. Section 4.8.3: Dummy Notes (Orchard)</a></dd>
+<dt id="protocol-orchardbalance">[protocol-orchardbalance]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#orchardbalance">Zcash Protocol Specification, Version 2025.6.2 [NU6.1]. Section 4.14: Balance and Binding Signature (Orchard)</a></dd>
+<dt id="protocol-rhoandnullifiers">[protocol-rhoandnullifiers]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#rhoandnullifiers">Zcash Protocol Specification, Version 2025.6.2 [NU6.1]. Section 4.16: Computing ρ values and Nullifiers</a></dd>
+<dt id="protocol-actionstatement">[protocol-actionstatement]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#actionstatement">Zcash Protocol Specification, Version 2025.6.2 [NU6.1]. Section 4.18.4: Action Statement (Orchard)</a></dd>
+<dt id="protocol-endian">[protocol-endian]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#endian">Zcash Protocol Specification, Version 2025.6.2 [NU6.1]. Section 5.1: Integers, Bit Sequences, and Endianness</a></dd>
+<dt id="protocol-constants">[protocol-constants]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#constants">Zcash Protocol Specification, Version 2025.6.2 [NU6.1]. Section 5.3: Constants</a></dd>
+<dt id="protocol-concretesinsemillahash">[protocol-concretesinsemillahash]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#concretesinsemillahash">Zcash Protocol Specification, Version 2025.6.2 [NU6.1]. Section 5.4.1.9: Sinsemilla hash function</a></dd>
+<dt id="protocol-concretehomomorphiccommit">[protocol-concretehomomorphiccommit]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#concretehomomorphiccommit">Zcash Protocol Specification, Version 2025.6.2 [NU6.1]. Section 5.4.8.3: Homomorphic Pedersen commitments (Sapling and Orchard)</a></dd>
+<dt id="protocol-concretesinsemillacommit">[protocol-concretesinsemillacommit]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#concretesinsemillacommit">Zcash Protocol Specification, Version 2025.6.2 [NU6.1]. Section 5.4.8.4: Sinsemilla commitments</a></dd>
+<dt id="protocol-pallasandvesta">[protocol-pallasandvesta]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#pallasandvesta">Zcash Protocol Specification, Version 2025.6.2 [NU6.1]. Section 5.4.9.6: Pallas and Vesta</a></dd>
+<dt id="protocol-notept">[protocol-notept]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#notept">Zcash Protocol Specification, Version 2025.6.2 [NU6.1]. Section 5.5: Encodings of Note Plaintexts and Memo Fields</a></dd>
+<dt id="protocol-actionencodingandconsensus">[protocol-actionencodingandconsensus]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#actionencodingandconsensus">Zcash Protocol Specification, Version 2025.6.2 [NU6.1]. Section 7.5: Action Description Encoding and Consensus</a></dd>
+<dt id="initial-zsa-issue">[initial-zsa-issue]</dt>
+<dd><a href="https://github.com/str4d/zips/blob/zip-udas/drafts/zip-user-defined-assets.rst">User-Defined Assets and Wrapped Assets</a></dd>
+<dt id="generalized-value-commitments">[generalized-value-commitments]</dt>
+<dd><a href="https://github.com/zcash/zcash/issues/2277#issuecomment-321106819">Comment on Generalized Value Commitments</a></dd>
+<dt id="circuit-modifications">[circuit-modifications]</dt>
+<dd><a href="https://docs.google.com/document/d/1DzXBqZl_l3aIs_gcelw3OuZz2OVMnYk6Xe_1lBsTji8/edit?usp=sharing">Modifications to the Orchard circuit for the OrchardZSA Protocol</a></dd>
+</dl>
+</section>
+</main>
+</body>
+</html>
+
+
+

@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="ste-source" content="zips/zip-0253.md@c41951cc43">
+<title>ZIP 253: Deployment of the NU6 Network Upgrade (STE)</title>
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<header class="site-head"><a href="../index.html">Zcash in Simplified Technical English</a></header>
+<main>
+<p class="ste-note">This page is the Simplified Technical English version of ZIP 253. The <a href="https://zips.z.cash/zip-0253">source ZIP</a> is the normative text. Read the <a href="../rules.html">writing rules</a> to understand the marked words.</p>
+
+<h1>ZIP 253: Deployment of the NU6 Network Upgrade</h1>
+
+<pre>ZIP: 253
+Title: Deployment of the NU6 Network Upgrade
+Owners: Arya &lt;arya@zfnd.org&gt;
+Status: Final
+Category: Consensus / Network
+Created: 2024-07-17
+License: MIT
+Discussions-To: &lt;https://github.com/zcash/zips/issues/806&gt;</pre>
+
+<section id="terminology">
+<h2>Terminology</h2>
+<p>On this page, STE words are in the place of the BCP 14 key words of the source. Refer to the <a href="../rules.html#keywords">key word table</a>.</p>
+<p>In this document, the term "network upgrade" has the definition in ZIP 200 <a class="ref" href="#zip-0200">[zip-0200]</a>.</p>
+<p>In this document, the terms "Testnet" and "Mainnet" have the definitions in section 3.12 of the Zcash Protocol Specification <a class="ref" href="#protocol-networks">[protocol-networks]</a>.</p>
+</section>
+
+<section id="abstract">
+<h2>Abstract</h2>
+<p>This ZIP contains the definition of the deployment of the NU6 network upgrade.</p>
+</section>
+
+<section id="specification">
+<h2>Specification</h2>
+
+<section id="nu6deployment">
+<h3>NU6 deployment</h3>
+<p>The primary sources of information about the NU6 changes to the consensus protocol are:</p>
+<ul class="verbatim">
+<li>The Zcash Protocol Specification <a class="ref" href="#protocol">[protocol]</a>.</li>
+<li>ZIP 200: Network Upgrade Mechanism <a class="ref" href="#zip-0200">[zip-0200]</a>.</li>
+<li>ZIP 236: Blocks should balance exactly <a class="ref" href="#zip-0236">[zip-0236]</a>.</li>
+<li>ZIP 1015: Block Reward Allocation for Non-Direct Development Funding <a class="ref" href="#zip-1015">[zip-1015]</a>.</li>
+<li>ZIP 2001: Lockbox Funding Streams <a class="ref" href="#zip-2001">[zip-2001]</a>.</li>
+</ul>
+<p>The network handshake and peer management mechanisms that are defined in ZIP 201 <a class="ref" href="#zip-0201">[zip-0201]</a> also apply to this network upgrade.</p>
+<p>The ZIPs that follow have updates for NU6. The size of the update is different for each ZIP:</p>
+<ul class="verbatim">
+<li>ZIP 207: Funding Streams <a class="ref" href="#zip-0207">[zip-0207]</a>.</li>
+<li>ZIP 214: Consensus rules for a Zcash Development Fund <a class="ref" href="#zip-0214">[zip-0214]</a>.</li>
+</ul>
+<p>These are the network upgrade constants <a class="ref" href="#zip-0200">[zip-0200]</a> for the NU6 network upgrade:</p>
+<dl>
+<dt>CONSENSUS_BRANCH_ID</dt>
+<dd><code>0xC8E71055</code></dd>
+<dt>ACTIVATION_HEIGHT (NU6)</dt>
+<dd>
+<p>Testnet: 2976000</p>
+<p>Mainnet: 2726400</p>
+</dd>
+<dt>MIN_NETWORK_PROTOCOL_VERSION (NU6)</dt>
+<dd>
+<p>Testnet: <code>170110</code></p>
+<p>Mainnet: <code>170120</code></p>
+</dd>
+</dl>
+<p>For each network (Testnet and Mainnet), this requirement applies to the nodes that are compatible with NU6 activation on that network. These nodes <span class="kw" data-bcp14="MUST" tabindex="0">must</span> advertise a network protocol version that is greater than or equal to the MIN_NETWORK_PROTOCOL_VERSION (NU6) for that activation.</p>
+</section>
+</section>
+
+<section id="backwardcompatibility">
+<h2>Backward compatibility</h2>
+<p>Before the activation of the network upgrade on each network, NU6 nodes and pre-NU6 nodes are compatible and can connect to each other. But NU6 nodes prefer connections to other NU6 nodes. Thus pre-NU6 nodes are gradually disconnected in the period before activation.</p>
+<p>After the activation of the network upgrade, pre-NU6 nodes can still accept the numerically larger protocol version of NU6 as valid. But after that activation, NU6 nodes always disconnect peers that use lower protocol versions.</p>
+<p>NU6 has no new transaction version and no new minimum transaction version. Thus NU6 transactions are in the same v4 or v5 formats as NU5 transactions. But this does not mean that transactions are valid across the NU6 activation. The reason is that the applicable consensus branch ID <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be used in signatures.</p>
+</section>
+
+<section id="references" class="verbatim">
+<h2>References</h2>
+<dl class="refs">
+<dt id="BCP14">[BCP14]</dt>
+<dd><a href="https://www.rfc-editor.org/info/bcp14">Information on BCP 14 — "RFC 2119: Key words for use in RFCs to Indicate Requirement Levels" and "RFC 8174: Ambiguity of Uppercase vs Lowercase in RFC 2119 Key Words"</a></dd>
+<dt id="protocol">[protocol]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf">Zcash Protocol Specification, Version 2025.6.2 or later [NU6.1]</a></dd>
+<dt id="protocol-networks">[protocol-networks]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#networks">Zcash Protocol Specification, Version 2025.6.2 [NU6.1]. Section 3.12: Mainnet and Testnet</a></dd>
+<dt id="zip-0200">[zip-0200]</dt>
+<dd><a href="zip-0200.html">ZIP 200: Network Upgrade Mechanism</a></dd>
+<dt id="zip-0201">[zip-0201]</dt>
+<dd><a href="zip-0201.html">ZIP 201: Network Peer Management for Overwinter</a></dd>
+<dt id="zip-0207">[zip-0207]</dt>
+<dd><a href="zip-0207.html">ZIP 207: Funding Streams</a></dd>
+<dt id="zip-0214">[zip-0214]</dt>
+<dd><a href="zip-0214.html">ZIP 214: Consensus rules for a Zcash Development Fund</a></dd>
+<dt id="zip-0236">[zip-0236]</dt>
+<dd><a href="zip-0236.html">ZIP 236: Blocks should balance exactly</a></dd>
+<dt id="zip-1015">[zip-1015]</dt>
+<dd><a href="zip-1015.html">ZIP 1015: Block Reward Allocation for Non-Direct Development Funding</a></dd>
+<dt id="zip-2001">[zip-2001]</dt>
+<dd><a href="zip-2001.html">ZIP 2001: Lockbox Funding Streams</a></dd>
+</dl>
+</section>
+</main>
+</body>
+</html>

@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="ste-source" content="protocol/protocol.tex@c41951cc43">
+<title>Zcash Protocol Specification, 4. Abstract Protocol (STE)</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.33/dist/katex.min.css" integrity="sha384-fgYS3VC1089n2J3rVcEbXDHlnDLQ9B2Y1hvpQ720q1NvxCduQqT4JoGc4u2QCnzE" crossorigin="anonymous">
+<link rel="stylesheet" href="../style.css">
+<script src="macros.js"></script>
+<script defer src="../context.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.33/dist/katex.min.js" integrity="sha384-YPHNAPyrxGS8BNnA7Q4ommqra8WQPEjooVSLzFgwgs8OXJBvadbyvx4QpfiFurGr" crossorigin="anonymous"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.33/dist/contrib/auto-render.min.js" integrity="sha384-JKXHIJf8PKPyDFptuKZoUyMRQJAmQKj4B4xyOca62ebJhciMYGiDdq/9twUUWyZH" crossorigin="anonymous" onload="renderMathInElement(document.body, {macros: window.ZCASH_MACROS, trust: true});"></script>
+</head>
+<body>
+<header class="site-head"><a href="../index.html">Zcash in Simplified Technical English</a></header>
+<main>
+<p class="ste-note">This page is the Simplified Technical English version of section 4 of the Zcash Protocol Specification. The <a href="https://zips.z.cash/protocol/protocol.pdf">source specification</a> is the normative text. Read the <a href="../rules.html">writing rules</a> to understand the marked words.</p>
+<p class="ste-note">This page is in progress. The introduction and sections 4.1.1 to 4.1.3 are on this page. For the other sections, read the <a href="https://zips.z.cash/protocol/protocol.pdf#abstractsym">source PDF</a>.</p>
+
+<h1 id="cautionlinkage">4. Abstract Protocol</h1>
+
+<nav aria-label="On this page">
+<ul class="doclist">
+<li><a href="#abstractschemes"><span class="zn">4.1</span> <span class="zt">Abstract Cryptographic Schemes</span></a></li>
+<li><a href="#abstracthashes"><span class="zn">4.1.1</span> <span class="zt">Hash Functions</span></a></li>
+<li><a href="#abstractprfs"><span class="zn">4.1.2</span> <span class="zt">Pseudo Random Functions</span></a></li>
+<li><a href="#abstractprps"><span class="zn">4.1.3</span> <span class="zt">Pseudo Random Permutations</span></a></li>
+</ul>
+</nav>
+
+<section id="abstractprotocol">
+<blockquote class="verbatim">
+<p><em>‘We all know that the only mental tool by means of which a very finite piece of reasoning can cover a myriad cases is called “abstraction”; as a result the effective exploitation of [their] powers of abstraction must be regarded as one of the most vital activities of a competent programmer. In this connection it might be worth-while to point out that the purpose of abstracting is <strong>not</strong> to be vague, but to create a new semantic level in which one can be absolutely precise.’</em></p>
+<p>— Edsger Dijkstra, “The Humble Programmer” <a class="ref" href="#EWD-340">[EWD-340]</a></p>
+</blockquote>
+
+<p>Abstraction is a very important idea in the design of any complex system. Without abstraction, we are not able to design a system as ambitious as a computer or a cryptographic protocol. If we try, the computer is not reliable or the protocol is not secure, if it is possible to complete them at all.</p>
+
+<p>A person can work on one part of a system. The main purpose of abstraction is to limit how much this person must remember at one time. The purpose of this limit is that the person can understand the connections between that part and the rest of the system. The work on the part can be one of these:</p>
+<ul>
+<li>to extend the system or to keep it correct</li>
+<li>to understand its security or its other properties</li>
+<li>to explain it to other persons</li>
+</ul>
+
+<p>In this specification, we use the abstractions that the cryptography community developed to model cryptographic primitives, where possible. Examples of these primitives are:</p>
+<ul>
+<li><a href="#abstractprfs">Pseudo Random Functions</a></li>
+<li>commitment schemes</li>
+<li>signature schemes</li>
+</ul>
+<p>Each abstract primitive has a syntax (its interface, as the rest of the system uses it) and security properties. This syntax and these security properties are described in this part of the specification. The instantiations of these primitives are described in <a href="https://zips.z.cash/protocol/protocol.pdf#concreteprotocol">Concrete Protocol</a>.</p>
+
+<p>In some cases, this syntax or these security requirements were extended for the Zcash protocol. For example, some of the Pseudo Random Functions (PRFs) in Zcash must be collision-resistant. This is not part of the usual security requirement for a PRF. Also, some signature schemes must have more functionality and more security properties. There are also other examples.</p>
+
+<p>Sometimes the security requirements are intentionally stronger than the requirements that are known to be necessary. The reason can be that the stronger property is simpler to work with, or errors are less probable with it. The reason can also be that the stronger property was studied in more depth in the cryptographic literature.</p>
+
+<p>But we explicitly <em>do not claim</em> this: if all of these instantiations satisfy their documented syntax and security requirements, this is sufficient for the security or correctness of the whole Zcash protocol. We also <em>do not claim</em> that it is always necessary to satisfy them. The claim is only that the protocol is easier to understand with these abstractions. That is, with the abstraction, analysis or extension is simpler.</p>
+
+<p>In other words, <em>a good way to understand</em> the use of a primitive in Zcash is to model it as an instance of its abstraction. Also, if the instantiated primitive does not satisfy the requirements of the abstraction, this is an error to correct. This is true if there is a vulnerability because of the error, and also if there is no vulnerability. The reason is that, with such an error, it is more difficult to understand the use of the primitive in terms of the abstraction.</p>
+
+<p>In this respect, the abstractions are similar to a type system (we also use a type system). With the abstractions, the specification has a form of redundancy. Because of this redundancy, the intention of the specification is clearer.</p>
+
+<p>Each property is a claim that can be incorrect. Also, a property can be stated in a way that is not sufficiently precise to know if it is correct. An example of an incorrect security claim is in the Zerocash protocol <a class="ref" href="#BCGGMTV2014">[BCGGMTV2014]</a>: the instantiation of the note commitment scheme in Zerocash did not have the binding property at the intended security level (refer to <a href="https://zips.z.cash/protocol/protocol.pdf#internalh">Internal hash collision attack and fix</a>).</p>
+
+<p>It is also important to know about another hazard: an abstraction can be “leaky”. That is, an instantiation can have conditions for its correct or secure use. The interface and semantics of the abstraction do not include these conditions. The best solution is to change the abstraction to document these conditions explicitly, or to change the protocol to depend only on the original abstraction.</p>
+
+<p>An abstraction can also be incomplete. An incomplete abstraction is similar to a leaky abstraction, but it is not the same. In an incomplete abstraction, an aspect of behavior that is important to security or correctness is intentionally not modeled. Usually the reason is simplicity. An example is resistance to side-channel attacks. There is little information in this specification about side-channel defense, and also about many other implementation concerns.</p>
+
+<section id="abstractschemes">
+<h2>4.1. Abstract Cryptographic Schemes</h2>
+
+<section id="abstracthashes">
+<h3>4.1.1. Hash Functions</h3>
+
+<p>Let \(\MerkleDepth{Sprout}\), \(\MerkleHashLength{Sprout}\),<span class="nu-sapling"> \(\MerkleDepth{Sapling}\), \(\MerkleHashLength{Sapling}\),</span><span class="nu-nu5"> \(\MerkleDepth{Orchard}\), \(\MerkleHashLength{Orchard}\),</span><span class="nu-sapling"> \(\InViewingKeyLength{Sapling}\), \(\DiversifierLength\),</span> \(\RandomSeedLength\), \(\PRFOutputLengthSprout\), \(\hSigLength\), and \(\NOld\) be as defined in <a href="https://zips.z.cash/protocol/protocol.pdf#constants">Constants</a>.</p>
+
+<p class="nu-sapling">Let \(\GroupJ\), \(\SubgroupJ\), \(\SubgroupJstar\), \(\ParamJ{r}\), and \(\ellJ\) be as defined in <a href="https://zips.z.cash/protocol/protocol.pdf#jubjub">Jubjub</a>.</p>
+
+<p class="nu-nu5">Let \(\GroupPstar\) be as defined in <a href="https://zips.z.cash/protocol/protocol.pdf#pallasandvesta">Pallas and Vesta</a>.</p>
+
+<p>These hash functions are used in <a href="https://zips.z.cash/protocol/protocol.pdf#merklepath">Merkle Path Validity</a>:</p>
+<p>\[\begin{aligned}
+\MerkleCRH{Sprout} &\typecolon \MerkleLayer{Sprout} \times \MerkleHash{Sprout} \times \MerkleHash{Sprout} \rightarrow \MerkleHash{Sprout} \\
+\sapling{\MerkleCRH{Sapling}} &\sapling{\typecolon \MerkleLayer{Sapling} \times \MerkleHash{Sapling} \times \MerkleHash{Sapling} \rightarrow \MerkleHash{Sapling}} \\
+\nufive{\MerkleCRH{Orchard}} &\nufive{\typecolon \MerkleLayer{Orchard} \times \MerkleHashOrchard \times \MerkleHashOrchard \rightarrow \MerkleHashOrchard}
+\end{aligned}\]</p>
+
+<p>\(\MerkleCRH{Sprout}\) is collision-resistant, except on its first argument.<span class="nu-sapling"> \(\MerkleCRH{Sapling}\)<span class="nu-nu5"> and \(\MerkleCRH{Orchard}\)</span> are collision-resistant on all their arguments.</span> These functions are instantiated in <a href="https://zips.z.cash/protocol/protocol.pdf#merklecrh">Merkle Tree Hash Function</a>. For the terms of the tree, refer to <a href="concepts.html#notecommitmenttrees">Note Commitment Trees</a>.</p>
+
+<p>\(\hSigCRH{} \typecolon \bitseq{\RandomSeedLength} \times \typeexp{\PRFOutputSprout}{\NOld} \times \JoinSplitSigPublic \rightarrow \hSigType\) is a collision-resistant hash function. It is used in <a href="https://zips.z.cash/protocol/protocol.pdf#joinsplitdesc">JoinSplit Descriptions</a>. It is instantiated in <a href="https://zips.z.cash/protocol/protocol.pdf#hsigcrh">h<sub>Sig</sub> Hash Function</a>.</p>
+
+<p>\(\EquihashGen{} \typecolon (n \typecolon \PosInt) \times \PosInt \times \byteseqs \times \PosInt \rightarrow \bitseq{n}\) is also a hash function. It is used in <a href="https://zips.z.cash/protocol/protocol.pdf#equihash">Equihash</a> to generate the input to the Equihash solver. The first two arguments are the Equihash parameters \(n\) and \(k\). These two arguments are written as subscripts. \(\EquihashGen{}\) is instantiated in <a href="https://zips.z.cash/protocol/protocol.pdf#equihashgen">Equihash Generator</a>.</p>
+
+<p class="nu-sapling">\(\CRHivk \typecolon \ReprJ \times \ReprJ \rightarrow \InViewingKeyTypeSapling\) is a collision-resistant hash function. It is used in <a href="https://zips.z.cash/protocol/protocol.pdf#saplingkeycomponents">Sapling Key Components</a> to derive an incoming viewing key for a Sapling shielded payment address. It is also used in the Spend statement to confirm that the correct keys are used for the note that is spent. For the Spend statement, refer to <a href="https://zips.z.cash/protocol/protocol.pdf#spendstatement">Spend Statement (Sapling)</a>. \(\CRHivk\) is instantiated in <a href="https://zips.z.cash/protocol/protocol.pdf#concretecrhivk">\(\CRHivk\) Hash Function</a>.</p>
+
+<p class="nu-sapling">\(\MixingPedersenHash \typecolon \GroupJ \times \range{0}{\ParamJ{r}-1} \rightarrow \GroupJ\) is a hash function. It is used in <a href="https://zips.z.cash/protocol/protocol.pdf#rhoandnullifiers">Computing \(\NoteUniqueRand\) values and Nullifiers</a> to derive the unique \(\NoteUniqueRand\) value for a Sapling-pool note. It is also used in the Spend statement to confirm that the correct \(\NoteUniqueRand\) value is used as an input to the nullifier derivation. It is instantiated in <a href="https://zips.z.cash/protocol/protocol.pdf#concretemixinghash">Mixing Pedersen Hash Function</a>.</p>
+
+<p class="nu-sapling">\(\DiversifyHash{Sapling} \typecolon \DiversifierType \rightarrow \maybe{\SubgroupJstar}\)<span class="nu-nu5"> and \(\DiversifyHash{Orchard} \typecolon \DiversifierType \rightarrow \GroupPstar\)</span> are hash functions. They are instantiated in <a href="https://zips.z.cash/protocol/protocol.pdf#concretediversifyhash">\(\DiversifyHash{Sapling}\)<span class="nu-nu5"> and \(\DiversifyHash{Orchard}\)</span> Hash Function<span class="nu-nu5">s</span></a>. They satisfy the Unlinkability security property that is described in that section. They are used to derive a diversified base from a diversifier, as specified in <a href="https://zips.z.cash/protocol/protocol.pdf#saplingkeycomponents">Sapling Key Components</a><span class="nu-nu5"> and in <a href="https://zips.z.cash/protocol/protocol.pdf#orchardkeycomponents">Orchard Key Components</a></span>.</p>
+</section>
+
+<section id="abstractprfs">
+<h3>4.1.2. Pseudo Random Functions</h3>
+
+<p>\(\PRF{x}{}\) is a <dfn>Pseudo Random Function</dfn> with the key \(x\).</p>
+
+<p>Let \(\AuthPrivateLength\), \(\hSigLength\), \(\PRFOutputLengthSprout\), \(\NoteUniquePreRandLength\),<span class="nu-sapling"> \(\SpendingKeyLength\), \(\OutViewingKeyLength\), \(\PRFOutputLengthExpand\), \(\PRFOutputLengthNfSapling\),</span> \(\NOld\), and \(\NNew\) be as defined in <a href="https://zips.z.cash/protocol/protocol.pdf#constants">Constants</a>.</p>
+
+<p class="nu-sapling">Let \(\Sym\) be as defined in <a href="https://zips.z.cash/protocol/protocol.pdf#concretesym">Symmetric Encryption</a>.</p>
+
+<p class="nu-sapling">Let \(\ellJ\) and \(\SubgroupReprJ\) be as defined in <a href="https://zips.z.cash/protocol/protocol.pdf#jubjub">Jubjub</a>.</p>
+
+<p class="nu-nu5">Let \(\ellP\) and \(\ParamP{q}\) be as defined in <a href="https://zips.z.cash/protocol/protocol.pdf#pallasandvesta">Pallas and Vesta</a>.</p>
+
+<p>For Sprout, four <em>independent</em> PRFs are necessary:</p>
+<p>\[\begin{aligned}
+\PRFaddr{} &\typecolon \bitseq{\AuthPrivateLength} \times \byte \rightarrow \PRFOutputSprout \\
+\PRFpk{} &\typecolon \bitseq{\AuthPrivateLength} \times \setofOld \times \hSigType \rightarrow \PRFOutputSprout \\
+\PRFrho{} &\typecolon \bitseq{\NoteUniquePreRandLength} \times \setofNew \times \hSigType \rightarrow \PRFOutputSprout \\
+\PRFnf{Sprout}{} &\typecolon \bitseq{\AuthPrivateLength} \times \PRFOutputSprout \rightarrow \PRFOutputSprout
+\end{aligned}\]</p>
+<p>These PRFs are used in <a href="https://zips.z.cash/protocol/protocol.pdf#joinsplitstatement">JoinSplit Statement (Sprout)</a>. \(\PRFaddr{}\) is also used to derive a shielded payment address from a spending key (refer to <a href="https://zips.z.cash/protocol/protocol.pdf#sproutkeycomponents">Sprout Key Components</a>).</p>
+
+<p class="nu-sapling">For Sapling, three more PRFs are necessary:</p>
+<p class="nu-sapling">\[\begin{aligned}
+\PRFexpand{} &\typecolon \SpendingKeyType \times \PRFInputExpand \rightarrow \PRFOutputExpand \\
+\PRFock{Sapling}{} &\typecolon \OutViewingKeyType \times \ReprJBytes \times \ReprJBytes \times \ReprJBytes \rightarrow \Keyspace \\
+\PRFnf{Sapling}{} &\typecolon \SubgroupReprJ \times \ReprJ \rightarrow \PRFOutputNfSapling
+\end{aligned}\]</p>
+
+<p class="nu-nu5">For Orchard, \(\PRFexpand{}\) is necessary, and also these PRFs:</p>
+<p class="nu-nu5">\[\begin{aligned}
+\PRFock{Orchard}{} &\typecolon \OutViewingKeyType \times \ReprPBytes \times \ReprPBytes \times \ReprPBytes \rightarrow \Keyspace \\
+\PRFnf{Orchard}{} &\typecolon \NullifierKeyTypeOrchard \times \NoteUniqueRandTypeOrchard \rightarrow \PRFOutputNfOrchard
+\end{aligned}\]</p>
+
+<p>\(\PRFexpand{}\) is used in these places:</p>
+<ul>
+<li class="nu-sapling">in <a href="https://zips.z.cash/protocol/protocol.pdf#saplingkeycomponents">Sapling Key Components</a>, with the inputs \([\hexint{00}]\), \([\hexint{01}]\), \([\hexint{02}]\), and \([\hexint{03}, i \typecolon \byte]\)</li>
+<li class="nu-nu5">[NU5 onward] in <a href="https://zips.z.cash/protocol/protocol.pdf#orchardkeycomponents">Orchard Key Components</a>, with the inputs \([\hexint{06}]\), \([\hexint{07}]\), \([\hexint{08}]\), and with a first byte<span class="nu-nu6-3"> in \(\setof{\hexint{0C}, \hexint{0D}, \hexint{82}}\) (\(\hexint{0C}\) and \(\hexint{0D}\) are also specified in <a class="ref" href="#ZIP-2005">[ZIP-2005]</a>)</span></li>
+<li class="nu-sapling">in the processes of sending notes (<a href="https://zips.z.cash/protocol/protocol.pdf#saplingsend">Sending Notes (Sapling)</a><span class="nu-nu5"> and <a href="https://zips.z.cash/protocol/protocol.pdf#orchardsend">Sending Notes (Orchard)</a></span>) and of receiving notes (<a href="https://zips.z.cash/protocol/protocol.pdf#saplingandorchardinband">In-band secret distribution (Sapling and Orchard)</a>): for Sapling with the inputs \([\hexint{04}]\) and \([\hexint{05}]\)<span class="nu-nu5">, and for Orchard <span class="nu-nu6-3">with a first byte in \(\setof{\hexint{05}, \hexint{04}, \hexint{09}, \hexint{0B}}\) (\(\hexint{0B}\) is also specified in <a class="ref" href="#ZIP-2005">[ZIP-2005]</a>)</span></span></li>
+<li>in <a class="ref" href="#ZIP-32">[ZIP-32]</a>, <span class="nu-sapling">with the inputs \([\hexint{00}]\), \([\hexint{01}]\), \([\hexint{02}]\) (these intentionally match <a href="https://zips.z.cash/protocol/protocol.pdf#saplingkeycomponents">Sapling Key Components</a>), \([\hexint{10}]\), \([\hexint{13}]\), and \([\hexint{14}]\). Also, inputs </span>with a first byte in \(\{\)<span class="nu-sapling">\(\hexint{11}\), \(\hexint{12}\), \(\hexint{15}\), \(\hexint{16}\), \(\hexint{17}\), \(\hexint{18}\), </span>\(\hexint{80}\)<span class="nu-nu5">, \(\hexint{81}\), \(\hexint{83}\)</span>\(\}\)<span class="nu-sapling"> are used</span></li>
+<li>in <a class="ref" href="#ZIP-316">[ZIP-316]</a>, with the first byte \(\hexint{D0}\)</li>
+<li class="nu-nu6-3">[NU6.3 onward] in <a class="ref" href="#ZIP-2005">[ZIP-2005]</a>, with a first byte in \(\setof{\hexint{0B}, \hexint{0C}, \hexint{0D}}\) (\(\hexint{0A}\) is reserved by <a class="ref" href="#ZIP-2005">[ZIP-2005]</a> for split notes in <a class="ref" href="#ZIP-226">[ZIP-226]</a>)</li>
+</ul>
+
+<p class="nu-sapling">\(\PRFock{Sapling}{}\)<span class="nu-nu5"> and \(\PRFock{Orchard}{}\)</span> are used in <a href="https://zips.z.cash/protocol/protocol.pdf#saplingandorchardinband">In-band secret distribution (Sapling and Orchard)</a>. \(\PRFnf{Sapling}{}\) is used in <a href="https://zips.z.cash/protocol/protocol.pdf#spendstatement">Spend Statement (Sapling)</a>.</p>
+
+<p class="nu-nu5">\(\PRFnf{Orchard}{}\) is used in <a href="https://zips.z.cash/protocol/protocol.pdf#actionstatement">Action Statement (Orchard)</a>.</p>
+
+<p>All of these Pseudo Random Functions are instantiated in <a href="https://zips.z.cash/protocol/protocol.pdf#concreteprfs">Pseudo Random Functions</a> in <a href="https://zips.z.cash/protocol/protocol.pdf#concreteprotocol">Concrete Protocol</a>.</p>
+
+<div class="note">
+<p><strong class="verbatim">Security requirements:</strong></p>
+<ul>
+<li>Security definitions for Pseudo Random Functions are given in <a class="ref" href="#BDJR2000">[BDJR2000, section 4]</a>.</li>
+<li>In addition to being Pseudo Random Functions, these PRFs must be collision-resistant across all \(x\):
+<ul>
+<li>\(\PRFaddr{x}\)</li>
+<li>\(\PRFrho{x}\)</li>
+<li>\(\PRFnf{Sprout}{x}\)</li>
+<li class="nu-sapling">\(\PRFnf{Sapling}{x}\)</li>
+<li class="nu-nu5">\(\PRFnf{Orchard}{x}\)</li>
+</ul>
+That is, it must not be feasible to find \((x, y) \neq (x', y')\) such that \(\PRFaddr{x}(y) = \PRFaddr{x'}(y')\). This is also true for the other PRFs in the list.</li>
+<li class="nu-nu5">For a security caveat about the use of \(\PRFexpand{}\), refer to the note in <a href="https://zips.z.cash/protocol/protocol.pdf#orchardkeycomponents">Orchard Key Components</a>.</li>
+</ul>
+</div>
+
+<div class="note">
+<p><strong class="verbatim">Non-normative note:</strong> \(\PRFnf{Sprout}{}\) was called \(\PRFsn{}\) in Zerocash <a class="ref" href="#BCGGMTV2014">[BCGGMTV2014]</a>, and in some earlier versions of this specification, it was called \(\PRFnf{}{}\).</p>
+</div>
+</section>
+
+<section id="abstractprps" class="nu-nu5">
+<h3>4.1.3. Pseudo Random Permutations</h3>
+
+<p>\(\PRP{x}{}\) is a <dfn>Pseudo Random Permutation</dfn> with the key \(x\).</p>
+
+<p>Let \(\DiversifierKeyLength\) and \(\DiversifierLength\) be as defined in <a href="https://zips.z.cash/protocol/protocol.pdf#constants">Constants</a>.</p>
+
+<p>One Pseudo Random Permutation is used for Orchard, to generate diversifiers from a diversifier key and an index:</p>
+<p>\[\PRPd{} \typecolon \DiversifierKeyType \times \DiversifierType \rightarrow \DiversifierType\]</p>
+<p>An identical construction is also used for Sapling in <a class="ref" href="#ZIP-32">[ZIP-32]</a>. \(\PRPd{}\) is instantiated in <a href="https://zips.z.cash/protocol/protocol.pdf#concreteprps">Pseudo Random Permutations</a> in <a href="https://zips.z.cash/protocol/protocol.pdf#concreteprotocol">Concrete Protocol</a>.</p>
+
+<div class="note">
+<p><strong class="verbatim">Security requirement:</strong> \(\PRPd{}\) is a keyed Pseudo Random Permutation, as defined in <a class="ref" href="#BKR2001">[BKR2001]</a>.</p>
+</div>
+</section>
+</section>
+</section>
+
+<section id="references" class="verbatim">
+<h2>References</h2>
+<dl class="refs">
+<dt id="BCGGMTV2014">[BCGGMTV2014]</dt>
+<dd>Eli Ben-Sasson, Alessandro Chiesa, Christina Garman, Matthew Green, Ian Miers, Eran Tromer, and Madars Virza. <a href="https://eprint.iacr.org/2014/349">Zerocash: Decentralized Anonymous Payments from Bitcoin (extended version)</a></dd>
+<dt id="BDJR2000">[BDJR2000]</dt>
+<dd>Mihir Bellare, Anand Desai, Eric Jokipii, and Phillip Rogaway. <a href="https://cseweb.ucsd.edu/~mihir/papers/sym-enc.pdf">A Concrete Security Treatment of Symmetric Encryption: Analysis of the DES Modes of Operation</a></dd>
+<dt id="BKR2001">[BKR2001]</dt>
+<dd>Mihir Bellare, Joe Kilian, and Phillip Rogaway. <a href="https://cseweb.ucsd.edu/~mihir/papers/cbc.pdf">The Security of the Cipher Block Chaining Message Authentication Code</a></dd>
+<dt id="EWD-340">[EWD-340]</dt>
+<dd>Edsger W. Dijkstra. <a href="https://www.cs.utexas.edu/users/EWD/transcriptions/EWD03xx/EWD340.html">The Humble Programmer</a></dd>
+<dt id="ZIP-32">[ZIP-32]</dt>
+<dd>Jack Grigg and Daira-Emma Hopwood. <a href="https://zips.z.cash/zip-0032">Shielded Hierarchical Deterministic Wallets</a></dd>
+<dt id="ZIP-226">[ZIP-226]</dt>
+<dd>Pablo Kogan, Vivek Arte, Daira-Emma Hopwood, and Jack Grigg. <a href="https://zips.z.cash/zip-0226">Transfer and Burn of Zcash Shielded Assets</a></dd>
+<dt id="ZIP-316">[ZIP-316]</dt>
+<dd>Daira-Emma Hopwood, Nathan Wilcox, Taylor Hornby, Jack Grigg, Sean Bowe, Kris Nuttycombe, Greg Pfeil, and Ying Tong Lai. <a href="https://zips.z.cash/zip-0316">Unified Addresses and Unified Viewing Keys</a></dd>
+<dt id="ZIP-2005">[ZIP-2005]</dt>
+<dd>Daira-Emma Hopwood and Jack Grigg. <a href="https://zips.z.cash/zip-2005">Ironwood Quantum Recoverability</a></dd>
+</dl>
+</section>
+</main>
+</body>
+</html>

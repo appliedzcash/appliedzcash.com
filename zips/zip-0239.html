@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="ste-source" content="zips/zip-0239.rst@c41951cc43">
+<title>ZIP 239: Relay of Version 5 Transactions (STE)</title>
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<header class="site-head"><a href="../index.html">Zcash in Simplified Technical English</a></header>
+<main>
+<p class="ste-note">This page is the Simplified Technical English version of ZIP 239. The <a href="https://zips.z.cash/zip-0239">source ZIP</a> is the normative text. Read the <a href="../rules.html">writing rules</a> to understand the marked words.</p>
+
+<h1>ZIP 239: Relay of Version 5 Transactions</h1>
+
+<pre>ZIP: 239
+Title: Relay of Version 5 Transactions
+Owners: Daira-Emma Hopwood &lt;daira@jacaranda.org&gt;
+        Jack Grigg &lt;thestr4d@gmail.com&gt;
+Status: Final
+Category: Network
+Created: 2021-05-29
+License: MIT
+Discussions-To: &lt;https://github.com/zcash/zips/issues/515&gt;
+Pull-Request: &lt;https://github.com/zcash/zips/pull/516&gt;</pre>
+
+<section id="terminology">
+<h2>Terminology</h2>
+<p>On this page, STE words are in the place of the BCP 14 key words of the source. Refer to the <a href="../rules.html#keywords">key word table</a>.</p>
+<p>The term "network upgrade" in this document has the meaning in ZIP 200 <a class="ref" href="#zip-0200">[zip-0200]</a>.</p>
+<p>The terms "Testnet" and "Mainnet" have the meaning in section 3.12 of the Zcash Protocol Specification <a class="ref" href="#protocol-networks">[protocol-networks]</a>.</p>
+<p>The term "txid" means a transaction identifier. For v4 and earlier transactions, the txid is calculated as a SHA-256d hash of the transaction data. For v5 and later transactions, the txid is calculated as specified in <a class="ref" href="#zip-0244">[zip-0244]</a>.</p>
+<p>The term "authorizing data commitment" has the meaning in <a class="ref" href="#zip-0244">[zip-0244]</a>. The symbol for this term is <code>auth_digest</code>. The term is defined only for v5 and later transactions.</p>
+<p>The term "witnessed transaction identifier" ("wtxid") is defined only for v5 and later transactions. A wtxid is a 64-byte value. This value is the concatenation of the txid and the authorizing data commitment of the transaction.</p>
+</section>
+
+<section id="abstract">
+<h2>Abstract</h2>
+<p>This ZIP contains the description of changes to the Zcash peer-to-peer protocol. The purpose is to support transaction relay that is based on the authorizing data commitment of a transaction and also on its txid.</p>
+</section>
+
+<section id="motivation">
+<h2>Motivation</h2>
+<p>The <code>inv</code> and <code>getdata</code> messages are sent on the Zcash peer-to-peer network to announce or request transactions. In the past, as in Bitcoin, these messages referred to those transactions by txid.</p>
+<p>Before the introduction of v5 transactions <a class="ref" href="#zip-0225">[zip-0225]</a> in the NU5 network upgrade <a class="ref" href="#zip-0252">[zip-0252]</a>, a txid was always defined as the SHA-256d hash of the transaction data. The encoding of the transaction data is the same in block data and in the peer-to-peer protocol.</p>
+<p>For v5 transactions, a new transaction digest algorithm is defined. With this algorithm, the txid is calculated from a tree of hashes. These hashes include only effecting data <a class="ref" href="#zip-0244">[zip-0244]</a>. Witness data is committed to by a separate "authorizing data commitment". The format of serialized v5 transaction data is not consensus-critical. This is different from previous transaction versions.</p>
+<p>If v5 transaction announcements do not commit to the witness data, inefficiencies occur. The cause is that the witness of a v5 transaction can be malleated with no change to the txid. Thus a node can receive a v5 transaction and not accept it. When other peers announce that same transaction, it is usually still necessary for the node to download it.</p>
+<p>The reason is that, with the alternative, a third party can interfere with transaction relay. In the alternative, a node does not download a v5 transaction with a given txid after it rejected a previous transaction with that txid. To interfere, the third party malleates the witness of a transaction and announces the resulting invalid transaction to nodes. Thus the third party also prevents relay of the valid version of the transaction.</p>
+<p>This inefficiency was in Bitcoin for almost 3 years after the activation of its Segwit upgrade <a class="ref" href="#bip-0141">[bip-0141]</a>, until the adoption of BIP 339 <a class="ref" href="#bip-0339">[bip-0339]</a>. BIP 339 has the specification of a method to use the Segwit "wtxid" in the place of the txid when transactions are announced and fetched. The Segwit wtxid commits to the effecting data and also to the witness data. In Zcash, the analogous identifier also has the name wtxid. But the Zcash wtxid is an encoding of the pair (txid, auth_digest).</p>
+<p>BIP 339 is the model for this ZIP. In this ZIP, a <code>MSG_WTX</code> inv type is added to the peer-to-peer protocol. This inv type is analogous to the <code>MSG_WTX</code> inv type of BIP 339. It is used to announce transactions by their wtxid. Note that the encoding and the length of a Zcash wtxid are different from the encoding and the length of a Bitcoin wtxid.</p>
+<p>This ZIP does not contain an equivalent of the <code>wtxidrelay</code> message of BIP 339. Such a message is not necessary for compatibility. The reason is that it is necessary for Zcash full nodes to support <code>MSG_WTX</code> based on the negotiated peer protocol version (refer to <a href="#deployment">Deployment</a>).</p>
+</section>
+
+<section id="specification">
+<h2>Specification</h2>
+<p>A new inv type <code>MSG_WTX</code> (0x00000005) is added, for use in <code>inv</code> messages and also in <code>getdata</code> requests. This inv type means that the referenced hash is the wtxid (that is, the 64-byte value <code>txid</code> || <code>auth_digest</code>). This inv type <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be used when v5 transactions are announced. The <code>txid</code> and <code>auth_digest</code> are as defined in <a class="ref" href="#zip-0244">[zip-0244]</a>.</p>
+<p>For <code>getdata</code> requests, the format of a v5 transaction that is received through a <code>MSG_WTX</code> inv type is as given in the Zcash protocol specification <a class="ref" href="#protocol-txnencoding">[protocol-txnencoding]</a>.</p>
+<p>The <code>MSG_WTX</code> inv type <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> be used in an <code>inv</code> or <code>getdata</code> message in these two cases:</p>
+<ul>
+<li>For v4 or earlier transactions.</li>
+<li>On peer connections where the peer protocol version specified in <a href="#deployment">Deployment</a>, or a later version, was not negotiated.</li>
+</ul>
+<p>Note that it is possible that <code>MSG_WTX</code> will also be used for future transaction versions after v5. Such versions are not consensus-valid at this time. Thus this use is not specified at this time.</p>
+<p><code>MSG_TX</code> and <code>MSG_WTX</code> entries <span class="kw" data-bcp14="may" tabindex="0">can</span> be mixed in an arbitrary sequence in an <code>inv</code> message or a <code>getdata</code> message. These entry types have different lengths (36 bytes and 68 bytes respectively, with the 4-byte type field included). Thus the initial <code>count</code> field of the message is not sufficient to find the size of the message. It is necessary to parse the full message to find its size.</p>
+
+<section id="deployment">
+<h3>Deployment</h3>
+<p>It is assumed that this ZIP is deployed before the network upgrade where v5 transactions are introduced (that is, NU5).</p>
+<p>The peer protocol version where support for this specification starts is defined as 170014 (on Testnet and also on Mainnet). This version is earlier than the minimum protocol version that is the signal of support for NU5 on Testnet <a class="ref" href="#zip-0252">[zip-0252]</a>.</p>
+<p>As specified in <a class="ref" href="#zip-0200">[zip-0200]</a>, a node that supports a network upgrade clears its mempool at the block before the activation block of that network upgrade. Before this point, the node does not accept into its mempool transactions that are invalid in the consensus protocol that applies before the network upgrade. (Thus, in this case, the node does not accept v5 transactions.) As a result, a node that operates correctly does not use the <code>MSG_WTX</code> inv type until it receives the block before the NU5 network upgrade.</p>
+<p>But, before NU5 activates, a node can receive an <code>inv</code> or <code>getdata</code> message that contains an inventory entry of type <code>MSG_WTX</code>. This is possible on a peer connection where protocol version 170014 or later was negotiated. In this case, the node <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> do these operations:</p>
+<ul>
+<li>Advertise v5 transactions.</li>
+<li>Fetch v5 transactions.</li>
+<li>Supply v5 transactions.</li>
+</ul>
+<p>Note that a node can receive an <code>inv</code> or <code>getdata</code> message that has one or more inventory entries of an unrecognized type. The behaviour of the node in this case was not specified before. In such a case, <code>zcashd</code> assumed that the length of each inventory entry was 36 bytes (with the type field included). This assumption did not depend on the type. As a result, <code>zcashd</code> parsed the <code>inv</code> or <code>getdata</code> message incorrectly if the length of the applicable inventory entry was not 36 bytes.</p>
+<p><span class="kw" data-bcp14="RECOMMENDED" tabindex="0">We recommend that</span> a node parses the <code>inv</code> or <code>getdata</code> message completely, and rejects it if it contains an inventory entry of an unrecognized type. The set of recognized inventory types for a <code>getdata</code> message is in the list that follows. Each entry length in the list includes the type field:</p>
+<ul>
+<li><code>MSG_TX</code> (36 bytes);</li>
+<li><code>MSG_BLOCK</code> (36 bytes);</li>
+<li><code>MSG_FILTERED_BLOCK</code> (36 bytes);</li>
+<li>[only if version 170014 or later was negotiated] <code>MSG_WTX</code> (68 bytes).</li>
+</ul>
+<p>For an <code>inv</code> message, the set of recognized inventory types is the same, but the <code>MSG_FILTERED_BLOCK</code> type has no useful purpose. <span class="kw" data-bcp14="SHOULD NOT" tabindex="0">We recommend that</span> senders of <code>inv</code> messages do not include <code>MSG_FILTERED_BLOCK</code> entries. <span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> a node that receives a <code>MSG_FILTERED_BLOCK</code> entry in an <code>inv</code> message ignores the entry. The purpose is to let the same parser be used for the two message types.</p>
+<p>The <code>MSG_WTX</code> inv type is available only between peers that both support it. Thus older implementations stay fully compatible and interoperable before NU5 activates, or on a chain where NU5 does not activate.</p>
+<p>More information about how <code>zcashd</code> handles data propagation in the peer-to-peer network is in <a class="ref" href="#zcashd-propagation">[zcashd-propagation]</a>.</p>
+</section>
+</section>
+
+<section id="rationale">
+<h2>Rationale</h2>
+<p>In a previous draft of this ZIP, a possible redefinition of <code>inv</code> and <code>getdata</code> to segregate <code>MSG_TX</code> and <code>MSG_WTX</code> was an open question. With this redefinition, the message data has no variable-length entries. As a result, it is possible that these messages are simpler or more efficient to parse. (For the definitions of <code>inv</code> and <code>getdata</code> in Bitcoin at this time, refer to <a class="ref" href="#p2p-inv">[p2p-inv]</a> and <a class="ref" href="#p2p-getdata">[p2p-getdata]</a> respectively.)</p>
+<p>This option was rejected because the current specification is sufficiently simple.</p>
+</section>
+
+<section id="acknowledgements">
+<h2>Acknowledgements</h2>
+<p>This ZIP is partly based on BIP 339 <a class="ref" href="#bip-0339">[bip-0339]</a>. Suhas Daftuar wrote BIP 339.</p>
+</section>
+
+<section id="references" class="verbatim">
+<h2>References</h2>
+<dl class="refs">
+<dt id="BCP14">[BCP14]</dt>
+<dd><a href="https://www.rfc-editor.org/info/bcp14">Information on BCP 14 — "RFC 2119: Key words for use in RFCs to Indicate Requirement Levels" and "RFC 8174: Ambiguity of Uppercase vs Lowercase in RFC 2119 Key Words"</a></dd>
+<dt id="protocol-networks">[protocol-networks]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#networks">Zcash Protocol Specification, Version 2021.2.16 [NU5 proposal]. Section 3.12 Mainnet and Testnet</a></dd>
+<dt id="protocol-txnencoding">[protocol-txnencoding]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#txnencoding">Zcash Protocol Specification, Version 2021.2.16 [NU5 proposal]. Section 7.1: Transaction Encoding and Consensus</a></dd>
+<dt id="zip-0200">[zip-0200]</dt>
+<dd><a href="zip-0200.html">ZIP 200: Network Upgrade Mechanism</a></dd>
+<dt id="zip-0225">[zip-0225]</dt>
+<dd><a href="zip-0225.html">ZIP 225: Version 5 Transaction Format</a></dd>
+<dt id="zip-0244">[zip-0244]</dt>
+<dd><a href="zip-0244.html">ZIP 244: Transaction Identifier Non-Malleability</a></dd>
+<dt id="zip-0252">[zip-0252]</dt>
+<dd><a href="zip-0252.html">ZIP 252: Deployment of the NU5 Network Upgrade</a></dd>
+<dt id="bip-0141">[bip-0141]</dt>
+<dd><a href="https://github.com/bitcoin/bips/blob/master/bip-0141.mediawiki">BIP 141: Segregated Witness (Consensus layer)</a></dd>
+<dt id="bip-0339">[bip-0339]</dt>
+<dd><a href="https://github.com/bitcoin/bips/blob/master/bip-0339.mediawiki">BIP 339: WTXID-based transaction relay</a></dd>
+<dt id="p2p-inv">[p2p-inv]</dt>
+<dd><a href="https://developer.bitcoin.org/reference/p2p_networking.html#inv">Bitcoin Developer Reference: P2P Network — Inv</a></dd>
+<dt id="p2p-getdata">[p2p-getdata]</dt>
+<dd><a href="https://developer.bitcoin.org/reference/p2p_networking.html#getdata">Bitcoin Developer Reference: P2P Network — GetData</a></dd>
+<dt id="zcashd-propagation">[zcashd-propagation]</dt>
+<dd><a href="https://zcash.github.io/zcash/design/p2p-data-propagation.html">zcashd book: P2P data propagation</a></dd>
+</dl>
+</section>
+</main>
+</body>
+</html>

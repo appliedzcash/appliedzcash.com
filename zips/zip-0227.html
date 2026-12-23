@@ -1,0 +1,679 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="ste-source" content="zips/zip-0227.rst@c41951cc43">
+<title>ZIP 227: Issuance of Zcash Shielded Assets (STE)</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.33/dist/katex.min.css" integrity="sha384-fgYS3VC1089n2J3rVcEbXDHlnDLQ9B2Y1hvpQ720q1NvxCduQqT4JoGc4u2QCnzE" crossorigin="anonymous">
+<link rel="stylesheet" href="../style.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.33/dist/katex.min.js" integrity="sha384-YPHNAPyrxGS8BNnA7Q4ommqra8WQPEjooVSLzFgwgs8OXJBvadbyvx4QpfiFurGr" crossorigin="anonymous"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.33/dist/contrib/auto-render.min.js" integrity="sha384-JKXHIJf8PKPyDFptuKZoUyMRQJAmQKj4B4xyOca62ebJhciMYGiDdq/9twUUWyZH" crossorigin="anonymous" onload="renderMathInElement(document.body);"></script>
+</head>
+<body>
+<header class="site-head"><a href="../index.html">Zcash in Simplified Technical English</a></header>
+<main>
+<p class="ste-note">This page is the Simplified Technical English version of ZIP 227. The <a href="https://zips.z.cash/zip-0227">source ZIP</a> is the normative text. Read the <a href="../rules.html">writing rules</a> to understand the marked words.</p>
+
+<h1>ZIP 227: Issuance of Zcash Shielded Assets</h1>
+
+<pre>ZIP: 227
+Title: Issuance of Zcash Shielded Assets
+Owners: Pablo Kogan &lt;pablo@qed-it.com&gt;
+        Vivek Arte &lt;vivek@qed-it.com&gt;
+        Daira-Emma Hopwood &lt;daira@jacaranda.org&gt;
+        Jack Grigg &lt;thestr4d@gmail.com&gt;
+Credits: Daniel Benarroch
+         Aurelien Nicolas
+         Deirdre Connolly
+         Teor
+Status: Draft
+Category: Consensus
+Created: 2022-05-01
+License: MIT
+Discussions-To: &lt;https://github.com/zcash/zips/issues/618&gt;
+Pull-Request: &lt;https://github.com/zcash/zips/pull/680&gt;</pre>
+
+<section id="terminology">
+<h2>Terminology</h2>
+<p>On this page, STE words are in the place of the BCP 14 key words of the source. Refer to the <a href="../rules.html#keywords">key word table</a>.</p>
+<p>The term “network upgrade” has the meaning in ZIP 200 <a class="ref" href="#zip-0200">[zip-0200]</a>.</p>
+<p>In a reference to a section of the Zcash Protocol Specification, the character § is before the section number. <a class="ref" href="#protocol">[protocol]</a></p>
+<p>The terms “Orchard” and “Action” have the meaning in ZIP 224 <a class="ref" href="#zip-0224">[zip-0224]</a>.</p>
+<p>We define these additional terms:</p>
+<dl>
+<dt>Asset</dt>
+<dd>A type of note that can be transferred on the Zcash block chain. Each Asset is identified by an Asset Identifier (refer to <a class="verbatim" href="#specification-asset-identifier-asset-uuid-and-asset-base">Specification: Asset Identifier, Asset UUID, and Asset Base</a>).
+<ul>
+<li>ZEC is the default Asset for the Zcash mainnet. At this time, ZEC is also the only defined Asset for the Zcash mainnet.</li>
+<li>TAZ is the default Asset for the Zcash testnet. At this time, TAZ is also the only defined Asset for the Zcash testnet.</li>
+<li>We use the term “Custom Asset” to refer to any Asset other than ZEC and TAZ.</li>
+</ul>
+</dd>
+<dt>Issuance Action</dt>
+<dd>An instance of one issuance of a Zcash Shielded Asset. An Issuance Action is the definition of the issuance of one Asset Identifier.</dd>
+<dt>Issuance Bundle</dt>
+<dd>The bundle in the transaction that contains all the issuance actions of that transaction.</dd>
+</dl>
+</section>
+
+<section id="abstract">
+<h2>Abstract</h2>
+<p>This ZIP (ZIP 227), together with ZIP 226 <a class="ref" href="#zip-0226">[zip-0226]</a>, contains the proposal for the Orchard Zcash Shielded Assets (OrchardZSA) protocol. This protocol is an extension of the Orchard protocol. With this extension, these operations on Custom Assets become possible on the Zcash chain:</p>
+<ul>
+<li>creation</li>
+<li>transfer</li>
+<li>burn</li>
+</ul>
+<p>The creation of such Assets is defined in this ZIP (ZIP 227). The transfer and the burn of such Assets are defined in ZIP 226 <a class="ref" href="#zip-0226">[zip-0226]</a>. This ZIP <span class="kw" data-bcp14="must" tabindex="0">must</span> be implemented only together with ZIP 226 <a class="ref" href="#zip-0226">[zip-0226]</a>. The proposed issuance mechanism is valid only for the OrchardZSA transfer protocol. The reason is that the notes that result from this mechanism can be transferred only through this protocol.</p>
+</section>
+
+<section id="motivation">
+<h2>Motivation</h2>
+<p>This ZIP contains the issuance mechanism for Custom Assets on the Zcash chain. Initially, the issuance mechanism was part of one ZSA ZIP. But the issuance mechanism became sufficiently large to be a separate document. That was sufficient reason to create this ZIP as a supporting ZIP for ZIP 226 <a class="ref" href="#zip-0226">[zip-0226]</a>.</p>
+<p>With this ZIP, only <em>transparent</em> issuance is possible. As a first step, transparency will have two results. It will be possible to test correctly the applications that will be most used in the Zcash ecosystem. It will also be possible to track the supply of Assets.</p>
+<p>The issuance mechanism in this ZIP is sufficiently general for two uses. Issuers can create Assets on Zcash (that is, Assets that originate on the Zcash block chain). Institutions can create bridges from other chains and issue Assets that are wrapped versions of tokens from those chains. As a result, a set of applications becomes possible. We hope that this set will be useful.</p>
+</section>
+
+<section id="use-cases">
+<h2>Use Cases</h2>
+<p>With the design in this ZIP, issuance of shielded Assets is possible in different modes:</p>
+<ul>
+<li>The issuer <span class="kw" data-bcp14="may" tabindex="0">can</span> know the receivers of the issued Asset in advance. It is also <span class="kw" data-bcp14="may" tabindex="0">possible</span> that the issuer does not know them in advance.</li>
+<li>The Asset can be of non-fungible type. In that case, each Asset type can be made part of one “series”.</li>
+<li>The supply of the Asset can have a limit that is set in advance, or it can have no such limit.</li>
+<li>The Asset can be a wrapped version of an Asset that is issued by a different chain. (This is possible only if there is a bridge that supports transfer of that Asset between chains.)</li>
+</ul>
+<p>Refer to the <a href="#concrete-applications">Concrete Applications</a> section for more details.</p>
+</section>
+
+<section id="requirements">
+<h2>Requirements</h2>
+<ul>
+<li>Any user of the Zcash block chain can issue Custom Assets on chain.</li>
+<li><span class="kw" data-bcp14="should" tabindex="0">We recommend that</span> public tracking of the supply of the Assets on the Zcash block chain is possible with the issuance mechanism.</li>
+<li><span class="kw" data-bcp14="should" tabindex="0">We recommend that</span> cryptographic authorization is necessary to issue a specific Asset or to change its attributes.</li>
+<li><span class="kw" data-bcp14="should" tabindex="0">We recommend that</span> the Asset identification is unique (among all shielded pools). <span class="kw" data-bcp14="should" tabindex="0">We recommend that</span> it is not possible to generate the same Asset Identifier from different issuer public keys.</li>
+<li><span class="kw" data-bcp14="should" tabindex="0">We recommend that</span> an issuer can issue different Assets in the same transaction. That is, in one “issuance bundle”, <span class="kw" data-bcp14="should" tabindex="0">we recommend that</span> the issuer can publish many “issuance actions”. With these actions, the issuer possibly creates multiple Custom Assets.</li>
+<li><span class="kw" data-bcp14="should" tabindex="0">We recommend that</span> each “issuance action” contains a \(\mathsf{finalize}\) boolean. The possibility to issue more tokens of the specific Custom Asset depends on this boolean.</li>
+</ul>
+</section>
+
+<section id="specification-issuance-keys-issuer-identifier-and-issuance-authorization-signature-scheme">
+<h2>Specification: Issuance Keys, Issuer Identifier, and Issuance Authorization Signature Scheme</h2>
+
+<section id="issuance-keys">
+<h3>Issuance Keys</h3>
+<p>The OrchardZSA Protocol has these additional keys that are used for issuance:</p>
+<ol>
+<li>The issuance authorizing key has the symbol \(\mathsf{isk}\). This key is used to authorize the issuance of Asset Identifiers by a given issuer. Only that issuer uses this key.</li>
+<li>The issuance validating key has the symbol \(\mathsf{ik}\). This key is used to validate issuance transactions. This key is used to validate the issuance of Asset Identifiers by a given issuer.</li>
+</ol>
+<p>The relations between these keys are shown in the diagram that follows:</p>
+<figure>
+<img src="zip-0227-key-components-zsa.png" alt="Diagram of Issuance Key Components for the OrchardZSA Protocol" width="450" style="max-width: 100%; height: auto;">
+<figcaption>Diagram of Issuance Key Components for the OrchardZSA Protocol</figcaption>
+</figure>
+</section>
+
+<section id="issuer-identifier">
+<h3>Issuer Identifier</h3>
+<p>The identifier for a specific issuer has the symbol \(\mathsf{issuer}\). All block chain users use this identifier to associate the applicable Asset with the issuer. (Specifically, these users are the owners of notes for that Asset, and consensus validators.)</p>
+<p>\(\mathsf{issuer}\) is equal to the encoding \(\mathsf{ik\_encoding}\) of the issuance validating key \(\mathsf{ik}\). This \(\mathsf{ik}\) is the key that is used to validate the issuance of Asset Identifiers by that issuer. The encoding is specified below in <a href="#derivation-of-issuance-validating-key">Derivation of issuance validating key</a>.</p>
+<p class="note">Note: It is possible that \(\mathsf{issuer}\) and \(\mathsf{ik\_encoding}\) will not be equal in the future, when key rotation is specified for issuance key pairs.</p>
+</section>
+
+<section id="issuance-authorization-signature-scheme">
+<h3>Issuance Authorization Signature Scheme</h3>
+<p>The issuance authorization signature is encoded in the <code>issueAuthSig</code> field of an issuance bundle. This signature is used to authorize the issuance of Custom Assets by the issuer.</p>
+<p>The issuance authorization signature scheme, \(\mathsf{IssueAuthSig}\), contains all the associated types and algorithms that are necessary for a signature scheme in §4.1.7 <span class="verbatim">‘Signature’</span> <a class="ref" href="#protocol-abstractsig">[protocol-abstractsig]</a>.</p>
+<p>Batch verification <span class="kw" data-bcp14="MAY" tabindex="0">can</span> be used. Precomputation <span class="kw" data-bcp14="MAY" tabindex="0">can</span> be used if and only if its results are equivalent.</p>
+
+<section id="orchard-zsa-issuance-authorization-signature-scheme">
+<h4>Orchard ZSA Issuance Authorization Signature Scheme</h4>
+<p>In the OrchardZSA protocol, we instantiate the issuance authorization signature scheme \(\mathsf{IssueAuthSig}\) as a BIP-340 Schnorr signature over the secp256k1 curve. We define the constants in agreement with the secp256k1 standard parameters, as described in BIP 340.</p>
+<p>The associated types of the \(\mathsf{IssueAuthSig}\) signature scheme are identical to BIP 340. These types are as follows:</p>
+<ul>
+<li>\(\mathsf{IssueAuthSig.Message} = \mathbb{B}^{\mathbb{Y}^{[\mathbb{N}]}}\)</li>
+<li>\(\mathsf{IssueAuthSig.Signature} = \mathbb{B}^{\mathbb{Y}^{[64]}} \cup \{\bot\}\)</li>
+<li>\(\mathsf{IssueAuthSig.Public} = \mathbb{B}^{\mathbb{Y}^{[32]}} \cup \{\bot\}\)</li>
+<li>\(\mathsf{IssueAuthSig.Private} = \mathbb{B}^{\mathbb{Y}^{[32]}}\)</li>
+</ul>
+<p>Here, \(\mathbb{B}^{\mathbb{Y}^{[k]}}\) is the set of sequences of \(k\) bytes. \(\mathbb{B}^{\mathbb{Y}^{[\mathbb{N}]}}\) is the type of byte sequences of arbitrary length. Each is as defined in the Zcash protocol specification <a class="ref" href="#protocol-notation">[protocol-notation]</a>.</p>
+<p>The algorithm to generate the issuance authorizing key and the algorithm to derive the issuance validating key are defined in the <a href="#issuance-key-derivation">Issuance Key Derivation</a> section. The related algorithms to sign and to validate are defined in the <a href="#issuance-authorization-signing-and-validation">Issuance Authorization Signing and Validation</a> section.</p>
+</section>
+</section>
+
+<section id="issuance-key-derivation">
+<h3>Issuance Key Derivation</h3>
+
+<section id="issuance-authorizing-key-generation-for-hierarchical-deterministic-wallets">
+<h4>Issuance authorizing key generation for hierarchical deterministic wallets</h4>
+<p>The issuance authorizing key is generated with the Hardened-only key derivation process that is defined in ZIP 32 <a class="ref" href="#zip-0032-hardened-only-key-derivation">[zip-0032-hardened-only-key-derivation]</a>. For the \(\mathsf{Issuance}\) context, we define these constants:</p>
+<ul>
+<li>\(\mathsf{Issuance.MKGDomain} := \texttt{“ZcashSA\_Issue\_V1”}\)</li>
+<li>\(\mathsf{Issuance.CKDDomain} := \mathtt{0x81}\)</li>
+</ul>
+<p>Let \(S\) be a seed byte sequence of a selected length. The length <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be a minimum of 32 bytes and a maximum of 252 bytes. We define the master extended issuance key \(m_{\mathsf{Issuance}} := \mathsf{MKGh}^{\mathsf{Issuance}}(S)\).</p>
+<p>For the issuance authorizing key, we use hardened-only child key derivation as defined in ZIP 32 <a class="ref" href="#zip-0032-hardened-only-child-key-derivation">[zip-0032-hardened-only-child-key-derivation]</a>.</p>
+<p>\(\mathsf{CKDsk}((\mathsf{sk}_{par},\mathsf{c}_{par}), i) \rightarrow (\mathsf{sk}_{i}, \mathsf{c}_{i})\) :</p>
+<ul>
+<li>Return \(\mathsf{CKDh}^{\mathsf{Issuance}}((\mathsf{sk}_{par},\mathsf{c}_{par}), i)\)</li>
+</ul>
+<p>We use the notation of ZIP 32 <a class="ref" href="#zip-0032-orchard-key-path">[zip-0032-orchard-key-path]</a> for shielded HD paths. We define the issuance authorizing key path as \(m_{\mathsf{Issuance}} / \mathit{purpose}' / \mathit{coin\_type}' / \mathit{account}'\). We fix the path levels as follows:</p>
+<ul>
+<li>\(\mathit{purpose}\): a constant that is set to \(227\) (that is, \(\mathtt{0xe3}\)). Thus \(\mathit{purpose}'\) is \(227'\) (or \(\mathtt{0x800000e3}\)), in agreement with the BIP 43 recommendation. <a class="ref" href="#bip-0043">[bip-0043]</a></li>
+<li>\(\mathit{coin\_type}\): defined as in ZIP 32 <a class="ref" href="#zip-0032-key-path-levels">[zip-0032-key-path-levels]</a>.</li>
+<li>\(\mathit{account}\): fixed to index \(0\).</li>
+</ul>
+<p>From the generated \((\mathsf{sk}, \mathsf{c})\), we set the issuance authorizing key to be \(\mathsf{isk} := \mathsf{sk}\).</p>
+</section>
+
+<section id="derivation-of-issuance-validating-key">
+<h4>Derivation of issuance validating key</h4>
+<p>Define \(\mathsf{IssueAuthSig.DerivePublic} \;{\small ⦂}\; (\mathsf{isk} \;{\small ⦂}\; \mathsf{IssueAuthSig.Private}) \to \mathsf{IssueAuthSig.Public}\) as:</p>
+<ul>
+<li>\(\mathsf{ik} := \textit{PubKey}(\mathsf{isk})\)</li>
+<li>Return \(\bot\) if the invocation of the \(\textit{PubKey}\) algorithm fails. If it does not fail, return \(\mathsf{ik}\).</li>
+</ul>
+<p>The \(\textit{PubKey}\) algorithm is defined in BIP 340 <a class="ref" href="#bip-0340">[bip-0340]</a>. The output of the algorithm is in big-endian order as defined in BIP 340.</p>
+<p>The encoding of this validating key, \(\mathsf{ik\_encoding}\), includes an initial byte. This byte is the indicator of the signature scheme, and it <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be \(\mathtt{0x00}\), the indicator of BIP 340. That is, \(\mathsf{ik\_encoding} = [\mathtt{0x00}] \,||\, \mathsf{ik}\). As a result, alternative signature schemes can be specified in future ZIPs. Note that, at this time, this encoding is only in the <code>issuer</code> field of an issuance bundle.</p>
+<p>It is possible, with very low probability, that the \(\textit{PubKey}\) algorithm fails. Thus, with very low probability, \(\mathsf{IssueAuthSig.DerivePublic}\) can return \(\bot\). If this occurs, discard the keys and do the derivation again with a different \(\mathsf{isk}\).</p>
+<p>With this method, the issuer can use the same wallet that it usually uses to transfer Assets. At the same time, there is a separation from the other keys. Specifically, this method is in agreement with the requirements and the motivation of ZIP 32 <a class="ref" href="#zip-0032">[zip-0032]</a>. With this method, there is more anonymity. It is also possible to delegate issuance of an Asset (or, in the future, to use a multi-signature protocol) while the other keys stay safe in the wallet.</p>
+</section>
+</section>
+
+<section id="issuance-authorization-signing-and-validation">
+<h3>Issuance Authorization Signing and Validation</h3>
+<p>Define \(\mathsf{IssueAuthSig.Sign} \;{\small ⦂}\; (\mathsf{isk} \;{\small ⦂}\; \mathsf{IssueAuthSig.Private}) \times (M \;{\small ⦂}\; \mathsf{IssueAuthSig.Message}) \to \mathsf{IssueAuthSig.Signature}\) as:</p>
+<ul>
+<li>Let the auxiliary data \(a = [\mathtt{0x00}]^{32}\).</li>
+<li>Let \(\text{σ} = \mathsf{Sign}(\mathsf{isk}, M)\) with auxiliary data \(a\).</li>
+<li>Return \(\bot\) if the \(\mathsf{Sign}\) algorithm fails in the previous step. If it does not fail, return \(\text{σ}\).</li>
+</ul>
+<p>The \(\mathsf{Sign}\) algorithm is defined in BIP 340 <a class="ref" href="#bip-0340">[bip-0340]</a>. Note that \(\mathsf{IssueAuthSig.Sign}\) can return \(\bot\) with very low probability.</p>
+<p>Define \(\mathsf{IssueAuthSig.Validate} \;{\small ⦂}\; (\mathsf{ik} \;{\small ⦂}\; \mathsf{IssueAuthSig.Public}) \times (M \;{\small ⦂}\; \mathsf{IssueAuthSig.Message}) \times (\text{σ} \;{\small ⦂}\; \mathsf{IssueAuthSig.Signature}) \to \mathbb{B}\) as:</p>
+<ul>
+<li>Return \(0\) if \(\text{σ} = \bot\).</li>
+<li>Return \(1\) if \(\mathsf{Verify}(\mathsf{ik}, M, \text{σ})\) is successful. If it is not successful, return \(0\).</li>
+</ul>
+<p>The \(\mathsf{Verify}\) algorithm is defined in BIP 340 <a class="ref" href="#bip-0340">[bip-0340]</a>.</p>
+<p>In the \(\mathtt{issueAuthSig}\) field of an issuance bundle, the signature is encoded with an initial byte. This byte is the indicator of the signature scheme, and it <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be \(\mathtt{0x00}\), the indicator of BIP 340. That is, \(\mathtt{issueAuthSig} = [\mathtt{0x00}] \,||\, \text{σ}\). As a result, alternative signature schemes can be specified in future ZIPs.</p>
+</section>
+</section>
+
+<section id="specification-asset-identifier-asset-uuid-and-asset-base">
+<h2>Specification: Asset Identifier, Asset UUID, and Asset Base</h2>
+<p>This section contains the definition of the Asset Identifier. It also contains the definitions of the Asset UUID and of the Asset Base for a given Asset Identifier. For context, the relations between these three items are shown in the diagram that follows:</p>
+<figure>
+<img src="zip-0227-asset-identifier-relation.png" alt="Diagram relating the Asset Identifier, Asset UUID, and Asset Base." width="600" style="max-width: 100%; height: auto;">
+<figcaption>Diagram of the relations between the Asset Identifier, the Asset UUID and the Asset Base.</figcaption>
+</figure>
+<p class="note"><strong>Note:</strong> To keep notations short and simple, we <span class="kw" data-bcp14="may" tabindex="0">can</span> omit \(\mathsf{AssetId}\) in the subscript when the Asset Identifier is clear from the context.</p>
+
+<section id="asset-identifier">
+<h3>Asset Identifier</h3>
+<p>Each Asset has a globally-unique Asset Identifier, with the symbol \(\mathsf{AssetId}\). A given Asset Identifier is used across all Zcash protocols that support ZSAs. That is, it is used in the OrchardZSA protocol and, possibly, in future Zcash shielded protocols.</p>
+
+<section id="zip-227-asset-identifiers">
+<h4>ZIP 227 Asset Identifiers</h4>
+<p>Assets that are issued with the protocol specified in this ZIP are scoped to the \(\mathsf{issuer}\) that issued them. In that scope, the Asset Identifier is unique because of an asset description, \(\mathsf{asset\_desc}\). The asset description includes any information that is related to the issuance. \(\mathsf{asset\_desc}\) is a non-empty byte sequence. <span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> it is a well-formed UTF-8 code unit sequence in agreement with Unicode 15.0.0 or later.</p>
+<p>Define</p>
+<p>\[\mathsf{assetDescHash} := \textsf{BLAKE2b-256}(\texttt{“ZSA-AssetDescCRH”},\; \mathsf{asset\_desc}),\]</p>
+<p>We define Asset Identifiers for Assets that are issued under this ZIP as</p>
+<p>\[\mathsf{AssetId} := (\mathsf{issuer}, \mathsf{assetDescHash})\]</p>
+<p>We define their canonical encoding as</p>
+<p>\[\mathsf{EncodeAssetId}(\mathsf{AssetId}) = \mathsf{EncodeAssetId}((\mathsf{issuer}, \mathsf{assetDescHash})) := [\mathtt{0x00}] \,||\, \mathsf{issuer}\,||\,\mathsf{assetDescHash}\]</p>
+<p>Note that the initial \(\mathtt{0x00}\) byte is a version byte. As a result, alternative issuance protocols and Asset Identifiers can be specified in future ZIPs. (<span class="kw" data-bcp14="should" tabindex="0">Do not</span> confuse this byte with the first byte of \(\mathsf{issuer}\). At this time, that first byte is equal to the first byte of \(\mathsf{ik\_encoding}\). It is the indicator of the issuance signature scheme.)</p>
+<p>Wallets <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> show only the \(\mathsf{asset\_desc}\) string to their users as the name of the Asset. Some possible alternatives are:</p>
+<ul>
+<li>Wallets can let clients supply an additional configuration file. This file contains a one-to-one mapping of names to Asset Identifiers through a petname system <a class="ref" href="#petnames">[petnames]</a>. Thus clients can rename the Assets in a way that they find useful. Default versions of this file, with a list of well-known Assets, can be made available online as a start point for clients.</li>
+<li>The Asset UUID can be used as a more compact byte sequence to uniquely identify an Asset. Wallets can also support clients that scan QR codes to load Asset information into their wallets.</li>
+</ul>
+</section>
+</section>
+
+<section id="asset-uuids">
+<h3>Asset UUIDs</h3>
+<p>From the Asset Identifier, we derive an Asset UUID</p>
+<p>\[\mathsf{AssetUuid_{AssetId}} := \textsf{BLAKE2b-512}(\texttt{“ZSA-Asset-Digest”},\; \mathsf{EncodeAssetId}(\mathsf{AssetId})),\]</p>
+<p>Here, \(\mathsf{EncodeAssetId}(\mathsf{AssetId})\) is the canonical encoding scheme for the Asset Identifier.</p>
+</section>
+
+<section id="asset-bases">
+<h3>Asset Bases</h3>
+<p>From the Asset UUID, we derive a specific Asset Base. This Asset Base is the representation of the Custom Asset in each shielded protocol:</p>
+<p>\[\mathsf{AssetBase_{AssetId}} := \mathsf{ZSAValueBase}(\mathsf{AssetUuid_{AssetId}})\]</p>
+<p>This Asset Base is included in shielded notes in the shielded protocol.</p>
+
+<section id="orchardzsa-asset-bases">
+<h4>OrchardZSA Asset Bases</h4>
+<p>For the OrchardZSA protocol, we define</p>
+<p>\[\mathsf{ZSAValueBase}(\mathsf{AssetUuid}) := \mathsf{GroupHash}^\mathbb{P}(\texttt{"z.cash:OrchardZSA"}, \mathsf{AssetUuid})\]</p>
+<p>Here, \(\mathsf{GroupHash}^\mathbb{P}\) is defined as in <a class="ref" href="#protocol-concretegrouphashpallasandvesta">[protocol-concretegrouphashpallasandvesta]</a>.</p>
+<figure>
+<img src="zip-0227-asset-identifier-relation-orchard-zsa.png" alt="Diagram relating the Issuer identifier, asset description, asset description hash, Asset Identifier, Asset UUID, and Asset Base for the OrchardZSA Protocol." width="800" style="max-width: 100%; height: auto;">
+<figcaption>Diagram of the relations between these items for the OrchardZSA Protocol: the Issuer identifier, the asset description, the asset description hash, the Asset Identifier, the Asset UUID and the Asset Base.</figcaption>
+</figure>
+</section>
+</section>
+</section>
+
+<section id="specification-issue-note-issuance-action-issuance-bundle-and-issuance-protocol">
+<h2>Specification: Issue Note, Issuance Action, Issuance Bundle and Issuance Protocol</h2>
+
+<section id="issue-note">
+<h3>Issue Note</h3>
+<p>Let \(\ell_{\mathsf{value}}\) be as defined in §5.3 <span class="verbatim">‘Constants’</span> <a class="ref" href="#protocol-constants">[protocol-constants]</a>. An Issue Note is a representation of the issuance of a value \(\mathsf{v} : \{0 .. 2^{\ell_{\mathsf{value}}} - 1\}\) of a specific Custom Asset to a recipient. An Issue Note is a tuple \((\mathsf{d}, \mathsf{pk_d}, \mathsf{v}, \mathsf{AssetBase}, \text{ρ}, \mathsf{rseed})\), where:</p>
+<ul>
+<li>\(\mathsf{d}: \mathbb{B}^{[\ell_{\mathsf{d}}]}\) is the diversifier of the recipient's shielded payment address, as in §3.2 <span class="verbatim">‘Notes’</span> <a class="ref" href="#protocol-notes">[protocol-notes]</a>.</li>
+<li>\(\mathsf{pk_d}: \mathsf{KA}^{\mathsf{Orchard}}.\mathsf{Public}\) is the recipient's diversified transmission key, as in §3.2 <span class="verbatim">‘Notes’</span> <a class="ref" href="#protocol-notes">[protocol-notes]</a>.</li>
+<li>\(\mathsf{v} : \{0 .. 2^{\ell_{\mathsf{value}}} - 1\}\) is the value of the note, as a number of Asset tokens.</li>
+<li>\(\mathsf{AssetBase}: \mathbb{P}^*\) is the Asset Base that corresponds to the ZSA that is issued in the Issue Note.</li>
+<li>\(\text{ρ}: \mathbb{F}_{q_{\mathbb{P}}}\) is used to derive the nullifier of the note. It is calculated as in <a href="#computation-of">Computation of ρ</a>.</li>
+<li>The issuer <span class="kw" data-bcp14="MUST" tabindex="0">must</span> sample \(\mathsf{rseed}: \mathbb{B}^{[\mathbb{Y}^{32}]}\) uniformly at random.</li>
+</ul>
+<p>ZIP 230 <a class="ref" href="#zip-0230-issue-note">[zip-0230-issue-note]</a> contains the definition of field encodings, in <code>IssueNoteDescription</code>. An Issue Note is specified by these field encodings together with two other items: \(\mathsf{issuer}\) from the parent <a href="#issuance-bundle">Issuance Bundle</a>, and \(\mathsf{assetDescHash}\) from the parent <a href="#issuance-action">Issuance Action</a>.</p>
+<p>Let \(\mathsf{Note^{Issue}}\) be the type of an Issue Note, that is</p>
+<p>\[\mathsf{Note^{Issue}} := \mathbb{B}^{[\ell_{\mathsf{d}}]} \times \mathsf{KA}^{\mathsf{Orchard}}.\mathsf{Public} \times \{0 .. 2^{\ell_{\mathsf{value}}} - 1\} \times \mathbb{P}^* \times \mathbb{F}_{q_{\mathbb{P}}} \times \mathbb{B}^{[\mathbb{Y}^{32}]}.\]</p>
+<p>The note commitments of Issue Notes are calculated in the same manner as for OrchardZSA Notes. When the transaction that contains the issuance of the Asset is included on chain, they will be added to the note commitment tree. This addition is the same as for any other shielded note. Thus future use of the note cannot be linked to the issuance transaction. The reason is that the validators and chain observers do not know the nullifier key.</p>
+</section>
+
+<section id="issuance-action">
+<h3>Issuance Action</h3>
+<p>An issuance action, <code>IssueAction</code>, is the instance of the issuance of a specific Custom Asset. It contains these fields:</p>
+<dl>
+<dt><code>assetDescHash</code></dt>
+<dd>The hash of the Asset description, as defined in the <a href="#zip-227-asset-identifiers">ZIP 227 Asset Identifiers</a> section.</dd>
+<dt><code>vNotes</code></dt>
+<dd>An array of Issue Notes. The array contains the unencrypted output notes to the recipients of the Asset.</dd>
+<dt><code>flagsIssuance</code></dt>
+<dd>A byte that contains the \(\mathsf{finalize}\) boolean. This boolean is the status of the issuance of that specific Custom Asset: finalized or not finalized.</dd>
+</dl>
+<p>The Issuer sets the \(\mathsf{finalize}\) boolean to signal that there will be no more issuance of the specific Custom Asset. A transaction will be rejected if it contains an attempt to issue more amounts of a previously finalized Custom Asset. This is shown in <a class="verbatim" href="#specification-consensus-rule-changes">Specification: Consensus Rule Changes</a>.</p>
+<p>The complete encoding of these fields into an <code>IssueAction</code> is defined in ZIP 230 <a class="ref" href="#zip-0230-issuance-action-description">[zip-0230-issuance-action-description]</a>.</p>
+</section>
+
+<section id="issuance-bundle">
+<h3>Issuance Bundle</h3>
+<p>An issuance bundle is the aggregate of all the information that is related to issuance. Specifically, it contains all the issuance actions. It also contains the issuer signature on the transaction SIGHASH. The issuance itself is validated by this signature. An issuance bundle contains these fields:</p>
+<dl>
+<dt><code>issuer</code></dt>
+<dd>The issuer identifier. With this identifier, the validators can verify that the \(\mathsf{AssetId}\) is correctly associated with the issuer.</dd>
+<dt><code>vIssueActions</code></dt>
+<dd>An array of issuance actions, of type <code>IssueAction</code>.</dd>
+<dt><code>issueAuthSig</code></dt>
+<dd>The encoding of a signature of the transaction SIGHASH. The transaction SIGHASH is signed with the issuance authorizing key, \(\mathsf{isk}\). The issuance is validated by this signature.</dd>
+</dl>
+<p>The issuance bundle is added in the transaction format as a new bundle. The detailed encoding of the issuance bundle as a part of the v6 transaction format is defined in ZIP 230 <a class="ref" href="#zip-0230-transaction-format">[zip-0230-transaction-format]</a>.</p>
+</section>
+
+<section id="computation-of">
+<h3>Computation of ρ</h3>
+<p>We define a function \(\mathsf{DeriveIssuedRho} : \mathbb{F}_{q_{\mathbb{P}}} \times \{0 .. 2^{32} - 1\} \times \{0 .. 2^{32} - 1\} \to \mathbb{F}_{q_{\mathbb{P}}}\) for Issue Notes in the OrchardZSA Protocol as follows:</p>
+<p>\[\mathsf{DeriveIssuedRho}(\mathsf{nf}, \mathsf{i_{A}}, \mathsf{i_{N}}) := \mathsf{ToBase}^{\mathsf{Orchard}}\big(\mathsf{PRF}^{\mathsf{expand}}\big(\mathsf{I2LEOSP}_{256}(\mathsf{nf}), [\mathtt{0x84}] \,||\, \mathsf{I2LEOSP}_{32}(\mathsf{i_{A}}) \,||\, \mathsf{I2LEOSP}_{32}(\mathsf{i_{N}})\big)\big),\]</p>
+<p>Here, \(\mathsf{ToBase}^{\mathsf{Orchard}}\) is defined in §4.2.3 <span class="verbatim">‘Orchard Key Components’</span> <a class="ref" href="#protocol-orchardkeycomponents">[protocol-orchardkeycomponents]</a>. \(\mathsf{PRF}^{\mathsf{expand}}\) is defined in §5.4.2 <span class="verbatim">‘Pseudo Random Functions’</span> <a class="ref" href="#protocol-concreteprfs">[protocol-concreteprfs]</a>.</p>
+<p>The \(\text{ρ}\) field of an Issue Note is calculated as</p>
+<p>\[\text{ρ} := \mathsf{DeriveIssuedRho}(\mathsf{nf}_{0,0}, \mathsf{index_{Action}}, \mathsf{index_{Note}}),\]</p>
+<p>The symbols have these meanings:</p>
+<ul>
+<li>\(\mathsf{nf}_{0,0}\) is the nullifier for the input note in the first Action in the first Action Group of the OrchardZSA Bundle of the transaction.</li>
+<li>\(\mathsf{index_{Action}}\) is the zero-based index of the Issuance Action in the Issuance Bundle.</li>
+<li>\(\mathsf{index_{Note}}\) is the zero-based index of the Issue Note in the Issuance Action.</li>
+</ul>
+<p class="note"><strong>NOTE:</strong> Implicitly, it is thus necessary that there is always an Action Group in the OrchardZSA bundle of the transaction. This is enforced by a consensus rule in the <a class="verbatim" href="#specification-consensus-rule-changes">Specification: Consensus Rule Changes</a> section.</p>
+</section>
+
+<section id="issuance-protocol">
+<h3>Issuance Protocol</h3>
+<p>The issuer program does these operations:</p>
+<p>For all actions <code>IssueAction</code>:</p>
+<ol class="procedure">
+<li>Encode \(\mathsf{asset\_desc}\) as a UTF-8 byte string.</li>
+<li>Calculate \(\mathsf{assetDescHash}\).</li>
+<li>Calculate \(\mathsf{AssetUuid}\) from the issuer identifier \(\mathsf{issuer}\) and \(\mathsf{assetDescHash}\), as described in the <a class="verbatim" href="#specification-asset-identifier-asset-uuid-and-asset-base">Specification: Asset Identifier, Asset UUID, and Asset Base</a> section.</li>
+<li>Calculate \(\mathsf{AssetBase}\) from \(\mathsf{AssetUuid}\), as described in the <a class="verbatim" href="#specification-asset-identifier-asset-uuid-and-asset-base">Specification: Asset Identifier, Asset UUID, and Asset Base</a> section.</li>
+<li>Set the \(\mathsf{finalize}\) boolean as the issuer wants. (If more issuance actions are to be created for this \(\mathsf{AssetBase}\), set \(\mathsf{finalize} = 0\). If not, set \(\mathsf{finalize} = 1\).)</li>
+<li>For each recipient \(i\):
+<ol class="procedure">
+<li>Generate an Issue Note, \(\mathsf{note}_i = (\mathsf{d}_i, \mathsf{pk}_{\mathsf{d}_i}, \mathsf{v}_i, \mathsf{AssetBase}, \text{ρ}_i, \mathsf{rseed}_i)\).</li>
+<li>Encode the \(\mathsf{note}_i\) into the vector <code>vNotes</code> of the <code>IssueAction</code>.</li>
+</ol>
+</li>
+<li>Encode the <code>IssueAction</code> into the vector <code>vIssueActions</code> of the bundle.</li>
+</ol>
+<p>For the <code>IssueBundle</code> (refer to <span class="verbatim">“ZSA Issuance Bundle Fields”</span> in <a class="ref" href="#zip-0230-transaction-format">[zip-0230-transaction-format]</a>):</p>
+<ol class="procedure">
+<li>Encode the <code>vIssueActions</code> vector.</li>
+<li>Fill the <code>issuerLength</code> and <code>issuer</code> fields with \(\mathsf{issuer}\).</li>
+<li>Sign the SIGHASH transaction hash with the issuance authorizing key, \(\mathsf{isk}\). Use the \(\mathsf{IssueAuthSig}\) signature scheme. Then add the signature to the issuance bundle.</li>
+</ol>
+<p class="note"><strong>Note:</strong> The note commitment is not included in the <code>IssueAction</code> itself. As explained below, the validators calculate it later and add it to the note commitment tree.</p>
+</section>
+</section>
+
+<section id="specification-reference-notes-and-global-issuance-state">
+<h2>Specification: Reference Notes and Global Issuance State</h2>
+
+<section id="reference-notes">
+<h3>Reference Notes</h3>
+<p>This rule applies when a Custom Asset is issued for the first time in an Action of the Issuance Bundle. In that Action, the issuer <span class="kw" data-bcp14="MUST" tabindex="0">must</span> include a reference note for that Custom Asset as the first Note.</p>
+<p>A reference note for a Custom Asset is an Issue Note that has these properties:</p>
+<ul>
+<li>The value \(\mathsf{v}\) is set to \(0\).</li>
+<li>The Asset Base (\(\mathsf{AssetBase}\)) corresponds to that of the Custom Asset.</li>
+<li>The recipient address \((\mathsf{d}, \mathsf{pk}_{\mathsf{d}})\) is set to the default diversified payment address that is derived from the all-zero Orchard spending key. (The default diversified payment address is the diversified payment address with diversifier index \(0\).) The address is derived with the algorithm that is specified in §4.2.3 <span class="verbatim">‘Orchard Key Components’</span> <a class="ref" href="#protocol-orchardkeycomponents">[protocol-orchardkeycomponents]</a>.</li>
+</ul>
+<p>This address corresponds to a 43-byte <code>u8</code> array with these entries:</p>
+<pre>[
+  204, 54, 96, 25, 89, 33, 59, 107, 12, 219, 150, 167, 92, 23, 195, 166, 104, 169, 127, 13, 106,
+  140, 92, 225, 100, 165, 24, 234, 155, 169, 165, 14, 167, 81, 145, 253, 134, 27, 15, 241, 14,
+  98, 176,
+]</pre>
+</section>
+
+<section id="global-issuance-state">
+<h3>Global Issuance State</h3>
+<p>The constant \(\mathsf{MAX\_ISSUE} := 2^{64} - 1\) is the maximum total supply of any issued Custom Asset.</p>
+<p>For issuance, these additions to the global state are necessary:</p>
+<p>A map, \(\mathsf{issued\_assets} : \mathbb{P}^* \to \{0 .. \mathsf{MAX\_ISSUE}\} \times \mathbb{B} \times \mathsf{Note^{Issue}}\), from the Asset Base, \(\mathsf{AssetBase} : \mathbb{P}^*\), to a tuple \((\mathsf{balance}, \mathsf{final}, \mathsf{note_{ref}})\), for each Asset that was issued.</p>
+<p>For a given \(\mathsf{AssetBase}\), a tuple is stored in the global state. To access the elements of this tuple, we use these notations, in the sequence of the elements:</p>
+<ul>
+<li>\(\mathsf{issued\_assets}(\mathsf{AssetBase}).\mathsf{balance}\)</li>
+<li>\(\mathsf{issued\_assets}(\mathsf{AssetBase}).\mathsf{final}\)</li>
+<li>\(\mathsf{issued\_assets}(\mathsf{AssetBase}).\mathsf{note_{ref}}\)</li>
+</ul>
+<p>If \(\mathsf{issued\_assets}(\mathsf{AssetBase}) = \bot\), these values are assumed:</p>
+<ul>
+<li>\(\mathsf{issued\_assets}(\mathsf{AssetBase}).\mathsf{balance} = 0\)</li>
+<li>\(\mathsf{issued\_assets}(\mathsf{AssetBase}).\mathsf{final} = 0\)</li>
+<li>\(\mathsf{issued\_assets}(\mathsf{AssetBase}).\mathsf{note_{ref}} = \bot\)</li>
+</ul>
+<p>For any Asset that is represented by \(\mathsf{AssetBase}\):</p>
+<ul>
+<li>\(\mathsf{issued\_assets}(\mathsf{AssetBase}).\mathsf{balance} \in \{0 .. \mathsf{MAX\_ISSUE}\}\) contains the amount of the Asset in circulation. This amount is calculated as the amount of the Asset that was issued minus the amount of the Asset that was burnt.</li>
+<li>\(\mathsf{issued\_assets}(\mathsf{AssetBase}).\mathsf{final} : \mathbb{B}\) is a Boolean that contains the finalization status of the Asset (that is, if the \(\mathsf{finalize}\) flag was set to \(1\) in any previous issuance transaction for the Asset). The value of \(\mathsf{issued\_assets}(\mathsf{AssetBase}).\mathsf{final}\) for any \(\mathsf{AssetBase}\) cannot be changed from \(1\) to \(0\).</li>
+<li>\(\mathsf{issued\_assets}(\mathsf{AssetBase}).\mathsf{note_{ref}} : \mathsf{Note^{Issue}}\) contains the reference note for the Asset, as defined in the <a href="#reference-notes">Reference Notes</a> section.</li>
+</ul>
+</section>
+
+<section id="management-of-the-global-issuance-state">
+<h3>Management of the Global Issuance State</h3>
+<p>A node <span class="kw" data-bcp14="MUST" tabindex="0">must</span> update the issuance state, that is, the \(\mathsf{issued\_assets}\) map, while it processes any transaction that contains burn information or an issuance bundle. The issuance state is chained as follows:</p>
+<ul>
+<li>The input issuance state for the activation block of the OrchardZSA protocol is the empty map.</li>
+<li>The input issuance state for the first transaction of a block is the final issuance state of the immediately previous block.</li>
+<li>The input issuance state of each later transaction in the block is the output issuance state of the immediately previous transaction.</li>
+<li>The final issuance state of a block is the output issuance state of the last transaction in the block.</li>
+</ul>
+<p>The management of the global issuance state is controlled by consensus rule changes. We describe these changes in the <a class="verbatim" href="#specification-consensus-rule-changes">Specification: Consensus Rule Changes</a> section. We use \(\mathsf{issued\_assets}_{\mathsf{IN}}\) for the input issuance state of a transaction. We use \(\mathsf{issued\_assets}_{\mathsf{OUT}}\) for the output issuance state of a transaction.</p>
+</section>
+</section>
+
+<section id="specification-consensus-rule-changes">
+<h2>Specification: Consensus Rule Changes</h2>
+<p>Let \(\mathsf{SigHash}\) be the SIGHASH transaction hash of this transaction. It is as defined in §4.10 <span class="verbatim">‘SIGHASH Transaction Hashing’</span> <a class="ref" href="#protocol-sighash">[protocol-sighash]</a>, with the modifications that are described in ZIP 226 <a class="ref" href="#zip-0226-txiddigest">[zip-0226-txiddigest]</a>, and with \(\mathsf{SIGHASH\_ALL}\).</p>
+<p>For every transaction:</p>
+<ul>
+<li>The <code>nActionGroupsOrchard</code> field <span class="kw" data-bcp14="MUST" tabindex="0">must</span> have a value of <code>0</code> or <code>1</code>, and the <code>nAGExpiryHeight</code> field <span class="kw" data-bcp14="MUST" tabindex="0">must</span> have a value of <code>0</code>.</li>
+<li>The output issuance state of the transaction <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be initialized to be the same as the input issuance state, \(\mathsf{issued\_assets}_{\mathsf{OUT}} = \mathsf{issued\_assets}_{\mathsf{IN}}\).</li>
+<li>The \(\mathsf{assetBurn}\) set <span class="kw" data-bcp14="MUST" tabindex="0">must</span> satisfy the consensus rules that are specified in ZIP 226 <a class="ref" href="#zip-0226-assetburn">[zip-0226-assetburn]</a>.</li>
+<li>For all \((\mathsf{AssetBase}, \mathsf{v}) \in \mathsf{assetBurn}\), it <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be true that \(\mathsf{issued\_assets}_{\mathsf{OUT}}(\mathsf{AssetBase}).\mathsf{balance} \geq \mathsf{v}\). Then, before it processes the issuance bundle, the node <span class="kw" data-bcp14="MUST" tabindex="0">must</span> update \(\mathsf{issued\_assets}_{\mathsf{OUT}}(\mathsf{AssetBase})\) in the manner that follows. For every \((\mathsf{AssetBase}, \mathsf{v}) \in \mathsf{assetBurn}\), \(\mathsf{issued\_assets}_{\mathsf{OUT}}(\mathsf{AssetBase}).\mathsf{balance} = \mathsf{issued\_assets}_{\mathsf{OUT}}(\mathsf{AssetBase}).\mathsf{balance} - \mathsf{v}\).</li>
+</ul>
+<p>If the transaction contains an issuance bundle:</p>
+<ul>
+<li>It <span class="kw" data-bcp14="MUST" tabindex="0">must</span> also contain a minimum of one OrchardZSA Action Group.</li>
+<li>The issuance key \(\mathsf{ik}\) is used to validate the issuance authorization signature. The encoding \(\mathsf{ik\_encoding}\) of this key <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be taken from the <code>issuer</code> field. This encoding <span class="kw" data-bcp14="MUST" tabindex="0">must</span> start with the byte value \(\mathtt{0x00}\), the indicator of a BIP 340 public key.</li>
+<li>The issuance authorization signature, \(\mathsf{issueAuthSig}\), <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be a valid \(\mathsf{IssueAuthSig}\) signature over \(\mathsf{SigHash}\), that is, \(\mathsf{IssueAuthSig}.\!\mathsf{Validate}(\mathsf{ik}, \mathsf{SigHash}, \mathsf{issueAuthSig}) = 1\).</li>
+<li>For every issuance action description (\(\mathsf{IssueAction}_\mathsf{i},\ 1 \leq i \leq \mathtt{nIssueActions}\)) in the issuance bundle:
+<ul>
+<li>Every <code>IssueNoteDescription</code> in the <code>IssueAction</code> <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be a valid field encoding as defined in ZIP 230 <a class="ref" href="#zip-0230-issue-note">[zip-0230-issue-note]</a>.</li>
+<li>Let an Issue Note (with type \(\mathsf{Note^{Issue}}\)) be created from the fields of each <code>IssueNoteDescription</code>. Its \(\mathsf{AssetBase}\) is derived from the <code>assetDescHash</code> field of the <code>IssueAction</code> and the <code>issuer</code> field of the issuance bundle. The derivation is as described in the <a class="verbatim" href="#specification-asset-identifier-asset-uuid-and-asset-base">Specification: Asset Identifier, Asset UUID, and Asset Base</a> section.</li>
+<li>It <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be true that \(\mathsf{issued\_assets}_{\mathsf{OUT}}(\mathsf{AssetBase}).\mathsf{final} \neq 1\).</li>
+<li>If \(\mathsf{issued\_assets}_{\mathsf{OUT}}(\mathsf{AssetBase}).\mathsf{note_{ref}} = \bot\), then let \(\mathsf{new\_note_{ref}}\) be the first Issue Note in the Issuance Action.
+<ul>
+<li>The recipient address \((\mathsf{d}, \mathsf{pk}_{\mathsf{d}})\) of \(\mathsf{new\_note_{ref}}\) <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be the default diversified payment address that is derived from the all-zero Orchard spending key. This address is described in the <a href="#reference-notes">Reference Notes</a> section.</li>
+<li>The value of \(\mathsf{new\_note_{ref}}\) <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be \(0\).</li>
+<li>The node <span class="kw" data-bcp14="MUST" tabindex="0">must</span> update \(\mathsf{issued\_assets}_{\mathsf{OUT}}(\mathsf{AssetBase}).\mathsf{note_{ref}} = \mathsf{new\_note_{ref}}\).</li>
+</ul>
+</li>
+<li>For every Issue Note, \(\mathsf{note}_j\) for \(1 \leq j \leq \mathtt{nNotes}\) in <code>IssueAction</code>:
+<ul>
+<li>The \(\text{ρ}\) field of the issue note <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be the result of the calculation that is described in the <a href="#computation-of">Computation of ρ</a> section.</li>
+<li>It <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be true that \(\mathsf{issued\_assets}_{\mathsf{OUT}}.\mathsf{balance} + \mathsf{v}_j \leq \mathsf{MAX\_ISSUE}\), where \(\mathsf{v}_j\) is the value of \(\mathsf{note}_j\). Then the node <span class="kw" data-bcp14="MUST" tabindex="0">must</span> update \(\mathsf{issued\_assets}_{\mathsf{OUT}}.\mathsf{balance} = \mathsf{issued\_assets}_{\mathsf{OUT}}.\mathsf{balance} + \mathsf{v}_j\).</li>
+<li>The node <span class="kw" data-bcp14="MUST" tabindex="0">must</span> calculate the note commitment, \(\mathsf{cm}_{\mathsf{i,j}}\), as defined in the Note Structure and Commitment section of ZIP 226 <a class="ref" href="#zip-0226-note-structure-and-commitment">[zip-0226-note-structure-and-commitment]</a>.</li>
+</ul>
+</li>
+<li>If \(\mathsf{finalize} = 1\) in the <code>flagsIssuance</code> field of <code>IssueAction</code>, the node <span class="kw" data-bcp14="MUST" tabindex="0">must</span> set \(\mathsf{issued\_assets}_{\mathsf{OUT}}(\mathsf{AssetBase}).\mathsf{final} = 1\).</li>
+</ul>
+</li>
+</ul>
+
+<section id="addition-to-the-note-commitment-tree">
+<h3>Addition to the Note Commitment Tree</h3>
+<p>If the transaction is added to the block chain, note commitments are added to the note commitment tree of the associated treestate. These are the note commitments of all the OrchardZSA Notes and the Issue Notes in the transaction. The sequence of addition to the tree is as specified below:</p>
+<ol class="procedure">
+<li>For each Action Group in the OrchardZSA Bundle:
+<ul>
+<li>Do this for every Action in the Action Group: append the note commitment of every new OrchardZSA note in the Action to the note commitment tree.</li>
+</ul>
+</li>
+<li>For each Issue Action in the Issue Bundle:
+<ul>
+<li>Do this for every Issue Note in the Issue Action: append the note commitment of the Issue Note to the note commitment tree.</li>
+</ul>
+</li>
+</ol>
+</section>
+</section>
+
+<section id="rationale">
+<h2>Rationale</h2>
+<p>The rationale for different decisions in this ZIP is as follows:</p>
+<ul>
+<li>The issuance key structure is independent of the original key tree, but it is derived in an analogous manner (through ZIP 32). As a result, the issuance details and the Asset Identifiers stay consistent across multiple shielded pools. Also, the issuance authority is separate from the spend authority. Thus the issuance authority can possibly be transferred without compromise of the spend authority.</li>
+<li>The Custom Asset is described through a combination of the issuer identifier and an asset description string. The purpose is to make it impossible for two different issuers to create Custom Assets that collide.</li>
+<li>When an issue bundle is present, a minimum of one OrchardZSA Action Group is necessary. This requirement has two purposes: to make possible the calculation of the \(\text{ρ}\) field of the issue notes, and to prevent replay attacks. If a transaction includes only an issue bundle, the SIGHASH transaction hash is calculated only from the issue bundle. In that case, a duplicate bundle has the same SIGHASH transaction hash. Thus a replay attack is possibly feasible.</li>
+</ul>
+
+<section id="hash-of-the-asset-description">
+<h3>Hash of the asset description</h3>
+<p>In an earlier version of this ZIP, the asset description was a direct component of the Asset Identifier. It was also stored on-chain in each issuance transaction. Now, the Asset Identifier and the issuance transactions include a collision-resistant hash of the asset description and not the description itself, for these reasons:</p>
+<ul>
+<li>A hash output (32 bytes for each Issue Action) has lower average bandwidth costs in issuance transactions than the asset description (previously a maximum of 512 bytes).</li>
+<li>The asset description can be longer than 512 bytes with no chain costs.</li>
+<li>Inclusion of an asset description byte string directly in issuance transactions is not sufficient to make sure that the “user-visible” asset description is consensus-visible. The reason is that the byte string can itself be a hash of a different off-chain description. (This stays true in the hypothetical case that a Unicode string is mandatory in the consensus rules, and not only recommended.)</li>
+<li>This issuance protocol has no key rotation. Thus it is not sufficient to mark an \(\mathsf{issuer}\) as trusted and then accept all the asset descriptions that it issues. It is necessary to verify each Asset Identifier independently. For this verification, some out-of-band protocol is necessary, one that can also convey the related asset description.</li>
+<li><p>If issuance transactions include the asset descriptions directly, wallets will discover them during scanning. This is an “attractive nuisance”. In that case, wallets are more likely to show the asset description directly to users with no verification. That is, there is no verification that the received asset has the value that a user can expect from that description.</p>
+<p>The alternative is to use a collision-resistant hash of an asset description. Then, when a payment is received in an unknown asset, wallets have no option but to look up the related asset description. That lookup can be mediated by a trusted party or by a common trusted registry of known assets. If not, it will be necessary that a user approves the lookup directly. This is a user who can personally assert their interest in that specific asset.</p></li>
+</ul>
+</section>
+
+<section id="rationale-for-global-issuance-state">
+<h3>Rationale for Global Issuance State</h3>
+<p>It is necessary to make sure that the balance of any issued Custom Asset never becomes negative in a shielded pool. This is similar to ZIP 209 <a class="ref" href="#zip-0209">[zip-0209]</a>. But this case is different from the shielded ZEC pools. No individual transaction field directly corresponds to both the issued amount and the burnt amount for a given Asset. Thus we make it mandatory that all nodes keep a record of the current amount in circulation for every issued Custom Asset. It is also mandatory that all nodes update this record from the issuance and burn transactions that they process.</p>
+<p>With this record, efficient detection of balance violations for any Asset is possible. For the case of a violation, we specify a consensus rule to reject the transaction or block.</p>
+<p>We limit the total issuance of any Asset to a maximum of \(\mathsf{MAX\_ISSUE}\). This limit is practical. With this limit, an issuer can also issue the full supply of an Asset in one transaction.</p>
+<p>It is also necessary for nodes to reject transactions that contain the issuance of Custom Assets that were finalized before. With the \(\mathsf{issued\_assets}\) map, nodes can store if a given Asset was finalized or not.</p>
+</section>
+
+<section id="concrete-applications">
+<h3>Concrete Applications</h3>
+<p><strong>Asset Features</strong></p>
+<ul>
+<li>With the \(\mathsf{finalize}\) boolean and the burning mechanism defined in <a class="ref" href="#zip-0226">[zip-0226]</a>, issuers can control the supply production of any Asset associated with their issuer keys. For example:
+<ul>
+<li>When the issuer sets \(\mathsf{finalize} = 1\) from the first issuance action for that Asset Identifier, the issuer in effect creates a one-time issuance transaction. This is useful when the maximum supply has a cap from the start and the distribution is known in advance. All tokens are issued at one time and distributed as necessary.</li>
+</ul>
+</li>
+<li>Issuers can also stop the existing supply production of any Asset associated with their issuer keys. This can be done by one of these methods:
+<ul>
+<li>The issuance of a last set of tokens of that specific \(\mathsf{AssetId}\), with \(\mathsf{finalize} = 1\).</li>
+<li>The issuance of a transaction with one note in the issuance action that is related to that \(\mathsf{AssetId}\), where the note will contain a \(\mathsf{value} = 0\). This can be used for application-specific purposes (NFT collections). It can also be used for security purposes, to revoke the Asset issuance (refer to <a href="#security-and-privacy-considerations">Security and Privacy Considerations</a>).</li>
+</ul>
+</li>
+<li>The issuance mechanism and the burn mechanism can be used together to determine the supply of Assets on the Zcash ecosystem. Thus the bridging of Assets that are defined on other chains is possible.</li>
+<li>Also, NFT issuance is possible through the issuance of several issuance actions in one bundle. In this bundle, each \(\mathsf{AssetId}\) corresponds to \(\mathsf{value} = 1\) at the fundamental unit level. In this scenario, <span class="kw" data-bcp14="should" tabindex="0">we recommend that</span> issuers and users make sure that \(\mathsf{finalize} = 1\) for each of the actions.</li>
+</ul>
+</section>
+</section>
+
+<section id="modifications-relative-to-zip-244">
+<h2>Modifications relative to ZIP 244 <a class="ref" href="#zip-0244">[zip-0244]</a></h2>
+<p>The sighash algorithm that applies to v6 transactions is different from the sighash algorithm defined in ZIP 244. The difference is that the issuance bundle components are included in the tree hash. Refer to ZIP 246 <a class="ref" href="#zip-0246">[zip-0246]</a> for details.</p>
+</section>
+
+<section id="changes-to-zip-317">
+<h2>Changes to ZIP 317 <a class="ref" href="#zip-0317">[zip-0317]</a></h2>
+<p>The conventional transaction fee in ZEC is changed. The changed fee depends on the presence of issuance actions in a transaction. It also depends on the creation of new Custom Assets in the global chain state. Refer to the Fee calculation section of ZIP 317 <a class="ref" href="#zip-0317-fee-calculation">[zip-0317-fee-calculation]</a> for details.</p>
+
+<section id="rationale-for-paying-fees-in-zec">
+<h3>Rationale for paying fees in ZEC</h3>
+<details>
+<summary class="verbatim">Click to show/hide</summary>
+<p>Our decision is to keep the native ZEC Asset as the primary token for the Zcash block chain. This is similar to Ethereum, where ETH is necessary for ERC20 transactions, to the benefit of the Ethereum ecosystem.</p>
+<p>There was an alternative proposal for the OrchardZSA fee mechanism, and it was not adopted. The alternative was to adopt a new type of fee, denominated in the custom Asset that is issued or transferred. For transparent transactions, with such a fee, miners can “tap into” the ZSA value of the transactions, and not the ZEC value of transactions. But when transactions are shielded, any design where value is lifted from the transaction also has a leak of information about that transaction.</p>
+</details>
+</section>
+</section>
+
+<section id="security-and-privacy-considerations">
+<h2>Security and Privacy Considerations</h2>
+
+<section id="displaying-asset-identifier-information-to-users">
+<h3>Displaying Asset Identifier information to users</h3>
+<p>It is necessary for wallets to tell users the names of the Assets in a manner that does not cause confusion. The reason is that the byte representation of the Asset Identifier is hard to read for an end user. Possible solutions are given in the <a class="verbatim" href="#specification-asset-identifier-asset-uuid-and-asset-base">Specification: Asset Identifier, Asset UUID, and Asset Base</a> section.</p>
+</section>
+
+<section id="issuance-key-compromise">
+<h3>Issuance Key Compromise</h3>
+<p>At this time, rotation of the issuance validating key is not possible in the design of this protocol. Such a rotation is a method to replace the key of a specific Asset. In case of compromise, these actions are recommended:</p>
+<ul>
+<li>If an issuer identifier is compromised, <span class="kw" data-bcp14="should" tabindex="0">we recommend that</span> the \(\mathsf{finalize}\) boolean is set to \(1\) for all the Assets issued with that key. Then <span class="kw" data-bcp14="should" tabindex="0">we recommend that</span> the issuer changes to a new issuance authorizing key (thus a new issuer identifier) and issues new Assets, each with a new \(\mathsf{AssetId}\).</li>
+</ul>
+</section>
+
+<section id="bridging-assets">
+<h3>Bridging Assets</h3>
+<p>For bridging purposes, the secure method to off-board Assets is to burn an Asset with the burning mechanism in ZIP 226 <a class="ref" href="#zip-0226">[zip-0226]</a>. Some issuers demand that the Assets are sent to a specific address on the Zcash chain, to be redeemed in a different location. <span class="kw" data-bcp14="should" tabindex="0">We recommend that</span> users are aware of such issuers. The reason is that it is <span class="kw" data-bcp14="may" tabindex="0">possible</span> that this is not a true indication of the real reserve value of the specific Asset.</p>
+</section>
+</section>
+
+<section id="other-considerations">
+<h2>Other Considerations</h2>
+
+<section id="implementing-zcash-nodes">
+<h3>Implementing Zcash Nodes</h3>
+<p><span class="kw" data-bcp14="RECOMMENDED" tabindex="0">We recommend that</span> Zcash full validators keep track of the total supply of Assets as a mutable mapping \(\mathsf{issuanceSupplyInfoMap}\) from \(\mathsf{AssetId}\) to \((\mathsf{totalSupply}, \mathsf{finalize})\). This is not enforced in the global state. The purpose is to correctly keep track of the total supply for different Asset Identifiers. This is useful for wallets and other applications, if it is necessary for them to keep track of the total supply of Assets.</p>
+</section>
+</section>
+
+<section id="test-vectors">
+<h2>Test Vectors</h2>
+<ul>
+<li>LINK TBD</li>
+</ul>
+</section>
+
+<section id="reference-implementation">
+<h2>Reference Implementation</h2>
+<ul>
+<li>LINK TBD</li>
+<li>LINK TBD</li>
+</ul>
+</section>
+
+<section id="deployment">
+<h2>Deployment</h2>
+<p>TBD</p>
+</section>
+
+<section id="source-errata">
+<h2>Source errata</h2>
+<p>The source has these typos in math and code. This page has the repaired forms.</p>
+<ul>
+<li>Line 202: <code class="erratum">\mathsf{Verify}(\mathsf{key}, M, \text{σ})</code> contains a symbol that has no definition. The repaired form has <code>\mathsf{ik}</code>, the validating key that is an input of <code>IssueAuthSig.Validate</code>.</li>
+<li>Line 329: <code class="erratum">\mathsf{AssetDescHash}</code> has an incorrect capital letter. The repaired form is <code>\mathsf{assetDescHash}</code>, as in the other sections of the source.</li>
+<li>Line 419: <code class="erratum">IssuanceAction</code> is not the name of the type. The repaired form is <code>IssueAction</code>, as in the other sections of the source.</li>
+<li>Line 481: <code class="erratum">(\mathsf{AssetBase}, \mathsf{v}) \in \mathsf{AssetBurn}</code> has an incorrect capital letter. The repaired form has <code>\mathsf{assetBurn}</code>, as in the other parts of the same rule.</li>
+</ul>
+</section>
+
+<section id="references" class="verbatim">
+<h2>References</h2>
+<dl class="refs">
+<dt id="BCP14">[BCP14]</dt>
+<dd><a href="https://www.rfc-editor.org/info/bcp14">Information on BCP 14 — "RFC 2119: Key words for use in RFCs to Indicate Requirement Levels" and "RFC 8174: Ambiguity of Uppercase vs Lowercase in RFC 2119 Key Words"</a></dd>
+<dt id="zip-0032">[zip-0032]</dt>
+<dd><a href="zip-0032.html">ZIP 32: Shielded Hierarchical Deterministic Wallets</a></dd>
+<dt id="zip-0032-hardened-only-key-derivation">[zip-0032-hardened-only-key-derivation]</dt>
+<dd><a href="zip-0032.html#specification-hardened-only-key-derivation">ZIP 32: Shielded Hierarchical Deterministic Wallets — Specification: Hardened-only key derivation</a></dd>
+<dt id="zip-0032-hardened-only-child-key-derivation">[zip-0032-hardened-only-child-key-derivation]</dt>
+<dd><a href="zip-0032.html#hardened-only-child-key-derivation">ZIP 32: Shielded Hierarchical Deterministic Wallets — Hardened-only child key derivation</a></dd>
+<dt id="zip-0032-key-path-levels">[zip-0032-key-path-levels]</dt>
+<dd><a href="zip-0032.html#key-path-levels">ZIP 32: Shielded Hierarchical Deterministic Wallets — Key path levels</a></dd>
+<dt id="zip-0032-orchard-key-path">[zip-0032-orchard-key-path]</dt>
+<dd><a href="zip-0032.html#orchard-key-path">ZIP 32: Shielded Hierarchical Deterministic Wallets — Orchard key path</a></dd>
+<dt id="zip-0200">[zip-0200]</dt>
+<dd><a href="zip-0200.html">ZIP 200: Network Upgrade Mechanism</a></dd>
+<dt id="zip-0209">[zip-0209]</dt>
+<dd><a href="zip-0209.html">ZIP 209: Prohibit Out-of-Range Shielded Chain Value Pool Balances</a></dd>
+<dt id="zip-0224">[zip-0224]</dt>
+<dd><a href="zip-0224.html">ZIP 224: Orchard</a></dd>
+<dt id="zip-0226">[zip-0226]</dt>
+<dd><a href="zip-0226.html">ZIP 226: Transfer and Burn of Zcash Shielded Assets</a></dd>
+<dt id="zip-0226-note-structure-and-commitment">[zip-0226-note-structure-and-commitment]</dt>
+<dd><a href="zip-0226.html#note-structure-and-commitment">ZIP 226: Transfer and Burn of Zcash Shielded Assets — Note Structure and Commitment</a></dd>
+<dt id="zip-0226-assetburn">[zip-0226-assetburn]</dt>
+<dd><a href="zip-0226.html#additional-consensus-rules-for-the-assetburn-set">ZIP 226: Transfer and Burn of Zcash Shielded Assets — Additional Consensus Rules for the assetBurn set</a></dd>
+<dt id="zip-0226-txiddigest">[zip-0226-txiddigest]</dt>
+<dd><a href="zip-0226.html#txid-digest">ZIP 226: Transfer and Burn of Zcash Shielded Assets — TxId Digest</a></dd>
+<dt id="zip-0226-authcommitment">[zip-0226-authcommitment]</dt>
+<dd><a href="zip-0226.html#authorizing-data-commitment">ZIP 226: Transfer and Burn of Zcash Shielded Assets — Authorizing Data Commitment</a></dd>
+<dt id="zip-0230-issuance-action-description">[zip-0230-issuance-action-description]</dt>
+<dd><a href="zip-0230.html#issuance-action-description-issueaction">ZIP 230: Version 6 Transaction Format — Issuance Action Description (IssueAction)</a></dd>
+<dt id="zip-0230-issue-note">[zip-0230-issue-note]</dt>
+<dd><a href="zip-0230.html#issue-note-description-issuenotedescription">ZIP 230: Version 6 Transaction Format — Issue Note Description (IssueNoteDescription)</a></dd>
+<dt id="zip-0230-transaction-format">[zip-0230-transaction-format]</dt>
+<dd><a href="zip-0230.html#transaction-format">ZIP 230: Version 6 Transaction Format — Transaction Format</a></dd>
+<dt id="zip-0244">[zip-0244]</dt>
+<dd><a href="zip-0244.html">ZIP 244: Transaction Identifier Non-Malleability</a></dd>
+<dt id="zip-0246">[zip-0246]</dt>
+<dd><a href="zip-0246.html">ZIP 246: Digests for the Version 6 Transaction Format</a></dd>
+<dt id="zip-0317">[zip-0317]</dt>
+<dd><a href="zip-0317.html">ZIP 317: Proportional Transfer Fee Mechanism</a></dd>
+<dt id="zip-0317-fee-calculation">[zip-0317-fee-calculation]</dt>
+<dd><a href="zip-0317.html#fee-calculation">ZIP 317: Proportional Transfer Fee Mechanism — Fee calculation</a></dd>
+<dt id="bip-0043">[bip-0043]</dt>
+<dd><a href="https://github.com/bitcoin/bips/blob/master/bip-0043.mediawiki">BIP 43: Purpose Field for Deterministic Wallets</a></dd>
+<dt id="bip-0340">[bip-0340]</dt>
+<dd><a href="https://github.com/bitcoin/bips/blob/master/bip-0340.mediawiki">BIP 340: Schnorr Signatures for secp256k1</a></dd>
+<dt id="protocol">[protocol]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf">Zcash Protocol Specification, Version 2025.6.2 [NU6.1] or later.</a></dd>
+<dt id="protocol-notation">[protocol-notation]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#notation">Zcash Protocol Specification, Version 2025.6.2 [NU6.1]. Section 2: Notation</a></dd>
+<dt id="protocol-notes">[protocol-notes]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#notes">Zcash Protocol Specification, Version 2025.6.2 [NU6.1]. Section 3.2: Notes</a></dd>
+<dt id="protocol-abstractsig">[protocol-abstractsig]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#abstractsig">Zcash Protocol Specification, Version 2025.6.2 [NU6.1]. Section 4.1.7: Signature</a></dd>
+<dt id="protocol-orchardkeycomponents">[protocol-orchardkeycomponents]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#orchardkeycomponents">Zcash Protocol Specification, Version 2025.6.2 [NU6.1]. Section 4.2.3: Orchard Key Components</a></dd>
+<dt id="protocol-sighash">[protocol-sighash]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#sighash">Zcash Protocol Specification, Version 2025.6.2 [NU6.1]. Section 4.10: SIGHASH Transaction Hashing</a></dd>
+<dt id="protocol-constants">[protocol-constants]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#constants">Zcash Protocol Specification, Version 2025.6.2 [NU6.1]. Section 5.3: Constants</a></dd>
+<dt id="protocol-concreteprfs">[protocol-concreteprfs]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#concreteprfs">Zcash Protocol Specification, Version 2025.6.2 [NU6.1]. Section 5.4.2: Pseudo Random Functions</a></dd>
+<dt id="protocol-concretegrouphashpallasandvesta">[protocol-concretegrouphashpallasandvesta]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#concretegrouphashpallasandvesta">Zcash Protocol Specification, Version 2025.6.2 [NU6.1]. Section 5.4.9.8: Group Hash into Pallas and Vesta</a></dd>
+<dt id="protocol-orchardpaymentaddrencoding">[protocol-orchardpaymentaddrencoding]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#orchardpaymentaddrencoding">Zcash Protocol Specification, Version 2025.6.2 [NU6.1]. Section 5.6.4.2: Orchard Raw Payment Addresses</a></dd>
+<dt id="protocol-txnencoding">[protocol-txnencoding]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#txnencoding">Zcash Protocol Specification, Version 2025.6.2 [NU6.1]. Section 7.1: Transaction Encoding and Consensus</a></dd>
+<dt id="petnames">[petnames]</dt>
+<dd><a href="HTTP://www.skyhunter.com/marcs/petnames/IntroPetNames.html">An Introduction to Petname Systems. Marc Stiegler, updated June 2010.</a></dd>
+</dl>
+</section>
+</main>
+</body>
+</html>

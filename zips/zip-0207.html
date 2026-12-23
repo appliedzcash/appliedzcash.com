@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="ste-source" content="zips/zip-0207.rst@c41951cc43">
+<title>ZIP 207: Funding Streams (STE)</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.33/dist/katex.min.css" integrity="sha384-fgYS3VC1089n2J3rVcEbXDHlnDLQ9B2Y1hvpQ720q1NvxCduQqT4JoGc4u2QCnzE" crossorigin="anonymous">
+<link rel="stylesheet" href="../style.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.33/dist/katex.min.js" integrity="sha384-YPHNAPyrxGS8BNnA7Q4ommqra8WQPEjooVSLzFgwgs8OXJBvadbyvx4QpfiFurGr" crossorigin="anonymous"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.33/dist/contrib/auto-render.min.js" integrity="sha384-JKXHIJf8PKPyDFptuKZoUyMRQJAmQKj4B4xyOca62ebJhciMYGiDdq/9twUUWyZH" crossorigin="anonymous" onload="renderMathInElement(document.body);"></script>
+</head>
+<body>
+<header class="site-head"><a href="../index.html">Zcash in Simplified Technical English</a></header>
+<main>
+<p class="ste-note">This page is the Simplified Technical English version of ZIP 207. The <a href="https://zips.z.cash/zip-0207">source ZIP</a> is the normative text. Read the <a href="../rules.html">writing rules</a> to understand the marked words.</p>
+
+<h1>ZIP 207: Funding Streams</h1>
+
+<pre>ZIP: 207
+Title: Funding Streams
+Owners: Jack Grigg &lt;thestr4d@gmail.com&gt;
+        Daira-Emma Hopwood &lt;daira@jacaranda.org&gt;
+Status: [Revision 0: Canopy, Revision 1: NU6, Revision 2: NU7] Final
+Category: Consensus
+Created: 2019-01-04
+Last-Updated: 2026-10-13
+License: MIT</pre>
+
+<section id="terminology">
+<h2>Terminology</h2>
+<p>On this page, STE words are in the place of the BCP 14 key words of the source. Refer to the <a href="../rules.html#keywords">key word table</a>.</p>
+<p>In this document, the terms "block subsidy" and "halving" have the same meaning as in sections 3.10 and 7.8 of the Zcash Protocol Specification. <a class="ref" href="#protocol-subsidyconcepts">[protocol-subsidyconcepts]</a> <a class="ref" href="#protocol-subsidies">[protocol-subsidies]</a></p>
+<p>In this document, the terms "consensus branch" and "network upgrade" have the same meaning as in ZIP 200. <a class="ref" href="#zip-0200">[zip-0200]</a></p>
+<p>The terms below have these meanings:</p>
+<dl>
+<dt>Canopy</dt>
+<dd>The code name for the fifth Zcash network upgrade. Another name for this network upgrade is Network Upgrade 4.</dd>
+<dt>Testnet</dt>
+<dd>The Zcash test network. Its definition is in the Zcash Protocol Specification. <a class="ref" href="#protocol-networks">[protocol-networks]</a></dd>
+<dt>Mainnet</dt>
+<dd>The Zcash production network. Its definition is in the Zcash Protocol Specification. <a class="ref" href="#protocol-networks">[protocol-networks]</a></dd>
+</dl>
+</section>
+
+<section id="abstract">
+<h2>Abstract</h2>
+<p>This ZIP contains the specification of a mechanism for funding streams. The funding streams are distributed from a part of the block subsidy for a specified range of block heights.</p>
+<p>The intention is to implement the Zcash Development Fund with this mechanism and the funding stream definitions in ZIP 214 <a class="ref" href="#zip-0214">[zip-0214]</a>. <span class="kw" data-bcp14="should" tabindex="0">Read</span> this ZIP together with ZIP 1014 <a class="ref" href="#zip-1014">[zip-1014]</a>. ZIP 1014 contains the high-level requirements for that fund.</p>
+<p>At NU7, the target block spacing decreases to 25 seconds. With Revision 2, the approximate duration and value of each address period stay the same.</p>
+</section>
+
+<section id="motivation">
+<h2>Motivation</h2>
+<p>The motivation for the Zcash Development Fund is in ZIP 1014 <a class="ref" href="#zip-1014">[zip-1014]</a>.</p>
+<p>This ZIP 207 was first proposed for the Blossom network upgrade. Its purpose then was to divide the original Founders’ Reward into some streams. Then the ZIP was withdrawn when that division was found to be unnecessary at the consensus level. The capabilities of the funding stream mechanism agree with the requirements for the Zcash Development Fund. Thus the ZIP was introduced again for that purpose in the Canopy network upgrade. The intention was to use these items again:</p>
+<ul>
+<li>the specification</li>
+<li>the analysis</li>
+<li>the implementation effort</li>
+</ul>
+<p>From NU6, a part of the block subsidy is sent to a reserve, as specified in ZIP 1015 <a class="ref" href="#zip-1015">[zip-1015]</a>. The distribution of this reserve will be specified in a future ZIP. This ZIP was changed as specified in ZIP 2001 <a class="ref" href="#zip-2001">[zip-2001]</a>. In that change, a common mechanism to implement the ZIP 1015 proposal was added to the funding stream mechanism. ZIP 271 <a class="ref" href="#zip-0271">[zip-0271]</a> contains the specification of a one-time disbursement from this reserve at NU6.1 activation. This disbursement is subtracted from the <a href="#deferred-development-fund-chain-value-pool-balance">Deferred Development Fund Chain Value Pool Balance</a>.</p>
+</section>
+
+<section id="requirements">
+<h2>Requirements</h2>
+<p>The primary requirement of this ZIP is to supply a mechanism to specify funding streams. These funding streams are used in ZIP 214 <a class="ref" href="#zip-0214">[zip-0214]</a> to implement the Zcash Development Fund. <span class="kw" data-bcp14="should" tabindex="0">We recommend that</span> the mechanism is sufficiently expressive for the three main "slices" that are defined in ZIP 1014 <a class="ref" href="#zip-1014">[zip-1014]</a>:</p>
+<ul>
+<li>BP</li>
+<li>ZF</li>
+<li>MG</li>
+</ul>
+<p><span class="kw" data-bcp14="should" tabindex="0">We recommend that</span> the mechanism, with additional funding stream definitions, is also sufficiently expressive for the "direct grant option" in that ZIP.</p>
+<p>As for the original Founders’ Reward, this ZIP has a mechanism to change the addresses for a given funding stream approximately each month. Thus the keys that are not yet necessary <span class="kw" data-bcp14="may" tabindex="0">can</span> be kept off-line as a security precaution.</p>
+</section>
+
+<section id="specification">
+<h2>Specification</h2>
+
+<section id="revisions">
+<h3>Revisions</h3>
+<ul>
+<li id="revision-0">Revision 0: This revision is the initial version of this specification. The Zcash community agreed on it in ZIP 1014 <a class="ref" href="#zip-1014">[zip-1014]</a>.</li>
+<li id="revision-1">Revision 1: In this revision, the <a href="#deferred-development-fund-chain-value-pool-balance">Deferred Development Fund Chain Value Pool Balance</a> is added as a possible recipient of funding stream outputs. The Zcash community agreed on this change in ZIP 1015 <a class="ref" href="#zip-1015">[zip-1015]</a>. The change is specified in ZIP 2001 <a class="ref" href="#zip-2001">[zip-2001]</a>.</li>
+<li id="revision-2">Revision 2: In this revision, the remaining address period at NU7 activation and the later address periods become longer. The increase is in proportion to the change in target block spacing that is specified in ZIP 218 <a class="ref" href="#zip-0218">[zip-0218]</a>. Also, in this revision a transparent P2PKH address is a valid recipient, as specified in ZIP 2008 <a class="ref" href="#zip-2008">[zip-2008]</a>.</li>
+</ul>
+</section>
+
+<section id="definitions">
+<h3>Definitions</h3>
+<p>We use these constants and functions from <a class="ref" href="#protocol-constants">[protocol-constants]</a>, <a class="ref" href="#protocol-diffadjustment">[protocol-diffadjustment]</a>, and <a class="ref" href="#protocol-subsidies">[protocol-subsidies]</a>:</p>
+<ul>
+<li>\(\mathsf{BlossomActivationHeight}\)</li>
+<li>\(\mathsf{PostBlossomHalvingInterval}\)</li>
+<li>\(\mathsf{Halving}(\mathsf{height})\)</li>
+<li>\(\mathsf{BlockSubsidy}(\mathsf{height})\)</li>
+</ul>
+<p>We also define this function:</p>
+<ul>
+<li>\(\mathsf{HeightForHalving}(\mathsf{halving})\): the smallest \(\mathsf{height}\) such that \(\mathsf{Halving}(\mathsf{height}) = \mathsf{halving}\)</li>
+</ul>
+</section>
+
+<section id="funding-streams">
+<h3>Funding streams</h3>
+<p>The definition of a funding stream has these parts:</p>
+<ul>
+<li>a block subsidy fraction (represented as a numerator and a denominator)</li>
+<li>a start height (inclusive)</li>
+<li>an end height (exclusive)</li>
+<li>a sequence of recipients, as defined below</li>
+</ul>
+<p>In this ZIP, the issuance is defined as a proportion of the total block subsidy, and not as absolute zatoshis. Thus this ZIP stays compatible with all changes to the target block spacing and to the issuance-per-block rates. For example, such a change occurred at the Blossom network upgrade. <a class="ref" href="#zip-0208">[zip-0208]</a></p>
+<p>This is the definition of the value of a funding stream at a given block height:</p>
+<p>\[
+\mathsf{FundingStream[FUND].Value}(\mathsf{height}) =
+    \mathsf{floor}\left(
+        \frac{\mathsf{BlockSubsidy}(\mathsf{height}) \,\cdot\, \mathsf{FundingStream[FUND].ValueNumerator}}{\mathsf{FundingStream[FUND].ValueDenominator}}
+    \right)
+\]</p>
+<p>An active funding stream at a given block height is a funding stream that has this property: the block height is less than the end height of the stream, but not less than the start height of the stream.</p>
+<p>The value of each funding stream is paid to one recipient from a set of recipients that is defined in advance. The recipient depends on the block height.</p>
+<p>From <a href="#revision-0">Revision 0</a>, each recipient <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be the string encoding of a transparent P2SH address or Sapling address (as specified in <a class="ref" href="#protocol-transparentaddrencoding">[protocol-transparentaddrencoding]</a> or <a class="ref" href="#protocol-saplingpaymentaddrencoding">[protocol-saplingpaymentaddrencoding]</a>).</p>
+<p>From <a href="#revision-1">Revision 1</a>, each recipient identifier <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be one of these items (the address encodings are as specified in <a class="ref" href="#protocol-transparentaddrencoding">[protocol-transparentaddrencoding]</a> or <a class="ref" href="#protocol-saplingpaymentaddrencoding">[protocol-saplingpaymentaddrencoding]</a>):</p>
+<ul>
+<li>the string encoding of a transparent P2SH address</li>
+<li>the string encoding of a Sapling address</li>
+<li>the identifier \(\mathsf{DEFERRED\_POOL}\)</li>
+</ul>
+<p>The identifier \(\mathsf{DEFERRED\_POOL}\) was added in the NU6 network upgrade <a class="ref" href="#zip-0253">[zip-0253]</a>. This identifier means that the value is paid to a reserve that is for development funding. The distribution of this reserve will be specified in a future ZIP.</p>
+<p>From <a href="#revision-2">Revision 2</a>, each recipient identifier <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be one of these items (the address encodings are as specified in <a class="ref" href="#protocol-transparentaddrencoding">[protocol-transparentaddrencoding]</a> or <a class="ref" href="#protocol-saplingpaymentaddrencoding">[protocol-saplingpaymentaddrencoding]</a>):</p>
+<ul>
+<li>the string encoding of a transparent P2PKH or P2SH address</li>
+<li>the string encoding of a Sapling address</li>
+<li>the identifier \(\mathsf{DEFERRED\_POOL}\)</li>
+</ul>
+<p>Each address is used for a maximum of 1/48th of a halving interval. The result is a sequence of funding periods of approximately one month each. This is the definition of the address to use for a given block height:</p>
+<p>\[
+\begin{array}{rcl}
+    \mathsf{AddressChangeInterval} &amp;=&amp; \mathsf{PostBlossomHalvingInterval} / 48 \\
+    \mathsf{AddressPeriod}(\mathsf{height}) &amp;=&amp;
+        \mathsf{floor}\left(
+            {\small\frac{\mathsf{height} + \mathsf{PostBlossomHalvingInterval} - \mathsf{HeightForHalving}(1)}{\mathsf{AddressChangeInterval}}}
+        \right) \\
+    \mathsf{FundingStream[FUND].AddressIndex}(\mathsf{height}) &amp;=&amp;
+        \mathsf{AddressPeriod}(\mathsf{height}) - \\&amp;&amp;\hspace{2em} \mathsf{AddressPeriod}(\mathsf{FundingStream[FUND].StartHeight}) \\
+    \mathsf{FundingStream[FUND].Address}(\mathsf{height}) &amp;=&amp; \mathsf{FundingStream[FUND].Addresses[} \\&amp;&amp;\hspace{2em} \mathsf{FundingStream[FUND].AddressIndex}(\mathsf{height})\mathsf{]}
+\end{array}
+\]</p>
+<p>As a result, the address in use changes on the same block height schedule for all active funding streams. This schedule is aligned to the height of the first halving. Thus 48 funding periods fit exactly in a halving interval. This property can be used to make an implementation simpler: the implementation batches the necessary outputs for each funding period.</p>
+<p>The first index of the sequence \(\mathsf{FundingStream[FUND].Addresses}\) is 0. This sequence <span class="kw" data-bcp14="MUST" tabindex="0">must</span> have \(\mathsf{FundingStream[FUND].AddressIndex}(\mathsf{FundingStream[FUND].EndHeight} - 1) + 1\) entries. (In the protocol specification, the same sequence has the name \(\mathsf{fs.Recipients}\) and its first index is 1. <a class="ref" href="#protocol-fundingstreams">[protocol-fundingstreams]</a>)</p>
+<p>For a funding stream \(\mathsf{fs}\), at each block height, we write \(\mathsf{fs.Value}(\mathsf{height})\) for \(\mathsf{FundingStream[fs].Value}(\mathsf{height})\). We also write \(\mathsf{fs.Recipient}(\mathsf{height})\) for \(\mathsf{FundingStream[fs].Address}(\mathsf{height})\).</p>
+<p>From <a href="#revision-2">Revision 2</a>, the definition of \(\mathsf{AddressPeriod}\) above is replaced on each network by the piecewise definition that follows. This definition has these symbols:</p>
+<ul>
+<li>Let \(A\) be the NU7 activation height on that network.</li>
+<li>Let \(R = \mathsf{NU7PoWTargetSpacingRatio} = 3\) and \(\mathsf{IsNU7Activated}\) be as defined in ZIP 218 <a class="ref" href="#zip-0218">[zip-0218]</a>.</li>
+<li>Let \(C = \mathsf{AddressChangeInterval}\).</li>
+<li>Let \(I = \mathsf{PostBlossomHalvingInterval}\).</li>
+<li>Let \(H_1 = \mathsf{HeightForHalving}(1)\).</li>
+</ul>
+<p>\[
+\mathsf{AddressPeriod}(\mathsf{height}) =
+    \begin{cases}
+        \mathsf{floor}\left(
+            \dfrac{\mathsf{height} + I - H_1}{C}
+        \right), &amp;\textsf{if not } \mathsf{IsNU7Activated}(\mathsf{height}) \\
+        \mathsf{floor}\left(
+            \dfrac{R(A + I - H_1) + \mathsf{height} - A}{RC}
+        \right), &amp;\textsf{otherwise}
+    \end{cases}
+\]</p>
+<p>For funding streams that are active at or after NU7 activation, this definition <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be used in the \(\mathsf{FundingStream[FUND].AddressIndex}\) and \(\mathsf{FundingStream[FUND].Address}\) calculations above. This includes the calculation of the period at the start height of a stream. As a result, the address index at activation stays the same.</p>
+<p>If NU7 activation occurs part of the way through an address period, the remaining block count of that period is multiplied by three. Each later period has a length of 105000 blocks. Thus, at the target block spacing of 25 seconds, the wall-clock duration and the funding amount of each period stay approximately the same. Per-block rounding applies to these values.</p>
+<p>(In the protocol specification <a class="ref" href="#protocol-fundingstreams">[protocol-fundingstreams]</a>, this is expressed with \(\mathsf{PreNU7EquivalentHeight}(\mathsf{height})\). Assume that the blocks from NU7 activation onward are mined at the pre-NU7 target block spacing. Then this value is the height that the block at \(\mathsf{height}\) has. Its value is \(\mathsf{height}\) if not \(\mathsf{IsNU7Activated}(\mathsf{height})\), and \(A + (\mathsf{height} - A)/R\) otherwise. In \(\mathsf{FSRecipientPeriod}\) of the protocol specification, the pre-NU7 formula is applied to this rational number in the place of \(\mathsf{height}\). This is equal to the definition above when the numerator and the denominator of its second case are divided by \(R\).)</p>
+<p>The table below is a visual representation of the alignment of stream addresses with funding periods:</p>
+<table>
+<tr><th>Example height</th><th>Stream A</th><th>Stream B</th><th>Stream C</th></tr>
+<tr><td><code>AddressChangeInterval - 2</code></td><td>A0</td><td></td><td></td></tr>
+<tr><td><code>AddressChangeInterval - 1</code></td><td>A0</td><td></td><td></td></tr>
+<tr><td><code>AddressChangeInterval</code></td><td>A1</td><td>B0</td><td>C0</td></tr>
+<tr><td><code>AddressChangeInterval + 1</code></td><td>A1</td><td>B0</td><td>C0</td></tr>
+<tr><td>...</td><td></td><td></td><td></td></tr>
+<tr><td><code>2*AddressChangeInterval - 2</code></td><td>A1</td><td>B0</td><td>C0</td></tr>
+<tr><td><code>2*AddressChangeInterval - 1</code></td><td>A1</td><td>B0</td><td>C0</td></tr>
+<tr><td><code>2*AddressChangeInterval</code></td><td>A2</td><td></td><td>C1</td></tr>
+<tr><td><code>2*AddressChangeInterval + 1</code></td><td>A2</td><td></td><td>C1</td></tr>
+<tr><td>...</td><td></td><td></td><td></td></tr>
+<tr><td><code>PostBlossomHalvingInterval - 2</code></td><td>A2</td><td></td><td>C1</td></tr>
+<tr><td><code>PostBlossomHalvingInterval - 1</code></td><td>A2</td><td></td><td>C1</td></tr>
+<tr><td><code>PostBlossomHalvingInterval</code></td><td></td><td></td><td>C2</td></tr>
+<tr><td><code>PostBlossomHalvingInterval + 1</code></td><td></td><td></td><td>C2</td></tr>
+<tr><td>...</td><td></td><td></td><td></td></tr>
+<tr><td><code>PostBlossomHalvingInterval + AddressChangeInterval/2</code></td><td></td><td></td><td>C2</td></tr>
+<tr><td>...</td><td></td><td></td><td></td></tr>
+<tr><td><code>PostBlossomHalvingInterval + 2*AddressChangeInterval - 1</code></td><td></td><td></td><td>C2</td></tr>
+<tr><td><code>PostBlossomHalvingInterval + 2*AddressChangeInterval</code></td><td></td><td></td><td>C3</td></tr>
+<tr><td>...</td><td></td><td></td><td></td></tr>
+<tr><td><code>PostBlossomHalvingInterval + 5*AddressChangeInterval - 1</code></td><td></td><td></td><td>C3</td></tr>
+<tr><td><code>PostBlossomHalvingInterval + 5*AddressChangeInterval</code></td><td></td><td></td><td>C4</td></tr>
+</table>
+<p>The last rows are an example of <a href="#revision-2">Revision 2</a>. In this example, NU7 activation occurs halfway through the period of address C2, at height <code>PostBlossomHalvingInterval + AddressChangeInterval/2</code>. The remaining half of that period is multiplied by three. The period of C3 has a length of <code>3*AddressChangeInterval</code> blocks.</p>
+<p>On Mainnet, Canopy activation occurred exactly when the Founders’ Reward expired, at block height 1046400. On Testnet, there was a shortened Founders’ Reward address period before Canopy activation.</p>
+</section>
+
+<section id="deferred-development-fund-chain-value-pool-balance">
+<h3>Deferred Development Fund Chain Value Pool Balance</h3>
+<p>From <a href="#revision-1">Revision 1</a> of this specification, full node implementations <span class="kw" data-bcp14="MUST" tabindex="0">must</span> track an additional chain value pool balance, \(\mathsf{ChainValuePoolBalance^{Deferred}}\). This balance is in addition to the other chain value pool balances that are defined in <a class="ref" href="#protocol-chainvaluepoolbalances">[protocol-chainvaluepoolbalances]</a> (refer also to ZIP 209 <a class="ref" href="#zip-0209">[zip-0209]</a>).</p>
+<p>Define \(\mathsf{totalDeferredOutput}(\mathsf{height}) := \sum_{\mathsf{fs} \in \mathsf{DeferredFundingStreams}(\mathsf{height})} \mathsf{fs.Value}(\mathsf{height})\). In this definition, \(\mathsf{DeferredFundingStreams}(\mathsf{height})\) is the set of funding streams with recipient identifier \(\mathsf{DEFERRED\_POOL}\) in the block at height \(\mathsf{height}\).</p>
+<p>Define \(\mathsf{totalDeferredInput}(\mathsf{height})\) as in <a class="ref" href="#protocol-subsidies">[protocol-subsidies]</a>. It is \(\mathsf{ZIP271DisbursementAmount}\) at the height \(\mathsf{ZIP271ActivationHeight}\) of the one-time lockbox disbursement that is specified in ZIP 271 <a class="ref" href="#zip-0271">[zip-0271]</a>. It is zero at all other heights.</p>
+<p>For a given block chain, the \(\mathsf{ChainValuePoolBalance^{Deferred}}\) chain value pool balance is this value: the sum of the values of payments to \(\mathsf{DEFERRED\_POOL}\) for transactions in the block chain, minus the lockbox disbursement from it in that block chain.</p>
+<p>An equivalent definition is as follows. For a block chain up to and including height \(\mathsf{height}\), \(\mathsf{ChainValuePoolBalance^{Deferred}}\) is equal to \(\sum_{\mathsf{h} = 0}^{\mathsf{height}} \left(\mathsf{totalDeferredOutput}(\mathsf{h}) - \mathsf{totalDeferredInput}(\mathsf{h})\right)\).</p>
+<p class="note">Note: \(\mathsf{totalDeferredOutput}(\mathsf{h})\) is always zero for heights \(\mathsf{h}\) before NU6 activation. \(\mathsf{totalDeferredInput}(\mathsf{h})\) is always zero for heights \(\mathsf{h}\) before NU6.1 activation.</p>
+</section>
+
+<section id="consensus-rules">
+<h3>Consensus rules</h3>
+<p>Before activation of the Canopy network upgrade, the existing consensus rule for payment of the original Founders’ Reward applies. <a class="ref" href="#protocol-foundersreward">[protocol-foundersreward]</a></p>
+<p>From activation of the Canopy network upgrade:</p>
+<ol>
+<li>The existing consensus rule for payment of the Founders’ Reward <a class="ref" href="#protocol-foundersreward">[protocol-foundersreward]</a> is no longer active. (Under the earlier consensus rules, this is true for Mainnet, but not for Testnet.)</li>
+<li>The coinbase transaction in each block <span class="kw" data-bcp14="MUST" tabindex="0">must</span> contain a minimum of one output of this type for each active funding stream: an output that is a payment of the stream's value in the prescribed way to the stream's recipient address for the block's height.</li>
+<li>The recipient \(\mathsf{fs.Recipient}(\mathsf{height})\) of a funding stream \(\mathsf{fs}\) at block height \(\mathsf{height}\) is as defined in <a href="#funding-streams">Funding streams</a>.</li>
+<li>
+<p>The "prescribed way" to pay a transparent P2SH address is to use a standard P2SH script of the form <code>OP_HASH160 RedeemScriptHash OP_EQUAL</code> as the <code>scriptPubKey</code> <a class="ref" href="#Bitcoin-P2SH">[Bitcoin-P2SH]</a>. In this script, <code>RedeemScriptHash</code> is the 20-byte script hash in the raw encoding of the address <a class="ref" href="#protocol-transparentaddrencoding">[protocol-transparentaddrencoding]</a>.</p>
+<p>From <a href="#revision-2">Revision 2</a>, the "prescribed way" to pay a transparent P2PKH address is to use <code>OP_DUP OP_HASH160 &lt;keyHash&gt; OP_EQUALVERIFY OP_CHECKSIG</code> as the output's <code>scriptPubKey</code>. In this script, <code>&lt;keyHash&gt;</code> is the direct push of the 20-byte public-key hash that is decoded from the recipient's Base58Check address. No other script encoding is valid for this funding-stream payment rule.</p>
+</li>
+<li>The "prescribed way" to pay a Sapling address is as defined in <a class="ref" href="#zip-0213">[zip-0213]</a>. That is, the requirement that follows applies to all Sapling outputs in coinbase transactions (including, but not limited to, outputs for funding streams). Each of these outputs <span class="kw" data-bcp14="MUST" tabindex="0">must</span> have a valid note commitment when it is recovered with a 32-byte array of zeroes as the outgoing viewing key. In this case the note plaintext lead byte <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be \(\mathbf{0x02}\), as specified in <a class="ref" href="#zip-0212">[zip-0212]</a>.</li>
+</ol>
+<p>From activation of the NU6 network upgrade:</p>
+<ul>
+<li>
+<p>Rule 2 above is replaced by the rule that follows.</p>
+<p>This rule applies to each block. In this rule, \(\mathsf{cb}\) is the coinbase transaction of the block and \(\mathsf{height}\) is its block height. In each block, the rule applies to each funding stream \(\mathsf{fs}\) that has these two properties:</p>
+<ul>
+<li>\(\mathsf{fs}\) is active at that block height.</li>
+<li>The recipient identifier given by \(\mathsf{fs.Recipient}(\mathsf{height})\) is other than \(\mathsf{DEFERRED\_POOL}\).</li>
+</ul>
+<p>For each such funding stream, \(\mathsf{cb}\) <span class="kw" data-bcp14="MUST" tabindex="0">must</span> contain a minimum of one output that has all of these properties:</p>
+<ul>
+<li>The output is a payment of \(\mathsf{fs.Value}(\mathsf{height})\) zatoshi in the prescribed way to the address represented by that recipient identifier.</li>
+<li>The output is different from the outputs counted for every other such funding stream.</li>
+<li>The output is different from the outputs counted for the lockbox disbursement outputs that are necessary under ZIP 271 <a class="ref" href="#zip-0271">[zip-0271]</a>.</li>
+</ul>
+</li>
+</ul>
+<p class="note">Note: The outputs that are necessary under rule 2 before NU6 activation are also different for each funding stream. In particular, one output cannot be counted for two active funding streams that have the same recipient and the same value.</p>
+<p>Rule 5 was later clarified as follows:</p>
+<ul>
+<li>The "prescribed way" to pay a Sapling or Orchard address is as defined in <a class="ref" href="#zip-0213">[zip-0213]</a>. The applicable consensus rules are the post-Heartwood consensus rules that are specified in <a class="ref" href="#protocol-txnconsensus">[protocol-txnconsensus]</a> for shielded outputs of coinbase transactions. A Sapling address is paid by a Sapling-pool output. Before NU6.3 activation, an Orchard address is paid by an Orchard-pool output. From NU6.3 activation onward, an Orchard address is paid by an Ironwood-pool output. The reason is that coinbase transactions can then contain no Orchard-pool component <a class="ref" href="#zip-0213">[zip-0213]</a>.</li>
+</ul>
+<p class="note">Note: The valid recipient identifiers above do not include Orchard addresses. The "prescribed way" to pay an Orchard address is defined in preparation for a future change. Up to and including NU7, no funding stream with a shielded payment address as a recipient was defined. That can change in the future. Thus we encourage implementations to support Sapling and Orchard addresses as recipients, as is valid under <a class="ref" href="#zip-0213">[zip-0213]</a>.</p>
+<p>A copy of these rules is in <a class="ref" href="#protocol-fundingstreams">[protocol-fundingstreams]</a>.</p>
+<p>The definition of \(\mathsf{ChainValuePoolBalance^{Deferred}}\) above has two effects. For payments to the \(\mathsf{DEFERRED\_POOL}\), \(\mathsf{FundingStream[FUND].Value}(\mathsf{height})\) is added to \(\mathsf{ChainValuePoolBalance^{Deferred}}\) for the block chain that includes that block. For the lockbox disbursement specified in ZIP 271 <a class="ref" href="#zip-0271">[zip-0271]</a>, \(\mathsf{ZIP271DisbursementAmount}\) is subtracted from it.</p>
+<p>For the funding stream definitions activated at these network upgrades, and for their changes at NU7, refer to ZIP 214 <a class="ref" href="#zip-0214">[zip-0214]</a>:</p>
+<ul>
+<li>Canopy</li>
+<li>NU6</li>
+<li>NU6.1</li>
+</ul>
+<p>In ZIPs that are related to later network upgrades, funding stream definitions can be:</p>
+<ul>
+<li>added</li>
+<li>changed</li>
+<li>deleted</li>
+</ul>
+<p>The ZIP process <a class="ref" href="#zip-0000">[zip-0000]</a> applies to these changes.</p>
+</section>
+</section>
+
+<section id="deployment">
+<h2>Deployment</h2>
+<p>This ZIP was first deployed with Canopy. <a class="ref" href="#zip-0251">[zip-0251]</a></p>
+<p>The changes for deferred funding streams were deployed with NU6. <a class="ref" href="#zip-0253">[zip-0253]</a></p>
+<p>Revision 2 was deployed with NU7, as specified in ZIP 259 <a class="ref" href="#zip-0259">[zip-0259]</a>.</p>
+</section>
+
+<section id="backward-compatibility">
+<h2>Backward compatibility</h2>
+<p>By intention, the change in this ZIP is of the type known as a "bilateral consensus rule change". For this mechanism, it is necessary that all network participants upgrade their implementations to a compatible version in the upgrade window. Older implementations treat post-upgrade blocks as invalid. They follow any pre-upgrade consensus branch that continues.</p>
+</section>
+
+<section id="reference-implementation">
+<h2>Reference Implementation</h2>
+<ul>
+<li><a href="https://github.com/zcash/zcash/pull/4560">https://github.com/zcash/zcash/pull/4560</a></li>
+<li><a href="https://github.com/zcash/zcash/pull/4675">https://github.com/zcash/zcash/pull/4675</a></li>
+<li><a href="https://github.com/zcash/zcash/pull/4830">https://github.com/zcash/zcash/pull/4830</a></li>
+<li>Revision 2, Zebra: <a class="ref" href="#zebra-11529">[zebra-11529]</a> <a class="ref" href="#zebra-11527">[zebra-11527]</a></li>
+</ul>
+</section>
+
+<section id="change-history">
+<h2>Change History</h2>
+
+<section id="2026-10-13">
+<h3>2026-10-13</h3>
+<ul>
+<li>We defined <code>fs.Value</code> and <code>fs.Recipient</code>. We added the requirement that each address list has entries for the full height range of its funding stream.</li>
+<li>We clarified that a different output is necessary for each funding stream.</li>
+<li>We defined the "prescribed way" to pay any P2SH address. We applied the P2PKH payment rule of ZIP 2008 <a class="ref" href="#zip-2008">[zip-2008]</a> to Revision 2.</li>
+<li>We clarified the "prescribed way" to pay an Orchard address from NU6.3. We also clarified that Orchard addresses are not valid recipients.</li>
+<li>We subtracted the ZIP 271 lockbox disbursement from the deferred development fund chain value pool balance.</li>
+<li>We corrected these items:
+<ul>
+<li>the address-period example table</li>
+<li>the section numbers</li>
+<li>the reference titles</li>
+<li>the tense</li>
+</ul>
+</li>
+<li>We added the reference implementation of Revision 2. We updated the protocol specification citations.</li>
+</ul>
+</section>
+
+<section id="2026-09-30">
+<h3>2026-09-30</h3>
+<ul>
+<li>We applied ZIP 2008 <a class="ref" href="#zip-2008">[zip-2008]</a> to Revision 2 of this ZIP.</li>
+</ul>
+</section>
+
+<section id="2026-09-24">
+<h3>2026-09-24</h3>
+<ul>
+<li>We wrote a draft of Revision 2 for the NU7 address-period schedule.</li>
+</ul>
+</section>
+
+<section id="2025-08-19">
+<h3>2025-08-19</h3>
+<ul>
+<li>We defined Revision 0 and Revision 1 explicitly.</li>
+</ul>
+</section>
+
+<section id="2024-10-31">
+<h3>2024-10-31</h3>
+<ul>
+<li>We released Revision 1.</li>
+</ul>
+</section>
+
+<section id="2024-09-26">
+<h3>2024-09-26</h3>
+<ul>
+<li>We applied ZIP 2001 <a class="ref" href="#zip-2001">[zip-2001]</a> to this ZIP (as a result, Revision 1 was implicitly defined).</li>
+</ul>
+</section>
+
+<section id="2020-05-30">
+<h3>2020-05-30</h3>
+<ul>
+<li>We released Revision 0 (the status changed from Draft to Proposed).</li>
+</ul>
+</section>
+</section>
+
+<section id="references" class="verbatim">
+<h2>References</h2>
+<dl class="refs">
+<dt id="BCP14">[BCP14]</dt>
+<dd><a href="https://www.rfc-editor.org/info/bcp14">Information on BCP 14 — "RFC 2119: Key words for use in RFCs to Indicate Requirement Levels" and "RFC 8174: Ambiguity of Uppercase vs Lowercase in RFC 2119 Key Words"</a></dd>
+<dt id="protocol-subsidyconcepts">[protocol-subsidyconcepts]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#subsidyconcepts">Zcash Protocol Specification, Version 2026.8.0 [NU6.3]. Section 3.10: Block Subsidy, Funding Streams, and Founders’ Reward</a></dd>
+<dt id="protocol-networks">[protocol-networks]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#networks">Zcash Protocol Specification, Version 2026.8.0 [NU6.3]. Section 3.12: Mainnet and Testnet</a></dd>
+<dt id="protocol-chainvaluepoolbalances">[protocol-chainvaluepoolbalances]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#chainvaluepoolbalances">Zcash Protocol Specification, Version 2026.8.0 [NU6.3]. Section 4.17: Chain Value Pool Balances</a></dd>
+<dt id="protocol-constants">[protocol-constants]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#constants">Zcash Protocol Specification, Version 2026.8.0 [NU6.3]. Section 5.3: Constants</a></dd>
+<dt id="protocol-transparentaddrencoding">[protocol-transparentaddrencoding]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#transparentaddrencoding">Zcash Protocol Specification, Version 2026.8.0 [NU6.3]. Section 5.6.1.1: Transparent Addresses</a></dd>
+<dt id="protocol-saplingpaymentaddrencoding">[protocol-saplingpaymentaddrencoding]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#saplingpaymentaddrencoding">Zcash Protocol Specification, Version 2026.8.0 [NU6.3]. Section 5.6.3.1: Sapling Payment Addresses</a></dd>
+<dt id="protocol-txnconsensus">[protocol-txnconsensus]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#txnconsensus">Zcash Protocol Specification, Version 2026.8.0 [NU6.3]. Section 7.1.2: Transaction Consensus Rules</a></dd>
+<dt id="protocol-diffadjustment">[protocol-diffadjustment]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#diffadjustment">Zcash Protocol Specification, Version 2026.8.0 [NU6.3]. Section 7.7.3: Difficulty adjustment</a></dd>
+<dt id="protocol-subsidies">[protocol-subsidies]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#subsidies">Zcash Protocol Specification, Version 2026.8.0 [NU6.3]. Section 7.8: Calculating Block Subsidy, Funding Streams, Lockbox Disbursement, and Founders’ Reward</a></dd>
+<dt id="protocol-foundersreward">[protocol-foundersreward]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#foundersreward">Zcash Protocol Specification, Version 2026.8.0 [NU6.3]. Section 7.9: Payment of Founders’ Reward</a></dd>
+<dt id="protocol-fundingstreams">[protocol-fundingstreams]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#fundingstreams">Zcash Protocol Specification, Version 2026.8.0 [NU6.3]. Section 7.10: Payment of Funding Streams, Deferred Lockbox, and Lockbox Disbursement</a></dd>
+<dt id="zip-0000">[zip-0000]</dt>
+<dd><a href="zip-0000.html">ZIP 0: ZIP Process</a></dd>
+<dt id="zip-0200">[zip-0200]</dt>
+<dd><a href="zip-0200.html">ZIP 200: Network Upgrade Mechanism</a></dd>
+<dt id="zip-0208">[zip-0208]</dt>
+<dd><a href="zip-0208.html">ZIP 208: Shorter Block Target Spacing</a></dd>
+<dt id="zip-0209">[zip-0209]</dt>
+<dd><a href="zip-0209.html">ZIP 209: Prohibit Out-of-Range Chain Value Pool Balances</a></dd>
+<dt id="zip-0212">[zip-0212]</dt>
+<dd><a href="zip-0212.html">ZIP 212: Allow Recipient to Derive Ephemeral Secret from Note Plaintext</a></dd>
+<dt id="zip-0213">[zip-0213]</dt>
+<dd><a href="zip-0213.html">ZIP 213: Shielded Coinbase</a></dd>
+<dt id="zip-0214">[zip-0214]</dt>
+<dd><a href="zip-0214.html">ZIP 214: Consensus rules for a Zcash Development Fund</a></dd>
+<dt id="zip-0218">[zip-0218]</dt>
+<dd><a href="zip-0218.html">ZIP 218: 25-second Block Target Spacing</a></dd>
+<dt id="zip-0251">[zip-0251]</dt>
+<dd><a href="zip-0251.html">ZIP 251: Deployment of the Canopy Network Upgrade</a></dd>
+<dt id="zip-0253">[zip-0253]</dt>
+<dd><a href="zip-0253.html">ZIP 253: Deployment of the NU6 Network Upgrade</a></dd>
+<dt id="zip-0259">[zip-0259]</dt>
+<dd><a href="zip-0259.html">ZIP 259: Deployment of the NU7 Network Upgrade</a></dd>
+<dt id="zip-0271">[zip-0271]</dt>
+<dd><a href="zip-0271.html">ZIP 271: Dev Fund Extension and One-Time Disbursement</a></dd>
+<dt id="zip-1014">[zip-1014]</dt>
+<dd><a href="zip-1014.html">ZIP 1014: Establishing a Dev Fund for ECC, ZF, and Major Grants</a></dd>
+<dt id="zip-1015">[zip-1015]</dt>
+<dd><a href="zip-1015.html">ZIP 1015: Block Subsidy Allocation for Non-Direct Development Funding</a></dd>
+<dt id="zip-2001">[zip-2001]</dt>
+<dd><a href="zip-2001.html">ZIP 2001: Lockbox Funding Streams</a></dd>
+<dt id="zip-2008">[zip-2008]</dt>
+<dd><a href="zip-2008.html">ZIP 2008: Update to FS_FPF_ZCG_H3 address list</a></dd>
+<dt id="Bitcoin-P2SH">[Bitcoin-P2SH]</dt>
+<dd><a href="https://developer.bitcoin.org/devguide/transactions.html#pay-to-script-hash-p2sh">Transactions: P2SH Scripts — Bitcoin Developer Guide</a></dd>
+<dt id="zebra-11529">[zebra-11529]</dt>
+<dd><a href="https://github.com/ZcashFoundation/zebra/pull/11529">Zebra PR 11529: feat(consensus)!: implement NU7 spacing, funding schedules, and shielded limits</a></dd>
+<dt id="zebra-11527">[zebra-11527]</dt>
+<dd><a href="https://github.com/ZcashFoundation/zebra/pull/11527">Zebra PR 11527: feat(nu7)!: prepare ZIP 259 deployment and ZIP 2008 payouts</a></dd>
+</dl>
+</section>
+</main>
+</body>
+</html>

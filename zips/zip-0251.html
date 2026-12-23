@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="ste-source" content="zips/zip-0251.rst@c41951cc43">
+<title>ZIP 251: Deployment of the Canopy Network Upgrade (STE)</title>
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<header class="site-head"><a href="../index.html">Zcash in Simplified Technical English</a></header>
+<main>
+<p class="ste-note">This page is the Simplified Technical English version of ZIP 251. The <a href="https://zips.z.cash/zip-0251">source ZIP</a> is the normative text. Read the <a href="../rules.html">writing rules</a> to understand the marked words.</p>
+
+<h1>ZIP 251: Deployment of the Canopy Network Upgrade</h1>
+
+<pre>ZIP: 251
+Title: Deployment of the Canopy Network Upgrade
+Owners: Daira-Emma Hopwood &lt;daira@jacaranda.org&gt;
+Status: Final
+Category: Consensus / Network
+Created: 2020-02-28
+License: MIT</pre>
+
+<section id="terminology">
+<h2>Terminology</h2>
+<p>On this page, STE words are in the place of the BCP 14 key words of the source. Refer to the <a href="../rules.html#keywords">key word table</a>.</p>
+<p>In this document, the term "network upgrade" has the definition in ZIP 200 <a class="ref" href="#zip-0200">[zip-0200]</a>.</p>
+<p>In this document, the terms "Testnet" and "Mainnet" have the definitions in section 3.12 of the Zcash Protocol Specification <a class="ref" href="#protocol-networks">[protocol-networks]</a>.</p>
+<p>"Canopy" is the code-name of the fifth Zcash network upgrade. This network upgrade also has the name Network Upgrade 4.</p>
+</section>
+
+<section id="abstract">
+<h2>Abstract</h2>
+<p>This ZIP contains the definition of the deployment of the Canopy network upgrade.</p>
+</section>
+
+<section id="specification">
+<h2>Specification</h2>
+
+<section id="canopy-deployment">
+<h3>Canopy deployment</h3>
+<p>The primary sources of information about the consensus protocol changes for Canopy are:</p>
+<ul class="verbatim">
+<li>The Zcash Protocol Specification <a class="ref" href="#protocol">[protocol]</a></li>
+<li>ZIP 200: Network Upgrade Mechanism <a class="ref" href="#zip-0200">[zip-0200]</a></li>
+<li>ZIP 207: Funding Streams <a class="ref" href="#zip-0207">[zip-0207]</a></li>
+<li>ZIP 211: Disabling Addition of New Value to the Sprout Value Pool <a class="ref" href="#zip-0211">[zip-0211]</a></li>
+<li>ZIP 212: Allow Recipient to Derive Sapling Ephemeral Secret from Note Plaintext <a class="ref" href="#zip-0212">[zip-0212]</a></li>
+<li>ZIP 214: Consensus rules for a Zcash Development Fund <a class="ref" href="#zip-0214">[zip-0214]</a></li>
+<li>ZIP 215: Explicitly Defining and Modifying Ed25519 Validation Rules <a class="ref" href="#zip-0215">[zip-0215]</a></li>
+<li>ZIP 1014: Establishing a Dev Fund for ECC, ZF, and Major Grants <a class="ref" href="#zip-1014">[zip-1014]</a>.</li>
+</ul>
+<p>The network handshake mechanism and the peer management mechanism in ZIP 201 <a class="ref" href="#zip-0201">[zip-0201]</a> also apply to this network upgrade.</p>
+<p>These are the network upgrade constants <a class="ref" href="#zip-0200">[zip-0200]</a> for the Canopy network upgrade:</p>
+<dl>
+<dt>CONSENSUS_BRANCH_ID</dt>
+<dd><code>0xE9FF75A6</code></dd>
+<dt>ACTIVATION_HEIGHT (Canopy)</dt>
+<dd>
+<p>Testnet: 1028500</p>
+<p>Mainnet: 1046400</p>
+</dd>
+</dl>
+<p>Nodes that are compatible with Canopy activation on testnet <span class="kw" data-bcp14="MUST" tabindex="0">must</span> advertise protocol version 170012 or later. Nodes that are compatible with Canopy activation on mainnet <span class="kw" data-bcp14="MUST" tabindex="0">must</span> advertise protocol version 170013 or later. The minimum peer protocol version that Canopy-compatible nodes connect to is 170002.</p>
+<p>Pre-Canopy testnet nodes are nodes on testnet that advertise a protocol version less than 170012. Pre-Canopy mainnet nodes are nodes on mainnet that advertise a protocol version less than 170013.</p>
+<p>For each network (testnet and mainnet), nodes that are compatible with Canopy activation on that network change the behaviour of their peer connection logic. The nodes make this change approximately 1.5 days before the Canopy activation height of that network. (The 1.5 days are defined in terms of block height.) With this change, the nodes prefer pre-Canopy peers on that network for eviction from the set of peer connections:</p>
+<pre>/**
+ * The period before a network upgrade activates, where connections to upgrading peers are preferred (in blocks).
+ * This was three days for upgrades up to and including Blossom, and is 1.5 days from Heartwood onward.
+ */
+static const int NETWORK_UPGRADE_PEER_PREFERENCE_BLOCK_PERIOD = 1728;</pre>
+<p>The implementation is similar to the implementation for Overwinter. The description of the implementation for Overwinter is in <a class="ref" href="#zip-0201">[zip-0201]</a>.</p>
+<p>After Canopy activation on testnet or mainnet, <span class="kw" data-bcp14="SHOULD" tabindex="0">we recommend that</span> Canopy nodes take steps to do these two things:</p>
+<ul>
+<li>Reject new connections from pre-Canopy nodes on that network.</li>
+<li>Disconnect all existing connections to pre-Canopy nodes on that network.</li>
+</ul>
+</section>
+</section>
+
+<section id="backward-compatibility">
+<h2>Backward compatibility</h2>
+<p>Before the activation of the network upgrade on each network, Canopy nodes and pre-Canopy nodes are compatible and can connect to each other. But Canopy nodes prefer to connect to other Canopy nodes. Thus Canopy nodes gradually disconnect pre-Canopy nodes in the period before activation.</p>
+<p>After the activation of the network upgrade, pre-Canopy nodes can still accept the numerically larger protocol version of Canopy as valid. But after that activation, Canopy nodes always disconnect peers that use lower protocol versions.</p>
+<p>There is no new transaction version for Canopy. This is different from Overwinter and Sapling, and the same as Blossom and Heartwood. Thus Canopy transactions are in the same v4 format as Sapling transactions. Canopy transactions also have the same version group ID, that is 0x892F2085, as defined in <a class="ref" href="#protocol-txnencoding">[protocol-txnencoding]</a>. The transaction digest algorithm for Canopy transactions is also the same, as defined in <a class="ref" href="#zip-0243">[zip-0243]</a>.</p>
+<p>This does not mean that transactions are valid across the Canopy activation, because the applicable consensus branch ID <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be used for signatures <a class="ref" href="#zip-0243">[zip-0243]</a>.</p>
+</section>
+
+<section id="support-in-zcashd">
+<h2>Support in zcashd</h2>
+<p><code>zcashd</code> version 3.1.0 has support for Canopy on testnet. That <code>zcashd</code> version advertises protocol version 170012. <code>zcashd</code> version 4.0.0 has support for Canopy on mainnet. That <code>zcashd</code> version advertises protocol version 170013.</p>
+</section>
+
+<section id="references" class="verbatim">
+<h2>References</h2>
+<dl class="refs">
+<dt id="BCP14">[BCP14]</dt>
+<dd><a href="https://www.rfc-editor.org/info/bcp14">Information on BCP 14 — "RFC 2119: Key words for use in RFCs to Indicate Requirement Levels" and "RFC 8174: Ambiguity of Uppercase vs Lowercase in RFC 2119 Key Words"</a></dd>
+<dt id="protocol">[protocol]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf">Zcash Protocol Specification, Version 2021.2.16 or later</a></dd>
+<dt id="protocol-networks">[protocol-networks]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#networks">Zcash Protocol Specification, Version 2021.2.16. Section 3.12: Mainnet and Testnet</a></dd>
+<dt id="protocol-txnencoding">[protocol-txnencoding]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#txnencoding">Zcash Protocol Specification, Version 2021.2.16. Section 7.1: Transaction Encoding and Consensus</a></dd>
+<dt id="zip-0200">[zip-0200]</dt>
+<dd><a href="zip-0200.html">ZIP 200: Network Upgrade Mechanism</a></dd>
+<dt id="zip-0201">[zip-0201]</dt>
+<dd><a href="zip-0201.html">ZIP 201: Network Peer Management for Overwinter</a></dd>
+<dt id="zip-0207">[zip-0207]</dt>
+<dd><a href="zip-0207.html">ZIP 207: Funding Streams</a></dd>
+<dt id="zip-0211">[zip-0211]</dt>
+<dd><a href="zip-0211.html">ZIP 211: Disabling Addition of New Value to the Sprout Value Pool</a></dd>
+<dt id="zip-0212">[zip-0212]</dt>
+<dd><a href="zip-0212.html">ZIP 212: Allow Recipient to Derive Sapling Ephemeral Secret from Note Plaintext</a></dd>
+<dt id="zip-0214">[zip-0214]</dt>
+<dd><a href="zip-0214.html">ZIP 214: Consensus rules for a Zcash Development Fund</a></dd>
+<dt id="zip-0215">[zip-0215]</dt>
+<dd><a href="zip-0215.html">ZIP 215: Explicitly Defining and Modifying Ed25519 Validation Rules</a></dd>
+<dt id="zip-0243">[zip-0243]</dt>
+<dd><a href="zip-0243.html">ZIP 243: Transaction Signature Validation for Sapling</a></dd>
+<dt id="zip-1014">[zip-1014]</dt>
+<dd><a href="zip-1014.html">ZIP 1014: Establishing a Dev Fund for ECC, ZF, and Major Grants</a></dd>
+</dl>
+</section>
+</main>
+</body>
+</html>

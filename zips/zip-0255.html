@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="ste-source" content="zips/zip-0255.md@c41951cc43">
+<title>ZIP 255: Deployment of the NU6.1 Network Upgrade (STE)</title>
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<header class="site-head"><a href="../index.html">Zcash in Simplified Technical English</a></header>
+<main>
+<p class="ste-note">This page is the Simplified Technical English version of ZIP 255. The <a href="https://zips.z.cash/zip-0255">source ZIP</a> is the normative text. Read the <a href="../rules.html">writing rules</a> to understand the marked words.</p>
+
+<h1>ZIP 255: Deployment of the NU6.1 Network Upgrade</h1>
+
+<pre>ZIP: 255
+Title: Deployment of the NU6.1 Network Upgrade
+Owners: Daira-Emma Hopwood &lt;daira@jacaranda.org&gt;
+Credits: Arya
+Status: Final
+Category: Consensus / Network
+Created: 2025-05-06
+License: MIT
+Discussions-To: &lt;https://github.com/zcash/zips/issues/1011&gt;</pre>
+
+<section id="terminology">
+<h2>Terminology</h2>
+<p>On this page, STE words are in the place of the BCP 14 key words of the source. Refer to the <a href="../rules.html#keywords">key word table</a>.</p>
+<p>The term "network upgrade" in this document has the meaning in ZIP 200 <a class="ref" href="#zip-0200">[zip-0200]</a>.</p>
+<p>The character § is used for references to sections of the Zcash Protocol Specification <a class="ref" href="#protocol">[protocol]</a>.</p>
+<p>The terms "Mainnet" and "Testnet" have the meaning in § 3.12 ‘Mainnet and Testnet’ <a class="ref" href="#protocol-networks">[protocol-networks]</a>.</p>
+</section>
+
+<section id="abstract">
+<h2>Abstract</h2>
+<p>This ZIP contains the definition of the deployment of the NU6.1 network upgrade.</p>
+</section>
+
+<section id="specification">
+<h2>Specification</h2>
+
+<section id="nu6.1deployment">
+<h3>NU6.1 deployment</h3>
+<p>The primary sources of information about the NU6.1 changes to the consensus protocol are:</p>
+<ul class="verbatim">
+<li>The Zcash Protocol Specification <a class="ref" href="#protocol">[protocol]</a>.</li>
+<li>ZIP 200: Network Upgrade Mechanism <a class="ref" href="#zip-0200">[zip-0200]</a>.</li>
+<li>ZIP 271: Deferred Dev Fund Lockbox Disbursement <a class="ref" href="#zip-0271">[zip-0271]</a>.</li>
+<li>ZIP 1016: Community And Coinholder Funding Model <a class="ref" href="#zip-1016">[zip-1016]</a>.</li>
+</ul>
+<p>The network handshake and peer management mechanisms that are defined in ZIP 201 <a class="ref" href="#zip-0201">[zip-0201]</a> also apply to this network upgrade.</p>
+<p>These are the network upgrade constants <a class="ref" href="#zip-0200">[zip-0200]</a> for the NU6.1 network upgrade:</p>
+<dl>
+<dt>CONSENSUS_BRANCH_ID</dt>
+<dd><code>0x4DEC4DF0</code></dd>
+<dt>ACTIVATION_HEIGHT (NU6.1)</dt>
+<dd>
+<p>Testnet: 3536500</p>
+<p>Mainnet: 3146400</p>
+</dd>
+<dt>MIN_NETWORK_PROTOCOL_VERSION (NU6.1)</dt>
+<dd>
+<p>Testnet: <code>170130</code></p>
+<p>Mainnet: <code>170140</code></p>
+</dd>
+</dl>
+<p>For each network (Testnet and Mainnet), this requirement applies to the nodes that are compatible with NU6.1 activation on that network. These nodes <span class="kw" data-bcp14="MUST" tabindex="0">must</span> advertise a network protocol version that is greater than or equal to the MIN_NETWORK_PROTOCOL_VERSION (NU6.1) for that activation.</p>
+</section>
+
+<section id="backwardcompatibility">
+<h3>Backward compatibility</h3>
+<p>Before the activation of the network upgrade on each network, NU6.1 nodes and pre-NU6.1 nodes are compatible and can connect to each other. But NU6.1 nodes prefer to connect to other NU6.1 nodes. Thus pre-NU6.1 nodes are gradually disconnected in the period before activation.</p>
+<p>After the activation of the network upgrade, pre-NU6.1 nodes can still accept the numerically larger protocol version of NU6.1 as valid. But after that activation, NU6.1 nodes always disconnect peers that use lower protocol versions.</p>
+</section>
+</section>
+
+<section id="references" class="verbatim">
+<h2>References</h2>
+<dl class="refs">
+<dt id="BCP14">[BCP14]</dt>
+<dd><a href="https://www.rfc-editor.org/info/bcp14">Information on BCP 14 — "RFC 2119: Key words for use in RFCs to Indicate Requirement Levels" and "RFC 8174: Ambiguity of Uppercase vs Lowercase in RFC 2119 Key Words"</a></dd>
+<dt id="protocol">[protocol]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf">Zcash Protocol Specification, Version 2025.6.0 or later</a></dd>
+<dt id="protocol-networks">[protocol-networks]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#networks">Zcash Protocol Specification, Version 2025.6.0 [NU6.1 proposal]. Section 3.12: Mainnet and Testnet</a></dd>
+<dt id="zip-0200">[zip-0200]</dt>
+<dd><a href="zip-0200.html">ZIP 200: Network Upgrade Mechanism</a></dd>
+<dt id="zip-0201">[zip-0201]</dt>
+<dd><a href="zip-0201.html">ZIP 201: Network Peer Management for Overwinter</a></dd>
+<dt id="zip-0271">[zip-0271]</dt>
+<dd><a href="zip-0271.html">ZIP 271: Deferred Dev Fund Lockbox Disbursement</a></dd>
+<dt id="zip-1016">[zip-1016]</dt>
+<dd><a href="zip-1016.html">ZIP 1016: Community and Coinholder Funding Model</a></dd>
+</dl>
+</section>
+</main>
+</body>
+</html>
