@@ -4,18 +4,21 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="ste-source" content="protocol/protocol.tex@c41951cc43">
-<title>Zcash Protocol Specification, 3. Concepts (STE)</title>
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.33/dist/katex.min.css" integrity="sha384-fgYS3VC1089n2J3rVcEbXDHlnDLQ9B2Y1hvpQ720q1NvxCduQqT4JoGc4u2QCnzE" crossorigin="anonymous">
+<title>Zcash Protocol Specification, 3. Concepts (STE) | Applied Zcash</title>
+<meta name="description" content="Zcash Protocol Specification, 3. Concepts, in Simplified Technical English. This page is an unofficial version. The source document is the normative text.">
+<link rel="canonical" href="https://appliedzcash.com/zips/protocol/concepts.html">
+<link rel="icon" href="../../images/mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../katex/katex.min.css">
 <link rel="stylesheet" href="../style.css">
 <script src="macros.js"></script>
 <script defer src="../context.js"></script>
-<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.33/dist/katex.min.js" integrity="sha384-YPHNAPyrxGS8BNnA7Q4ommqra8WQPEjooVSLzFgwgs8OXJBvadbyvx4QpfiFurGr" crossorigin="anonymous"></script>
-<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.33/dist/contrib/auto-render.min.js" integrity="sha384-JKXHIJf8PKPyDFptuKZoUyMRQJAmQKj4B4xyOca62ebJhciMYGiDdq/9twUUWyZH" crossorigin="anonymous" onload="renderMathInElement(document.body, {macros: window.ZCASH_MACROS, trust: true});"></script>
+<script defer src="../katex/katex.min.js"></script>
+<script defer src="../katex/auto-render.min.js" onload="renderMathInElement(document.body, {macros: window.ZCASH_MACROS, trust: true});"></script>
 </head>
 <body>
-<header class="site-head"><a href="../index.html">Zcash in Simplified Technical English</a></header>
+<header class="site-head"><a href="../../">Applied Zcash</a> <span aria-hidden="true">/</span> <a href="../index.html">Zcash in Simplified Technical English</a></header>
 <main>
-<p class="ste-note">This page is the Simplified Technical English version of section 3 of the Zcash Protocol Specification. The <a href="https://zips.z.cash/protocol/protocol.pdf">source specification</a> is the normative text. Read the <a href="../rules.html">writing rules</a> to understand the marked words.</p>
+<p class="ste-note">This page is an unofficial Simplified Technical English version of section 3 of the Zcash Protocol Specification. The <a href="https://zips.z.cash/protocol/protocol.pdf">source specification</a> is the normative text. Read the <a href="../rules.html">writing rules</a> to understand the marked words.</p>
 
 <h1>3. Concepts</h1>
 
@@ -433,7 +436,7 @@
 <p class="context-label">Context</p>
 <p>From the Canopy network upgrade, \(\vpubOld\) is zero in each JoinSplit description. This is a consensus rule. Thus no new value can go into the Sprout pool. Value that is already in the Sprout pool can still be spent.</p>
 <p>Transaction versions 2 to 4 have JoinSplit fields. Transaction versions 5 and later do not have JoinSplit fields.</p>
-<p class="context-src verbatim">From: <a href="https://zips.z.cash/protocol/protocol.pdf#joinsplitdesc">JoinSplit Descriptions</a>, <a href="https://zips.z.cash/protocol/protocol.pdf#txnencoding">Transaction Encoding and Consensus</a>, and <a href="../zips/zip-0211.html">ZIP 211</a></p>
+<p class="context-src verbatim">From: <a href="https://zips.z.cash/protocol/protocol.pdf#joinsplitdesc">JoinSplit Descriptions</a>, <a href="https://zips.z.cash/protocol/protocol.pdf#txnencoding">Transaction Encoding and Consensus</a>, and <a href="../zip-0211.html">ZIP 211</a></p>
 </aside>
 
 <p>A nullifier is revealed for each of the \(\NOld\) shielded inputs. These nullifiers are used to detect double-spends, as described in <a href="#nullifierset">Nullifier Sets</a>.</p>
@@ -512,7 +515,7 @@
 <p class="context-label">Context</p>
 <p>Each Action has one spent note and one created note. Each of these notes can be a dummy note. Thus the Actions hide the numbers of real spent notes and real created notes.</p>
 <p>Because of this property, the anonymity set of the Orchard pool increases more rapidly than the anonymity set of the Sapling pool.</p>
-<p class="context-src verbatim">From: <a href="../zips/zip-0224.html#circuit">ZIP 224, Circuit</a>, and <a href="../zips/zip-0224.html#security-and-privacy-considerations">ZIP 224, Security and Privacy Considerations</a></p>
+<p class="context-src verbatim">From: <a href="../zip-0224.html#circuit">ZIP 224, Circuit</a>, and <a href="../zip-0224.html#security-and-privacy-considerations">ZIP 224, Security and Privacy Considerations</a></p>
 </aside>
 
 <p>In an Action transfer, a note \(\nOld{}\) is spent, and a note \(\nNew{}\) is created. The Action description of the transfer includes a Pedersen value commitment to the net value. The net value is the value of the spent note minus the value of the created note. For this commitment, refer also to <a href="introduction.html#fn-orchardvaluecommitments">note 2 of High-level Overview</a>.</p>
@@ -622,7 +625,7 @@
 
 <p><span class="nu-canopy">[Pre-Canopy]</span> The block subsidy contains a <dfn>miner subsidy</dfn> and a <dfn>Founders' Reward</dfn>.</p>
 
-<p class="nu-canopy">[Canopy onward] The block subsidy contains a miner subsidy and a series of <dfn>funding streams</dfn> (refer to <a href="../zips/zip-0207.html">ZIP 207</a>).</p>
+<p class="nu-canopy">[Canopy onward] The block subsidy contains a miner subsidy and a series of <dfn>funding streams</dfn> (refer to <a href="../zip-0207.html">ZIP 207</a>).</p>
 
 <p>As in Bitcoin, the miner of a block also receives transaction fees<span class="nu-nu7"> (before NU7), or \(\MinerFees(\BlockHeight)\) (NU7 onward)</span>. For transaction fees, refer to <a href="#transactions">Transactions and Treestates</a>.</p>
 
@@ -645,7 +648,7 @@
 <li>fees that coinbase transactions left unclaimed before NU6</li>
 </ul>
 <p>From the NSM reissuance height, a fixed part of the current NSM Value Balance is issued in each block. Thus these funds are reissued along a smooth curve, in addition to the halving schedule.</p>
-<p class="context-src verbatim">From: <a href="../zips/zip-0237.html#terminology">ZIP 237, Terminology</a>, and <a href="../zips/zip-0237.html#abstract">ZIP 237, Abstract</a></p>
+<p class="context-src verbatim">From: <a href="../zip-0237.html#terminology">ZIP 237, Terminology</a>, and <a href="../zip-0237.html#abstract">ZIP 237, Abstract</a></p>
 </aside>
 </section>
 
@@ -733,11 +736,11 @@
 <dt id="ZIP-32">[ZIP-32]</dt>
 <dd>Jack Grigg and Daira-Emma Hopwood. <a href="https://zips.z.cash/zip-0032">Shielded Hierarchical Deterministic Wallets</a></dd>
 <dt id="ZIP-212">[ZIP-212]</dt>
-<dd>Sean Bowe. <a href="../zips/zip-0212.html">Allow Recipient to Derive Sapling Ephemeral Secret from Note Plaintext</a></dd>
+<dd>Sean Bowe. <a href="../zip-0212.html">Allow Recipient to Derive Sapling Ephemeral Secret from Note Plaintext</a></dd>
 <dt id="ZIP-239">[ZIP-239]</dt>
 <dd>Daira-Emma Hopwood and Jack Grigg. <a href="https://zips.z.cash/zip-0239">Relay of Version 5 Transactions</a></dd>
 <dt id="ZIP-244">[ZIP-244]</dt>
-<dd>Kris Nuttycombe, Daira-Emma Hopwood, and Jack Grigg. <a href="../zips/zip-0244.html">Transaction Identifier Non-Malleability</a></dd>
+<dd>Kris Nuttycombe, Daira-Emma Hopwood, and Jack Grigg. <a href="../zip-0244.html">Transaction Identifier Non-Malleability</a></dd>
 <dt id="ZIP-302">[ZIP-302]</dt>
 <dd>Jay Graber and Jack Grigg. <a href="https://zips.z.cash/zip-0302">Standardized Memo Field Format</a></dd>
 <dt id="ZIP-326">[ZIP-326]</dt>
