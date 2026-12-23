@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="ste-source" content="zips/draft-arya-dairaemma-disable-addition-of-transparent-chain-value.md@c41951cc43">
+<title>Disabling Addition of New Value to the Transparent Chain Value Pool (STE)</title>
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<header class="site-head"><a href="../index.html">Zcash in Simplified Technical English</a></header>
+<main>
+<p class="ste-note">This page is the Simplified Technical English version of a ZIP draft that has no number. The <a href="https://zips.z.cash/draft-arya-dairaemma-disable-addition-of-transparent-chain-value">source ZIP draft</a> is the normative text. Read the <a href="../rules.html">writing rules</a> to understand the marked words.</p>
+
+<h1>Disabling Addition of New Value to the Transparent Chain Value Pool</h1>
+
+<pre>ZIP: XXX
+Title: Disabling Addition of New Value to the Transparent Chain Value Pool
+Owners: Arya &lt;arya@zfnd.org&gt;
+        Daira-Emma Hopwood &lt;daira@jacaranda.org&gt;
+Status: Draft
+Category: Consensus
+Created: 2025-08-13
+License: MIT
+Discussions-To: &lt;https://github.com/zcash/zips/issues/1115&gt;
+Pull-Request: &lt;https://github.com/zcash/zips/pull/1067&gt;</pre>
+
+<section id="terminology">
+<h2>Terminology</h2>
+<p>On this page, STE words are in the place of the BCP 14 key words of the source. Refer to the <a href="../rules.html#keywords">key word table</a>.</p>
+<p>The term "network upgrade" in this document has the meaning that is given in ZIP 200. <a class="ref" href="#zip-0200">[zip-0200]</a></p>
+<p>The character § is used in references to sections of the Zcash Protocol Specification. <a class="ref" href="#protocol">[protocol]</a></p>
+<p>In this document, the "transparent protocol" is the payment protocol that is derived from Bitcoin and that has no privacy.</p>
+<p>In this document, the "Sprout shielded protocol" is the shielded payment protocol that was present at Zcash launch. <a class="ref" href="#protocol">[protocol]</a></p>
+<p>In this document, the "Sapling shielded protocol" is the shielded payment protocol that was added in the Sapling network upgrade. <a class="ref" href="#zip-0205">[zip-0205]</a></p>
+<p>In this document, the "Orchard shielded protocol" is the shielded payment protocol that was added in the NU5 network upgrade. <a class="ref" href="#zip-0252">[zip-0252]</a></p>
+<p>The term "transparent chain value pool balance" in this document has the meaning that is given in § 4.17 <span class="verbatim">‘Chain Value Pool Balances’</span>. <a class="ref" href="#protocol-chainvaluepoolbalances">[protocol-chainvaluepoolbalances]</a></p>
+</section>
+
+<section id="abstract">
+<h2>Abstract</h2>
+<p>With this ZIP draft, it is not possible to add new value to the transparent chain value pool balance. This is a step toward the ability to remove the transparent protocol. The effects are a decrease in the total complexity and attack surface of Zcash and an increase in user privacy. These effects occur without the loss of the funds of users.</p>
+</section>
+
+<section id="motivation">
+<h2>Motivation</h2>
+<p>This ZIP draft has three separate major motivations:</p>
+<ul>
+<li>
+<p>Zcash is a private block chain. Thus user expectations of privacy are better protected if the transparent pool is deprecated. The transparent pool is not private.</p>
+</li>
+<li>
+<p>At the launch of the Zcash network, two payment protocols were supported. One was the Sprout shielded protocol. The Sprout shielded protocol was based relatively closely on the original Zerocash proposal <a class="ref" href="#zerocash">[zerocash]</a>. The other was the transparent protocol that is derived from Bitcoin.</p>
+<p>Later, the Sprout shielded protocol was made obsolete by the Sapling shielded protocol and then by the Orchard shielded protocol. Significant efficiency and functionality improvements for shielded transactions were added with these two protocols. The transparent protocol stayed largely the same.</p>
+<p>The removal of the ability to add to the transparent chain value pool balance is a first step toward these two decreases:</p>
+<ul>
+<li>A decrease in complexity and potential risk in the Zcash protocol as a whole.</li>
+<li>A decrease in potential user confusion about the level of privacy that users get from Zcash.</li>
+</ul>
+</li>
+<li>
+<p>The transparent scripting system is too complicated to implement in a zk-SNARK circuit. Thus likely approaches to the scaling of Zcash are not possible <a class="ref" href="#tachyon">[tachyon]</a>.</p>
+</li>
+</ul>
+<p>With this ZIP draft, it is not possible to add new value to the transparent chain value pool. Thus, with time, it is necessary to move funds into the Sapling or Orchard shielded pools.</p>
+<p>This has an implication for coinbase outputs. Coinbase outputs are these outputs:</p>
+<ul>
+<li>miner subsidy</li>
+<li>fees</li>
+<li>funding stream outputs</li>
+</ul>
+<p>When coinbase outputs are shielded, they cannot be unshielded later. The effect of this will be an increase in the total proportion of funds held in shielded pools relative to the transparent pool.</p>
+</section>
+
+<section id="specification">
+<h2>Specification</h2>
+<p>The definition of the <em>total transparent input value</em> of a transaction is as follows:</p>
+<ul>
+<li>If the transaction is a coinbase transaction, this value is the total input value of the transaction, as defined in § 7.1.2 <span class="verbatim">‘Transaction Consensus Rules’</span> <a class="ref" href="#protocol-txnconsensus">[protocol-txnconsensus]</a>.</li>
+<li>If the transaction is not a coinbase transaction, this value is the total value of the transparent inputs of the transaction.</li>
+</ul>
+<p>Consensus rule: The total value of transparent outputs in a transaction <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be less than or equal to its total transparent input value.</p>
+<p class="note">Note: The facility to send to transparent addresses is, and always was, <span class="kw" data-bcp14="OPTIONAL" tabindex="0">optional</span> for a particular Zcash wallet implementation. The same applies to the facility to supply transparent addresses where funds can be received.</p>
+</section>
+
+<section id="rationale">
+<h2>Rationale</h2>
+<p>This has an implication for coinbase outputs. Coinbase outputs are these outputs:</p>
+<ul>
+<li>miner subsidy</li>
+<li>fees</li>
+<li>funding stream outputs</li>
+</ul>
+<p>When coinbase outputs are shielded, they cannot be unshielded later. The effect of this will be an increase in the total proportion of funds held in shielded pools relative to the transparent pool.</p>
+<p>The necessary code changes are very small and simple, and their security is easy to analyse.</p>
+<p>This ZIP draft is similar to ZIP 211 <a class="ref" href="#zip-0211">[zip-0211]</a> in this way: with this ZIP draft, new funds cannot be added to the transparent chain value pool balance. ZIP 211 had the same effect on new funds for the Sprout chain value pool balance. The consensus rule does not have the same form, because the transparent protocol has no field that is equivalent to <code>vpub_old</code>.</p>
+<p>Rejected alternatives:</p>
+<ul>
+<li>Prohibit all transparent outputs (this alternative implies the proposed rule).</li>
+<li>Let each transaction have a maximum of one transparent output, in addition to the proposed rule.</li>
+</ul>
+<p>These alternatives were rejected because they seem too impractical at the time of this writing. In particular, there is the case of exchanges for whom the use of the transparent pool is necessary for regulatory reasons. With these alternatives, it is likely to be necessary for such exchanges to delist Zcash. Also, the ecosystem of decentralized exchanges that support Zcash is not sufficiently established to replace centralized exchanges in the role that they have today.</p>
+</section>
+
+<section id="securityandprivacyconsiderations">
+<h2>Security and Privacy Considerations</h2>
+<p>The security motivations for this change are in the Motivation section. The discussion of the privacy concerns that resulted in the current design is in the Rationale section.</p>
+<p>All implementations <span class="kw" data-bcp14="MUST" tabindex="0">must</span> change their behaviour at the same time, from the activation height of this ZIP draft. Thus there is no additional distinguisher between implementations.</p>
+</section>
+
+<section id="deployment">
+<h2>Deployment</h2>
+<p>At this time, there is no proposal to activate this ZIP draft in a specific network upgrade.</p>
+</section>
+
+<section id="referenceimplementation">
+<h2>Reference Implementation</h2>
+<p>TODO</p>
+</section>
+
+<section id="references" class="verbatim">
+<h2>References</h2>
+<dl class="refs">
+<dt id="BCP14">[BCP14]</dt>
+<dd><a href="https://www.rfc-editor.org/info/bcp14">Information on BCP 14 — "RFC 2119: Key words for use in RFCs to Indicate Requirement Levels" and "RFC 8174: Ambiguity of Uppercase vs Lowercase in RFC 2119 Key Words"</a></dd>
+<dt id="zip-0200">[zip-0200]</dt>
+<dd><a href="zip-0200.html">ZIP 200: Network Upgrade Mechanism</a></dd>
+<dt id="protocol">[protocol]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf">Zcash Protocol Specification, Version 2025.6.2 [NU6.1] or later</a></dd>
+<dt id="protocol-chainvaluepoolbalances">[protocol-chainvaluepoolbalances]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#chainvaluepoolbalances">Zcash Protocol Specification, Version 2025.6.2 [NU6.1]. Section 4.17: Chain Value Pool Balances</a></dd>
+<dt id="protocol-txnconsensus">[protocol-txnconsensus]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#txnconsensus">Zcash Protocol Specification, Version 2025.6.2 [NU6.1]. Section 7.1.2: Transaction Consensus Rules</a></dd>
+<dt id="zip-0205">[zip-0205]</dt>
+<dd><a href="zip-0205.html">ZIP 205: Deployment of the Sapling Network Upgrade</a></dd>
+<dt id="zip-0211">[zip-0211]</dt>
+<dd><a href="zip-0211.html">ZIP 211: Disabling Addition of New Value to the Sprout Chain Value Pool</a></dd>
+<dt id="zip-0252">[zip-0252]</dt>
+<dd><a href="zip-0252.html">ZIP 252: Deployment of the NU5 Network Upgrade</a></dd>
+<dt id="zerocash">[zerocash]</dt>
+<dd><a href="https://eprint.iacr.org/2014/349">Zerocash: Decentralized Anonymous Payments from Bitcoin (extended version)</a></dd>
+<dt id="tachyon">[tachyon]</dt>
+<dd><a href="https://seanbowe.com/blog/tachyon-scaling-zcash-oblivious-synchronization/">Tachyon: Scaling Zcash with Oblivious Synchronization</a></dd>
+</dl>
+</section>
+</main>
+</body>
+</html>

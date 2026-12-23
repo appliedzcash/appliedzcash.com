@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="ste-source" content="zips/zip-0325.md@c41951cc43">
+<title>ZIP 325: Account Metadata Keys (STE)</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.33/dist/katex.min.css" integrity="sha384-fgYS3VC1089n2J3rVcEbXDHlnDLQ9B2Y1hvpQ720q1NvxCduQqT4JoGc4u2QCnzE" crossorigin="anonymous">
+<link rel="stylesheet" href="../style.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.33/dist/katex.min.js" integrity="sha384-YPHNAPyrxGS8BNnA7Q4ommqra8WQPEjooVSLzFgwgs8OXJBvadbyvx4QpfiFurGr" crossorigin="anonymous"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.33/dist/contrib/auto-render.min.js" integrity="sha384-JKXHIJf8PKPyDFptuKZoUyMRQJAmQKj4B4xyOca62ebJhciMYGiDdq/9twUUWyZH" crossorigin="anonymous" onload="renderMathInElement(document.body);"></script>
+</head>
+<body>
+<header class="site-head"><a href="../index.html">Zcash in Simplified Technical English</a></header>
+<main>
+<p class="ste-note">This page is the Simplified Technical English version of ZIP 325. The <a href="https://zips.z.cash/zip-0325">source ZIP</a> is the normative text. Read the <a href="../rules.html">writing rules</a> to understand the marked words.</p>
+
+<h1>ZIP 325: Account Metadata Keys</h1>
+
+<pre>ZIP: 325
+Title: Account Metadata Keys
+Owners: Jack Grigg &lt;thestr4d@gmail.com&gt;
+        Daira-Emma Hopwood &lt;daira@jacaranda.org&gt;
+        Kris Nuttycombe &lt;kris@nutty.land&gt;
+Status: Draft
+Category: Standards / Wallet
+Created: 2025-02-18
+License: MIT
+Discussions-To: &lt;https://github.com/zcash/zips/issues/1233&gt;
+Pull-Request: &lt;https://github.com/zcash/zips/pull/979&gt;</pre>
+
+<section id="terminology">
+<h2>Terminology</h2>
+<p>On this page, STE words are in the place of the BCP 14 key words of the source. Refer to the <a href="../rules.html#keywords">key word table</a>.</p>
+</section>
+
+<section id="abstract">
+<h2>Abstract</h2>
+<p>This ZIP contains the specification of the key tree for Account Metadata Keys. These keys are derived from the same seed as a ZIP 32 <a class="ref" href="#zip-0032">[zip-0032]</a> account. Wallets can use these keys to derive encryption keys for local / off-chain metadata.</p>
+</section>
+
+<section id="motivation">
+<h2>Motivation</h2>
+<p>The main data source of a wallet is the Zcash chain. From the chain, a wallet can do these tasks and other tasks:</p>
+<ul>
+<li>Find the notes that an account received.</li>
+<li>Find if those notes are spent.</li>
+<li>Create witnesses for spending.</li>
+<li>Recover on-chain memo data.</li>
+</ul>
+<p>But wallets also create large quantities of off-chain metadata during their use. Examples of this metadata are:</p>
+<ul>
+<li>Local annotations about transactions in the wallet.</li>
+<li>Mappings between Zcash addresses and recipient names that have a meaning for the user.</li>
+<li>The exchange rate from ZEC to a different currency that was used to calculate the quantity of ZEC to send in a payment.</li>
+</ul>
+<p>This metadata has value for users. It is very important to make sure that this metadata is backed up. The device of a user can be erased or lost. If the user then recovers the wallet from a backed-up mnemonic phrase, the user loses all of this metadata if it is not stored somewhere.</p>
+<p>For other types of mobile device data, users expect that the normal backup storage of their device contains their data (or most of their data). In that case, access to the related account (for example, an Apple or Google account) is sufficient for data recovery.</p>
+<p>But some metadata can be very sensitive, such as mappings between Zcash addresses and recipient names. Thus <span class="kw" data-bcp14="may" tabindex="0">it is possible that</span> users do not want this metadata to be backed up unencrypted in the normal backup storage of their device. Also, on-chain data cannot be changed. Thus <span class="kw" data-bcp14="may" tabindex="0">it is possible that</span> the permanent storage of metadata in transaction memo fields is also not an option.</p>
+<p>Also, at this time, users back up only one secret (a mnemonic seed phrase), and only one time. This backup is sufficient to recover all information for the accounts that are derived from that secret. If metadata is encrypted with independent key material, it is also necessary to back up these keys. Then wallet restoration becomes fragile.</p>
+</section>
+
+<section id="requirements">
+<h2>Requirements</h2>
+<ul>
+<li><span class="kw" data-bcp14="should" tabindex="0">We recommend that</span> it is not necessary for users to update their existing backups of secret material.</li>
+<li><span class="kw" data-bcp14="should" tabindex="0">We recommend that</span> it is possible to store metadata about accounts with a spend authority that the wallet does not control (that is, imported UFVKs).</li>
+<li>It <span class="kw" data-bcp14="must" tabindex="0">must</span> be possible to extend the key tree in the future.</li>
+</ul>
+</section>
+
+<section id="specification">
+<h2>Specification</h2>
+
+<section id="metadatakeytree">
+<h3>Metadata key tree</h3>
+<p>This ZIP is the registration of this ZIP 32 Registered Key Derivation <a class="ref" href="#zip-0032-rkd">[zip-0032-rkd]</a> tree:</p>
+<ul>
+<li>\(\mathsf{ContextString} = \texttt{“MetadataKeys”}\)</li>
+<li>\(\mathsf{ZipNumber} = 325\)</li>
+</ul>
+<p>The specification below has more detail. The tree has this general structure:</p>
+<ul>
+<li>\(m_{\mathsf{metadata}}\): Metadata Key tree
+<ul>
+<li>\(m_{\mathsf{metadata}} / 325' / \mathsf{coinType}' / \mathsf{account}'\) - Account Metadata Key
+<ul>
+<li>\(\ldots / 0'\) - Account-level Inherent Metadata Key
+<ul>
+<li>\(\ldots / \ldots\) - (Reserved for future updates to this ZIP)</li>
+<li>\(\ldots / (\mathtt{0x7FFFFFFF}', \mathsf{PrivateUseSubject})\) - Private-use Inherent Metadata Key</li>
+</ul></li>
+<li>\(\ldots / 1'\) - Account-level External Metadata Key
+<ul>
+<li>\(\ldots / (0', \mathsf{FVKTypedItem})\) - Imported UFVK Metadata Key
+<ul>
+<li>\(\ldots / \ldots\) - (Reserved for future updates to this ZIP)</li>
+<li>\(\ldots / (\mathtt{0x7FFFFFFF}', \mathsf{PrivateUseSubject})\) - Private-use External Metadata Key</li>
+</ul></li>
+<li>\(\ldots / \ldots\) - (Reserved for future updates to this ZIP)</li>
+</ul></li>
+<li>\(\ldots / \ldots\) - (Reserved for future updates to this ZIP)</li>
+</ul></li>
+</ul></li>
+</ul>
+<p>Non-leaf keys in the key tree <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> be used directly to encrypt metadata. Encryption keys are leaves in this key tree. The only exception is private-use keys. (A part of the key derivation of private-use keys is outside the scope of this specification.) Encryption keys <span class="kw" data-bcp14="MAY" tabindex="0">can</span> be derived from the private-use key leaves.</p>
+
+<section id="accountmetadatakey">
+<h4>Account Metadata Key</h4>
+<p>The Account Metadata Key is the root of a subtree that is related to a ZIP 32 account. That account is represented at a different location in the full tree. The Account Metadata Key is derived from the seed \(\mathsf{S}\) as follows:</p>
+<p>\(\mathsf{AccountMetadataKey} = \mathsf{CKDreg}(\mathsf{CKDreg}(\mathsf{RegKD}(\texttt{“MetadataKeys”}, \mathsf{S}, 325), \mathsf{coinType}, [\,]), \mathsf{account}, [\,])\)</p>
+<p>In path notation, the derivation is:</p>
+<pre>m_metadata / 325' / coin_type' / account'</pre>
+</section>
+
+<section id="inherentmetadatakeys">
+<h4>Inherent metadata keys</h4>
+<p>The subtree of the Account-level Inherent Metadata Key contains keys that are used for metadata. This metadata is related to the account of the Account Metadata Key. The Account-level Inherent Metadata Key is derived as follows:</p>
+<p>\(\mathsf{CKDreg}(\mathsf{AccountMetadataKey}, 0, [\,])\)</p>
+</section>
+
+<section id="externalmetadatakeys">
+<h4>External metadata keys</h4>
+<p>The subtree of the Account-level External Metadata Key contains keys that are used for metadata related to imported UFVKs. The inherent metadata keys have the inherent domain separation that is supplied by the account index. But here, the domain separation between metadata keys is supplied by the UFVKs themselves.</p>
+<p>In general, UFVKs <span class="kw" data-bcp14="may" tabindex="0">can</span> change with time. (The causes are the inclusion of new FVK items with a higher preference, or the removal of older deprecated FVK items.) Thus it is not certain that exactly the same set of FVK items is present at backup creation time and at recovery time. As an alternative, the most preferred FVK item in a UFVK is used as the domain where keys can be generated. The Imported UFVK Metadata Key is derived as follows:</p>
+<p>\(\mathsf{CKDreg}(\mathsf{CKDreg}(\mathsf{AccountMetadataKey}, 1, [\,]), 0, \mathsf{FVKTypedItem})\)</p>
+<p>In this expression, \(\mathsf{FVKTypedItem}\) is the encoding of the most preferred FVK item in the ZIP 316 raw encoding of a UFVK. <a class="ref" href="#zip-0316">[zip-0316]</a></p>
+<p><span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> the Imported UFVK Metadata Key trees are used in the ZIP 316 preference order: <a class="ref" href="#zip-0316">[zip-0316]</a></p>
+<ul>
+<li>For encryption-like usage, <span class="kw" data-bcp14="SHOULD" tabindex="0">we recommend that</span> the key tree for the most preferred FVK item in a UFVK is used.</li>
+<li>For decryption-like usage, <span class="kw" data-bcp14="SHOULD" tabindex="0">we recommend that</span> each key tree is tried in preference order until metadata can be recovered. If metadata is recovered through an FVK item that is not the most preferred, <span class="kw" data-bcp14="SHOULD" tabindex="0">we recommend that</span> wallets update their metadata backups. For this update, <span class="kw" data-bcp14="SHOULD" tabindex="0">we recommend that</span> wallets encrypt the metadata again with the key tree for the most preferred FVK item.</li>
+</ul>
+</section>
+</section>
+
+<section id="standardisedmetadataprotocols">
+<h3>Standardised metadata protocols</h3>
+<p>These metadata protocols are standardised:</p>
+<ul>
+<li>None at the time of writing.</li>
+</ul>
+<p>The remaining range of child indices from 0 to \(\texttt{0x7FFFFFFE}\) inclusive is reserved for future updates to this ZIP. Wallet developers can propose new standardised metadata protocols. To propose a protocol, a wallet developer writes a 2000-series ZIP that contains the specification of the protocol as an update to this ZIP.</p>
+</section>
+
+<section id="private-usemetadatakeys">
+<h3>Private-use metadata keys</h3>
+<p>In some contexts, it is necessary to derive ad-hoc key trees for private use by wallets. This derivation occurs without ecosystem coordination and without compatibility guarantees of any type. In the key tree of this ZIP, child index \(\mathtt{0x7FFFFFFF}\) is reserved for this purpose. (This child index is the maximum valid hardened child index.)</p>
+<ol class="procedure">
+<li>Let \(K\) be the Account-level Inherent Metadata Key or an Imported UFVK Metadata Key.</li>
+<li>Let \(\mathsf{PrivateUseSubject}\) be a globally unique non-empty sequence of a maximum of 252 bytes. This sequence is the identifier of the applicable private-use context.</li>
+<li>Return \(\mathsf{CKDreg}(K, \mathtt{0x7FFFFFFF}, \mathsf{PrivateUseSubject})\).</li>
+</ol>
+<p class="note">Warning: It is the responsibility of wallet developers to make sure that they do not use colliding \(\mathsf{PrivateUseSubject}\) values. It is also their responsibility to analyse their private use for all security risks related to possible cross-protocol attacks. (These attacks are possible if two wallet developers select a colliding \(\mathsf{PrivateUseSubject}\) by chance.) <span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> wallet developers who do not want to accept these risks propose new standardised metadata protocols as an alternative. The purpose is to get the benefit of ecosystem coordination and review.</p>
+<p class="note">Note: Zashi uses the string \(\texttt{“metadata”}\) for one of its \(\mathsf{PrivateUseSubject}\) use cases. This is an example of a bad selection of a private-use name. The reason is that the string includes no wallet-specific prefix such as \(\texttt{“Zashi”}\), and no version number.</p>
+</section>
+</section>
+
+<section id="referenceimplementation">
+<h2>Reference implementation</h2>
+<ul>
+<li><a href="https://github.com/Electric-Coin-Company/zcash-android-wallet-sdk/pull/1686">https://github.com/Electric-Coin-Company/zcash-android-wallet-sdk/pull/1686</a></li>
+</ul>
+</section>
+
+<section id="references" class="verbatim">
+<h2>References</h2>
+<dl class="refs">
+<dt id="BCP14">[BCP14]</dt>
+<dd><a href="https://www.rfc-editor.org/info/bcp14">Information on BCP 14 — "RFC 2119: Key words for use in RFCs to Indicate Requirement Levels" and "RFC 8174: Ambiguity of Uppercase vs Lowercase in RFC 2119 Key Words"</a></dd>
+<dt id="zip-0032">[zip-0032]</dt>
+<dd><a href="zip-0032.html">ZIP 32: Shielded Hierarchical Deterministic Wallets</a></dd>
+<dt id="zip-0032-rkd">[zip-0032-rkd]</dt>
+<dd><a href="zip-0032.html#specification-registered-key-derivation">ZIP 32: Shielded Hierarchical Deterministic Wallets, Section: Registered key derivation</a></dd>
+<dt id="zip-0316">[zip-0316]</dt>
+<dd><a href="zip-0316.html">ZIP 316: Unified Addresses and Unified Viewing Keys</a></dd>
+</dl>
+</section>
+</main>
+</body>
+</html>

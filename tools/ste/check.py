@@ -262,10 +262,13 @@ def strip_blocks(text, is_rst):
             continue
         if not is_rst and line.strip().startswith("$$"):
             body = line.strip()[2:]
-            while not body.rstrip().endswith("$$") and i + 1 < len(lines):
+            while "$$" not in body and i + 1 < len(lines):
                 i += 1
                 body += "\n" + lines[i]
-            math.append(body.rstrip()[:-2])
+            body, _, rest = body.partition("$$")
+            math.append(body.rstrip())
+            if rest.strip():
+                prose.append(rest)   # text after the closing $$ on the same line
             i += 1
             continue
         directive = re.match(r"\s*\.\. ([\w-]+)::\s*(.*)$", line) if is_rst else None
@@ -315,12 +318,16 @@ def check_source(page, upstream, math):
     prose = re.sub(r"(?m)^(\[\^[^\]]+\]:|\.\. \[#[^\]]+\]).*$", "", prose)   # reference definitions
     prose = re.sub(r"(?m)^\s*([=\-`~^\"'#*+.:_])\1{2,}\s*$", "", prose)   # rst heading underlines
 
-    src_math += [m.group(1) for m in re.finditer(r":math:`([^`]+)`", prose)]
+    if not is_rst:
+        prose = prose.replace("\\`", " ")   # an escaped backtick is text, not the start of a code span
+    # Code spans come first: a span can show markup such as :math:`...` as an example.
+    src_code = [m.group(1) for m in re.finditer(r"``(.+?)``(?!`)", prose, re.S)]   # a code span can go over two lines
+    prose = re.sub(r"``.+?``(?!`)", " ", prose, flags=re.S)
+    # In an rst table, a :math: role can go over two or more rows of a cell: remove the cell borders.
+    src_math += [re.sub(r"\s*\|[ \t]*\n[ \t]*\|(?:[ \t]*\|)*[ \t]*", " ", m.group(1)) for m in re.finditer(r":math:`([^`]+)`", prose)]
     prose = re.sub(r":math:`[^`]+`", " ", prose)
     src_math += [m.group(1) for m in re.finditer(r"(?<![\\$])\$(?!\s)([^$]{1,400}?)(?<![\s\\])\$(?!\d)", prose)]
     prose = re.sub(r"(?<![\\$])\$(?!\s)[^$]{1,400}?(?<![\s\\])\$(?!\d)", " ", prose)
-    src_code = [m.group(1) for m in re.finditer(r"``(.+?)``", prose)]
-    prose = re.sub(r"``.+?``", " ", prose)
     if not is_rst:
         src_code += [m.group(1) for m in re.finditer(r"`([^`\n]+)`", prose)]
         prose = re.sub(r"`[^`\n]+`", " ", prose)

@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="ste-source" content="zips/zip-0313.rst@c41951cc43">
+<title>ZIP 313: Reduce Conventional Transaction Fee to 1000 zatoshis (STE)</title>
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<header class="site-head"><a href="../index.html">Zcash in Simplified Technical English</a></header>
+<main>
+<p class="ste-note">This page is the Simplified Technical English version of ZIP 313. The <a href="https://zips.z.cash/zip-0313">source ZIP</a> is the normative text. Read the <a href="../rules.html">writing rules</a> to understand the marked words.</p>
+
+<h1>ZIP 313: Reduce Conventional Transaction Fee to 1000 zatoshis</h1>
+
+<pre>ZIP: 313
+Title: Reduce Conventional Transaction Fee to 1000 zatoshis
+Owners: Aditya Bharadwaj &lt;nighthawkwallet@protonmail.com&gt;
+Credits: Daira-Emma Hopwood
+         Deirdre Connolly
+         Nathan Wilcox
+Status: Obsolete
+Obsoleted-By: 317
+Category: Wallet
+Created: 2020-10-11
+License: MIT
+Discussions-To: &lt;https://forum.zcashcommunity.com/t/zip-reduce-default-shielded-transaction-fee-to-1000-zats/37566&gt;
+Pull-Request: &lt;https://github.com/zcash/zips/pull/408&gt;</pre>
+
+<section id="terminology">
+<h2>Terminology</h2>
+<p>On this page, STE words are in the place of the BCP 14 key words of the source. Refer to the <a href="../rules.html#keywords">key word table</a>.</p>
+<p>In this document, the "conventional transaction fee" is the value of a transaction fee that has these two properties:</p>
+<ul>
+<li>Wallets use this value by convention.</li>
+<li>A user can reasonably expect miners on the Zcash network to accept this value to include a transaction in a block.</li>
+</ul>
+</section>
+
+<section id="abstract">
+<h2>Abstract</h2>
+<p>The goal of this ZIP has two parts. The first part is to bring these groups together for social consensus on a decrease of the conventional transaction fees:</p>
+<ul>
+<li>Wallet developers.</li>
+<li>Miners.</li>
+<li>Zcash users.</li>
+</ul>
+<p>The second part is to get a decrease of the Zcash conventional transaction fee from 10,000 zatoshis to 1,000 zatoshis.</p>
+<p>In addition, in this specification, the transaction fees of different kinds of transaction are aligned. The proposal for this alignment is in <a class="ref" href="#zcash-2942">[zcash-2942]</a>. The kinds of transaction are:</p>
+<ul>
+<li>Transactions with shielded addresses.</li>
+<li>Transactions with transparent addresses.</li>
+<li>Transactions with the two types of address.</li>
+</ul>
+<div class="note">
+<p>Warning: This ZIP is obsolete. ZIP 317 <a class="ref" href="#zip-0317">[zip-0317]</a> is its replacement. In particular, a transaction with the 1,000-zatoshi fee of this ZIP is treated as a transaction that has no "paid actions". Thus such a transaction has a lower priority in the <span class="kw" data-bcp14="RECOMMENDED" tabindex="0">recommended</span> algorithm for block template construction in ZIP 317.</p>
+<p>If such a transaction has more than 50 logical actions, that algorithm never includes it. Thus it is not in block templates that <code>zcashd</code> or <code>zebrad</code> creates with the default parameters.</p>
+<p>The low fee penalty that is specified in ZIP 401 <a class="ref" href="#zip-0401">[zip-0401]</a> also applies to such a transaction. With this penalty, it is more likely that such a transaction is evicted from the mempool and is not mined.</p>
+<p><span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> wallets start to use ZIP 317 fees as quickly as is practical.</p>
+</div>
+</section>
+
+<section id="motivation">
+<h2>Motivation</h2>
+<p>At this time, the conventional transaction fee is 0.0001 ZEC, or 10,000 zatoshis. For example, at a ZEC market price of USD 100, a user can send 10,000 transactions for 1 ZEC. The result is 1 U.S. cent for each transaction. This cost increases with each increase in the price of ZEC.</p>
+<p>As the adoption of light wallets on mobile clients increases, many users will be new to the Zcash ecosystem. The sender pays the transaction fees, and the receiver does not. This fact is new information to users who can use Zcash for e-commerce and app interactions. Such use can cause several transactions each day.</p>
+<p>Privacy <span class="kw" data-bcp14="must" tabindex="0">must</span> not have an extra cost. <a href="https://www.cable.co.uk/mobiles/worldwide-data-pricing/">In India today</a>, the cost of 10 shielded transactions is sufficient to buy 1GB of mobile data.</p>
+<p>Zcash users <span class="kw" data-bcp14="must" tabindex="0">must</span> be able to do more with their ZEC balance than worry about the payment of the extra cost for shielded transactions.</p>
+<p>With decreased fees, the cost of transactions on the Zcash network will be lower. The decreased fees will also be an invitation for new use cases for privacy-preserving applications. These are applications that get a benefit from these aspects of the Zcash chain:</p>
+<ul>
+<li>Privacy.</li>
+<li>Security.</li>
+<li>Programmable money.</li>
+</ul>
+<p>The expected result of the alignment of fees between different kinds of transaction is an improvement in these properties:</p>
+<ul>
+<li>Usability.</li>
+<li>Consistency.</li>
+<li>Predictability.</li>
+</ul>
+
+<section id="requirements-for-adoption">
+<h3>Requirements for adoption</h3>
+<p><span class="kw" data-bcp14="should" tabindex="0">We recommend that</span> the change to the conventional transaction fees is made soon. The reason is that it becomes difficult to get consensus as this network of involved parties becomes larger:</p>
+<ul>
+<li>Wallets.</li>
+<li>Exchanges.</li>
+<li>Miners.</li>
+<li>Third parties.</li>
+</ul>
+<p>It is necessary that these parties are part of the consensus:</p>
+<ul>
+<li>Support from mining groups is necessary to include transactions with the decreased conventional transaction fee in the next block.</li>
+<li>It is necessary that wallet developers give a commitment to update the wallet implementations to use the new fee.</li>
+<li>Zcash documentation and community outreach <span class="kw" data-bcp14="must" tabindex="0">must</span> be done to make the change known.</li>
+</ul>
+</section>
+
+<section id="security-and-privacy-considerations">
+<h3>Security and privacy considerations</h3>
+<p>These items <span class="kw" data-bcp14="may" tabindex="0">can</span> be revealed by unique transaction fees:</p>
+<ul>
+<li>Specific users.</li>
+<li>Specific wallets.</li>
+<li>Specific wallet versions.</li>
+</ul>
+<p>In that case, privacy decreases for those specific users and for the rest of the network. Thus <span class="kw" data-bcp14="should" tabindex="0">we recommend that</span> a majority of the providers of shielded transaction implementations accept this change before the change is deployed.</p>
+<p>Fees that are not constant, or that are unique, are bad for privacy. For the short term, before blocks become full, it is satisfactory for everyone to use a constant fee. This applies only if the fee is sufficient to compensate miners for the inclusion of the transaction. <a class="ref" href="#nathan-1">[nathan-1]</a></p>
+<p>In the long term, it is necessary to examine the issue of fees again in separate future proposals, as blocks start to become consistently full. It will be necessary to evaluate and apply new ZIPs with flexible fees, for example <a class="ref" href="#ian-1">[ian-1]</a>, together with scaling solutions.</p>
+
+<section id="denial-of-service-vulnerability">
+<h4>Denial of Service Vulnerability</h4>
+<p>One type of denial-of-service attack is based on the transaction rate. Such an attack occurs when an adversary creates sufficient transactions in a window of time to prevent the mining of legitimate transactions. Such an attack also occurs when those transactions are sufficient to make block synchronization difficult for full nodes or miners.</p>
+<p>Zcash has two primary protections against this kind of attack: the block size limit, and transaction fees. With the block size limit, it is certain that full nodes and miners can keep up with the block chain. This is true even if blocks are completely full. But, for users who send legitimate transactions, <span class="kw" data-bcp14="may" tabindex="0">it is possible that</span> their transactions are not confirmed in a reasonable time.</p>
+<p>Variable fees can be a mitigation for this kind of denial of service: if the available transactions are more than one block can contain, a miner usually selects the transactions with the highest fees. If legitimate wallets increase their fees during this condition, the adversary also increases the fees of its transactions. It is sometimes argued that the adversary then has a cost. In that argument, because of the cost, the adversary can continue the attack only for a limited time window. But there is little evidence that the actual costs involved are a sufficient disincentive.</p>
+<p>With this ZIP, there is no change to how fees are paid from transactions to miners. But this ZIP contains a fixed flat fee that wallets are expected to use. Thus, during a denial-of-service attack that is based on the transaction rate, legitimate fees from those wallets do not increase. As a result, an adversary can extend an attack for a longer window for the same cost.</p>
+<p>This ZIP contains no solution to this concern. <span class="kw" data-bcp14="should" tabindex="0">We recommend that</span> a future ZIP contains a solution to this issue. <span class="kw" data-bcp14="should" tabindex="0">We recommend that</span> wallet developers and operators monitor the Zcash network for a fast increase in transaction rates.</p>
+</section>
+</section>
+</section>
+
+<section id="specification">
+<h2>Specification</h2>
+<p>From block 1,080,000, wallets that implement this specification use a default fee of 0.00001 ZEC (1000 zatoshis) for all transactions.</p>
+
+<section id="transaction-relaying">
+<h3>Transaction relaying</h3>
+<p>zcashd implements fee-based restrictions on the relay of mempool transactions. It is possible that other node implementations also implement such restrictions. Nodes that usually relay transactions are expected to relay a transaction if its fee is equal to or greater than the conventional transaction fee. This expectation does not apply if there are other reasons not to relay the transaction, for robustness or denial-of-service mitigation.</p>
+<p>In zcashd 4.2.0, this change is implemented by <a class="ref" href="#zcash-relaying">[zcash-relaying]</a>.</p>
+</section>
+
+<section id="mempool-size-limiting">
+<h3>Mempool size limiting</h3>
+<p>zcashd limits the size of the mempool as described in <a class="ref" href="#zip-0401">[zip-0401]</a>. A <em>low_fee_penalty</em> is specified in that ZIP. This penalty is added to the "eviction weight" if the fee of the transaction is less than 10,000 zatoshis (in the original ZIP). In zcashd 4.2.0, this threshold is changed to be the same as the new conventional transaction fee.</p>
+</section>
+</section>
+
+<section id="support">
+<h2>Support</h2>
+<p>The developers of these wallets intend to implement the decreased fees:</p>
+<ul>
+<li>Zbay.</li>
+<li>Zecwallet Suite (Zecwallet Lite for Desktop/iOS/Android &amp; Zecwallet FullNode).</li>
+<li>Nighthawk Wallet for Android &amp; iOS.</li>
+<li>zcashd built-in wallet <a class="ref" href="#zcash-4916">[zcash-4916]</a>.</li>
+</ul>
+<p>In zcashd, this fee change is implemented in version 4.2.0 (the change does not depend on block height). In that version, the change applies only to transactions that are created with <code>z_*</code> RPC APIs. There is a plan to extend this change to all transactions in a future version <a class="ref" href="#zcash-2942">[zcash-2942]</a>.</p>
+</section>
+
+<section id="acknowledgements">
+<h2>Acknowledgements</h2>
+<p>Thanks to Nathan Wilcox, who suggested improvements to the denial of service section. Thanks to Daira-Emma Hopwood and Deirdre Connolly, who reviewed and corrected the wording in this ZIP.</p>
+</section>
+
+<section id="references" class="verbatim">
+<h2>References</h2>
+<dl class="refs">
+<dt id="BCP14">[BCP14]</dt>
+<dd><a href="https://www.rfc-editor.org/info/bcp14">Information on BCP 14 — "RFC 2119: Key words for use in RFCs to Indicate Requirement Levels" and "RFC 8174: Ambiguity of Uppercase vs Lowercase in RFC 2119 Key Words"</a></dd>
+<dt id="nathan-1">[nathan-1]</dt>
+<dd><a href="https://forum.zcashcommunity.com/t/zip-reduce-default-shielded-transaction-fee-to-1000-zats/37566/40">Conventional Shielded Fees</a></dd>
+<dt id="ian-1">[ian-1]</dt>
+<dd><a href="https://forum.zcashcommunity.com/t/zip-reduce-default-shielded-transaction-fee-to-1000-zats/37566/31">Ian Miers. Mechanism for fee suggester/oracle</a></dd>
+<dt id="zooko-1">[zooko-1]</dt>
+<dd><a href="https://twitter.com/zooko/status/1295032258282156034?s=20">Zooko Wilcox. Tweet on reducing tx fees</a></dd>
+<dt id="zooko-2">[zooko-2]</dt>
+<dd><a href="https://twitter.com/zooko/status/1295032621294956545?s=20">Zooko Wilcox. Tweet on sharing tx fee with wallet developer</a></dd>
+<dt id="zcash-4916">[zcash-4916]</dt>
+<dd><a href="https://github.com/zcash/zcash/pull/4916">Reduce default fee to 1000 zatoshis</a></dd>
+<dt id="zcash-2942">[zcash-2942]</dt>
+<dd><a href="https://github.com/zcash/zcash/pull/2942">Ecosystem-wide standard transaction fee</a></dd>
+<dt id="zcash-relaying">[zcash-relaying]</dt>
+<dd><a href="https://github.com/zcash/zcash/pull/4916/commits/e6a44ff833bce280a30115d10ef0070ad4d52b38">zcashd commit e6a44ff: Always allow transactions paying at least DEFAULT_FEE to be relayed</a></dd>
+<dt id="zip-0317">[zip-0317]</dt>
+<dd><a href="zip-0317.html">ZIP 317: Proportional Transfer Fee Mechanism</a></dd>
+<dt id="zip-0401">[zip-0401]</dt>
+<dd><a href="zip-0401.html">ZIP 401: Addressing Mempool Denial-of-Service</a></dd>
+</dl>
+</section>
+</main>
+</body>
+</html>

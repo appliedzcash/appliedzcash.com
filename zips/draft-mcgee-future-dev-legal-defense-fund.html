@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="ste-source" content="zips/draft-mcgee-future-dev-legal-defense-fund.md@c41951cc43">
+<title>Future Dev and Legal Defense Fund Lockbox, and Removal of ZCG Funds to the Network Sustainability Mechanism (STE)</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.33/dist/katex.min.css" integrity="sha384-fgYS3VC1089n2J3rVcEbXDHlnDLQ9B2Y1hvpQ720q1NvxCduQqT4JoGc4u2QCnzE" crossorigin="anonymous">
+<link rel="stylesheet" href="../style.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.33/dist/katex.min.js" integrity="sha384-YPHNAPyrxGS8BNnA7Q4ommqra8WQPEjooVSLzFgwgs8OXJBvadbyvx4QpfiFurGr" crossorigin="anonymous"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.33/dist/contrib/auto-render.min.js" integrity="sha384-JKXHIJf8PKPyDFptuKZoUyMRQJAmQKj4B4xyOca62ebJhciMYGiDdq/9twUUWyZH" crossorigin="anonymous" onload="renderMathInElement(document.body);"></script>
+</head>
+<body>
+<header class="site-head"><a href="../index.html">Zcash in Simplified Technical English</a></header>
+<main>
+<p class="ste-note">This page is the Simplified Technical English version of the ZIP draft <code>draft-mcgee-future-dev-legal-defense-fund</code>. The <a href="https://zips.z.cash/draft-mcgee-future-dev-legal-defense-fund">source ZIP</a> is the normative text. Read the <a href="../rules.html">writing rules</a> to understand the marked words.</p>
+
+<h1>Future Dev and Legal Defense Fund Lockbox, and Removal of ZCG Funds to the Network Sustainability Mechanism</h1>
+
+<pre>ZIP: Unassigned
+Title: Future Dev and Legal Defense Fund Lockbox, and Removal of ZCG Funds to the Network Sustainability Mechanism
+Owners: Sean Bowe (Tachyon Group) &lt;ewillbefull@gmail.com&gt;
+        Zooko Wilcox (Shielded Labs) &lt;zooko@shieldedlabs.net&gt;
+        Jason McGee (Shielded Labs) &lt;jason@shieldedlabs.net&gt;
+Status: Draft
+Category: Consensus / Process
+Created: 2026-10-29
+License: MIT
+Discussions-To: &lt;https://forum.zcashcommunity.com/t/future-dev-and-legal-defense-fund-zip/58611&gt;
+Pull-Request: &lt;https://github.com/zcash/zips/pull/1428&gt;
+Updates: 207, 209, 214, 237, 1015, 1016</pre>
+
+<section id="terminology">
+<h2>Terminology</h2>
+<p>On this page, STE words are in the place of the BCP 14 key words of the source. Refer to the <a href="../rules.html#keywords">key word table</a>.</p>
+<p>These terms have the meanings that are given in the Zcash Protocol Specification <a class="ref" href="#protocol">[protocol]</a>:</p>
+<ul>
+<li>"Mainnet"</li>
+<li>"Testnet"</li>
+<li>"block subsidy"</li>
+<li>"funding stream"</li>
+<li>"coinbase transaction"</li>
+<li>"chain value pool balance"</li>
+<li>"Issued Supply"</li>
+</ul>
+<p>The character § refers to the sections of the Zcash Protocol Specification.</p>
+<p>These terms have the meanings that are given in ZIP 1015 <a class="ref" href="#zip-1015">[zip-1015]</a>:</p>
+<ul>
+<li>"Zcash Community Grants" ("ZCG")</li>
+<li>the "ZCG Committee"</li>
+<li>the "Financial Privacy Foundation" ("FPF")</li>
+<li>the "Deferred Dev Fund Lockbox"</li>
+</ul>
+<p>The "Network Sustainability Mechanism" ("NSM") and the "NSM Value Balance" have the meanings that are given in ZIP 237 <a class="ref" href="#zip-0237">[zip-0237]</a>. ZEC that is removed from circulation is added to the NSM Value Balance. This ZEC returns to circulation through future block subsidies.</p>
+<p>A "v7 transaction" has the meaning that is given in ZIP 248 <a class="ref" href="#zip-0248">[zip-0248]</a>. Its explicit removal amount, \(\mathsf{zip233\_amount}\), has the meaning that is given in ZIP 233 <a class="ref" href="#zip-0233">[zip-0233]</a>. A v7 transaction can contain an amount that is removed from circulation when the transaction is mined.</p>
+</section>
+
+<section id="abstract">
+<h2>Abstract</h2>
+<p>This ZIP contains two changes.</p>
+<ol>
+<li>The 8% funding stream of ZCG ends when this ZIP activates. For the remaining part of the term of that funding stream, the same 8% of the block subsidy goes into a new lockbox. The new lockbox is the <strong>Future Dev and Legal Defense Fund Lockbox</strong>. This lockbox holds the 8% for future Zcash development and legal defense.</li>
+<li>The ZCG Committee removes 50,000 ZEC from circulation, and this amount is credited to the NSM. The ZCG Committee uses the removal mechanism of ZIP 233 if that mechanism is available when this ZIP activates. An unspendable address is specified only as a last resort. The address is used, and has consensus treatment and wallet treatment under this ZIP, only if ZIP 233 is not available.</li>
+</ol>
+</section>
+
+<section id="motivation">
+<h2>Motivation</h2>
+<p>The price of ZEC increased quickly. As a result, the monetary value of the treasury of ZCG became much larger than at any time before. This ZIP has these effects:</p>
+<ul>
+<li>The risks and the pressure that come with large amounts of money decrease.</li>
+<li>ZCG funds are removed from circulation, and the Network Sustainability Mechanism is credited (the result is increased long-term issuance).</li>
+<li>Funds accrue in a lockbox for future use by the Zcash community.</li>
+</ul>
+<p>The dashboard of ZCG shows holdings of 91,452.98 ZEC and $8,796,224. It shows $2,417,165 of outstanding grant liabilities against these holdings <a class="ref" href="#zcg-dashboard">[zcg-dashboard]</a>. FPF reported $4,718,359 of ZCG expenses in the first half of 2026. This rate is approximately $9.4 million a year <a class="ref" href="#fpf-q2-2026">[fpf-q2-2026]</a>.</p>
+<p>The 8% funding stream is an addition of 144 ZEC a day, or 52,560 ZEC a year. At $1,300 for each ZEC, that is approximately $68 million a year. This amount is more than seven times the spending of ZCG <a class="ref" href="#stream-scenarios">[stream-scenarios]</a>.</p>
+<p>The treasury of ZCG before and after the removal, at $1,300 for each ZEC, is as follows (for the details, refer to <a class="ref" href="#removal-scenarios">[removal-scenarios]</a>):</p>
+<table class="verbatim">
+<tr><th></th><th>ZEC</th><th>Dollars</th><th>Value, less grant liabilities</th><th>Years of spending at 2026 levels</th></tr>
+<tr><td>Before</td><td>91,452.98</td><td>$8,796,224</td><td>$125.3 million</td><td>13.3</td></tr>
+<tr><td>After</td><td>41,452.98</td><td>$8,796,224</td><td>$60.3 million</td><td>6.4</td></tr>
+</table>
+</section>
+
+<section id="privacyimplications">
+<h2>Privacy Implications</h2>
+<p>For the Future Dev and Legal Defense Fund Lockbox, none of these items are added:</p>
+<ul>
+<li>addresses</li>
+<li>keys</li>
+<li>notes</li>
+</ul>
+<p>The removal amount in a ZIP 233 transaction is explicit and visible <a class="ref" href="#zip-0233">[zip-0233]</a>. If the address fallback is selected for deployment, transparent payments to a published address are used. The privacy of every transaction stays the same with this ZIP.</p>
+</section>
+
+<section id="specification">
+<h2>Specification</h2>
+
+<section id="activation">
+<h3>Activation</h3>
+<p>Let \(A\) be the activation height of this ZIP on a network. Let \(E\) be the end height of <code>FS_FPF_ZCG_H3</code> under Revision 3 of ZIP 214 <a class="ref" href="#zip-0214">[zip-0214]</a>. This end height is the third halving under the 25-second blocks of ZIP 218 <a class="ref" href="#zip-0218">[zip-0218]</a>, \(E = N + 3 \cdot (H_3 - N)\). In this formula, \(N\) is the NU7 activation height of the network, and \(H_3\) is the pre-NU7 third-halving height (4406400 on Mainnet, 4476000 on Testnet).</p>
+<p>With \(N = 3543405\) for Mainnet <a class="ref" href="#zip-0259">[zip-0259]</a>, \(E = 6132390\). End heights are exclusive, as in ZIP 207 <a class="ref" href="#zip-0207">[zip-0207]</a>.</p>
+<p>The lockbox rules below apply on a network where \(A &lt; E\). Where \(A \geq E\), the ZCG funding stream already ended, and the lockbox rules have no effect. The rules for the removal of funds from circulation depend on the mechanism that is selected in the deployment ZIP. This is specified in the section "<a href="#removingfundsfromcirculation">Removing funds from circulation</a>".</p>
+</section>
+
+<section id="thefuturedevandlegaldefensefundlockbox">
+<h3>The Future Dev and Legal Defense Fund Lockbox</h3>
+<p>The Future Dev and Legal Defense Fund Lockbox is a second lockbox. It is separate from the Deferred Dev Fund Lockbox, and it has its own chain value pool balance. It holds funds for future Zcash development and legal defense.</p>
+<p>At this time, no disbursement mechanism is defined for this lockbox. It will be necessary for the Zcash community to decide on a suitable decentralized mechanism to let withdrawals occur from this lockbox. It will also be necessary for the Zcash community to specify that mechanism in a future ZIP. The purpose is to make these funds available for the funding of Zcash development and legal defense.</p>
+<p><strong>Funding streams.</strong> These changes are made at \(A\) in a new revision of ZIP 214:</p>
+<ul>
+<li>The end height of <code>FS_FPF_ZCG_H3</code> becomes \(A\). The addresses for the address periods before \(A\) stay in its recipient list, as calculated in ZIP 207. This includes the change of ZIP 2008 <a class="ref" href="#zip-2008">[zip-2008]</a>.</li>
+<li>A new funding stream, <code>FS_FDLDF_H3</code>, has a value of 8/100 of the block subsidy from height \(A\) to height \(E\). Its recipient is \(\mathsf{FDLDF\_POOL}\) in every address period.</li>
+</ul>
+<p><code>FS_CCF_H3</code> and the Deferred Dev Fund Lockbox stay unchanged.</p>
+<p><strong>The recipient.</strong> The recipient identifier \(\mathsf{FDLDF\_POOL}\) is added in a new revision of ZIP 207. This recipient identifier is used in the same way as \(\mathsf{DEFERRED\_POOL}\) <a class="ref" href="#zip-2001">[zip-2001]</a>. There is no coinbase output for a funding stream that is paid to it. The value of that funding stream goes into the Future Dev and Legal Defense Fund Lockbox's own balance, defined below. The value does not go into the balance of the Deferred Dev Fund Lockbox.</p>
+<p>In § 7.8 and § 7.1.2, define \(\mathsf{totalFDLDFOutput}(h)\) as the sum of \(\mathsf{fs.Value}(h)\) over the funding streams that are paid to \(\mathsf{FDLDF\_POOL}\) at height \(h\). Add \(\mathsf{totalFDLDFOutput}(h)\) to the \(\mathsf{totalOutputValue}\) of the coinbase transaction, beside \(\mathsf{totalDeferredOutput}(h)\).</p>
+<p><strong>The balance.</strong> In § 4.17, add the chain value pool balance of the Future Dev and Legal Defense Fund Lockbox,</p>
+<p>\[\mathsf{FDLDFBalance}(h) := \sum_{i=0}^{h} \mathsf{totalFDLDFOutput}(i),\]</p>
+<p>and include it in \(\mathsf{IssuedSupply}(h)\). Add it to the pools of ZIP 209 <a class="ref" href="#zip-0209">[zip-0209]</a>. The balances of these pools <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be nonnegative. The sum of the balances of these pools <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> be greater than \(\mathsf{MAX\_MONEY}\). Value is not moved out of this balance by any consensus rule.</p>
+</section>
+
+<section id="removingfundsfromcirculation">
+<h3>Removing funds from circulation</h3>
+<p>The section "<a href="#theremovalofzcgfunds">The removal of ZCG funds</a>" contains the requirement that the ZCG Committee removes 50,000 ZEC from circulation. This amount is credited to the NSM. The intended means is ZIP 233 <a class="ref" href="#zip-0233">[zip-0233]</a>. With ZIP 233, a sender can voluntarily remove a specified amount of ZEC from circulation. Under ZIP 237, removed value is credited to the NSM Value Balance <a class="ref" href="#zip-0237">[zip-0237]</a>.</p>
+<p>The removal mechanism for use on each network <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be identified in the deployment ZIP where \(A\) is set. If ZIP 233 will be active at \(A\), ZIP 233 <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be selected in that deployment ZIP. In that case, the address fallback below <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> be deployed by that deployment ZIP. That fallback <span class="kw" data-bcp14="MAY" tabindex="0">can</span> be explicitly selected in the deployment ZIP, as a last resort, only if ZIP 233 will not be active at \(A\).</p>
+<p>Unless the fallback is explicitly selected, the address <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> be used to fulfill the removal obligation of this ZIP. Unless the fallback is explicitly selected, implementations <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> give the address or its script any special consensus accounting or wallet recognition under this ZIP. In particular, unless the fallback is explicitly selected, payments to the address <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> be credited to the NSM Value Balance. The absence of ZIP 233 alone is not a selection of the fallback.</p>
+
+<section id="removalwithzip233transactions">
+<h4>Removal with ZIP 233 transactions</h4>
+<p>Where ZIP 233 is selected, the removal is done by the consensus rules of ZIP 233 itself. A v7 transaction <a class="ref" href="#zip-0248">[zip-0248]</a> contains an explicit removal amount, \(\mathsf{zip233\_amount}\). This amount is removed from circulation when the transaction is mined. Under ZIP 237, this amount is added to the NSM Value Balance. On such a network, no consensus rules are added by this ZIP.</p>
+</section>
+
+<section id="last-resortnsmremovaladdress">
+<h4>Last-resort NSM removal address</h4>
+<p>All rules in this subsection apply only on a network where the address fallback is selected in the deployment ZIP. These rules include the ZIP 237 changes and the wallet handling. The consensus rules of this subsection come into effect at height \(A\) and stay in effect at every later height. That is, the address becomes a permanent feature of the protocol.</p>
+<p>The NSM removal address is the Mainnet P2SH address</p>
+<pre>t3QZUHYkaEQEuWosAc9HgMPKiQRdvuBPCQZ</pre>
+<p>Its script hash is <code>41c98a140039816273e50db317422c11c2bfcc88</code>. This script hash is HASH160 of the one-byte redeem script <code>0x6a</code>. This redeem script is the single opcode <code>OP_RETURN</code>. This script fails with any input that a spender supplies.</p>
+<p>To check this, do these steps:</p>
+<ol class="procedure">
+<li>Decode the address with Base58Check.</li>
+<li>Confirm its version prefix (<code>1cbd</code>) and its checksum.</li>
+<li>Compare its script hash with HASH160 of the byte <code>0x6a</code>.</li>
+</ol>
+<p>Let \(\mathsf{RemovalOutput}(h)\) be the total value of the transparent outputs in block \(h\) that have exactly the P2SH script <code>a91441c98a140039816273e50db317422c11c2bfcc8887</code> as their script. These transparent outputs can be in any transaction, including the coinbase transaction.</p>
+<p><strong>Changes to ZIP 237.</strong> Register this mechanism for removal from circulation in the list that is defined in ZIP 237 <a class="ref" href="#zip-0237">[zip-0237]</a>:</p>
+<table class="verbatim">
+<tr><th>Mechanism</th><th>Source</th></tr>
+<tr><td>Payments to the NSM removal address</td><td>\(\mathsf{NSMAddressRemovals}(h)\)</td></tr>
+</table>
+<p>\[\mathsf{NSMAddressRemovals}(h) := \begin{cases} 0 &amp; \text{if } h &lt; A \\ \displaystyle\sum_{i=0}^{A} \mathsf{RemovalOutput}(i) &amp; \text{if } h = A \\ \mathsf{RemovalOutput}(h) &amp; \text{if } h &gt; A \end{cases}\]</p>
+<p>At height \(A\), everything that was sent to the address up to and including block \(A\) is removed from circulation at one time. At each later height \(h\), the payments of block \(h\) to the address are removed from circulation. In § 4.17, the transparent chain value pool balance decreases by \(\mathsf{NSMAddressRemovals}(h)\). Under ZIP 237, this value is added to the NSM Value Balance.</p>
+<p>Nothing that is sent to this address can be returned.</p>
+<p><strong>Wallet handling.</strong> The NSM removal address looks the same as any other Mainnet P2SH address. Nothing about the address is a warning to a user that funds sent to it cannot be recovered.</p>
+<p>The recommendations that follow apply to implementations that accept payment destinations. Such payment destinations are:</p>
+<ul>
+<li>typed or pasted by a user,</li>
+<li>read from a payment request URI, or</li>
+<li>kept in an address book.</li>
+</ul>
+<p><span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> such implementations recognize the NSM removal address, by its script hash or its exact string, at every such entry point. <span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> such implementations show a payment to the address as an irreversible removal of funds from circulation, and not as an ordinary payment. <span class="kw" data-bcp14="SHOULD NOT" tabindex="0">We recommend that</span> such implementations do not offer the address as an ordinary payment destination.</p>
+</section>
+</section>
+
+<section id="theremovalofzcgfunds">
+<h3>The removal of ZCG funds</h3>
+<p>The ZCG Committee <span class="kw" data-bcp14="SHALL" tabindex="0">must</span> cause 50,000 ZEC of the funds that it administers to be removed from circulation and credited to the NSM. This removal <span class="kw" data-bcp14="SHALL" tabindex="0">must</span> be done in one or more Mainnet transactions, with the mechanism that is selected in the deployment ZIP. The total of the specified removal amounts, excluding transaction fees, <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be equal to 50,000 ZEC. If the address fallback is selected, the specified removal amounts are the amounts that are paid to that address. The ZCG Committee <span class="kw" data-bcp14="SHALL" tabindex="0">must</span> do this as soon as possible, and not later than 30 days after Mainnet reaches height \(A\).</p>
+<p>Payments to the NSM removal address before height \(A\) are counted as part of the removal, but only where the fallback is selected. Such payments are added to the NSM Value Balance at height \(A\), but only where the fallback is selected. The ZCG Committee <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> pay the address before the fallback is selected in the deployment ZIP where \(A\) is set.</p>
+<p>FPF holds the funds that ZCG administers. Thus, to fulfill this obligation, the ZCG Committee directs FPF to create the transactions. The ZCG Committee directs FPF to make grant payments under ZIP 1015 in the same way.</p>
+<p>The ZCG Committee <span class="kw" data-bcp14="SHALL" tabindex="0">must</span> publish the transaction identifier of each such transaction to the Zcash community promptly after the transaction is mined.</p>
+</section>
+
+<section id="changestozips1015and1016">
+<h3>Changes to ZIPs 1015 and 1016</h3>
+<p>In the ZIP 1015 section on ZCG <a class="ref" href="#zip-1015-zcg">[zip-1015-zcg]</a>, add this text:</p>
+<blockquote class="verbatim"><p>ZCG funds MAY also be used for the removal from circulation that [this ZIP] specifies, which credits the Network Sustainability Mechanism. That removal is not a grant.</p></blockquote>
+<p>In the ZIP 1016 section on ZCG <a class="ref" href="#zip-1016">[zip-1016]</a>, end the funding stream of ZCG at the activation height of this ZIP. In the same section, state that, from then until the third halving, the same 8% goes into the Future Dev and Legal Defense Fund Lockbox. This is as specified in this ZIP.</p>
+<p>In the ZIP 1016 section on the Coinholder-Controlled Fund, give the duration of the 12% funding stream by start and end heights. Use the start and end heights of <code>FS_CCF_H3</code> itself in ZIP 214. These heights are not changed by this ZIP.</p>
+</section>
+</section>
+
+<section id="rationale">
+<h2>Rationale</h2>
+<p><strong>A lockbox of its own.</strong> The 8% is set aside for future development and legal defense. It is issued but locked. How it is spent is decided in a future ZIP.</p>
+<p>With a separate balance, the fund stays apart from the purpose and the disbursement rules of the Deferred Dev Fund Lockbox. With a separate balance, withdrawals from each lockbox can also be authorized separately by a future disbursement mechanism. For example, under the tracked signing keys of ZIP 270 <a class="ref" href="#zip-0270">[zip-0270]</a>, each lockbox can have authorizing keys of its own.</p>
+<p>As with the Deferred Dev Fund Lockbox, no custodians or keys are necessary for this lockbox today. Its disbursement mechanism can have the same technical approach as the disbursement mechanism of the Deferred Dev Fund Lockbox. The design of that mechanism is in progress.</p>
+<p><strong>An address only as a last resort.</strong> ZIP 233 is the purpose-built method of the protocol for the removal of funds from circulation. This method is an explicit amount in a v7 transaction, with no address. ZIP 233 and the v7 format of ZIP 248 are not deployed in NU7 <a class="ref" href="#zip-0233">[zip-0233]</a> <a class="ref" href="#zip-0259">[zip-0259]</a>. It is not possible to know, in this ZIP, if they will be available when this ZIP activates. Thus the address is reserved only for the case where they are not available.</p>
+<p>If the fallback is necessary, it has these properties:</p>
+<ul>
+<li>No new transaction fields or address formats are necessary.</li>
+<li>Only one script is recognized.</li>
+<li>The fallback is permanent. Thus value that is sent to the address at any height is added to the NSM Value Balance.</li>
+</ul>
+<p>If ZIP 233 activates later, value from the two mechanisms is added to the same balance.</p>
+<p><strong>No spending prohibition.</strong> To spend from the NSM removal address, a redeem script other than <code>OP_RETURN</code> with the same script hash is necessary. This is a preimage attack on RIPEMD-160. This ZIP contains no rule against such a spend, for this reason: if an attack of that type occurs, the much larger value that is held in ordinary transparent outputs is at risk. With a rule for this one address, that risk stays the same.</p>
+<p><strong>The removal's size.</strong> 50,000 ZEC is approximately 55% of the ZEC of ZCG. Anyone can check the removal on the chain. ZCG keeps the remaining part of its treasury, and it keeps its grants program.</p>
+<p><strong>Accounting.</strong> The balance of the lockbox stays in the Issued Supply. For a ZIP 233 removal, the amount is subtracted from the Issued Supply when the transaction of that removal is mined. Where the fallback is selected, a payment to the NSM removal address goes out of the transparent pool at a specified height. This height is the height where the payment is credited under ZIP 237.</p>
+<p>In each case, the value moves to the NSM Value Balance in the same block. Thus the invariant of ZIP 237 is kept. The invariant is as follows: in each block from NU7 on, the sum of the Issued Supply and the NSM Value Balance increases by exactly the scheduled block subsidy.</p>
+<p><strong>Other proposals.</strong> In ZIP draft #1414, the 8% funding stream goes to the NSM <a class="ref" href="#draft-end-zcg-stream">[draft-end-zcg-stream]</a>. In ZIP draft #1423, ZCG is wound down <a class="ref" href="#draft-wind-down-zcg">[draft-wind-down-zcg]</a>. Where these ZIP drafts overlap with this ZIP, they are alternatives to it.</p>
+</section>
+
+<section id="deployment">
+<h2>Deployment</h2>
+<p>The lockbox rules are consensus changes. If the fallback is selected, the rules for the NSM removal address are also consensus changes. These consensus changes are proposed for a network upgrade after NU7 that activates before height \(E\). The value of \(A\) for each network is set in the deployment ZIP of that network upgrade <a class="ref" href="#zip-0200">[zip-0200]</a>.</p>
+<p>In the expected deployment, ZIPs 248 and 233 activate in the same network upgrade, and thus the fallback is not selected. The fallback is selected only as a last resort, if ZIP 233 will not be active at \(A\). The schedule for the removal of ZCG funds is in the section "<a href="#theremovalofzcgfunds">The removal of ZCG funds</a>".</p>
+</section>
+
+<section id="referenceimplementation">
+<h2>Reference implementation</h2>
+<p>There is none at this time.</p>
+</section>
+
+<section id="references" class="verbatim">
+<h2>References</h2>
+<dl class="refs">
+<dt id="BCP14">[BCP14]</dt>
+<dd><a href="https://www.rfc-editor.org/info/bcp14">Information on BCP 14 — "RFC 2119: Key words for use in RFCs to Indicate Requirement Levels" and "RFC 8174: Ambiguity of Uppercase vs Lowercase in RFC 2119 Key Words"</a></dd>
+<dt id="protocol">[protocol]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf">Zcash Protocol Specification</a></dd>
+<dt id="zip-0200">[zip-0200]</dt>
+<dd><a href="zip-0200.html">ZIP 200: Network Upgrade Mechanism</a></dd>
+<dt id="zip-0207">[zip-0207]</dt>
+<dd><a href="zip-0207.html">ZIP 207: Funding Streams</a></dd>
+<dt id="zip-0209">[zip-0209]</dt>
+<dd><a href="zip-0209.html">ZIP 209: Prohibit Out-of-Range Chain Value Pool Balances</a></dd>
+<dt id="zip-0214">[zip-0214]</dt>
+<dd><a href="zip-0214.html">ZIP 214: Consensus rules for a Zcash Development Fund</a></dd>
+<dt id="zip-0218">[zip-0218]</dt>
+<dd><a href="zip-0218.html">ZIP 218: 25-second Block Target Spacing</a></dd>
+<dt id="zip-0233">[zip-0233]</dt>
+<dd><a href="zip-0233.html">ZIP 233: Network Sustainability Mechanism: Removing Funds From Circulation</a></dd>
+<dt id="zip-0237">[zip-0237]</dt>
+<dd><a href="zip-0237.html">ZIP 237: Network Sustainability Mechanism: Halving-Preserving Issuance</a></dd>
+<dt id="zip-0248">[zip-0248]</dt>
+<dd><a href="zip-0248.html">ZIP 248: Extensible Transaction Format</a></dd>
+<dt id="zip-0259">[zip-0259]</dt>
+<dd><a href="zip-0259.html">ZIP 259: Deployment of the NU7 Network Upgrade</a></dd>
+<dt id="zip-0270">[zip-0270]</dt>
+<dd><a href="zip-0270.html">ZIP 270: Key Rotation for Tracked Signing Keys</a></dd>
+<dt id="zip-1015">[zip-1015]</dt>
+<dd><a href="zip-1015.html">ZIP 1015: Block Subsidy Allocation for Non-Direct Development Funding</a></dd>
+<dt id="zip-1015-zcg">[zip-1015-zcg]</dt>
+<dd><a href="zip-1015.html#zcash-community-grants-zcg">ZIP 1015: Block Subsidy Allocation for Non-Direct Development Funding — Zcash Community Grants</a></dd>
+<dt id="zip-1016">[zip-1016]</dt>
+<dd><a href="zip-1016.html">ZIP 1016: Community and Coinholder Funding Model</a></dd>
+<dt id="zip-2001">[zip-2001]</dt>
+<dd><a href="zip-2001.html">ZIP 2001: Lockbox Funding Streams</a></dd>
+<dt id="zip-2008">[zip-2008]</dt>
+<dd><a href="zip-2008.html">ZIP 2008: Update to <code>FS_FPF_ZCG_H3</code> address list</a></dd>
+<dt id="draft-end-zcg-stream">[draft-end-zcg-stream]</dt>
+<dd><a href="https://github.com/zcash/zips/pull/1414">Draft: Ending the ZCG Funding Stream in Favor of the NSM (zcash/zips#1414)</a></dd>
+<dt id="draft-wind-down-zcg">[draft-wind-down-zcg]</dt>
+<dd><a href="https://github.com/zcash/zips/pull/1423">Draft: Winding Down Zcash Community Grants (zcash/zips#1423)</a></dd>
+<dt id="fpf-q2-2026">[fpf-q2-2026]</dt>
+<dd><a href="https://9ba4718c-5c73-47c3-a024-4fc4e5278803.usrfiles.com/ugd/9ba471_0836532577dd4f0eab3cf5080820e622.pdf">Financial Privacy Foundation: Q2 2026 Report, p. 5 (ZCG statistics, with total expenses for Q1 and Q2 2026)</a>. Q2's total includes $1,216,687 of Discretionary Fund usage, versus $54,108 in Q1, so neither quarter alone indicates recurring spending.</dd>
+<dt id="zcg-dashboard">[zcg-dashboard]</dt>
+<dd><a href="https://zcashcommunitygrants.org/">Zcash Community Grants website</a> and its linked <a href="https://docs.google.com/spreadsheets/d/1FQ28rDCyRW0TiNxrm3rgD8ai2KGUsXAjPieQmI1kKKg/edit?usp=sharing">Zcash Community Grants + Coinholder Grants Dashboard</a>, accessed October 26, 2026. The recorded inputs are 91,452.98 ZEC, USD 8,796,224, and USD 2,417,165 in grant liabilities. The dashboard's block reference is 3,526,011 (October 21, 2026, 22:37:53 UTC), and the worksheet is marked “Updates required”. The figures are reported dashboard inputs and have not been independently reconciled.</dd>
+<dt id="stream-scenarios">[stream-scenarios]</dt>
+<dd>The 8% of a 1.5625 ZEC block subsidy, at 1,152 blocks of 75 seconds a day: <code>0.08 * 1.5625 * 1,152 = 144</code> ZEC a day, <code>144 * 365 = 52,560</code> ZEC a year; at USD 1,300 per ZEC, USD 68,328,000 a year. ZIP 218's 25-second blocks, each with a third of the subsidy, leave the daily amount the same, apart from rounding. Annual spending: <code>(1,530,844 + 3,187,515) * 2 = 9,436,718</code> USD, from the Q2 2026 report.</dd>
+<dt id="removal-scenarios">[removal-scenarios]</dt>
+<dd>From the dashboard figures above, at USD 1,300 per ZEC: before the removal, <code>91,452.98 * 1,300 + 8,796,224 - 2,417,165 = 125,267,933</code> USD; after it, <code>41,452.98 * 1,300 + 8,796,224 - 2,417,165 = 60,267,933</code> USD. Years of spending divide these by the 2026 rate of USD 9,436,718 a year. The figures assume no conversion costs and no further receipts, returns, or obligations beyond the dashboard's grant liabilities.</dd>
+</dl>
+</section>
+</main>
+</body>
+</html>

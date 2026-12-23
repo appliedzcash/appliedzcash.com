@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="ste-source" content="zips/zip-0315.rst@c41951cc43">
+<title>ZIP 315: Best Practices for Wallet Implementations (STE)</title>
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<header class="site-head"><a href="../index.html">Zcash in Simplified Technical English</a></header>
+<main>
+<p class="ste-note">This page is the Simplified Technical English version of ZIP 315. The <a href="https://zips.z.cash/zip-0315">source ZIP</a> is the normative text. Read the <a href="../rules.html">writing rules</a> to understand the marked words.</p>
+
+<h1>ZIP 315: Best Practices for Wallet Implementations</h1>
+
+<pre>ZIP: 315
+Title: Best Practices for Wallet Implementations
+Owners: Daira-Emma Hopwood &lt;daira@jacaranda.org&gt;
+        Jack Grigg &lt;thestr4d@gmail.com&gt;
+        Kris Nuttycombe &lt;kris@nutty.land&gt;
+Credits: Francisco Gindre
+Status: Draft
+Category: Wallet
+Created: 2022-04-26
+Discussions-To: &lt;https://github.com/zcash/zips/issues/447&gt;
+Pull-Request: &lt;https://github.com/zcash/zips/pull/607&gt;</pre>
+
+<section id="terminology">
+<h2>Terminology</h2>
+<p>On this page, STE words are in the place of the BCP 14 key words of the source. Refer to the <a href="../rules.html#keywords">key word table</a>.</p>
+<p>The terms below have these meanings:</p>
+<dl>
+<dt>Auto-shielding</dt>
+<dd>The process of the automatic transfer of transparent funds to the most recent shielded pool on receipt.</dd>
+<dt>Auto-migration</dt>
+<dd>The process of the automatic transfer of shielded funds from older pools to the pool with the highest preference, on receipt. (This pool is usually the most recent pool.)</dd>
+<dt>Opportunistic migration</dt>
+<dd>The process of the transfer of shielded funds from older pools to the pool with the highest preference, as part of a user-initiated transaction. These are shielded funds that were received before. (The pool with the highest preference is usually the most recent pool.)</dd>
+<dt>Transaction output (TXO)</dt>
+<dd>An output of a transaction on the consensus block chain or in the mempool visible to a wallet. (An output is a transparent coin or a shielded note.)</dd>
+</dl>
+<p class="note">TODO: Add informal definitions of these terms:</p>
+<ul>
+<li>known-spendable TXOs and confirmed-spendable TXOs;</li>
+<li>trusted TXOs and untrusted TXOs.</li>
+</ul>
+<p class="note"><span class="kw" data-bcp14="should" tabindex="0">We recommend that</span> these definitions contain a forward reference to the specification section that has the formal definitions.</p>
+</section>
+
+<section id="motivation">
+<h2>Motivation</h2>
+<p>As a user agent, a Zcash wallet has two functions:</p>
+<ul>
+<li>to manage the economic actions that the user tells the wallet to do;</li>
+<li>to manage the privacy implications of these actions.</li>
+</ul>
+<p>The goal of this ZIP is to record best practices for security and privacy. These best practices are for a wallet that manages funds and transactions as the agent of the user. The purpose of these best practices has three parts:</p>
+<ul>
+<li>to give as much privacy as is feasible by default;</li>
+<li>to still let the transactions that the user wants occur;</li>
+<li>to show all privacy implications to the user. Thus users have sufficient information to examine the consequences of their economic actions.</li>
+</ul>
+<p>This ZIP contains best practices for these subjects:</p>
+<ul>
+<li>the information about transactions and balances to show to the user;</li>
+<li>how to manage the interactions between the ZIP 32 <a class="ref" href="#zip-0032">[zip-0032]</a> key tree and Unified Addresses <a class="ref" href="#zip-0316">[zip-0316]</a>;</li>
+<li>when to use external or internal keys or addresses;</li>
+<li>the sharing of addresses and viewing keys;</li>
+<li>how to send and receive funds (fee selection is included);</li>
+<li>the migration of funds between pools.</li>
+</ul>
+<p class="note">Note: The legacy <code>zcashd</code> internal wallet implements policies that are known to be in violation of this ZIP.</p>
+</section>
+
+<section id="requirements">
+<h2>Requirements</h2>
+
+<section id="user-consent">
+<h3>User consent</h3>
+<p>A wallet usually reveals some information when it creates a transaction. The information that the wallet reveals depends on the configured wallet privacy policy. These requirements have one guiding principle: users <span class="kw" data-bcp14="must" tabindex="0">must</span> give explicit consent to each instance where the wallet reveals information in a transaction.</p>
+<p>A user <span class="kw" data-bcp14="may" tabindex="0">can</span> give blanket consent to reveal a specific kind of information. A user <span class="kw" data-bcp14="must" tabindex="0">must</span> also be able to change the configured wallet privacy policy. The purpose of such a change is to prevent new information leaks of a given type by the wallet.</p>
+<p>The specifications below contain descriptions of some situations where it <span class="kw" data-bcp14="may" tabindex="0">can</span> be incorrect to use blanket consent.</p>
+<p>For some types of consent, it <span class="kw" data-bcp14="may" tabindex="0">can</span> be impossible to revoke the consent. An example is when a user decides to share some of their keys.</p>
+</section>
+
+<section id="prompt-accessibility-of-funds">
+<h3>Prompt accessibility of funds</h3>
+<p>For the accessibility of funds, it is necessary for wallets to take into account two primary concerns:</p>
+<ul>
+<li>to make it possible to spend funds as quickly as possible, to decrease latency;</li>
+<li>to make sure that the confirmed-spendable balance is not an overestimate. Thus the user can trust this balance.</li>
+</ul>
+<p>These concerns have an effect on three items:</p>
+<ul>
+<li>the <span class="kw" data-bcp14="should" tabindex="0">correct</span> method to calculate balances;</li>
+<li>the notes that are selected for a spend;</li>
+<li>the <span class="kw" data-bcp14="should" tabindex="0">correct</span> method for the wallet to make sure that sufficient notes are available for multiple spends in a short period.</li>
+</ul>
+<p>For this purpose, we define two kinds of TXOs:</p>
+<ul>
+<li>A trusted TXO is a TXO received from a party, where the wallet trusts that the TXO will stay mined in its original transaction. Examples are the TXOs that are created by the internal TXO management of the wallet.</li>
+<li>An untrusted TXO is a TXO that the wallet received and that is not trusted.</li>
+</ul>
+<p>Then wallets can make more confirmations necessary for untrusted TXOs than for trusted TXOs before the TXOs become confirmed-spendable. The result is a better trade-off between latency on one side, and reliability and safety on the other side.</p>
+</section>
+</section>
+
+<section id="specification">
+<h2>Specification</h2>
+
+<section id="wallet-seeds">
+<h3>Wallet seeds</h3>
+<p>ZIP 32 has a requirement on the entropy of wallet seeds <a class="ref" href="#zip-0032-wallet-seeds">[zip-0032-wallet-seeds]</a>. To obey this requirement in the generation of a seed byte sequence:</p>
+<ul>
+<li>with a BIP 39 mnemonic <a class="ref" href="#bip-0039">[bip-0039]</a>, a 24-word mnemonic is necessary;</li>
+<li>with SLIP 39 secret sharing <a class="ref" href="#slip-0039">[slip-0039]</a>, a share length of 33 words is necessary.</li>
+</ul>
+<p>When a wallet implementation restores a wallet from an existing mnemonic, the implementation usually cannot enforce a minimum entropy requirement on that mnemonic.</p>
+<p>When it restores a wallet, a wallet implementation <span class="kw" data-bcp14="MAY" tabindex="0">can</span> accept these items:</p>
+<ul>
+<li>BIP 39 mnemonics of fewer than 24 words;</li>
+<li>SLIP 39 shares of fewer than 33 words.</li>
+</ul>
+<p>But as specified above, a wallet implementation <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> generate them.</p>
+<p>The two recommendations that follow apply if the wallet implementation accepts such mnemonics or shares. They also apply in other cases where it can reliably detect that the seed to restore will have less than 256 bits of entropy.</p>
+<ul>
+<li><span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> the wallet implementation warns the user that the security of the restored wallet will be weaker than expected.</li>
+<li><span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> the wallet implementation recommends the transfer of all of the funds of the wallet to a different wallet that the user controls. The time for this transfer is after the wallet is fully synced.</li>
+</ul>
+</section>
+
+<section id="long-term-storage-of-funds">
+<h3>Long-term storage of funds</h3>
+<p><span class="kw" data-bcp14="RECOMMENDED" tabindex="0">We recommend that</span> wallets hold funds only as shielded funds in the long term. That is, <span class="kw" data-bcp14="SHOULD" tabindex="0">we recommend that</span> a wallet auto-shields transparent funds by default if one of these conditions is true:</p>
+<ul>
+<li>the wallet supports the receipt of transparent funds;</li>
+<li>the wallet supports the import of a seed from a different wallet that possibly supported the receipt of transparent funds.</li>
+</ul>
+<p>A shielding transaction is always linked to the transparent addresses of the funds that are spent in it. This link can cause information leaks that are not desirable:</p>
+<ol type="a">
+<li>If the inputs to the transaction are associated with multiple transparent addresses, those addresses become linked to each other.</li>
+<li>A link between the input transparent address or addresses and the payment is visible to the recipient or recipients. The link is also visible to each other holder of an Incoming Viewing Key for the destination address or addresses.</li>
+</ol>
+<p>It is not possible to get strong privacy guarantees from <em>any</em> use of transparent addresses. But it is not desirable to reveal this additional information. In particular, issue b) is the reason to exclude the use of "opportunistic shielding". Opportunistic shielding is the shielding of transparent funds that were received before, as part of a user-initiated transaction.</p>
+<p><span class="kw" data-bcp14="SHOULD NOT" tabindex="0">We recommend that</span> wallets do not auto-shield from multiple transparent addresses in the same transaction. <span class="kw" data-bcp14="SHOULD NOT" tabindex="0">We recommend that</span> wallets do not use opportunistic shielding.</p>
+<p>When a wallet follows all of the recommendations in this section, the collective privacy and the individual privacy of the user become better. The cause is that the size of the note anonymity set through time is then at its maximum. Also, the possible linkage of shielding transactions to other transactions is then at its minimum.</p>
+<p>The remaining part of this specification has the assumption that the wallet follows all of these recommendations, except where explicitly noted.</p>
+</section>
+
+<section id="address-management">
+<h3>Address management</h3>
+<p><span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> Zcash wallets use only addresses that are generated deterministically from a seed as specified in ZIP 32 <a class="ref" href="#zip-0032">[zip-0032]</a>. The discussion of address management below has the assumption that wallets do so.</p>
+<p>In the general framework specified in ZIP 32, addresses are derived in a hierarchy <a class="ref" href="#zip-0032-wallet-usage">[zip-0032-wallet-usage]</a>. The structure of this hierarchy is similar to the structure defined in BIP 44. Each <code>account</code> in the derivation path is the representation of a different spending authority. Funds in an account are divided into groups. The group depends on the protocol that applied when the TXOs that contributed to the account balance were created. But TXOs are not managed individually, except when it is necessary to select funds from a specific shielded pool to decrease information leakage.</p>
+<p>As specified in ZIP 316, when a Unified Address is generated, the same diversifier index <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be used for each Receiver. <a class="ref" href="#zip-0316-deriving-a-unified-address">[zip-0316-deriving-a-unified-address]</a> As a result, for wallets that implement address rotation, it is <span class="kw" data-bcp14="must" tabindex="0">necessary</span> to be careful not to leak some information accidentally. With this information, an observer can link the ownership of addresses that the wallet user intends to be unrelated to one another.</p>
+</section>
+
+<section id="allowed-transfers">
+<h3>Allowed transfers</h3>
+<p><span class="kw" data-bcp14="SHOULD NOT" tabindex="0">We recommend that</span> wallets do not spend funds from a transparent address in a transaction that has an external recipient. This recommendation does not apply when the user gives explicit consent for this on a per-transaction basis. Wallets <span class="kw" data-bcp14="MAY" tabindex="0">can</span> put more limits on the set of transfers that they do.</p>
+</section>
+
+<section id="auto-shielding">
+<h3>Auto-shielding</h3>
+<p>For auto-shielding, it is necessary that the wallet has ambient access to the spending authority. It is also necessary that this authority <span class="kw" data-bcp14="may" tabindex="0">can</span> be used without user intervention. These conditions are not true for some wallets. One example is a wallet where key material is stored in a secure enclave, and access to the enclave is mediated by direct user interaction. A second example is a wallet that is used together with hardware devices.</p>
+<p>For wallets that have the necessary ambient spending authority, auto-shielding is this process: the wallet shields, without user intervention, the transparent UTXOs that are detected as UTXOs that belong to the wallet.</p>
+<p>Wallet users <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be able to disable the auto-shielding functionality that a wallet offers.</p>
+<p>For some inputs, the cost to shield or migrate them is greater than their economic value. <span class="kw" data-bcp14="SHOULD NOT" tabindex="0">We recommend that</span> automatic shielding and automatic or opportunistic migration are not applied to such inputs. If the ZIP 317 conventional transaction fee <a class="ref" href="#zip-0317">[zip-0317]</a> is paid for these transactions, that is the case when both of these conditions are true:</p>
+<ul>
+<li>the amount of the UTXO to shield or migrate is greater than the marginal fee;</li>
+<li>the amount cannot be accommodated by an input that is present in any case. Such an input is present because of the padding of the number of inputs from a given shielded pool.</li>
+</ul>
+</section>
+
+<section id="trusted-and-untrusted-txos">
+<h3>Trusted and untrusted TXOs</h3>
+<p><span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> a wallet treats received TXOs as trusted TXOs when they are outputs of transactions that the same wallet created. Wallets <span class="kw" data-bcp14="MAY" tabindex="0">can</span> let users mark specific external transactions as trusted. Then the received TXOs of those transactions are also classified as trusted TXOs. Wallets <span class="kw" data-bcp14="MAY" tabindex="0">can</span> also let users define alternative policies for the number of confirmations that are necessary before untrusted TXOs <span class="kw" data-bcp14="may" tabindex="0">can</span> be spent. Such a policy is based on a value threshold that the user configures.</p>
+<p><span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> a wallet has a policy for the number of confirmations that are necessary to spend untrusted TXOs and trusted TXOs respectively. <span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> this policy is clearly communicated to the user. <span class="kw" data-bcp14="RECOMMENDED" tabindex="0">We recommend</span> this confirmation policy:</p>
+<ul>
+<li>10 confirmations, for untrusted TXOs;</li>
+<li>3 confirmations, for trusted TXOs.</li>
+</ul>
+<p><span class="kw" data-bcp14="SHOULD NOT" tabindex="0">We recommend that</span> wallets do not let TXOs that have fewer than 3 confirmations be spent. These are the exceptions:</p>
+<ul>
+<li>transparent UTXOs that are spent in shielding transactions;</li>
+<li>ephemeral transparent UTXOs that are created in the process of sending funds from the shielded pools to a TEX recipient address <a class="ref" href="#zip-0320">[zip-0320]</a>.</li>
+</ul>
+
+<section id="rationale-for-the-given-numbers-of-confirmations">
+<h4>Rationale for the given numbers of confirmations</h4>
+<p>Three confirmations were selected for trusted TXOs because, from anecdotal evidence, reorgs are usually less than three blocks.</p>
+<p>In a rollback, an attempt to spend a trusted TXO <span class="kw" data-bcp14="may" tabindex="0">can</span> have less severe consequences than an attempt to spend an untrusted TXO. It <span class="kw" data-bcp14="should" tabindex="0">is expected</span> that the value received from a trusted TXO is always recoverable. But to recover value received from an untrusted TXO, it <span class="kw" data-bcp14="may" tabindex="0">can</span> be necessary that the user asks for the funds to be sent again.</p>
+</section>
+</section>
+
+<section id="categories-of-txos-according-to-spendability">
+<h3>Categories of TXOs according to spendability</h3>
+<p>A TXO is <em>known-spendable</em>, relative to a given block chain and wallet state, if and only if all these are true in that state:</p>
+<ul>
+<li>the TXO is unspent at the wallet's view of the chain tip, and that view is reasonably up-to-date;
+<p class="note">TODO: Think about the removal of the up-to-date part. Together with the definition of balance below, this part causes the wallet balance to decrease to zero for a short time. This time is between when the wallet is opened and when the wallet's chain tip view is updated.</p></li>
+<li>the TXO is not committed to be spent in a different unexpired transaction that this wallet created; and</li>
+<li>the wallet can do the spend in one of two ways: it has access to the spending key of the TXO (for the protocol of the TXO, whatever it is), or it mediates interaction with a hardware device or other offline signing protocol.</li>
+</ul>
+
+<section id="shielded-txos">
+<h4>Shielded TXOs</h4>
+<p>A shielded TXO is <em>confirmed-spendable</em>, relative to a given block chain and wallet state, if and only if all these are true in that state:</p>
+<ul>
+<li>the TXO is known-spendable; and</li>
+<li>the wallet has sufficient contextual information to be able to do the spend (that is, it is able to create the necessary witnesses and other items); and</li>
+<li>one of these is true:
+<ul>
+<li>the TXO is not an output of a wallet-internal shielding transaction, and one of these is true:
+<ul>
+<li>it is trusted and has the necessary confirmations for trusted TXOs as a minimum;</li>
+<li>it is untrusted and has the necessary confirmations for untrusted TXOs as a minimum.</li>
+</ul></li>
+<li>the TXO is the output of a wallet-internal shielding transaction, and both of these are true:
+<ul>
+<li>the transparent UTXOs spent in the shielding transaction have a minimum of <code>(untrusted_confirmations - trusted_confirmations)</code> confirmations;</li>
+<li>the wallet-internal shielding transaction has a minimum of <code>trusted_confirmations</code> confirmations.</li>
+</ul></li>
+</ul></li>
+</ul>
+<p>A TXO is <em>unconfirmed-spendable</em>, relative to a given block chain and wallet state, if and only if both of these are true in that state:</p>
+<ul>
+<li>the TXO is known-spendable;</li>
+<li>the TXO is not confirmed-spendable.</li>
+</ul>
+<p>A TXO is <em>watch-only</em> if and only if the wallet has its full viewing key (or its address, for a transparent TXO) but not its spending key.</p>
+<p>In a user-initiated transaction, a wallet <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> try to spend a TXO that is not confirmed-spendable.</p>
+</section>
+
+<section id="transparent-utxos">
+<h4>Transparent UTXOs</h4>
+<p>A transparent UTXO is <em>confirmed-shieldable</em>, relative to a given block chain and wallet state, if and only if all these are true in that state:</p>
+<ul>
+<li>the TXO is known-spendable; and</li>
+<li>the wallet has sufficient contextual information to be able to do the spend (that is, it is able to create a correct redeem script and other items).</li>
+</ul>
+<p>Wallets <span class="kw" data-bcp14="MAY" tabindex="0">can</span> try to spend received transparent UTXOs in wallet-internal shielding transactions with zero confirmations. In this case, the shielded funds that result are not made available for a spend until both of these conditions are true:</p>
+<ul>
+<li>the transaction that contains the original transparent UTXOs as outputs has a minimum of <code>untrusted_confirmations</code>;</li>
+<li>the shielding transaction has a minimum of <code>trusted_confirmations</code>.</li>
+</ul>
+<p><span class="kw" data-bcp14="should" tabindex="0">We recommend that</span> wallet implementers are careful not to identify the TXOs that result from shielding transactions incorrectly as trusted outputs. That these TXOs are sent to a wallet-internal address is not a sufficient reason to identify them as trusted outputs.</p>
+</section>
+</section>
+
+<section id="reporting-of-balances">
+<h3>Reporting of balances</h3>
+<p><span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> wallets report:</p>
+<ul>
+<li>Confirmed-spendable balance.</li>
+<li>Pending balance, <em>or</em> total balance.</li>
+</ul>
+<p>Wallets <span class="kw" data-bcp14="MAY" tabindex="0">can</span> report:</p>
+<ul>
+<li>Un-economic balance.</li>
+</ul>
+<p>These balances are calculated as follows:</p>
+<ul>
+<li>The confirmed-spendable balance is the sum of the values of confirmed-spendable TXOs. Notes with a value less than the ZIP 317 marginal fee <a class="ref" href="#zip-0317">[zip-0317]</a> <span class="kw" data-bcp14="MAY" tabindex="0">can</span> be ignored in this balance.</li>
+<li>The pending balance is the sum of the values of unconfirmed-spendable TXOs. Notes with a value less than the ZIP 317 marginal fee <a class="ref" href="#zip-0317">[zip-0317]</a> <span class="kw" data-bcp14="MAY" tabindex="0">can</span> be ignored in this balance. This option <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be used in a way that is consistent with the calculation of the confirmed-spendable balance.</li>
+<li>The total balance is the confirmed-spendable balance plus the pending balance.</li>
+<li>The un-economic balance is the total of the TXOs that individually have a value less than the ZIP 317 marginal fee <a class="ref" href="#zip-0317">[zip-0317]</a>. Such TXOs can only be spent as "grace inputs", because their value is not sufficient to pay the fees that are necessary to spend them. Wallets <span class="kw" data-bcp14="MAY" tabindex="0">can</span> ignore the presence of such notes in note selection and balance calculation. If wallets ignore the presence of such notes, they <span class="kw" data-bcp14="MUST" tabindex="0">must</span> do so consistently. That is, the rule that follows applies if the wallet does not supply a mechanism to spend them. Wallets <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> report them as part of a balance that is shown to the user as spendable or pending.</li>
+</ul>
+<p class="note">Note: As a result of the definition of "confirmed-spendable" above:</p>
+<ul>
+<li>if auto-shielding is active, transparent funds are reported in the pending balance or the total balance, but not in the confirmed-spendable balance;</li>
+<li>if the wallet did not synchronize the nullifier set, as a minimum, to the chain tip, the confirmed-spendable balance is zero.</li>
+</ul>
+<p>If auto-shielding is disabled, the wallet <span class="kw" data-bcp14="MAY" tabindex="0">can</span> report shielded balances and transparent balances separately. If the wallet does so, it <span class="kw" data-bcp14="MUST" tabindex="0">must</span> make clear the subset of funds that each reported balance corresponds to: confirmed-spendable, pending, or total.</p>
+
+<section id="rationale-for-reporting-of-balances">
+<h4>Rationale for reporting of balances</h4>
+<p>If auto-shielding is disabled, separate shielded and transparent balances can be useful information. If auto-shielding is active, the wallet can automatically spend transparent TXOs to shield them, and it does so. Thus it is necessary to show transparent TXOs as pending, and not as part of the balance that the user can spend.</p>
+<p>For expert users, it is possible that a separate shielded balance for each pool is also useful.</p>
+<p>Open question: With the specification of balance reporting, does the user have sufficient visibility into the operation of auto-shielding and of pool migration or usage?</p>
+</section>
+</section>
+
+<section id="reporting-of-transactions">
+<h3>Reporting of transactions</h3>
+<p>If a transaction includes watch-only received TXOs, its watch-only incoming balance <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be reported separately from each balance that is possibly known-spendable.</p>
+
+<section id="incoming-transactions">
+<h4>Incoming transactions</h4>
+<p>A transaction is an incoming transaction if it contains unconfirmed-spendable TXOs. <span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> incoming transactions are reported with their number of confirmations, and with their balances as described in <a href="#reporting-of-balances">Reporting of balances</a>.</p>
+</section>
+
+<section id="sent-transactions">
+<h4>Sent transactions</h4>
+<p>A transaction is a sent transaction if one of these is true:</p>
+<ul>
+<li>the wallet created it; or</li>
+<li>it was detected by the use of the outgoing viewing keys of the wallet to decrypt Sapling or Orchard outputs; or</li>
+<li>it was detected as a spend of a note that the wallet held at some time, by recognition of the nullifier of that note; or</li>
+<li>it was detected as a spend of a transparent TXO associated with one of the addresses of the wallet (watch-only addresses are included).</li>
+</ul>
+<p><span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> sent transactions are reported with:</p>
+<ul>
+<li>their number of confirmations;</li>
+<li>an estimate of the time until they expire (if they are unmined and have an expiry height);</li>
+<li>their balances as described in <a href="#reporting-of-balances">Reporting of balances</a>.</li>
+</ul>
+</section>
+
+<section id="display-of-voluntary-fund-removal">
+<h4>Display of voluntary fund removal</h4>
+<p>Some wallets support the voluntary removal of funds from circulation as specified in ZIP 233 <a class="ref" href="#zip-0233">[zip-0233]</a>. <span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> these wallets show clear, user-friendly messages at transaction confirmation time to explain the purpose and the effect of the removal.</p>
+<p>For example, a wallet can show this text:</p>
+<blockquote class="verbatim">
+<p>"These funds will be used for network sustainability purposes. They will be gradually reissued to support the long-term security of the Zcash network."</p>
+</blockquote>
+<p>This guidance applies to user-initiated voluntary removals through ZIP 233. It does not apply to the automatic removal of transaction fees specified in ZIP 235 <a class="ref" href="#zip-0235">[zip-0235]</a>. That automatic removal occurs without user action, and explicit user confirmation is not necessary for it.</p>
+</section>
+</section>
+
+<section id="transaction-creation">
+<h3>Transaction creation</h3>
+
+<section id="obtaining-user-consent-for-information-leakage">
+<h4>Obtaining user consent for information leakage</h4>
+
+<section id="information-leakage-analysis">
+<h5>Information leakage analysis</h5>
+<p>The privacy of a Zcash transaction depends on the information that is leaked in two processes. The first process is the creation of that transaction. The second process is the broadcast of the transaction for inclusion in the block chain.</p>
+<p>The requirements in this section have these purposes:</p>
+<ul>
+<li>to decrease the leakage of such information to a minimum where possible;</li>
+<li>to make sure that the user is told about all remaining information that is leaked;</li>
+<li>to make sure that the user consents to such leakage.</li>
+</ul>
+<p>The list below contains the kinds of information that can be leaked. <span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> the wallet user interface gets the consent of the user for all of the leaked information. The time to get this consent is after a candidate transaction is created, and before it is revealed outside a trusted path to the user.</p>
+<p>Assumption: There is always a transaction confirmation step for transactions where funds are sent out of the wallet.</p>
+</section>
+
+<section id="kinds-of-information-leakage">
+<h5>Kinds of information leakage</h5>
+<ul>
+<li>Transaction version (v4, v5, or v6, as of NU6.3)
+<p><span class="kw" data-bcp14="RECOMMENDED" tabindex="0">We recommend</span> the use of v6 transactions unless Sprout funds are spent.</p></li>
+<li>Lock time (it is rarely used; if it is used, it <span class="kw" data-bcp14="may" tabindex="0">can</span> be a distinguisher)
+<p><span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> the lock time is zero.</p></li>
+<li>Expiry height and anchor position
+<p>Refer to <a href="#anchor-selection">Anchor selection</a> below.</p>
+<p>These are a source of information about the block height that the creator was synced to. They are also a source of some policy information.</p></li>
+<li>Transparent inputs and outputs
+<p>Refer to <a href="#linkability-of-transactions-or-addresses">Linkability of transactions or addresses</a>.</p></li>
+<li>Public value balances
+<ul>
+<li>The fee and the amount that is transferred between pools are determined by these balances together with the transparent inputs and outputs.</li>
+<li>The fee depends on policy. But for a given policy, we try to make the fee depend only on other metadata that is already leaked.</li>
+</ul>
+<p class="note">TODO: <span class="kw" data-bcp14="SHOULD" tabindex="0">we recommend that</span> we try to create fully shielded transactions where possible.</p></li>
+<li>Numbers of JoinSplits, Spends, Outputs, and Actions
+<ul>
+<li>In some conditions, these numbers can correlate with other information. For example, in a "dusting attack", the adversary sends a victim many notes of small value (or notes with strategically selected values). Thus there is a higher probability that the transactions of the victim have a larger number of spends than other transactions (or an identifiable number of spends). Note management strategies can decrease this effect, but these strategies are not implemented at this time.</li>
+</ul></li>
+<li>The spends of given TXOs that are repeated across transactions
+<ul>
+<li>This <span class="kw" data-bcp14="may" tabindex="0">can</span> occur because a previous transaction expired and the user tries to spend some of the same TXOs.</li>
+</ul></li>
+<li>If the transaction is a coinbase transaction or not</li>
+<li>For coinbase transactions, these data of shielded outputs:
+<ul>
+<li>amounts</li>
+<li>destination addresses</li>
+<li>memos</li>
+</ul></li>
+<li>Orchard flags (<code>enableSpends</code>/<code>enableOutputs</code>)
+<ul>
+<li>In usual conditions, these flags depend only on the type of the transaction: coinbase or not coinbase.</li>
+</ul></li>
+</ul>
+</section>
+</section>
+
+<section id="linkability-of-transactions-or-addresses">
+<h4>Linkability of transactions or addresses</h4>
+
+<section id="motivation-for-choices-reducing-linkability">
+<h5>Motivation for choices reducing linkability</h5>
+<p>We want to support the creation of unlinkable addresses. With such addresses, a user can give different addresses to different counterparties. Then the counterparties (even if they collude) cannot tell if the addresses came from the same user or from different users.</p>
+<p>If multiple UTXOs are received at the same transparent address, it is safe to shield them all in the same transaction. The reason is that no additional information is leaked.</p>
+<p><span class="kw" data-bcp14="SHOULD NOT" tabindex="0">We recommend that</span> UTXOs received on different transparent receivers are not shielded in the same transaction. When they are shielded in separate transactions, <span class="kw" data-bcp14="should" tabindex="0">we recommend that</span> this is ideally done such that the timing of those transactions is not linkable.</p>
+<p class="note">TODO: Move this. Daira-Emma thinks that implementors will ignore leakage if we only document it. The alternative is to say explicitly how to decrease it, in the specification of how to create transactions.</p>
+<p>When transparent UTXOs are spent, <span class="kw" data-bcp14="SHOULD" tabindex="0">we recommend that</span> they are sent only to an internal shielded receiver that belongs to the wallet. The exception is when they are generated and spent ephemerally as part of a ZIP 320 transfer <a class="ref" href="#zip-0320">[zip-0320]</a>.</p>
+<p>A wallet <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> send funds to a transparent address unless all of the source funds come from shielded pools. <span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> this source is a single shielded pool.</p>
+<p>We want to keep pool crossing to a minimum.</p>
+</section>
+</section>
+
+<section id="anchor-selection">
+<h4>Anchor selection</h4>
+<p><span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> a wallet selects an anchor that is a number of blocks back from the head of the chain. This number is equal to the trusted confirmation depth. That is, assume that the current block is at height H. Then <span class="kw" data-bcp14="SHOULD" tabindex="0">we recommend that</span> the anchor agrees with the final treestate of the block at height H-3.</p>
+<p class="note">TODO: Define a parameter for this depth, and then <span class="kw" data-bcp14="RECOMMEND" tabindex="0">recommend</span> a value of 3.</p>
+</section>
+
+<section id="rationale-for-anchor-selection">
+<h4>Rationale for anchor selection</h4>
+<ul>
+<li>If the chain rolls back past the block where the anchor is selected, the anchor and the transaction become invalid. This is not desirable for two reasons. The first reason is reliability. The second reason is that the nullifiers of spent shielded notes are then already revealed. Thus this transaction is linked to all future transactions where those notes are spent.
+<p class="note">TODO: Change the words of this item to agree with the proposed note management mitigation below.</p></li>
+<li>But it is also not desirable to select an anchor that is too many blocks back. With such an anchor, shielded notes that were received more recently cannot be spent.</li>
+<li>When a fixed anchor depth is used, no information is leaked that shows if the shielded notes that we spent were trusted or not. (The alternative is a different depth that depends on if we spend trusted shielded notes or not.)</li>
+</ul>
+</section>
+
+<section id="note-selection">
+<h4>Note selection</h4>
+<p class="note">TODO: Add this recommendation. Some nullifiers are revealed in a transaction that is then made invalid (or are revealed in some other way that can be detected). <span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> these nullifiers are used in a note management transaction. The purpose is that the invalid transaction is not linked with some arbitrary future transaction.</p>
+<p class="note">If no transparent outputs go out of the control of this wallet, <span class="kw" data-bcp14="SHOULD" tabindex="0">we recommend that</span> the same arities and transparent outputs are kept. Then it is also not revealed if the user changed their mind about the sending of the original semantic transaction.</p>
+</section>
+
+<section id="expiration-height">
+<h4>Expiration height</h4>
+<p><span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> a wallet creates transactions with the default expiry height of 40 blocks from the current height, as specified in <a class="ref" href="#zip-0203">[zip-0203]</a>.</p>
+</section>
+
+<section id="open-question">
+<h4>Open question</h4>
+<p>What is the <span class="kw" data-bcp14="should" tabindex="0">correct</span> method for wallet developers to time transactions, to prevent linkability?</p>
+<ul>
+<li>when we roll addresses that have transparent components, it is necessary to think about how shielded components can become linked as a result</li>
+</ul>
+<p class="note">TODO: dusting attack mitigation</p>
+</section>
+</section>
+
+<section id="network-layer-privacy">
+<h3>Network-layer privacy</h3>
+<p class="note">This section has no text in the source document.</p>
+</section>
+
+<section id="viewing-keys">
+<h3>Viewing keys</h3>
+<p>The information that viewing keys are intended to reveal: refer to ZIP 310 for Sapling (an update of ZIP 310 for Orchard is necessary). <a href="https://github.com/zcash/zips/issues/606">https://github.com/zcash/zips/issues/606</a></p>
+</section>
+
+<section id="auto-migration">
+<h3>Auto-migration</h3>
+<p class="note">This section has no text in the source document.</p>
+</section>
+
+<section id="information-leakage-for-transfers-between-pools">
+<h3>Information leakage for transfers between pools</h3>
+<p>If there is no auto-migration, and you can satisfy a transfer request to Sapling from your Sapling funds, do so.</p>
+<p>The consent of the user is necessary to reveal amounts publicly. (This is different from a reveal of amounts to the holder of a viewing key authorized to see that amount.) Thus <span class="kw" data-bcp14="should" tabindex="0">we recommend</span> a per-transaction opt-in for each transfer where amounts are publicly revealed on chain.</p>
+<ul>
+<li>there <span class="kw" data-bcp14="may" tabindex="0">can</span> be a compatibility issue for amount-revealing cross-pool transactions that were possible without opt-in before</li>
+</ul>
+<p>Wallets <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> automatically combine funds across pools to satisfy a transfer (because the total funds that the user holds in some pool can be revealed as a result).</p>
+<p>To keep the integrity of IVK guarantees, <span class="kw" data-bcp14="should" tabindex="0">we recommend that</span> wallets do not generate unified addresses that contain internal receivers. <span class="kw" data-bcp14="should" tabindex="0">We recommend that</span> wallets also do not expose internal receivers in any way (for example, the receivers used for auto-shielding and change outputs).</p>
+<p>Open questions:</p>
+<ul>
+<li><span class="kw" data-bcp14="should" tabindex="0">do we recommend</span> an auto-migration option from Sapling to Orchard?</li>
+</ul>
+
+<section id="str4d-notes">
+<h4>str4d notes</h4>
+<p>If we want both automatic and opportunistic shielding, and to keep the two indistinguishable, we cannot auto-shield when the transparent balance gets to some threshold. (Otherwise, opportunistic shielding is never used, or it is identifiable when it is used for the balance below the threshold.)</p>
+<p>Instead, this is a proposal: we define a distribution of "time since last payment to the address". From this distribution, we sample the time when the auto-shielding transaction will be created. This distribution is weighted by the balance in the address. Thus, as the quantity of funds in the address increases, it is more likely that the auto-shielding transaction is created.</p>
+<ul>
+<li>With this proposal, it is certain that all funds will be auto-shielded at some time. Fee-dusting attacks are also prevented (in such an attack, dust is sent to consume fees from the wallet again and again). The reason is that the auto-shielding transaction is not directly triggered by payment receipt.</li>
+<li>If the user makes a shielding transaction during this time, we opportunistically shield. It is then not clear that this transaction is not an auto-shielding transaction.</li>
+<li>If a wallet is offline for a long time, it is likely that it auto-shields immediately after it completes syncing. This is possibly not sufficient to reveal that the wallet came online. But it is <em>possible</em> that, as a result, auto-shielding transactions for multiple transparent addresses are created at the same time. Thus do we possibly want a special case for this?</li>
+</ul>
+<p>Properties that we want from auto-shielding:</p>
+<ul>
+<li>Funds from multiple transparent receivers <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> be shielded in the same auto-shielding transaction.
+<ul>
+<li>If this is done, diversified UAs that contain transparent receivers become trivially linked.</li>
+</ul></li>
+</ul>
+<p>Properties that we want from auto-migration:</p>
+<ul>
+<li>On-chain behavior of any type <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> be triggered by the receipt of a shielded payment (because transaction linkability is revealed as a result).</li>
+</ul>
+<p>Auto-shielding and auto-migration are both time-triggered actions, not receipt-triggered actions. An auto-shielding transaction or an auto-migration transaction <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> be created as a direct result of the receipt of a payment.</p>
+<p>Both of these are opportunistic. If the wallet of the user makes a transaction where one of these actions occurs anyway, the wallet uses the opportunity. It migrates as much as it migrates when it generates an auto-shielding transaction. As a result, one transaction is saved, and no kind of transparent change address is necessary in UAs.</p>
+<p class="note">TODO: What is the <span class="kw" data-bcp14="should" tabindex="0">correct</span> pool for change?</p>
+<ul>
+<li>Proposal: the most recent pool that is already involved in the transaction.</li>
+</ul>
+</section>
+</section>
+
+<section id="wallet-recovery">
+<h3>Wallet Recovery</h3>
+<p>Assume that we recover a wallet from a backed-up mnemonic phrase, and not from a wallet.dat. Then we do not have sufficient information to find the receiver types that the user originally used to derive each UA under an account. We have a similar issue if a person does all of these actions:</p>
+<ul>
+<li>exports a UFVK;</li>
+<li>derives an address from it;</li>
+<li>has a payment sent to the address.</li>
+</ul>
+<p>In that case, zcashd detects the payment, but it has no method to find the <span class="kw" data-bcp14="should" tabindex="0">correct</span> address to show in the UI. A wallet can store this information in the memo field of change outputs. But with that method, much coordination is added to the problem, and continued on-chain state storage is assumed.</p>
+<ul>
+<li>If the receiver matches an address that the wallet knows was derived through <code>z_getaddressforaccount</code>, show that UA as expected (with the receiver types that the user selected).</li>
+<li>The receiver can match a UFVK in the wallet when we look it up because we detected a received note in some block. In that case, show the UA with the default receiver types that zcashd used as of that block height (ideally the earliest block height that we detect). Cache this for future use.</li>
+<li>The policy of zcashd at this time is "best and second-best shielded pools, plus transparent pool". For this policy, the result is Orchard, Sapling, and transparent for current block heights.</li>
+<li>For each release of a wallet, <span class="kw" data-bcp14="should" tabindex="0">we recommend that</span> the wallet specifies a set of receiver types and an associated range of block heights. In that range, the wallet generates unified addresses with that set of receiver types by default.</li>
+<li>For zcashd, we know how the policy changes with time. The reason is that each zcashd release has an approximate release height and an End-of-Service height. The window is defined by these heights.</li>
+<li><span class="kw" data-bcp14="SHOULD NOT" tabindex="0">We recommend that</span> later releases of a wallet do not retroactively change their policies for block height ranges that were defined before.</li>
+<li>Sometimes the receiver type for a note received at a given time is not one of the receiver types expected for the block height range. In that case, <span class="kw" data-bcp14="SHOULD" tabindex="0">we recommend that</span> the policy for the nearest block height range that includes that receiver type is used.</li>
+<li>The receiver can match a UFVK in the wallet when we have no information about the <span class="kw" data-bcp14="may" tabindex="0">possible</span> time of the first use of this receiver. In that case, show the UA for the most recent receiver types policy that includes the type of the receiver.</li>
+<li>As part of this, we will also change the "Sapling receiver to UfvkId" logic. After the change, trial decryption is done after an attempt with the internal map. Thus we will detect all receivers linked to UFVKs in the wallet, and not only receivers in addresses generated through <code>z_getaddressforaccount</code>. The internal map lookup is then only an optimisation. (A future refactor to make Orchard do the same is possible. But for now we will only trial-decrypt, so that a refactor to access the Rust wallet is not necessary.)
+<p class="note">TODO: Express this in a way that is less specific to zcashd.</p></li>
+</ul>
+<p class="note">TODO: Mention recommendations (not requirements) of receiver types. Base these recommendations on the settled ('accepted') network upgrades at the time of the release of the wallet. Settled network upgrades are defined in §3.3 of the Zcash Protocol Specification.</p>
+<p class="note">TODO: Add a rationale subsection. Its subject is why the earliest block height at detection, and the rules or recommendations in effect at that block height, are preferred. The alternative to these is to show different UAs at different heights.</p>
+</section>
+</section>
+
+<section id="references" class="verbatim">
+<h2>References</h2>
+<dl class="refs">
+<dt id="BCP14">[BCP14]</dt>
+<dd><a href="https://www.rfc-editor.org/info/bcp14">Information on BCP 14 — "RFC 2119: Key words for use in RFCs to Indicate Requirement Levels" and "RFC 8174: Ambiguity of Uppercase vs Lowercase in RFC 2119 Key Words"</a></dd>
+<dt id="bip-0039">[bip-0039]</dt>
+<dd><a href="https://github.com/bitcoin/bips/blob/master/bip-0039.mediawiki">BIP 39: Mnemonic code for generating deterministic keys</a></dd>
+<dt id="slip-0039">[slip-0039]</dt>
+<dd><a href="https://github.com/satoshilabs/slips/blob/master/slip-0039.md">SLIP 39: Shamir's Secret-Sharing for Mnemonic Codes</a></dd>
+<dt id="zip-0032">[zip-0032]</dt>
+<dd><a href="zip-0032.html">ZIP 32: Shielded Hierarchical Deterministic Wallets</a></dd>
+<dt id="zip-0032-wallet-seeds">[zip-0032-wallet-seeds]</dt>
+<dd><a href="zip-0032.html#specification-wallet-seeds">ZIP 32: Shielded Hierarchical Deterministic Wallets — Specification: Wallet seeds</a></dd>
+<dt id="zip-0032-wallet-usage">[zip-0032-wallet-usage]</dt>
+<dd><a href="zip-0032.html#specification-wallet-usage">ZIP 32: Shielded Hierarchical Deterministic Wallets — Specification: Wallet usage</a></dd>
+<dt id="zip-0203">[zip-0203]</dt>
+<dd><a href="zip-0203.html">ZIP 203: Transaction Expiry</a></dd>
+<dt id="zip-0233">[zip-0233]</dt>
+<dd><a href="zip-0233.html">ZIP 233: Network Sustainability Mechanism: Removing Funds From Circulation</a></dd>
+<dt id="zip-0235">[zip-0235]</dt>
+<dd><a href="zip-0235.html">ZIP 235: Remove 60% of Transaction Fees From Circulation</a></dd>
+<dt id="zip-0316">[zip-0316]</dt>
+<dd><a href="zip-0316.html">ZIP 316: Unified Addresses and Unified Viewing Keys</a></dd>
+<dt id="zip-0316-deriving-a-unified-address">[zip-0316-deriving-a-unified-address]</dt>
+<dd><a href="zip-0316.html#deriving-a-unified-address-from-a-uivk">ZIP 316: Unified Addresses and Unified Viewing Keys — Deriving a Unified Address from a UIVK</a></dd>
+<dt id="zip-0317">[zip-0317]</dt>
+<dd><a href="zip-0317.html">ZIP 317: Proportional Transfer Fee Mechanism</a></dd>
+<dt id="zip-0320">[zip-0320]</dt>
+<dd><a href="zip-0320.html">ZIP 320: Defining an Address Type to which funds can only be sent from Transparent Addresses</a></dd>
+</dl>
+</section>
+</main>
+</body>
+</html>

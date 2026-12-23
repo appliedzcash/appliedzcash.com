@@ -162,7 +162,7 @@ is an integer for the next few periods.</li>
 <aside class="context">
 <p class="context-label">Context</p>
 <p>Proof-of-work block times have high variance. Thus the time between two consecutive blocks can be much shorter or much longer than the target block spacing. The target block spacing applies to the average time between blocks over many blocks.</p>
-<p class="context-src verbatim">From: <a href="https://www.youtube.com/watch?v=U7DUBYfh2Ws">Zcash Brasil, Protocol Study #10: What Zcash Changed from Bitcoin</a>; <a href="https://zips.z.cash/zip-0218">ZIP 218, Motivation</a></p>
+<p class="context-src verbatim">From: <a href="https://www.youtube.com/watch?v=U7DUBYfh2Ws">Zcash Brasil, Protocol Study #10: What Zcash Changed from Bitcoin</a>; <a href="zip-0218.html">ZIP 218, Motivation</a></p>
 </aside>
 <p>The change in \(\mathsf{AveragingWindowTimespan}(\mathsf{height})\) applies immediately in the calculation of the target difficulty, from the block at the Blossom activation height. But the difficulty of the \(\mathsf{PoWAveragingWindow}\) blocks before that block was adjusted with the pre-Blossom target block spacing. Thus it is likely that the difficulty adjustment for the first few blocks after activation is limited by \(\mathsf{PoWMaxAdjustDown}\). This is not expected to cause a problem.</p>
 
@@ -332,9 +332,9 @@ static const int NETWORK_UPGRADE_PEER_PREFERENCE_BLOCK_PERIOD = 1728;</pre>
 <dt id="zip-0206">[zip-0206]</dt>
 <dd><a href="zip-0206.html">ZIP 206: Deployment of the Blossom Network Upgrade</a></dd>
 <dt id="zip-0218">[zip-0218]</dt>
-<dd><a href="https://zips.z.cash/zip-0218">ZIP 218: 25-second Block Target Spacing</a></dd>
+<dd><a href="zip-0218.html">ZIP 218: 25-second Block Target Spacing</a></dd>
 <dt id="zip-0308">[zip-0308]</dt>
-<dd><a href="https://zips.z.cash/zip-0308">ZIP 308: Sprout to Sapling Migration</a></dd>
+<dd><a href="zip-0308.html">ZIP 308: Sprout to Sapling Migration</a></dd>
 <dt id="slowfastblocks">[slowfastblocks]</dt>
 <dd><a href="https://blog.ethereum.org/2015/09/14/on-slow-and-fast-block-times/">On Slow and Fast Block Times</a></dd>
 </dl>

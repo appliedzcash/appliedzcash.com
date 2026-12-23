@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="ste-source" content="zips/draft-howard-wind-down-zcg.md@c41951cc43">
+<title>Winding Down Zcash Community Grants and Removal of ZCG Funds to the Network Sustainability Mechanism (STE)</title>
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<header class="site-head"><a href="../index.html">Zcash in Simplified Technical English</a></header>
+<main>
+<p class="ste-note">This page is the Simplified Technical English version of the ZIP draft <span class="verbatim">"Winding Down Zcash Community Grants and Removal of ZCG Funds to the Network Sustainability Mechanism"</span>. The <a href="https://zips.z.cash/draft-howard-wind-down-zcg">source ZIP</a> is the normative text. Read the <a href="../rules.html">writing rules</a> to understand the marked words.</p>
+
+<h1>Winding Down Zcash Community Grants and Removal of ZCG Funds to the Network Sustainability Mechanism</h1>
+
+<pre>ZIP: Unassigned
+Title: Winding Down Zcash Community Grants and Removal of ZCG Funds to the Network Sustainability Mechanism
+Owners: Tom Howard &lt;tom@zcashlabs.org&gt;
+Credits: Maxime Desalle
+         Sean Bowe (Tachyon Group)
+         Zooko Wilcox (Shielded Labs)
+         Jason McGee (Shielded Labs)
+Status: Draft
+Category: Consensus / Process
+Created: 2026-10-28
+License: MIT
+Discussions-To: &lt;https://forum.zcashcommunity.com/t/end-zcg-and-send-its-funds-to-the-nsm/58515&gt;
+Pull-Request: &lt;https://github.com/zcash/zips/pull/1423&gt;</pre>
+
+<section id="terminology">
+<h2>Terminology</h2>
+<p>On this page, STE words are in the place of the BCP 14 key words of the source. Refer to the <a href="../rules.html#keywords">key word table</a>.</p>
+<p>These terms have the meanings that are given in ZIP 1015 <a class="ref" href="#zip-1015">[zip-1015]</a>:</p>
+<ul>
+<li>"Zcash Community Grants" ("ZCG")</li>
+<li>"ZCG Committee"</li>
+<li>"Financial Privacy Foundation" ("FPF").</li>
+</ul>
+<p>The term "Coinholder-Controlled Fund" ("CCF") has the meaning that is given in ZIP 1016 <a class="ref" href="#zip-1016">[zip-1016]</a>.</p>
+<p>The "Future Dev and Legal Defense Fund Lockbox" ("the Lockbox") is the pool specified in the ZIP draft by Sean Bowe, Zooko Wilcox, and Jason McGee <a class="ref" href="#fdldf-lockbox">[fdldf-lockbox]</a>.</p>
+<p>The "Lockbox administrator" is the entity that is designated by a future ZIP for two tasks. The first task is to administer Lockbox withdrawals. The second task is to receive residual ZCG funds for future Zcash development and legal defense.</p>
+<p>The "Wind-down Date" is the UTC calendar day of Mainnet activation of the network upgrade that includes the deployment of this ZIP.</p>
+<p>"ZCG funds" are the assets that FPF holds or administers for the ZCG program. These assets include:</p>
+<ul>
+<li>the grant balances and the Discretionary Budget balances of the program</li>
+<li>assets that are received for that program at a later time</li>
+<li>grant refunds</li>
+<li>proceeds that are attributable to those assets.</li>
+</ul>
+<p>ZCG funds include any remaining assets that were transferred from the previous administrator of ZCG. ZCG funds do not include the CCF. ZCG funds also do not include assets that FPF administers for other programs.</p>
+<p>"Existing commitments" are of two types. The first type is a grant that the ZCG Committee approved before activation of the designated network upgrade on the Wind-down Date. Such a grant includes its approved but unpaid milestones. The second type is a legally binding ZCG administrative obligation that was entered into before that activation.</p>
+<p>These items are not a commitment if they did not result in an approved grant or a binding obligation:</p>
+<ul>
+<li>an application</li>
+<li>a request for proposals</li>
+<li>an expression of intent.</li>
+</ul>
+<p>"Residual funds" are the ZCG funds that remain after provision for existing commitments and for the wind-down expenses that are authorized by this ZIP.</p>
+</section>
+
+<section id="abstract">
+<h2>Abstract</h2>
+<p>This ZIP is a proposal for an orderly wind-down of Zcash Community Grants. The proposal is that ZCG stops new grant-making at activation of the designated Mainnet network upgrade. At the same time, ZCG starts the wind-down of its operations.</p>
+<p>In this proposal, if the 8% funding stream of ZCG is still active, that funding stream is stopped by the network upgrade. The same share of the block subsidy is then redirected to the Future Dev and Legal Defense Fund Lockbox. This continues for the remaining part of the scheduled term of the funding stream. If the funding stream expired before activation and the Lockbox is not yet deployed, the Lockbox is created at activation with a zero opening balance.</p>
+<p>In this proposal, FPF completes existing commitments under their terms. FPF keeps full reserves for outstanding obligations and for authorized wind-down expenses. FPF holds the surplus until the Lockbox administrator is designated in a future ZIP and that entity creates a receiving address. When FPF is legally authorized, FPF transfers surplus to that address as the surplus becomes available. If a separately authorized NSM donation is completed before Mainnet activation, the wind-down applies to the remaining treasury and to later receipts.</p>
+<p>At this time, ZIPs 1015 and 1016 have restrictions on the purposes that FPF <span class="kw" data-bcp14="may" tabindex="0">can</span> use ZCG funds for. This ZIP contains amendments with express authorization for these actions:</p>
+<ul>
+<li>to complete existing commitments</li>
+<li>to pay limited closure costs</li>
+<li>to transfer the remainder to the Lockbox administrator.</li>
+</ul>
+<p>In this proposal, FPF gets the legal instruments and the approvals that are necessary to make these changes.</p>
+<p>In this proposal, the wind-down starts at Mainnet activation even if the receiving address of the Lockbox administrator is still pending. The treasury is accounted for in public reports. Confidential grantee and financial information stays protected in those reports.</p>
+</section>
+
+<section id="motivation">
+<h2>Motivation</h2>
+<p>ZCG continued the work of the development reward program of Zcash through the changes of that program. This period started with the Major Grants structure that was established by ZIP 1014. It continued to the community grants program that FPF administers under ZIP 1015. During this period, ZCG gave continuity to independent teams. ZCG was also a method to direct protocol-funded resources to work that helps the Zcash ecosystem <a class="ref" href="#zip-1014">[zip-1014]</a> <a class="ref" href="#zip-1015">[zip-1015]</a>. That contribution is the foundation for the next stage of the funding model.</p>
+<p>Coinholder-directed funding is a part of that model. It became a part when ZIP 1016, "Community and Coinholder Funding Model", was created on 2025-02-19 <a class="ref" href="#zip-1016">[zip-1016]</a>. The voting technology that was developed to support this funding later became mature. It is now an operational system.</p>
+<p>The Coinholder-Directed Retroactive Grants Program (CDRGP) completed its Q3 2026 round on September 29, 2026. In that round, approximately 2.18 million ZEC of voting power participated on individual proposals <a class="ref" href="#cdrgp-q3-results">[cdrgp-q3-results]</a> <a class="ref" href="#cdrgp-q3-tallies">[cdrgp-q3-tallies]</a>. The separate NU7 scope vote closed on September 14, 2026. In that vote, approximately 2.40 million ZEC participated on the issuance-schedule question <a class="ref" href="#nu7-poll-results">[nu7-poll-results]</a>.</p>
+<p>The circulating supply was approximately 16.96 million ZEC on September 29 and 16.93 million ZEC on September 14. Thus the participation in each of the two processes was greater than two million ZEC. In each case, this is more than 12% of the circulating supply <a class="ref" href="#supply-vote-dates">[supply-vote-dates]</a>.</p>
+<p>The CDRGP showed that coinholder-directed grants are operational. In its Q3 2026 results <a class="ref" href="#cdrgp-q3-results">[cdrgp-q3-results]</a>, funding is approved for these items:</p>
+<ul>
+<li>core protocol work by ZODL and Valar Group</li>
+<li>Zec.rocks wallet infrastructure</li>
+<li>Ironwood external audits and formal verification</li>
+<li>critical vulnerability bounties for Orchard and Zebra.</li>
+</ul>
+<p>Earlier rounds also continued from approval to completed disbursements <a class="ref" href="#cdrgp-disbursements">[cdrgp-disbursements]</a>. These disbursements include payments for:</p>
+<ul>
+<li>Unstoppable Wallet</li>
+<li>BitcoinVN</li>
+<li>ZcashCommunity website hosting.</li>
+</ul>
+<p>These are concrete examples of a functioning funding channel for these three areas:</p>
+<ul>
+<li>core development</li>
+<li>infrastructure</li>
+<li>security.</li>
+</ul>
+<p>ZIP 1016 has provisions for open proposal submission and for permissionless participation by eligible coinholders in grant approval. In ZIP 1016, these provisions are in the place of a requirement for an award from the ZCG Committee <a class="ref" href="#zip-1016">[zip-1016]</a>. The program keeps these items:</p>
+<ul>
+<li>published eligibility conditions</li>
+<li>legal vetoes</li>
+<li>administration and disbursement by FPF and the Key-Holder Organizations.</li>
+</ul>
+<p>The operation of the program shows that a separate ZCG grant-selection committee is no longer necessary to supply that funding channel.</p>
+<p>Thus, in this ZIP draft, the off-chain committee and legal arrangements of ZCG are considered a transitional bridge. In this ZIP draft, the purpose of that bridge is considered complete. The development-funding system now has an operational coinholder-directed approval process. This process has the support of on-chain voting infrastructure <a class="ref" href="#coinholder-voting-chain">[coinholder-voting-chain]</a>. In the proposed model, it is no longer necessary to continue a parallel ZCG grant-making body.</p>
+<p>The wind-down of that body is a recognition of its contribution and the completion of that transition. The legal administration that is still necessary to execute grants stays.</p>
+<p>This ZIP is built on the forum proposal of Maxime Desalle, "End ZCG and send its funds to the NSM" <a class="ref" href="#maxime-proposal">[maxime-proposal]</a>. That forum proposal is the base for the closure of the program and for the honoring of approved grants. In this ZIP, the remainder of the 8% allocation goes to the Future Dev and Legal Defense Fund Lockbox. Bowe, Wilcox, and McGee proposed that Lockbox. In this proposal, the residual treasury goes to the entity that is designated to administer withdrawals from that Lockbox <a class="ref" href="#fdldf-lockbox">[fdldf-lockbox]</a>.</p>
+<p>The policy that is proposed here has three parts:</p>
+<ul>
+<li>to honor work that is already approved</li>
+<li>to stop the creation of new commitments</li>
+<li>to reserve the unused balance for future Zcash development and legal defense.</li>
+</ul>
+<p>With the completion of existing commitments, grantees have a defined transition. Also, program closure is not treated as a reason to abandon approved work. The proposal is that the Lockbox administrator manages the residual funds for the same purposes under the terms of its designation.</p>
+<p>Explicit attention to the present fund restrictions is necessary. ZIP 1015 has two requirements for FPF. The first requirement is to use the ZCG allocation only for grants and related administration. The second requirement is to recognize the ZCG allocation contractually as a Restricted Fund donation. Those obligations continue in ZIP 1016 <a class="ref" href="#zip-1015-zcg">[zip-1015-zcg]</a> <a class="ref" href="#zip-1016-admin">[zip-1016-admin]</a>. Express amendments are necessary to authorize FPF to transfer the residual treasury to the Lockbox administrator.</p>
+<p>FPF is an independent Cayman Islands foundation company <a class="ref" href="#fpf">[fpf]</a>. The actual authority of FPF also depends on:</p>
+<ul>
+<li>applicable law</li>
+<li>the constitutional documents of FPF</li>
+<li>the agreements that apply to the assets.</li>
+</ul>
+<p>Foundation companies have their own memorandum and articles of association <a class="ref" href="#cayman-foundation">[cayman-foundation]</a>. This ZIP draft contains a community mandate and a process to put the necessary legal authority in place. There is no assumption in this ZIP draft that those documents were already reviewed or amended.</p>
+</section>
+
+<section id="privacyimplications">
+<h2>Privacy Implications</h2>
+<p>No payment output is created when the subsidy is redirected to the Lockbox. If the wind-down accounts and evidence of treasury transfers are published, <span class="kw" data-bcp14="may" tabindex="0">it is possible that</span> transactions become associated with FPF or the ZCG treasury. Amounts and completion can be established in reports with no publication of these items:</p>
+<ul>
+<li>the private identities of grantees</li>
+<li>payment addresses</li>
+<li>KYC records</li>
+<li>privileged legal advice.</li>
+</ul>
+</section>
+
+<section id="requirements">
+<h2>Requirements</h2>
+<ul>
+<li>Stop new ZCG grant-making at a clearly defined cutoff.</li>
+<li>If the 8% ZCG funding stream is still active, stop it at activation. Then redirect the same share to the Lockbox for the remainder of the scheduled term of the funding stream.</li>
+<li>Create the Lockbox at activation even if the 8% funding stream expired before that time.</li>
+<li>Complete existing commitments under their approved terms. This includes normal milestone verification and remedies for non-performance.</li>
+<li>Give FPF an explicit mandate to close ZCG and to transfer residual funds to the Lockbox administrator. Give this mandate in the ZIP framework and in the applicable legal instruments.</li>
+<li>Limit and disclose the costs of the administration of the wind-down.</li>
+<li>Account for the full ZCG treasury, and include later receipts and recoveries. Do this with no diversion of funds that belong to other programs.</li>
+<li>Keep commitments and residual funds safe until their disposition is complete.</li>
+<li>Stop the operational role of the committee when its remaining duties are complete. But keep these items where they are necessary:
+<ul>
+<li>accounting</li>
+<li>custody</li>
+<li>reporting.</li>
+</ul>
+</li>
+<li>Keep the CCF funding stream and the CCF governance.</li>
+</ul>
+</section>
+
+<section id="specification">
+<h2>Specification</h2>
+
+<section id="activation">
+<h3>Activation</h3>
+<p>The wind-down and the amendments to ZIPs 1015 and 1016 <span class="kw" data-bcp14="MUST" tabindex="0">must</span> become effective at Mainnet activation of the designated network upgrade. The status of the funding stream and the availability of the receiving address of the Lockbox administrator have no effect on this requirement.</p>
+<p>This ZIP <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be identified in the deployment ZIP. The activation height of the network upgrade for each network <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be specified in the deployment ZIP under ZIP 200 <a class="ref" href="#zip-0200">[zip-0200]</a>. The existing rules that apply to ZCG funds continue to apply until Mainnet activation.</p>
+<p>At Mainnet activation, ZCG <span class="kw" data-bcp14="MUST" tabindex="0">must</span> stop the acceptance of applications and the approval of new grants. Pending applications that were not approved before activation <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be closed with no award.</p>
+</section>
+
+<section id="thefuturedevandlegaldefensefundlockbox">
+<h3>The Future Dev and Legal Defense Fund Lockbox</h3>
+<p>The Lockbox consensus rules and their activation conditions are specified in the referenced ZIP draft <a class="ref" href="#fdldf-activation">[fdldf-activation]</a> <a class="ref" href="#fdldf-lockbox">[fdldf-lockbox]</a>. Where those rules are not yet effective, they <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be deployed in the designated network upgrade, subject to the amendment below. Where those rules are already effective, the existing Lockbox and any remaining replacement funding stream <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be carried forward in the network upgrade.</p>
+<p><strong>Amendment for activation after stream expiry.</strong> This amendment applies where the ZCG funding stream is already expired at activation and the Lockbox does not yet exist. In that case, the Lockbox recipient and balance rules <span class="kw" data-bcp14="MUST" tabindex="0">must</span> still become effective at activation. The balance <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be initialized to zero before the activation block is applied. The expiry condition of the referenced ZIP draft continues to apply to the funding streams.</p>
+</section>
+
+<section id="administrationduringthewind-down">
+<h3>Administration during the wind-down</h3>
+<p>From Mainnet activation, FPF and the ZCG Committee <span class="kw" data-bcp14="MUST" tabindex="0">must</span> administer ZCG funds only for these purposes:</p>
+<ul>
+<li>to complete existing commitments</li>
+<li>to pay the authorized wind-down expenses</li>
+<li>to keep residual funds safe and to transfer them, as specified below.</li>
+</ul>
+<p>FPF <span class="kw" data-bcp14="MUST" tabindex="0">must</span> tell affected applicants and existing grantees about the wind-down. FPF <span class="kw" data-bcp14="MUST" tabindex="0">must</span> also publish:</p>
+<ul>
+<li>the designated network upgrade</li>
+<li>the Mainnet activation height of that network upgrade</li>
+<li>the Wind-down Date, when it is known</li>
+<li>a contact for outstanding commitments.</li>
+</ul>
+<p>This ZIP has no effect on the ownership of funds that were already paid to grantees. Any ZCG funds that are received after activation <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be included in the wind-down accounts. These funds <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be disposed of under this ZIP.</p>
+<p>The process <span class="kw" data-bcp14="MAY" tabindex="0">can</span> be rehearsed on Testnet with test funds. The Mainnet wind-down <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> start as a result of Testnet activation or rehearsal. Testnet activation or rehearsal also <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> be an authorization for disposal of Mainnet ZCG funds. Dates and reporting deadlines in this ZIP <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be interpreted in UTC.</p>
+</section>
+
+<section id="inventoryreservesandwind-downplan">
+<h3>Inventory, reserves, and wind-down plan</h3>
+<p>Not later than 30 days after the Wind-down Date, FPF, with the ZCG Committee, <span class="kw" data-bcp14="MUST" tabindex="0">must</span> publish an initial wind-down plan that contains:</p>
+<ul>
+<li>The ZCG balances by asset and currency, reconciled to the accounting records. Any separately authorized pre-activation NSM donation is shown separately.</li>
+<li>Each existing commitment, subject to the reporting protections below. These data are included for each existing commitment:
+<ul>
+<li>its remaining amount and currency</li>
+<li>its outstanding conditions</li>
+<li>its expected date of completion or of lawful termination.</li>
+</ul>
+</li>
+<li>Reserves that are sufficient for those commitments and for the authorized wind-down expenses. The reserves include a documented allowance for contingent liabilities and currency risk.</li>
+<li>An itemized wind-down budget that has:
+<ul>
+<li>a spending cap</li>
+<li>responsible parties</li>
+<li>an expected timetable for the completion of the administrative work.</li>
+</ul>
+</li>
+<li>The prerequisites for the transfer of residual funds, with an identification of those that are satisfied and those that are still outstanding.</li>
+</ul>
+<p>In the plan, an approved grant <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be distinguished from an unconditional payment liability. The reserve in the plan <span class="kw" data-bcp14="MUST" tabindex="0">must</span> include provision for unpaid approved milestones with no waiver of their conditions. Before FPF transfers surplus, FPF <span class="kw" data-bcp14="MUST" tabindex="0">must</span> reserve the assets that are necessary to satisfy:</p>
+<ul>
+<li>creditors</li>
+<li>existing commitments</li>
+<li>other legal obligations.</li>
+</ul>
+<p>If the assets are not sufficient to satisfy these obligations, FPF <span class="kw" data-bcp14="MUST" tabindex="0">must</span> do two things before it determines that any residual funds are available:</p>
+<ul>
+<li>report the shortfall</li>
+<li>address the shortfall under the applicable agreements and law.</li>
+</ul>
+<p>FPF <span class="kw" data-bcp14="MUST" tabindex="0">must</span> keep the accounting of ZCG funds separate. FPF <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> use ZCG funds for:</p>
+<ul>
+<li>the CCF</li>
+<li>other FPF programs</li>
+<li>general FPF operations that are not related to the wind-down.</li>
+</ul>
+</section>
+
+<section id="completionofexistingcommitments">
+<h3>Completion of existing commitments</h3>
+<p>FPF and the ZCG Committee <span class="kw" data-bcp14="MUST" tabindex="0">must</span> continue to administer existing commitments under their approved terms. This includes:</p>
+<ul>
+<li>milestone review</li>
+<li>reporting</li>
+<li>any applicable suspension provisions</li>
+<li>any applicable termination provisions</li>
+<li>any applicable refund provisions.</li>
+</ul>
+<p>Under this ZIP, conditional milestones do not become payable in advance, and non-performance is not excused.</p>
+<p>An existing commitment <span class="kw" data-bcp14="MAY" tabindex="0">can</span> be amended to make completion or lawful closure possible. But the approved funding amount of the commitment <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> be increased by an amendment. A new project or a new scope of work also <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> be added by an amendment. If the consent of a grantee is necessary for a change, the change <span class="kw" data-bcp14="MUST" tabindex="0">must</span> have that consent. An unexercised option for additional funding or a discretionary renewal <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> be exercised.</p>
+<p>For an indefinite or automatically renewing commitment, FPF <span class="kw" data-bcp14="MUST" tabindex="0">must</span> use the earliest lawful non-renewal or termination opportunity that is consistent with its existing obligations. The resulting final service dates and final payment dates <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be identified in the plan. Disputed or contingent liabilities <span class="kw" data-bcp14="MUST" tabindex="0">must</span> stay reserved until they are resolved or lawfully discharged.</p>
+<p>When FPF recalculates residual funds, FPF <span class="kw" data-bcp14="MUST" tabindex="0">must</span> account for amounts that are released by:</p>
+<ul>
+<li>completion</li>
+<li>cancellation</li>
+<li>refunds</li>
+<li>a reduction in a necessary reserve.</li>
+</ul>
+</section>
+
+<section id="wind-downexpensesandcommitteeclosure">
+<h3>Wind-down expenses and committee closure</h3>
+<p>ZCG funds <span class="kw" data-bcp14="MAY" tabindex="0">can</span> be used to pay reasonable, documented expenses that are necessary to complete the wind-down. These expenses include:</p>
+<ul>
+<li>grant administration</li>
+<li>legal and accounting work</li>
+<li>asset conversion</li>
+<li>custody</li>
+<li>transaction fees</li>
+<li>final reporting</li>
+<li>necessary record retention.</li>
+</ul>
+<p>FPF <span class="kw" data-bcp14="MUST" tabindex="0">must</span> limit charges to work that is attributable to the wind-down of ZCG. FPF <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> charge the costs of unrelated programs to ZCG.</p>
+<p>The ZCG Committee <span class="kw" data-bcp14="MUST" tabindex="0">must</span> approve the initial wind-down budget and any increase in the spending cap of that budget. These approvals are subject to the existing legal veto of FPF. The existing conflict of interest rules and compensation rules <span class="kw" data-bcp14="MUST" tabindex="0">must</span> continue to apply. Committee compensation and FPF compensation <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be consistent with the decreased duties and with the actual work that is necessary.</p>
+<p>Until its remaining decisions are complete, the committee <span class="kw" data-bcp14="MUST" tabindex="0">must</span> keep the membership and decision-making arrangements that are requirements of ZIP 1015. A vacancy or a term that expires <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be addressed under the existing selection process if this is necessary to do those duties. The wind-down is not an authorization for FPF to take over discretionary grant decisions.</p>
+<p>The committee <span class="kw" data-bcp14="MUST" tabindex="0">must</span> stop its operational role when both of these conditions are true:</p>
+<ul>
+<li>the existing commitments are completed or lawfully discharged</li>
+<li>the committee approved the final administrative budget.</li>
+</ul>
+<p>The final budget <span class="kw" data-bcp14="MUST" tabindex="0">must</span> include provision for any remaining:</p>
+<ul>
+<li>custody</li>
+<li>transfers</li>
+<li>reporting</li>
+<li>legal record retention.</li>
+</ul>
+<p>FPF <span class="kw" data-bcp14="MUST" tabindex="0">must</span> keep the responsibility for those duties. After committee closure, any increase to the cap for spending from ZCG funds <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be authorized through an amendment to this ZIP. FPF <span class="kw" data-bcp14="MUST" tabindex="0">must</span> disclose any projected shortfall in its quarterly report.</p>
+</section>
+
+<section id="legalauthorityandimplementation">
+<h3>Legal authority and implementation</h3>
+<p>The 50,000 ZEC NSM donation that is described in the ZIP draft of Bowe, Wilcox, and McGee <span class="kw" data-bcp14="may" tabindex="0">can</span> be completed before Mainnet activation. This applies if the donation is separately approved and is lawful under the restrictions that apply at that time <a class="ref" href="#fdldf-donation">[fdldf-donation]</a>. This ZIP applies to the ZCG funds that remain at Mainnet activation and to any later receipts or recoveries.</p>
+<p>Before FPF transfers residual funds, FPF <span class="kw" data-bcp14="MUST" tabindex="0">must</span> get advice from qualified Cayman Islands counsel about its authority to execute this wind-down. The advice <span class="kw" data-bcp14="MUST" tabindex="0">must</span> include these subjects:</p>
+<ul>
+<li>the restricted-fund terms</li>
+<li>the constitutional documents of FPF</li>
+<li>existing contracts</li>
+<li>any necessary consents or approvals.</li>
+</ul>
+<p>FPF <span class="kw" data-bcp14="MUST" tabindex="0">must</span> arrange for the commitments that are requirements of ZIPs 1015 and 1016 to be amended. The amendment <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be in suitable legal language and <span class="kw" data-bcp14="MUST" tabindex="0">must</span> contain authorization for the uses that are specified here.</p>
+<p>Before FPF takes an action, FPF <span class="kw" data-bcp14="MUST" tabindex="0">must</span> get any additional item from this list that is necessary for that action:</p>
+<ul>
+<li>consent</li>
+<li>corporate approval</li>
+<li>court order.</li>
+</ul>
+<p>A ZIP amendment <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> be treated as something that automatically:</p>
+<ul>
+<li>amends an agreement</li>
+<li>extinguishes the rights of a third party</li>
+<li>overrides applicable law.</li>
+</ul>
+<p>FPF <span class="kw" data-bcp14="MUST" tabindex="0">must</span> publish confirmation of the authority and approvals that it depends on. FPF <span class="kw" data-bcp14="MUST" tabindex="0">must</span> do this with no disclosure of privileged advice or confidential information. If it is not possible to get a necessary authorization, FPF <span class="kw" data-bcp14="MUST" tabindex="0">must</span> do these three things:</p>
+<ul>
+<li>report the obstacle</li>
+<li>keep the affected funds safe</li>
+<li>ask for a further community decision.</li>
+</ul>
+<p>Such an obstacle <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> be an authorization for new grants or for an alternative recipient.</p>
+</section>
+
+<section id="transferofresidualfundstothelockboxadministrator">
+<h3>Transfer of residual funds to the Lockbox administrator</h3>
+<p>FPF <span class="kw" data-bcp14="MUST" tabindex="0">must</span> hold residual funds in segregated custody until their transfer. FPF <span class="kw" data-bcp14="MUST" tabindex="0">must</span> report the balance and the custody costs each quarter. Before FPF transfers funds, FPF <span class="kw" data-bcp14="MUST" tabindex="0">must</span> do two things:</p>
+<ul>
+<li>get the necessary legal authority that is specified above</li>
+<li>verify a Mainnet receiving address that is created and controlled by the entity designated in an accepted ZIP.</li>
+</ul>
+<p>FPF <span class="kw" data-bcp14="MUST" tabindex="0">must</span> transfer residual funds to that address in ZEC. FPF <span class="kw" data-bcp14="MUST" tabindex="0">must</span> keep sufficient reserves for all outstanding obligations and for authorized wind-down expenses. FPF <span class="kw" data-bcp14="MUST" tabindex="0">must</span> convert residual assets other than ZEC on commercially reasonable terms. The conversion costs <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be included in the approved budget and disclosed in the accounts.</p>
+<p>The designated entity <span class="kw" data-bcp14="MUST" tabindex="0">must</span> account for the received funds separately from the on-chain balance of the Lockbox. The designated entity <span class="kw" data-bcp14="MUST" tabindex="0">must</span> administer these funds for future Zcash development and legal defense, under the terms of the accepted ZIP and applicable legal instruments.</p>
+<p>FPF <span class="kw" data-bcp14="MUST" tabindex="0">must</span> publish a transfer schedule in the wind-down plan. FPF <span class="kw" data-bcp14="MUST" tabindex="0">must</span> update the schedule as reserves are released. Each residual amount <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be transferred not later than 90 days after both of these conditions are true:</p>
+<ul>
+<li>the amount becomes available with no impairment of necessary reserves</li>
+<li>the designation, address verification, and legal prerequisites above are satisfied.</li>
+</ul>
+<p>FPF <span class="kw" data-bcp14="MAY" tabindex="0">can</span> combine amounts in that period to decrease transaction costs.</p>
+<p>For each transfer, FPF <span class="kw" data-bcp14="MUST" tabindex="0">must</span> verify confirmation on the canonical chain. FPF <span class="kw" data-bcp14="MUST" tabindex="0">must</span> also publish these data for the transfer:</p>
+<ul>
+<li>its amount</li>
+<li>its transaction identifier</li>
+<li>its confirmation block</li>
+<li>evidence of receipt by the designated entity.</li>
+</ul>
+<p>The same rules apply to later receipts and recoveries.</p>
+</section>
+
+<section id="transparencyandfinalaccounting">
+<h3>Transparency and final accounting</h3>
+<p>These existing obligations in ZIPs 1015 and 1016 <span class="kw" data-bcp14="MUST" tabindex="0">must</span> continue during the wind-down:</p>
+<ul>
+<li>transparency obligations</li>
+<li>security obligations</li>
+<li>responsible disclosure obligations.</li>
+</ul>
+<p>These items <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be protected in reports:</p>
+<ul>
+<li>confidential grantee information</li>
+<li>private payment details</li>
+<li>key material.</li>
+</ul>
+<p>But reconciliation of the aggregate financial amounts <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> be prevented by redactions.</p>
+<p>FPF <span class="kw" data-bcp14="MUST" tabindex="0">must</span> publish quarterly progress reports that contain a reconciliation of:</p>
+<ul>
+<li>opening balances</li>
+<li>receipts</li>
+<li>commitment payments</li>
+<li>expenses</li>
+<li>conversion proceeds</li>
+<li>transfers to the Lockbox administrator</li>
+<li>reserves</li>
+<li>closing balances.</li>
+</ul>
+<p>FPF <span class="kw" data-bcp14="MUST" tabindex="0">must</span> explain any missed timetable or any change in reserve or budget.</p>
+<p>FPF <span class="kw" data-bcp14="MUST" tabindex="0">must</span> publish a final reconciliation and closure report after both of these events:</p>
+<ul>
+<li>existing commitments and wind-down expenses are settled</li>
+<li>all residual funds that are held at that time are transferred.</li>
+</ul>
+<p>The custodian and the retention arrangements for records that are necessary by law <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be identified in that report. That report <span class="kw" data-bcp14="MUST" tabindex="0">must</span> also contain a contact for any of these later items:</p>
+<ul>
+<li>receipts</li>
+<li>recoveries</li>
+<li>claims.</li>
+</ul>
+<p><span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> public reports and grant records stay available as a historical archive. Any later receipt or recovery <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be accounted for and transferred under this ZIP after provision for lawful related expenses. Custody obligations and quarterly reporting obligations <span class="kw" data-bcp14="MUST" tabindex="0">must</span> continue for any such funds until their transfer.</p>
+</section>
+
+<section id="changestozip1015">
+<h3>Changes to ZIP 1015</h3>
+<p>In the Specification, under "Zcash Community Grants (ZCG)", insert a new subsection "Wind-down of Zcash Community Grants" immediately before "Furthering Decentralization". Use this text for the new subsection:</p>
+<blockquote class="verbatim">
+<p>At Mainnet activation on the Wind-down Date defined in the ZIP "Winding Down Zcash Community Grants", FPF and the ZCG Committee MUST begin winding down the ZCG program in accordance with that ZIP. For this limited purpose, its provisions take precedence over conflicting provisions of this ZIP, including the exclusive grant-use restriction, committee and election requirements, Discretionary Budget provisions, and obligations to explore an independent ZCG entity.</p>
+<p>The permitted purposes of the ZCG Restricted Fund donation expressly include completing existing commitments, paying the reasonable and limited wind-down expenses authorized by that ZIP, and transferring all residual funds to the entity designated to administer withdrawals from the Future Dev and Legal Defense Fund Lockbox. FPF MUST arrange the corresponding amendments to the restricted-fund agreements and obtain the legal authority required by that ZIP before executing an action that requires it. These purposes do not authorize new grants, unrelated FPF expenditure, or diversion to another fund.</p>
+<p>A transfer mandated by that ZIP is an authorized disposition of the Restricted Fund. Compliance with that ZIP satisfies the prescribed-use requirement for the purposes of Enforcement. Security, separate accounting, and transparency obligations continue until their completion under that ZIP, with required record retention continuing thereafter.</p>
+</blockquote>
+<p>Add a reference to this ZIP in that subsection and in the References section. Use the assigned identifier of this ZIP when it is available. The existing funding-stream tables and historical allocations are not changed by this amendment.</p>
+</section>
+
+<section id="changestozip1016">
+<h3>Changes to ZIP 1016</h3>
+<p>In the Abstract, qualify the 8% allocation to ZCG with this note: under the ZIP "Winding Down Zcash Community Grants", the remainder of that funding stream is redirected at activation if it is still active.</p>
+<p>In "Zcash Community Grants", append this text to the first paragraph:</p>
+<blockquote class="verbatim">
+<p>At Mainnet activation on the Wind-down Date defined in the ZIP "Winding Down Zcash Community Grants", the administration and disposition of ZCG funds are governed by that ZIP, including its amendments to ZIP 1015. This applies to both accumulated funds and any subsequent receipts for ZCG.</p>
+</blockquote>
+<p>After the paragraph about the end height of the funding stream, add this text:</p>
+<blockquote class="verbatim">
+<p>If the stream is still active at the designated upgrade's activation, it ends at that activation height. The same 8% is credited to the Future Dev and Legal Defense Fund Lockbox through the remainder of the original term, as specified in "Winding Down Zcash Community Grants".</p>
+</blockquote>
+<p>In the first paragraph of "Coinholder-Controlled Fund", replace <span class="verbatim">"for the same time period as the Zcash Community Grants stream"</span> with <span class="verbatim">"for the period specified by the start and end heights of <code>FS_CCF_H3</code> in ZIP 214"</span> <a class="ref" href="#zip-0214">[zip-0214]</a>.</p>
+<p>In "Administrative obligations and constraints", append this text to the first paragraph:</p>
+<blockquote class="verbatim">
+<p>These provisions are subject to the ZCG wind-down amendments specified in the ZIP "Winding Down Zcash Community Grants". FPF MUST arrange the corresponding amendments to its contractual commitments governing ZCG funds.</p>
+</blockquote>
+<p>After the third paragraph of that section, insert this text:</p>
+<blockquote class="verbatim">
+<p>The ZCG wind-down amendments to ZIP 1015 and the ZIP "Winding Down Zcash Community Grants" apply only to ZCG funds. They are not incorporated into the requirements governing the Coinholder-Controlled Fund or its Key-Holder Organizations. For that Fund, the otherwise applicable ZIP 1015 obligations continue without those amendments. Neither FPF nor the ZCG Committee is authorized by the wind-down to dispose of Coinholder-Controlled Fund assets.</p>
+</blockquote>
+<p>Add references to this ZIP at those insertions and in the References section. Use the assigned identifier of this ZIP when it is available.</p>
+</section>
+</section>
+
+<section id="rationale">
+<h2>Rationale</h2>
+
+<section id="completingapprovedwork">
+<h3>Completing approved work</h3>
+<p>With staged transfers, FPF can move available surplus and also keep a documented reserve for:</p>
+<ul>
+<li>approved work</li>
+<li>potential liabilities</li>
+<li>wind-down expenses.</li>
+</ul>
+<p>Existing projects can be completed under their milestone conditions. Because applications and discretionary renewals are closed, grant-making has a definite end. Arrangements that continue are addressed through contractual termination provisions, with no assumption that all grants end on the same date.</p>
+</section>
+
+<section id="fundingfuturedevelopmentandlegaldefense">
+<h3>Funding future development and legal defense</h3>
+<p>The Lockbox contains the subsidy allocation for future development and legal defense. In this proposal, the entity that is designated to administer Lockbox withdrawals manages the residual ZCG treasury separately for those same purposes <a class="ref" href="#fdldf-lockbox">[fdldf-lockbox]</a>.</p>
+</section>
+
+<section id="expresslyamendingthefundrestrictions">
+<h3>Expressly amending the fund restrictions</h3>
+<p>With express permission in both ZIPs and in the corresponding legal instruments, FPF has a mandate to transfer the restricted funds to the designated entity. Because of the CCF exception, the wind-down applies only to ZCG funds when the rules of ZIP 1015 are incorporated in ZIP 1016.</p>
+</section>
+
+<section id="coordinatingthewind-downwithanetworkupgrade">
+<h3>Coordinating the wind-down with a network upgrade</h3>
+<p>New grant-making stops at Mainnet activation. If the ZCG funding stream is still active, its remaining subsidy allocation is redirected to the Lockbox at Mainnet activation.</p>
+<p><span class="kw" data-bcp14="may" tabindex="0">It is possibly necessary</span> for FPF to hold the residual treasury after the committee stops its operational role. This can occur while the Lockbox administrator is designated in a future ZIP and the entity creates a receiving address. That custody is accounted for in the wind-down budget.</p>
+</section>
+
+<section id="communityconsideration">
+<h3>Community consideration</h3>
+<p>This ZIP draft is an initial proposal for discussion. It is not a claim of community consensus. <span class="kw" data-bcp14="should" tabindex="0">We recommend that</span> these items are considered in the review:</p>
+<ul>
+<li>the effect on teams that depend on future ZCG grants</li>
+<li>the availability of other funding channels</li>
+<li>the proposed cutoff</li>
+<li>the costs and risks of keeping funds until their transfer.</li>
+</ul>
+</section>
+</section>
+
+<section id="deployment">
+<h2>Deployment</h2>
+<p>This ZIP is not included in NU7 as NU7 is specified at this time by ZIP 259 <a class="ref" href="#zip-0259">[zip-0259]</a>. The target network upgrade is after NU7. The activation height for each network will be specified in the deployment ZIP of that network upgrade, under ZIP 200 <a class="ref" href="#zip-0200">[zip-0200]</a>. In that network upgrade, the Lockbox will be created where this is necessary. Any remaining ZCG funding stream will be redirected in that network upgrade, as specified above. The wind-down starts at Mainnet activation even if the Lockbox administrator is not yet designated.</p>
+</section>
+
+<section id="referenceimplementation">
+<h2>Reference implementation</h2>
+<p>There is no reference implementation yet.</p>
+</section>
+
+<section id="openissues">
+<h2>Open issues</h2>
+<ul>
+<li>Get the legal review by FPF of these items:
+<ul>
+<li>the restricted-fund arrangements</li>
+<li>the constitutional documents</li>
+<li>the necessary consents.</li>
+</ul>
+Identify any assets that cannot have the proposed disposition because of additional restrictions.</li>
+<li>Designate the target network upgrade and its Mainnet activation height in the deployment ZIP.</li>
+<li>Confirm the 30-day initial reporting period and the 90-day transfer period after all prerequisites are satisfied.</li>
+<li>Reconcile the outstanding grant and administrative commitments with FPF, and agree on the wind-down budget and reserve methodology before implementation.</li>
+<li>Designate the Lockbox administrator in a future ZIP. In that ZIP, specify the terms for its receipt and administration of residual ZCG funds.</li>
+<li>Before this ZIP becomes Released under ZIP 0 <a class="ref" href="#zip-0000">[zip-0000]</a>, get independent review of the arrangements for:
+<ul>
+<li>treasury custody</li>
+<li>transfer verification</li>
+<li>privacy.</li>
+</ul>
+</li>
+<li>Record community feedback and any substantiated objections before a request for advancement beyond Draft.</li>
+</ul>
+</section>
+
+<section id="references" class="verbatim">
+<h2>References</h2>
+<dl class="refs">
+<dt id="BCP14">[BCP14]</dt>
+<dd><a href="https://www.rfc-editor.org/info/bcp14/">Information on BCP 14 — RFC 2119 and RFC 8174</a></dd>
+<dt id="zip-0000">[zip-0000]</dt>
+<dd><a href="zip-0000.html">ZIP 0: ZIP Process</a></dd>
+<dt id="zip-0200">[zip-0200]</dt>
+<dd><a href="zip-0200.html">ZIP 200: Network Upgrade Mechanism</a></dd>
+<dt id="zip-0214">[zip-0214]</dt>
+<dd><a href="zip-0214.html">ZIP 214: Consensus Rules for a Zcash Development Fund</a></dd>
+<dt id="zip-0259">[zip-0259]</dt>
+<dd><a href="zip-0259.html">ZIP 259: Deployment of the NU7 Network Upgrade</a></dd>
+<dt id="zip-1014">[zip-1014]</dt>
+<dd><a href="zip-1014.html">ZIP 1014: Establishing a Dev Fund for ECC, ZF, and Major Grants</a></dd>
+<dt id="zip-1015">[zip-1015]</dt>
+<dd><a href="zip-1015.html">ZIP 1015: Block Subsidy Allocation for Non-Direct Development Funding</a></dd>
+<dt id="zip-1015-zcg">[zip-1015-zcg]</dt>
+<dd><a href="zip-1015.html#zcash-community-grants-zcg">ZIP 1015: Block Subsidy Allocation for Non-Direct Development Funding — Zcash Community Grants</a></dd>
+<dt id="zip-1016">[zip-1016]</dt>
+<dd><a href="zip-1016.html">ZIP 1016: Community and Coinholder Funding Model</a></dd>
+<dt id="zip-1016-admin">[zip-1016-admin]</dt>
+<dd><a href="zip-1016.html#administrativeobligationsandconstraints">ZIP 1016: Community and Coinholder Funding Model — Administrative obligations and constraints</a></dd>
+<dt id="fdldf-activation">[fdldf-activation]</dt>
+<dd><a href="https://github.com/aquietinvestor/zips/blob/future-dev-legal-defense-fund/zips/draft-mcgee-future-dev-legal-defense-fund.md#activation">Bowe, Wilcox, and McGee: Activation</a></dd>
+<dt id="fdldf-lockbox">[fdldf-lockbox]</dt>
+<dd><a href="https://github.com/aquietinvestor/zips/blob/future-dev-legal-defense-fund/zips/draft-mcgee-future-dev-legal-defense-fund.md#the-future-dev-and-legal-defense-fund-lockbox">Bowe, Wilcox, and McGee: Future Dev and Legal Defense Fund Lockbox</a> (<a href="https://github.com/zcash/zips/pull/1428">draft PR</a>)</dd>
+<dt id="fdldf-donation">[fdldf-donation]</dt>
+<dd><a href="https://github.com/aquietinvestor/zips/blob/future-dev-legal-defense-fund/zips/draft-mcgee-future-dev-legal-defense-fund.md#the-donation">Bowe, Wilcox, and McGee: The donation</a></dd>
+<dt id="maxime-proposal">[maxime-proposal]</dt>
+<dd><a href="https://forum.zcashcommunity.com/t/end-zcg-and-send-its-funds-to-the-nsm/58515">Maxime Desalle: End ZCG and send its funds to the NSM</a></dd>
+<dt id="cdrgp-q3-results">[cdrgp-q3-results]</dt>
+<dd><a href="https://forum.zcashcommunity.com/t/q3-coinholder-directed-retroactive-grants-program-results/57909">FPF: Q3 Coinholder-Directed Retroactive Grants Program Results, September 29, 2026</a></dd>
+<dt id="cdrgp-q3-tallies">[cdrgp-q3-tallies]</dt>
+<dd><a href="https://openzcash.org/coinholders/results?round=q3-2026">Q3 2026 Coinholder-Directed Retroactive Grants Program: results and participation, with links to the finalized vote-chain tallies</a></dd>
+<dt id="nu7-poll-results">[nu7-poll-results]</dt>
+<dd><a href="https://forum.zcashcommunity.com/t/nu7-coinholder-vote/56912/42">NU7 Coinholder Vote: results published by Sean Bowe, September 14, 2026</a></dd>
+<dt id="supply-vote-dates">[supply-vote-dates]</dt>
+<dd><a href="https://zecstats.com/api/daily-stats">ZEC Stats: node-derived daily Zcash supply data</a>. The <code>end_supply_zat</code> values for 2026-09-14 and 2026-09-29 are 1,693,284,391,554,480 and 1,695,970,641,554,480 zatoshis, respectively: 16,932,843.91554480 and 16,959,706.41554480 ZEC. These are end-of-day UTC figures; the comparison uses total issued ZEC as circulating supply. See the <a href="https://zecstats.com/chart/supply">supply methodology</a>.</dd>
+<dt id="cdrgp-disbursements">[cdrgp-disbursements]</dt>
+<dd><a href="https://forum.zcashcommunity.com/t/coinholder-directed-retroactive-grants-program-results-nov-2025/53487/19">FPF: completed Q4 2025 Coinholder-Directed Retroactive Grants Program disbursements, February 4, 2026</a></dd>
+<dt id="coinholder-voting-chain">[coinholder-voting-chain]</dt>
+<dd><a href="https://forum.zcashcommunity.com/t/nu7-coinholder-vote/56912">NU7 Coinholder Vote: voting infrastructure and participation</a></dd>
+<dt id="fpf">[fpf]</dt>
+<dd><a href="https://www.financialprivacyfoundation.org/">Financial Privacy Foundation — About Us</a></dd>
+<dt id="cayman-foundation">[cayman-foundation]</dt>
+<dd><a href="https://www.ciregistry.ky/companies-register/types-of-companies/foundation-company/">Cayman Islands General Registry — Foundation Company</a></dd>
+</dl>
+</section>
+</main>
+</body>
+</html>

@@ -40,6 +40,8 @@ def group_of(status, category):
     """The group of a ZIP, from the Status and Category fields of its header."""
     if "Reserved" in status:
         return "reserved"
+    if category.startswith("{"):
+        return "process"   # the guides and the template for authors have a placeholder Category
     if category == "Consensus / Network":
         return "upgrades"
     if "Process" in category:

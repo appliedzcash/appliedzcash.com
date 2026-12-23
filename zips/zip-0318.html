@@ -1,0 +1,829 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="ste-source" content="zips/zip-0318.md@c41951cc43">
+<title>ZIP 318: Orchard to Ironwood Migration (STE)</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.33/dist/katex.min.css" integrity="sha384-fgYS3VC1089n2J3rVcEbXDHlnDLQ9B2Y1hvpQ720q1NvxCduQqT4JoGc4u2QCnzE" crossorigin="anonymous">
+<link rel="stylesheet" href="../style.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.33/dist/katex.min.js" integrity="sha384-YPHNAPyrxGS8BNnA7Q4ommqra8WQPEjooVSLzFgwgs8OXJBvadbyvx4QpfiFurGr" crossorigin="anonymous"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.33/dist/contrib/auto-render.min.js" integrity="sha384-JKXHIJf8PKPyDFptuKZoUyMRQJAmQKj4B4xyOca62ebJhciMYGiDdq/9twUUWyZH" crossorigin="anonymous" onload="renderMathInElement(document.body);"></script>
+</head>
+<body>
+<header class="site-head"><a href="../index.html">Zcash in Simplified Technical English</a></header>
+<main>
+<p class="ste-note">This page is the Simplified Technical English version of ZIP 318. The <a href="https://zips.z.cash/zip-0318">source ZIP</a> is the normative text. Read the <a href="../rules.html">writing rules</a> to understand the marked words.</p>
+
+<h1>ZIP 318: Orchard to Ironwood Migration</h1>
+
+<pre>ZIP: 318
+Title: Orchard to Ironwood Migration
+Owners: Schell Carl Scivally &lt;efsubenovex@gmail.com&gt;
+        Pacu Gindre &lt;pacu@zecdev.org&gt;
+        Kris Nuttycombe &lt;kris@nutty.land&gt;
+Status: Draft
+Category: Wallet
+Created: 2026-06-16
+License: MIT
+Discussions-To: &lt;https://github.com/zcash/zips/issues/1315&gt;</pre>
+
+<section id="terminology">
+<h2>Terminology</h2>
+<p>On this page, STE words are in the place of the BCP 14 key words of the source. Refer to the <a href="../rules.html#keywords">key word table</a>.</p>
+<p>The terms "<em>Orchard pool</em>" and "<em>Ironwood pool</em>" have the definitions in ZIP 229 <a class="ref" href="#zip-0229">[zip-0229]</a>. As in the protocol specification <a class="ref" href="#protocol">[protocol]</a>, pool names are in <em>slanted text</em> in the source document. Thus the difference between a pool name and a shielded protocol is clearer.</p>
+<p>The term "network upgrade" has the definition in ZIP 200 <a class="ref" href="#zip-0200">[zip-0200]</a>.</p>
+<p>The terms "Mainnet" and "Testnet" have the definitions in the Zcash protocol specification <a class="ref" href="#protocol-networks">[protocol-networks]</a>.</p>
+<p>These terms have the definitions in ZIP 315 <a class="ref" href="#zip-0315">[zip-0315]</a>:</p>
+<ul>
+<li>"trusted TXO"</li>
+<li>"untrusted TXO"</li>
+<li>"known-spendable"</li>
+<li>"confirmed-spendable"</li>
+</ul>
+<p>The terms below have these definitions:</p>
+<dl>
+<dt>Migration</dt>
+<dd>The process where a wallet moves the funds of a user from the <em>Orchard pool</em> to the <em>Ironwood pool</em>.</dd>
+<dt>Pool-crossing transfer</dt>
+<dd>A transaction where value moves from one shielded pool to a different shielded pool. The net amount that crosses between the pools is revealed on-chain <a class="ref" href="#zip-0209">[zip-0209]</a>.</dd>
+<dt>Note preparation</dt>
+<dd>A wallet-internal send-to-self transaction, or a set of such transactions. Its purpose is to change the structure of the existing notes of the wallet. For this purpose, larger notes are divided, or smaller notes are combined, or the two operations are done. The new notes fund the planned migration transactions exactly. Thus the full migration schedule can be pre-signed and broadcast. It is not necessary to wait for the confirmation of change from earlier transactions.</dd>
+<dt>Migration transaction (or part)</dt>
+<dd>One pool-crossing transfer where a part of the <em>Orchard-pool</em> balance of the user moves to the <em>Ironwood pool</em>, as a part of a migration. In the recommended scheme, exactly one <em>Orchard-pool</em> note is spent in each migration transaction. In this scheme, exactly one denomination also moves to one <em>Ironwood</em> output in each migration transaction.</dd>
+<dt>Denomination</dt>
+<dd>A canonical amount of the form \(n \times 10^k\) ZEC with \(n \in \{1, 2, 5\}\) (for example <code>100, 50, 20, 10, 5, 2, 1, 0.5</code> ZEC). The lower bound is the maximum residual value. The upper bound is a cap that is specified in <a href="#amountselectioncanonicalquantization">Amount selection, canonical quantization</a>.</dd>
+<dt>Maximum residual value</dt>
+<dd>A remainder of the balance that is below this value stays unmigrated. The purpose is to prevent the leak of small, user-identifying amounts in pool-crossing transactions.</dd>
+<dt>Reference block</dt>
+<dd>A unit of block count that is equal to one block at the target block spacing of 75 seconds. This target block spacing is in effect before NU7. The block-count parameters of this ZIP that are durations are given in reference blocks. Refer to <a href="#blockcountsacrossthenu7blockspacingchange">Block counts across the NU7 block spacing change</a>.</dd>
+<dt>Anchor-height bucket (boundary)</dt>
+<dd>A shared, network-wide interval of block heights. The limits of the interval are <em>boundaries</em>: blocks that have a height that is a multiple of a network-wide modulus \(M\). (The provisional value of \(M\) is 144 reference blocks. This value is scaled at NU7 as specified in <a href="#blockcountsacrossthenu7blockspacingchange">Block counts across the NU7 block spacing change</a>.) The anchor height of a migration transaction is drawn at random from the past boundaries. It is not derived from the chain tip of the wallet. Thus the time when a given wallet last synchronized is not revealed by the anchor.</dd>
+<dt>Cohort</dt>
+<dd>The set of all migration transactions, from all wallets, that have the same boundary anchor.</dd>
+<dt>Multiplicity (\(k\))</dt>
+<dd>The number of migration transactions that one wallet adds to one cohort.</dd>
+<dt>Migration schedule</dt>
+<dd>The ordered set of migration transactions that a wallet plans to complete a migration, together with their scheduled broadcast heights.</dd>
+<dt>Background scheduling</dt>
+<dd>The use of platform mechanisms to broadcast a migration transaction at an approximate future time. (Examples are <em>BGTaskScheduler</em> on iOS and <em>WorkManager</em> on Android.) It is not necessary for the user to have the application in the foreground.</dd>
+</dl>
+</section>
+
+<section id="abstract">
+<h2>Abstract</h2>
+<p>This ZIP contains best practices for wallets that migrate funds from the <em>Orchard pool</em> to the <em>Ironwood pool</em>. The <em>Ironwood pool</em> is new in the NU6.3 network upgrade <a class="ref" href="#zip-0258">[zip-0258]</a>. This ZIP was written primarily for light client wallets. These wallets depend on a light wallet server and on mobile background scheduling. Thus the privacy concerns and the reliability concerns are most acute for these wallets. But the same practices apply to desktop wallets and full-node wallets.</p>
+<p>In a pool-crossing transfer, the migrated amount is revealed on-chain. Thus the wallet balance can be revealed by a direct send from one pool to a different pool. With a naive migration, there is a risk that transfers are linked to one wallet and to the activity of the user. In this way also, the balance can possibly be revealed. There is also a risk that migration transactions can be linked to personally identifying information, for example IP addresses.</p>
+<p>To mitigate this, <span class="kw" data-bcp14="should" tabindex="0">we recommend that</span> wallets decompose the balance into notes with values that come from a fixed set of denominations. These notes <span class="kw" data-bcp14="may" tabindex="0">can</span> then be sent across the turnstile as multiple transactions. These transactions are sent to the chain during a period of time through a network anonymity layer.</p>
+<p>To prevent a link between transactions through anchor selection, proofs are made and updated against anchors that come from shared, network-wide boundary heights. Thus the transactions are in cohorts where many wallets are mixed. In these cohorts, transfers are de-correlated from the time when the user opens the application.</p>
+<p>The migration is a process with two phases. The first phase is note preparation. The second phase is the scheduled creation of transactions. Migration transactions are pre-signed and persisted. Then best-effort background tasks update the proofs of these transactions and broadcast the transactions. If a scheduled window is missed, the fallback is a prompt to the user at the next application open.</p>
+<p>Synchronization stays decoupled in time from broadcast. This ZIP also contains requirements for these subjects:</p>
+<ul>
+<li>User consent.</li>
+<li>Network privacy.</li>
+<li>Progress reports.</li>
+<li>Error handling.</li>
+</ul>
+</section>
+
+<section id="motivation">
+<h2>Motivation</h2>
+<p>The <em>Ironwood pool</em> is new in the NU6.3 network upgrade <a class="ref" href="#zip-0258">[zip-0258]</a>. With this pool, it is possible to verify the Zcash shielded supply after the mitigation in NU6.2 of a soundness flaw in the Orchard circuit <a class="ref" href="#zip-0257">[zip-0257]</a>. For that purpose, a rule is in effect from NU6.3. With this rule, ordinary payments in the old <em>Orchard pool</em> are disabled, but change stays possible <a class="ref" href="#zip-2006">[zip-2006]</a>. Thus it is necessary for wallets to add functionality to migrate Orchard funds to the <em>Ironwood pool</em>.</p>
+<p>A migration of funds between shielded pools is fundamentally different from a spend in one pool. In one pool, balances stay private, and the relations between transactions also stay private. But in a pool-crossing transfer, the net amount that crosses between the pools is necessarily revealed on-chain <a class="ref" href="#zip-0209">[zip-0209]</a>. Thus only two privacy levers are available to a wallet: the shape of the amounts that it migrates, and the timing of their broadcast.</p>
+<p>If a wallet migrates the full balance of a user in one transaction, these items are all exposed at the same time:</p>
+<ul>
+<li>That amount.</li>
+<li>The timing of that amount.</li>
+<li>Possibly the IP address of the user (through network-layer metadata).</li>
+</ul>
+<p>The transfer can also be correlated with the other activity of the wallet.</p>
+<p>ZIP 315 <a class="ref" href="#zip-0315">[zip-0315]</a> already contains the statement that the consent of the user is necessary to reveal amounts publicly. ZIP 315 also has the recommendation that wallets <span class="kw" data-bcp14="should" tabindex="0">minimize</span> pool crossing. A mass migration event is a case where many users do pool-crossing transfers in a relatively short window. The result is an opportunity and also a risk. The opportunity is that many simultaneous migrations together are an anonymity set. The risk is that an observer who can distinguish the transfers of one user from the crowd learns very much.</p>
+<p>ZIP 308 <a class="ref" href="#zip-0308">[zip-0308]</a> is a precedent. It contains the definition of a privacy-preserving procedure for the Sprout-to-Sapling migration. In that procedure, a bounded amount is sent in each period. Each migration transaction is hidden among the migration transactions of all migrating users. In this ZIP, that idea is adapted to the light-client setting. In this setting:</p>
+<ul>
+<li>The wallet does not run a full validator.</li>
+<li>Mobile operating systems constrain scheduling.</li>
+<li>Synchronization occurs against a light wallet server, and the operator of this server is a possible observer.</li>
+</ul>
+<p>The security analysis of migration strategies is subtle, and significant information leaks from the more obvious strategies. The analysis behind the selected strategy is recorded in this document. The record includes several rejected alternatives (refer to <a href="#alternatives">Alternatives</a>).</p>
+<p>Thus the goal of this ZIP is to document the procedure that <span class="kw" data-bcp14="SHOULD" tabindex="0">we recommend</span> for a light client wallet that does the Orchard-to-Ironwood migration. The procedure has these aims:</p>
+<ul>
+<li>By default, it is as hard as practical to correlate individual transfers to a specific wallet or to the behaviour of the user.</li>
+<li>The migration still completes reliably.</li>
+<li>The user gets sufficient information to consent to any residual information leakage.</li>
+</ul>
+<p>The NU6.3 routing change is a different subject. With that change, new payments to Orchard receivers (inside existing unified addresses) are sent through the <em>Ironwood pool</em>. That change is specified in ZIP 326 <a class="ref" href="#zip-0326-sending">[zip-0326-sending]</a> and is out of scope here. But the migration destination is the same <em>Ironwood</em> receiver.</p>
+</section>
+
+<section id="requirements">
+<h2>Requirements</h2>
+<ul>
+<li>The user can migrate <em>Orchard-pool</em> funds to the <em>Ironwood pool</em>. The user is informed of this fact: a privacy preserving migration method is necessary for the user to preserve the privacy of transaction amounts in spends of Orchard funds.</li>
+<li>Before any funds go out of the <em>Orchard pool</em>, the wallet gets the consent of the user to the public revelation of pool-crossing amounts. This is consistent with ZIP 315 <a class="ref" href="#zip-0315">[zip-0315]</a>.</li>
+<li>All <em>Orchard-pool</em> funds, with the exception of a residual value, are moved to the <em>Ironwood pool</em> in the end.</li>
+<li>By default, these privacy invariants are preserved in the migration process, to the extent that is practical on the target platform:
+<ul>
+<li><strong>Transfer unlinkability.</strong> An observer cannot cluster the migration transactions of one wallet into a per-wallet set. This applies to clustering by value, structure, anchor, expiry or timing.</li>
+<li><strong>Behavioural de-correlation.</strong> Broadcasts of migration transactions are de-correlated from the interaction of the user with the application and from wallet synchronization. Thus the time when the user opens the application is not revealed by transfers. The time when the wallet synchronized is also not revealed by transfers.</li>
+<li><strong>Balance privacy.</strong> The total <em>Orchard-pool</em> balance of any wallet is not revealed by any single transfer. It is also not revealed by the observable set of transfers.</li>
+<li><strong>Note-distribution privacy.</strong> The distribution of the individual note values that the wallet holds is not revealed by the migration.</li>
+<li><strong>Holdings-concentration privacy.</strong> The number of users that hold funds in the <em>Orchard pool</em> is not revealed by the migration. The distribution of funds between the holdings of those users is also not revealed.</li>
+<li><strong>Migration-status privacy.</strong> A chain-observing adversary can know the values of the notes that a wallet received. Such an adversary cannot find if the wallet migrated those funds, or when. This includes an adversary who deliberately targeted a victim and sent notes with adversary-selected values.</li>
+</ul>
+</li>
+<li>The user can authorize the migration in a small number of signing sessions. For typical balances and note distributions, the number is one session. More sessions are necessary only when multi-layer note preparation is necessary and the wallet does not pre-sign the layers as a chain. This has the same effect on wallets that hold very many notes and on wallets with very large balances.</li>
+<li>The migration completes reliably even when best-effort background scheduling does not run. It is not necessary for the user to keep the application in the foreground.</li>
+<li>Before the migration starts, the user gets an informed choice about network-layer privacy options (Tor, VPN, or Nym).</li>
+<li>The wallet reports migration progress. The wallet does not show the fallback (a prompt at the next application open) as an error.</li>
+<li>The migration adapts safely in these conditions:
+<ul>
+<li>The user spends <em>Orchard-pool</em> funds outside the migration.</li>
+<li>Scheduled transactions expire.</li>
+<li>The application is reinstalled.</li>
+</ul>
+</li>
+</ul>
+</section>
+
+<section id="non-requirements">
+<h2>Non-requirements</h2>
+<p>The items that follow are explicitly <strong>not</strong> requirements of this flow:</p>
+<ul>
+<li><strong>Statelessness.</strong> The migration can depend on state that is persisted locally (the migration schedule and the pre-signed transactions). It is not necessary that the migration can be reconstructed from on-chain data only. (The tradeoff against a stateless, chain-recoverable design is discussed in <a href="#rationaleforthestatefuldesign">Rationale for the stateful design</a>.)</li>
+<li><strong>Multi-device and recovery continuity.</strong> It is not necessary that a migration in progress can be resumed on a different device. It is also not necessary that it can be resumed after a restore from seed on a new device. A wallet that detects unspent <em>Orchard-pool</em> funds after such a restore <span class="kw" data-bcp14="may" tabindex="0">can</span> treat the situation as a situation where a new migration is necessary.</li>
+<li><strong>Guaranteed background execution.</strong> Background scheduling is best-effort. It is not necessary for wallets to make sure that any transfer is broadcast if the user never opens the application.</li>
+<li><strong>Network-layer anonymity.</strong> Network-layer anonymity (for example, Tor) is offered as an opt-in, but it is not mandatory. The user <span class="kw" data-bcp14="MAY" tabindex="0">can</span> continue without it. But <span class="kw" data-bcp14="should" tabindex="0">do not recommend</span> this option unless the user is confident in the privacy that the attached lightwalletd server gives. For example, <span class="kw" data-bcp14="should" tabindex="0">we recommend that</span> Tor is not mandatory if the user connects to their own private lightwalletd.</li>
+<li><strong>Provably leak-free migration.</strong> It is not necessary that the procedure is provably free of information leaks. It is only necessary that migration transactions are hidden in the population of canonical-shaped <em>Orchard</em>→<em>Ironwood</em> spends (refer to <a href="#rationaleforthecanonicaltransactionshape">Rationale for the canonical transaction shape</a>). A small residual amount stays unmigrated.</li>
+</ul>
+</section>
+<section id="specification">
+<h2>Specification</h2>
+
+<section id="overviewtwo-phasearchitecture">
+<h3>Overview, two-phase architecture</h3>
+<p><span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> a wallet that does a privacy-preserving migration implements it as two phases:</p>
+<ol>
+<li><strong>Note preparation</strong> (refer to <a href="#phase1notepreparation">Phase 1, Note preparation</a>). First, the migratable balance is quantized into canonical denominations. Then the wallet uses one or more wallet-internal send-to-self transactions to restructure the <em>Orchard-pool</em> balance into notes that fund the planned migration transactions exactly.</li>
+<li><strong>Scheduled migration transactions</strong> (refer to <a href="#phase2scheduledmigrationtransactions">Phase 2, Scheduled migration transactions</a>). These are pre-signed pool-crossing transfers. In each transfer, a canonical denomination moves at a scheduled broadcast height with a boundary anchor. Best-effort background tasks broadcast these transfers.</li>
+</ol>
+<p>A wallet <span class="kw" data-bcp14="MAY" tabindex="0">can</span> offer an immediate single-transfer migration in addition to the privacy-preserving flow (refer to <a href="#migrationentrypointanduserconsent">Migration entry point and user consent</a>). But <span class="kw" data-bcp14="SHOULD" tabindex="0">we recommend that</span> the wallet shows the privacy trade-off of this option.</p>
+</section>
+
+<section id="blockcountsacrossthenu7blockspacingchange">
+<h3>Block counts across the NU7 block spacing change</h3>
+<p>In ZIP 218 <a class="ref" href="#zip-0218">[zip-0218]</a>, the target block spacing decreases from 75 seconds to 25 seconds at NU7 activation. Let \(A\) be \(\mathsf{NU7ActivationHeight}\), and let \(R\) be \(\mathsf{NU7PoWTargetSpacingRatio} = 3\). The two constants have the definitions in ZIP 218 <a class="ref" href="#zip-0218-constants">[zip-0218-constants]</a>. On a network with no NU7 activation height, use \(A = \infty\). Then no quantity changes as a result of the rules below.</p>
+<p>These parameters are durations:</p>
+<ul>
+<li><code>PREP_MEAN_DELAY</code></li>
+<li><code>PREP_MAX_DELAY</code></li>
+<li><code>MEAN_DELAY</code></li>
+<li><code>MAX_DELAY</code></li>
+<li>the bucket modulus \(M\)</li>
+<li><code>EXPIRY_MODULUS</code></li>
+</ul>
+<p>Each of these parameters is given in reference blocks and has the same value at all heights. A wallet <span class="kw" data-bcp14="MUST" tabindex="0">must</span> convert them to heights as specified below. As a result, they are scaled by \(R\) after activation. This is the recommendation of ZIP 218 for block counts that are durations <a class="ref" href="#zip-0218-block-count-constants">[zip-0218-block-count-constants]</a>.</p>
+<ul>
+<li><p><strong>Delays.</strong> A specified delay \(d \geq 0\) is given in reference blocks. After an advance of \(d\) reference blocks from height \(h\), the height is:</p>
+<p>\[\mathsf{Advance}(h, d) := \begin{cases}
+    h + d &amp; \text{if } h + d \leq A \\
+    h + R \cdot d &amp; \text{if } h \geq A \\
+    A + R \cdot (h + d - A) &amp; \text{if } h &lt; A &lt; h + d\text{.}
+  \end{cases}\]</p>
+<p>Thus a delay that crosses activation has the same length in time at the target block spacing. Where delays accumulate, each height is \(\mathsf{Advance}\) of the previous height by the next delay.</p></li>
+<li><p><strong>Boundaries.</strong> A height \(h\) is a boundary if and only if one of these two conditions is true:</p>
+<ul>
+<li>\(h &lt; A\) and \(h\) is a multiple of \(M\).</li>
+<li>\(h \geq A\) and \(h\) is a multiple of \(R \cdot M\).</li>
+</ul>
+<p>Each boundary at or after \(A\) is also a multiple of \(M\). All references to boundaries in this ZIP refer to this set (the most recent boundary, the next boundary, and anchor ages counted in boundaries). <code>ANCHOR_AGE_CAP</code> is a number of boundaries, and is not scaled.</p></li>
+<li><p><strong>Expiry modulus.</strong> The expiry modulus at height \(h\) is:</p>
+<p>\[\mathsf{ExpiryModulus}(h) := \begin{cases}
+    \mathtt{EXPIRY\_MODULUS} &amp; \text{if } h &lt; A \\
+    R \cdot \mathtt{EXPIRY\_MODULUS} &amp; \text{if } h \geq A\text{.}
+  \end{cases}\]</p>
+<p>It is used to calculate the canonical expiry height as specified in <a href="#canonicalmigrationtransactionstructure">Canonical migration transaction structure</a>.</p></li>
+</ul>
+<p>A block count that is not a duration is not scaled. Examples are confirmation depths and mining margins.</p>
+</section>
+
+<section id="migrationentrypointanduserconsent">
+<h3>Migration entry point and user consent</h3>
+<p>This recommendation applies when the NU6.3 network upgrade is scheduled or is active. If a wallet then detects a non-zero confirmed-spendable <em>Orchard-pool</em> balance, <span class="kw" data-bcp14="SHOULD" tabindex="0">we recommend that</span> it shows a dedicated migration entry point. (If the wallet shows the entry point before activation, note preparation can start early. Refer to <a href="#phase1notepreparation">Phase 1, Note preparation</a>.)</p>
+<ul>
+<li>The entry point <span class="kw" data-bcp14="MUST" tabindex="0">must</span> show the <em>Orchard-pool</em>-specific balance at risk.</li>
+<li><span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> the wallet offers the user a choice between:
+<ul>
+<li><strong>Migrate immediately</strong>: one pool-crossing transfer with no delay and minimal privacy; and</li>
+<li><strong>Migrate with privacy</strong>: the scheduled, quantized approach specified below.</li>
+</ul>
+</li>
+<li>Before any funds go out of the <em>Orchard pool</em>, the wallet <span class="kw" data-bcp14="MUST" tabindex="0">must</span> show the full proposed migration schedule and get the confirmation of the user. This confirmation is the consent of the user to the public revelation of the pool-crossing amounts. This consent is a requirement of ZIP 315 <a class="ref" href="#zip-0315">[zip-0315]</a>.</li>
+<li>After the schedule is confirmed, <span class="kw" data-bcp14="SHOULD" tabindex="0">we recommend that</span> individual transfers in it are broadcast automatically when their scheduled broadcast height arrives. <span class="kw" data-bcp14="SHOULD NOT" tabindex="0">We recommend that</span> a separate confirmation for each transfer is not necessary.</li>
+</ul>
+<p><span class="kw" data-bcp14="may" tabindex="0">It is possible that</span> some users do not know the best option. To keep the choice tractable for these users, <span class="kw" data-bcp14="SHOULD" tabindex="0">we recommend that</span> the wallet minimizes the number of privacy-tuning options that it shows.</p>
+</section>
+
+<section id="phase1notepreparation">
+<h3>Phase 1, Note preparation</h3>
+<p>Note preparation starts with <strong>amount selection</strong>. Amount selection is the quantization of the migratable balance into canonical denominations. These are the denominations that move in the Phase 2 migration transactions. Quantization is necessarily the first step. The note-preparation transactions cannot be created before the exact note values that these transactions <span class="kw" data-bcp14="must" tabindex="0">must</span> have as outputs are known.</p>
+
+<section id="amountselectioncanonicalquantization">
+<h4>Amount selection, canonical quantization</h4>
+<p>The migratable <em>Orchard-pool</em> balance <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be decomposed into a set of migration transactions. One denomination moves in each migration transaction. <span class="kw" data-bcp14="RECOMMENDED" tabindex="0">We recommend that</span> the denominations are selected by <strong>canonical quantization</strong> and not by random or arbitrary sizing. Canonical denominations collide across wallets. They also resist the leak of information that can be used for wallet fingerprinting (refer to <a class="verbatim" href="#whyvaluecollisionprovidesprivacy">Why value collision provides privacy</a>).</p>
+<p>A wallet <span class="kw" data-bcp14="MAY" tabindex="0">can</span> use a different amount-selection strategy if that strategy has the same effect. The effect is that migrated amounts collide across the migrating population and do not fingerprint the wallet. Random arbitrary amounts do not have this effect and are a rejected alternative (refer to <a href="#alternatives">Alternatives</a>).</p>
+<ul>
+<li>The denominations that can be used are the values \(v = n \times 10^k\) ZEC with \(n \in \{1, 2, 5\}\) and <code>MAX_RESIDUAL_VALUE</code> \(\le v &lt;\) <code>DENOM_CAP</code>, where:
+<ul>
+<li><code>MAX_RESIDUAL_VALUE</code> is the smallest denomination that can be used. Its value is <strong>0.01 ZEC</strong>. <span class="kw" data-bcp14="should" tabindex="0">We recommend that</span> the part of the balance that is smaller than this value is not decomposed. This part stays unmigrated as the residual.</li>
+<li><code>DENOM_CAP</code> is <strong>10000 ZEC plus the canonical fee</strong>. Thus <strong>10000 ZEC</strong> is the largest pool-crossing denomination. Equivalently, <code>DENOM_CAP</code> is the cap on the funding-note values (denomination plus fee) that come from note preparation.</li>
+</ul>
+</li>
+<li><p>The balance is decomposed by <strong>decimal digit expansion</strong> of the integer-ZEC digits and the fractional-ZEC digits. Each digit is expanded greedily into parts that come from \(\{5, 2, 1\}\) times its place value. Thus:</p>
+<ul>
+<li>For a digit of 9, the parts are <code>5, 2, 2</code>.</li>
+<li>For 8, the parts are <code>5, 2, 1</code>.</li>
+<li>For 7, the parts are <code>5, 2</code>.</li>
+<li>For 6, the parts are <code>5, 1</code>.</li>
+<li>For 4, the parts are <code>2, 2</code>.</li>
+<li>For 3, the parts are <code>2, 1</code>.</li>
+</ul>
+<p>Value in places above the largest denomination is decomposed into repeated parts of the maximal denomination (10000 ZEC). For example:</p>
+<pre>123.45  ZEC -&gt; [100, 20, 2, 1, 0.2, 0.2, 0.05]
+540     ZEC -&gt; [500, 20, 20]
+25000   ZEC -&gt; [10000, 10000, 5000]</pre></li>
+<li>The baseline quantization is a <strong>pure, deterministic function of the balance</strong>: there is no rare, high-entropy "remainder" output. Each emitted denomination is canonical and thus collision-prone across wallets. This is true if the decomposition is deterministic and also if it is randomized (below). This is the key privacy property (refer to <a href="#privacyimplications">Privacy Implications</a>).</li>
+<li><p>A wallet <span class="kw" data-bcp14="MAY" tabindex="0">can</span> randomize the decomposition for better balance hiding. To do this, the wallet uses smaller denominations in the place of the greedy selection. At each selection step, the available options are the denominations \(n \times 10^k\) that are not greater than the remaining value. Here, \(10^k\) is the magnitude of the remaining value. <span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> smaller denominations are selected with low frequency, so that expected part counts stay small. The provisional frequencies are:</p>
+<ul>
+<li>Where all of \(\{1, 2, 5\} \times 10^k\) are available, \(1 \times 10^k\) is selected with 10% frequency and \(2 \times 10^k\) with 25% frequency (\(5 \times 10^k\) in the other cases).</li>
+<li>Where only \(\{1, 2\} \times 10^k\) are available, \(1 \times 10^k\) is selected with 25% frequency.</li>
+</ul>
+<p>With randomization, only the selection of the canonical denominations that are emitted changes. The values themselves never change.</p></li>
+<li>When a wallet calculates the balance to migrate, <span class="kw" data-bcp14="SHOULD" tabindex="0">we recommend that</span> it excludes any preexisting unspent notes with values that are already quantized. This situation can occur when a migration is resumed after a wallet restore. Such notes can be used in a Migration Transaction directly.</li>
+<li>After the quantization, a deterministic residual of less than <code>MAX_RESIDUAL_VALUE</code> stays unmigrated (the balance modulo the smallest denomination). This residual stays in the <em>Orchard pool</em> at the end of the migration. But notes that are individually smaller than <code>MAX_RESIDUAL_VALUE</code> are migratable, because they <span class="kw" data-bcp14="may" tabindex="0">can</span> be combined in note preparation. Is it economic to consume a given small note? This is a ZIP 317 marginal-fee consideration <a class="ref" href="#zip-0317">[zip-0317]</a>.</li>
+</ul>
+<p>The fee for each part is in addition to its denomination. (The visible Orchard-out value of a part is its denomination plus the canonical fee. Equivalently, the <em>Ironwood</em> output is equal to the denomination.) Each part is funded by one note of exactly this value. This note is an output of note preparation.</p>
+</section>
+
+<section id="notepreparationtransactions">
+<h4>Note preparation transactions</h4>
+<p>Exactly one <em>Orchard-pool</em> note is spent in a migration transaction (refer to <a href="#canonicalmigrationtransactionstructure">Canonical migration transaction structure</a>). The purpose of the note-preparation transactions is to make sure that a note of exactly the correct value exists for each part of the schedule. Thus each part can be funded independently of the other parts, and the full schedule can be pre-signed at one time.</p>
+<p>After NU6.3, anchors are no longer committed to by signature digests. Thus migration transactions <span class="kw" data-bcp14="may" tabindex="0">can</span> be signed immediately after the creation of the preparation transactions that have the notes to be spent as outputs. Only the proving step has these two conditions: the funding notes are mined, and a candidate boundary anchor exists (refer to <a href="#anchor-heightbucketingandcohorts">Anchor-height bucketing and cohorts</a>).</p>
+<p>In preparation, larger notes can be divided into smaller notes, or smaller notes combined into larger notes, or the two operations can be done. This depends only on the existing note distribution of the wallet. The difference is not visible on-chain (refer to <a href="#rationaleforthecanonicaltransactionshape">Rationale for the canonical transaction shape</a>).</p>
+<ul>
+<li>Note preparation <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be implemented as one or more wallet-internal send-to-self transactions with no external receiver.</li>
+<li><span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> each note-preparation transaction has the canonical expiry height that is specified for migration transactions in <a href="#canonicalmigrationtransactionstructure">Canonical migration transaction structure</a>. This expiry height is calculated from the scheduled broadcast height of the note-preparation transaction.</li>
+<li>For mobile wallets, proving time is a concern. For that reason, and also for indistinguishability, <span class="kw" data-bcp14="SHOULD" tabindex="0">we recommend that</span> each note preparation transaction is created with exactly 16 Orchard actions. If necessary, padding is added to get to this threshold. The action count of a bundle is the sum of its spends and outputs (each is paired with a dummy counterpart under NU6.3 <a class="ref" href="#zip-0326-orchard">[zip-0326-orchard]</a>). Thus a maximum of 16 notes in total can be consumed and produced in a 16-action transaction. Examples are 15 spends and one output for consolidation, or one spend and 15 outputs for splitting.</li>
+<li>The output notes of preparation follow from the quantization above. There is one note for each scheduled part. The value of that note is exactly the denomination of that part plus the canonical fee. There are also residual notes with a cumulative value less than <code>MAX_RESIDUAL_VALUE</code>.</li>
+<li>The number of notes can be greater than the capacity of one 16-action transaction. In that case, <span class="kw" data-bcp14="SHOULD" tabindex="0">we recommend that</span> preparation is partitioned into multiple transactions with disjoint input notes where possible. Thus the transactions can confirm in parallel, and they do not chain through the outputs of one another.</li>
+<li><p>Partitioning with disjoint inputs is not always possible. There are two cases:</p>
+<ul>
+<li>Consolidation: a funding note <span class="kw" data-bcp14="must" tabindex="0">must</span> contain the combined value of more notes than can be spent in one transaction.</li>
+<li>Splitting: a large note <span class="kw" data-bcp14="must" tabindex="0">must</span> be divided into more funding notes than can be produced in one transaction.</li>
+</ul>
+<p>In these cases, it is necessary for preparation to continue in <strong>layers</strong>: the outputs of earlier preparation transactions are spent in later preparation transactions. All layers <span class="kw" data-bcp14="MAY" tabindex="0">can</span> be created and signed in one session. But each layer can be proved and broadcast only after the outputs of the previous layer are mined and witnessed. Thus the preparation phase becomes longer with each layer, by the latency of mining and witness synchronization.</p>
+<p>This latency is a small number of blocks, not an anchor-height bucket. The cause is that preparation transactions anchor at the ordinary near-tip depth of the wallet (refer to the text below). The necessary number of layers is logarithmic in the number of notes consumed or produced. The base is approximately 15 (the fan-in or fan-out for each transaction).</p></li>
+<li>On-chain, layered splitting and layered consolidation are indistinguishable from each other. They are also indistinguishable from parallel preparation of the same transaction count. Preparation values and direction are fully shielded. Thus a large-balance wallet that divides one note has the same observable footprint as a wallet that consolidates many small notes (refer to <a href="#rationaleforthecanonicaltransactionshape">Rationale for the canonical transaction shape</a>).</li>
+<li><p><span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> a note-preparation transaction anchors at the ordinary near-tip anchor depth of the wallet, and <strong>not</strong> at a bucketed boundary height. (The ordinary depth is a small number of confirmations below the chain tip that is observed at proving time.) The purpose of the boundary-anchor machinery is to protect the pool-crossing migration transactions. The crossing values of these transactions are public. Thus the time when a given wallet synchronized <span class="kw" data-bcp14="must" tabindex="0">must</span> not be revealed by their anchors.</p>
+<p>A preparation transaction is a fully shielded send-to-self: its values, direction, and linkage are hidden. Thus only the fact that some wallet synchronized recently is revealed by its anchor. This fact is already revealed by the broadcast of any transaction. With the ordinary anchor, preparation proofs stay identical to the proofs of routine shielded spends. Also, successive layers can continue, and it is not necessary to wait for the end of boundary intervals.</p></li>
+<li><p><span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> the broadcasts of the preparation transactions of a wallet are temporally decoupled from one another. The delay from each preparation transaction to the next is drawn (with a CSPRNG) from an exponential distribution with mean <code>PREP_MEAN_DELAY</code>. (The value is <strong>16 reference blocks</strong>, approximately twenty minutes; 48 blocks after NU7.)</p>
+<p>The delay is rounded to the nearest whole number of reference blocks. Any draw that is greater than <code>PREP_MAX_DELAY</code> is discarded and drawn again. (The value is <strong>96 reference blocks</strong>, approximately two hours; 288 blocks after NU7.)</p>
+<p>Each delay is converted to a height by \(\mathsf{Advance}\) (refer to <a href="#blockcountsacrossthenu7blockspacingchange">Block counts across the NU7 block spacing change</a>). The schedule of a later layer starts after the last scheduled transaction of the previous layer plus a small mining margin.</p>
+<p>Preparation values are fully shielded. But a burst of identically shaped padded transactions that appear at one moment is itself a linkable cluster, by shape and timing. Such a burst also comes visibly before the scheduled transfers of the wallet. The spacing is much tighter than the <code>MEAN_DELAY</code> of the transfers. This is possible precisely because preparation is not constrained by anchor bucketing. With this spacing, the preparation phase stays short, and the cluster is prevented.</p></li>
+<li>If the existing notes of the wallet already fund each planned part exactly, note preparation <span class="kw" data-bcp14="MAY" tabindex="0">can</span> be skipped.</li>
+<li>Note preparation <span class="kw" data-bcp14="MAY" tabindex="0">can</span> be done at any time after the user starts the migration. This includes the time before the finalization of the network upgrade that activates the <em>Ironwood pool</em>.</li>
+<li><p>The wallet <span class="kw" data-bcp14="MUST" tabindex="0">must</span> wait before it treats the output notes of a note-preparation transaction as available to fund the Phase 2 migration transactions. The wallet <span class="kw" data-bcp14="MUST" tabindex="0">must</span> wait until the boundary at the end of the anchor-height bucket where the transaction was mined is past. This follows from the candidate anchor set (refer to <a href="#anchor-heightbucketingandcohorts">Anchor-height bucketing and cohorts</a>): no boundary at or after the creation of the notes exists earlier.</p>
+<p>To spend the notes <em>across the turnstile</em> sooner, it is necessary to anchor to a non-boundary treestate between the preparation transaction and the next boundary. Then an adversary who compromises lightwalletd can correlate the synchronization behaviour of a user with the anchor that their wallet selected. (The synchronization behaviour is attached to a public IP address.) This constraint applies only to the pool-crossing spends. In a later <em>preparation</em> layer, the notes <span class="kw" data-bcp14="may" tabindex="0">can</span> be spent immediately after they are mined and witnessed, as in the ordinary-anchor rule above.</p></li>
+</ul>
+</section>
+</section>
+
+<section id="phase2scheduledmigrationtransactions">
+<h3>Phase 2, Scheduled migration transactions</h3>
+
+<section id="canonicalmigrationtransactionstructure">
+<h4>Canonical migration transaction structure</h4>
+<p><span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> each migration transaction has:</p>
+<ul>
+<li>exactly one <em>Orchard</em> spend. The Orchard bundle is padded to exactly two actions, so that the presence or absence of an <em>Orchard</em> change output is not observable;</li>
+<li>exactly one <em>Ironwood</em> output, with a value that is one canonical denomination. This output is in a single-action <em>Ironwood</em> bundle with no padding action (refer to <a href="#rationaleforthecanonicaltransactionshape">Rationale for the canonical transaction shape</a>);</li>
+<li>no transparent inputs or outputs;</li>
+<li>no spends from any pool other than <em>Orchard</em>;</li>
+<li>the canonical fee (provisionally the ZIP 317 minimum fee) <a class="ref" href="#zip-0317">[zip-0317]</a>;</li>
+<li>the canonical anchor described in <a href="#anchor-heightbucketingandcohorts">Anchor-height bucketing and cohorts</a> and the canonical expiry height described below;</li>
+<li><code>lock_time = 0</code>;</li>
+<li>no nonstandard fee amount or any other outputs. (The result of such items is a partition of the anonymity set between wallets that add such outputs and wallets that do not.)</li>
+</ul>
+<p>The canonical expiry height is calculated from the scheduled broadcast height \(h\) of the transaction. Let \(E = \mathsf{ExpiryModulus}(h)\) (refer to <a href="#blockcountsacrossthenu7blockspacingchange">Block counts across the NU7 block spacing change</a>). <code>EXPIRY_MODULUS</code> is 34560 reference blocks (30 days). Thus \(E\) is 34560 blocks before NU7 and 103680 blocks after NU7.</p>
+<p>The canonical expiry height is \((h - (h \bmod E)) + 2 \cdot E\): the most recent multiple of \(E\) at or below \(h\), plus \(2 \cdot E\). With this rolling window, each transaction has between one and two months of validity from its scheduled broadcast.</p>
+<p>A transaction can be scheduled before NU7 activation and have a window that extends past activation. The pre-activation block count stays in effect for such a transaction, and thus its window is shorter in time.</p>
+<p>On Mainnet, the shortest such window is 1270900 seconds (approximately 14.7 days) at the target block spacing. This window is for a transaction that is scheduled at height 3543404 and has expiry height 3594240. Such a transaction is pre-signed for the consensus branch ID before NU7 and also for the consensus branch ID of NU7 (refer to <a href="#pre-signedtransactionstorage">Pre-signed transaction storage</a>).</p>
+<p>The expiry height is committed by the transaction digest <a class="ref" href="#zip-0229">[zip-0229]</a>. This is different from the anchor. Thus the expiry height is fixed when the schedule is signed. But each broadcast height is calculated in advance in the schedule (refer to <a href="#transferscheduling">Transfer scheduling</a>). Thus the expiry height is known at signing time.</p>
+<p>With the bucketed rule, the committed value is identical for each migration transaction, from any wallet, with a scheduled broadcast in the same 30-day period. Thus only the coarse period of its scheduled broadcast is revealed by an expiry height. This information is made substantially public by the broadcast itself.</p>
+<p>(A different approach is to derive the expiry height from the creation height. With that approach, the period when the schedule of the wallet was created is revealed, and that period is otherwise unobservable. Also, the late parts of a long schedule do not get their full validity window, and unnecessary rebuilds are the result.)</p>
+<p>For example, NU6.3 activates at Mainnet height 3428143. NU7 will not be active at the heights in this example. Thus each migration transaction that is scheduled for broadcast before height 3456000 has expiry height 3490560. A migration transaction that is scheduled between heights 3456000 and 3490559 has expiry height 3525120. Parts that are still unbroadcast at their expiry height are rebuilt with a new anchor and expiry height (refer to <a href="#errorhandling">Error handling</a>).</p>
+<p>This strict, uniform structure has a function for two audiences. To an observer, each migration transaction is structurally identical to each other migration transaction and to an ordinary manually created <em>Orchard</em>→<em>Ironwood</em> spend. Also, the presence or absence of a change output is hidden (refer to <a href="#rationaleforthecanonicaltransactionshape">Rationale for the canonical transaction shape</a>).</p>
+<p>To the wallet that created the transaction, the same structure is a canonical migration-transaction predicate for chain-based status recovery. Disambiguation from other conforming transactions comes from viewing-key information that an observer does not have:</p>
+<ul>
+<li>if the <em>Ironwood</em> output belongs to the account of the wallet, and</li>
+<li>if its value is a canonical denomination.</li>
+</ul>
+</section>
+
+<section id="anchor-heightbucketingandcohorts">
+<h4>Anchor-height bucketing and cohorts</h4>
+<ul>
+<li>The anchor height of each migration transaction <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be a shared, network-wide boundary height, not a value derived from the chain tip of the wallet. Thus the precise time when this wallet last synchronized is not revealed by the anchor.</li>
+<li>The limits of buckets are <strong>boundaries</strong>, as defined in <a href="#blockcountsacrossthenu7blockspacingchange">Block counts across the NU7 block spacing change</a>. The provisional value of \(M\) is <code>144</code> reference blocks. Thus the boundaries are the multiples of 144 before NU7, and the multiples of \(3 \times 144 = 432\) after NU7. At each of the two target block spacings, a boundary occurs approximately each \(144 \times 75\,\text{s} = 432 \times 25\,\text{s} = 3\) hours. With this interval, migration transactions are concentrated onto fewer shared anchors, and the cohort of each anchor becomes larger. <code>EXPIRY_MODULUS</code> is an exact multiple of \(M\) (240 buckets). Thus expiry buckets align with anchor buckets before NU7 and also after NU7.</li>
+<li><p>The <em>Orchard</em> anchor of each migration transaction <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be the treestate as of a boundary that is drawn from the <strong>candidate anchor set</strong>. This set contains the boundaries that agree with all of these conditions:</p>
+<ul>
+<li>The boundary is above the NU6.3 activation height.</li>
+<li>The boundary is at or after the height where the funding note of the transaction was created.</li>
+<li>The boundary is at or before the most recent boundary that the wallet observed at proving time.</li>
+</ul>
+<p>Thus only one fact is revealed by an anchor: its creator scanned beyond that boundary at <em>some</em> time before broadcast. The transactions of a wallet are <strong>not</strong> linked to one another by a shared anchor (refer to <a href="#rationaleforanchorselection">Rationale for anchor selection</a>).</p></li>
+<li><p>The draw <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be recency-weighted. The age of the anchor is \(a \geq 1\). This age is measured in boundaries before the most recent boundary that the wallet observed at proving time. The age is drawn (with a CSPRNG) from a geometric distribution with parameter <strong>1/2</strong>. Thus:</p>
+<ul>
+<li>The most recent boundary is never used.</li>
+<li>The most probable age is one boundary.</li>
+<li>The mean age is two boundaries (approximately six hours).</li>
+</ul>
+<p>A draw that is greater than <code>ANCHOR_AGE_CAP</code> or is outside the candidate set <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be discarded and drawn again. (The provisional value of <code>ANCHOR_AGE_CAP</code> is <strong>4 boundaries</strong>, approximately twelve hours.) Equivalently, the distribution is truncated to the candidate set.</p></li>
+<li>The set of all migration transactions that share a boundary anchor is a <strong>cohort</strong>. A wallet <span class="kw" data-bcp14="MAY" tabindex="0">can</span> add several migration transactions to the same cohort (multiplicity \(k \geq 1\)). The reason is that all denominations are canonical, and thus are not attributable to one wallet by their values (refer to <a href="#onmultiplicityandcohorts">On multiplicity and cohorts</a>).</li>
+</ul>
+</section>
+
+<section id="transferscheduling">
+<h4>Transfer scheduling</h4>
+<p>The schedule is created in <strong>block deltas</strong>. The wallet starts from the height where the schedule is committed. (This height is lower-bounded so that each part can anchor. Refer to the text below.)</p>
+<p>The wallet gives each part a scheduled broadcast height. To do this, the wallet advances a running height by an independently drawn delay for each part, with \(\mathsf{Advance}\) (refer to <a href="#blockcountsacrossthenu7blockspacingchange">Block counts across the NU7 block spacing change</a>). Thus the broadcasts of a wallet approximate a Poisson process.</p>
+<ul>
+<li>The wallet <span class="kw" data-bcp14="MUST" tabindex="0">must</span> first shuffle the quantized parts into a uniformly random order. Thus the temporal sequence of the denominations that a wallet emits is not a predictable function of its balance. (For example, with a largest-first order, an observer can infer migration progress from any part that the observer is able to attribute. With that order, the sequence is also predictable to a targeted adversary who knows the balance.)</li>
+<li>The delay to each successive migration transaction <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be drawn from an exponential distribution with rate \(\lambda = 1 /\) <code>MEAN_DELAY</code>. Thus the expected delay is <code>MEAN_DELAY</code>. (The provisional value is <strong>66 reference blocks</strong>, approximately 82 minutes; 198 blocks after NU7.) The drawn delay <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be rounded to a whole number of reference blocks. Any draw that is greater than <code>MAX_DELAY</code> <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be discarded and drawn again. (The provisional value is <strong>576 reference blocks</strong>, approximately twelve hours; 1728 blocks after NU7.)</li>
+<li><p>In the schedule, each migration transaction <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be at a scheduled height that has a non-empty candidate anchor set (refer to <a href="#anchor-heightbucketingandcohorts">Anchor-height bucketing and cohorts</a>). Thus each transaction always has a valid boundary to anchor to, and a fallback anchor-selection rule is not necessary. Concretely, the running height that the delays accumulate from <span class="kw" data-bcp14="MUST" tabindex="0">must</span> start no earlier than the boundary that follows the lowest candidate boundary. The lowest candidate boundary is the first boundary that agrees with these two conditions:</p>
+<ul>
+<li>It is strictly above the NU6.3 activation height.</li>
+<li>It is at or after the estimated creation height of the funding notes (the last scheduled note-preparation transaction plus a small mining margin).</li>
+</ul>
+<p>The start height is lower-bounded, and individual transactions are not clamped. Thus the drawn inter-arrival gaps are preserved, and thus also the Poisson character of the schedule.</p></li>
+<li>All randomness that is used in scheduling <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be generated by a cryptographically secure random number generator. This includes the shuffle, the delay draws, and the anchor-age draws. This rule also applies to the randomness in the randomized decomposition of <a href="#amountselectioncanonicalquantization">Amount selection, canonical quantization</a>.</li>
+<li>The wallet <span class="kw" data-bcp14="MUST" tabindex="0">must</span> propose the complete schedule to the user before any transfer is sent, and get confirmation of the full schedule (refer to <a href="#migrationentrypointanduserconsent">Migration entry point and user consent</a>).</li>
+<li>Each migration transaction has a canonical anchor that is drawn from the recency-weighted distribution over the candidate anchor set (refer to <a href="#anchor-heightbucketingandcohorts">Anchor-height bucketing and cohorts</a>). In the version 6 transaction format, the anchor is committed as authorizing data and not in the signature hash <a class="ref" href="#zip-0229">[zip-0229]</a>. Thus the wallet can attach or update the anchor and proof of a pre-signed transaction, and it is not necessary to sign again.</li>
+<li>Each time the application gets background processing time, <span class="kw" data-bcp14="SHOULD" tabindex="0">we recommend that</span> the wallet synchronizes and creates the proofs of upcoming scheduled transactions. For this, the wallet draws the anchor of each transaction from the candidate anchor set as observed at proving time. But the wallet <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> broadcast a migration transaction in the same background processing window where a synchronization is done (refer to <a href="#decouplingsynchronizationfrombroadcast">Decoupling synchronization from broadcast</a>).</li>
+<li><p>There are two primary means to prevent links between the transfers of one wallet:</p>
+<ul>
+<li>The transfers of a wallet are spread over time with memoryless inter-transfer delays.</li>
+<li>The anchor of each transfer is drawn independently.</li>
+</ul>
+<p>Different per-wallet anchor heights are <strong>not</strong> necessary, because a shared boundary anchor contains no per-wallet information.</p></li>
+</ul>
+</section>
+
+<section id="pre-signedtransactionstorage">
+<h4>Pre-signed transaction storage</h4>
+<ul>
+<li>After the schedule is committed, <span class="kw" data-bcp14="SHOULD" tabindex="0">we recommend that</span> migration transactions are pre-signed and persisted. Where the wallet has an existing transaction-resubmission storage mechanism, <span class="kw" data-bcp14="SHOULD" tabindex="0">we recommend that</span> this mechanism is used again for this purpose.</li>
+<li>In the version 6 transaction format, the anchor is committed as authorizing data and not by the signature hash <a class="ref" href="#zip-0229">[zip-0229]</a>. Thus the anchor and proof of a pre-signed transaction can be updated at (or near) broadcast time, and it is not necessary to sign again. As a result, the full schedule can be signed in one session, and each transaction still has a boundary anchor from the shared candidate set (refer to <a href="#rationaleforanchorselection">Rationale for anchor selection</a>).</li>
+<li><p>The signatures of a transaction commit to a consensus branch ID. The transaction is valid only in blocks that this consensus branch ID applies to <a class="ref" href="#zip-0200">[zip-0200]</a>. A migration transaction can be mined at any height from its scheduled broadcast height to its expiry height. It is possible that a network upgrade activates in that range. In that case, a wallet that pre-signs the transaction <span class="kw" data-bcp14="MUST" tabindex="0">must</span> sign it for each consensus branch ID that applies in the range.</p>
+<p>For example, a transaction is scheduled before NU7 activation and has an expiry height at or after the NU7 activation height. It is signed for the consensus branch ID before NU7 and also for the consensus branch ID of NU7. The same notes are spent in the two versions, and thus a maximum of one version can be mined. The wallet broadcasts the version that has the consensus branch ID that applies to the next block. It is possible that a version broadcast before activation is not mined when the network upgrade activates. In that case, the wallet broadcasts the version for the new consensus branch ID.</p></li>
+<li><p>If a stored transaction becomes invalid, the wallet <span class="kw" data-bcp14="MUST" tabindex="0">must</span> detect this and prompt the user to start the affected step again (refer to <a href="#errorhandling">Error handling</a>). Examples of causes are:</p>
+<ul>
+<li>Its input notes were spent outside the migration.</li>
+<li>It expired.</li>
+<li>A network upgrade activated that was not scheduled when the transaction was signed.</li>
+</ul></li>
+</ul>
+</section>
+
+<section id="backgroundscheduling">
+<h4>Background scheduling</h4>
+<ul>
+<li>Background scheduling <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be treated as best-effort. The operating system selects the exact execution time in the requested window.</li>
+<li>Platform schedulers use wall-clock times, but the schedule is in block heights. The wallet converts a scheduled height into a wake-up time. For this conversion, <span class="kw" data-bcp14="SHOULD" tabindex="0">we recommend that</span> the wallet takes into account the target block spacing in effect over the intermediate heights. This spacing is 75 seconds before NU7 activation and 25 seconds after it <a class="ref" href="#zip-0218-constants">[zip-0218-constants]</a>.</li>
+<li>One background processing window <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be used to synchronize (with an update of the anchors and proofs of upcoming transactions) or to broadcast, and never for the two operations (refer to <a href="#decouplingsynchronizationfrombroadcast">Decoupling synchronization from broadcast</a>).</li>
+<li>If a scheduled window is missed, the wallet <span class="kw" data-bcp14="MAY" tabindex="0">can</span> use the fallback: a prompt to the user at the next application open (refer to <a href="#fallbackonapplicationopen">Fallback on application open</a>).</li>
+</ul>
+<p>Platform-specific guidance is given in <a href="#platformconsiderations">Platform considerations</a>.</p>
+</section>
+
+<section id="decouplingsynchronizationfrombroadcast">
+<h4>Decoupling synchronization from broadcast</h4>
+<p>A background session is a period of time when the wallet does computation and network interaction. This work is decoupled from any user interaction with the wallet interface. A background session and user interaction with the wallet interface <span class="kw" data-bcp14="may" tabindex="0">can</span> occur at the same time. But the wallet <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> let the behavior of the user influence the execution of the background operations.</p>
+<ul>
+<li>The wallet <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> do a wallet synchronization in the same background session as a migration broadcast. If it does, an observer can correlate the synchronization with the broadcast. (Wallet-identifying data <span class="kw" data-bcp14="may" tabindex="0">can</span> leak from the synchronization.)</li>
+<li><p>Where a synchronization is necessary, it <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be separated in time from any broadcast. In the recommended flow, migration transactions have no <em>Orchard-pool</em> change. Thus the necessary synchronizations are:</p>
+<ul>
+<li>The synchronization that witnesses the notes from note preparation before the first scheduled send.</li>
+<li>The routine background synchronizations that make it possible to create the proofs of upcoming transactions (refer to <a href="#transferscheduling">Transfer scheduling</a>).</li>
+</ul>
+<p>A migration transaction can have change in the <em>Orchard pool</em> (for example, a transaction that was rebuilt during error recovery). In that case, it is necessary for the wallet to synchronize before that change can be spent. The wallet <span class="kw" data-bcp14="MUST" tabindex="0">must</span> schedule that synchronization decoupled in time from the broadcast of the next migration transaction.</p></li>
+</ul>
+<p>The method that a wallet uses to find when a synchronization is necessary is implementation-defined.</p>
+</section>
+
+<section id="fallbackonapplicationopen">
+<h4>Fallback on application open</h4>
+<ul>
+<li>At each application launch, the wallet <span class="kw" data-bcp14="MUST" tabindex="0">must</span> reconcile the scheduled broadcast times against the transfers that were actually completed, and <span class="kw" data-bcp14="MUST" tabindex="0">must</span> show any overdue transfers. This on-launch reconciliation is the primary catch-up mechanism and <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> depend on notification delivery.</li>
+<li>When the user gets a prompt to send overdue transfers, <span class="kw" data-bcp14="SHOULD" tabindex="0">we recommend that</span> the wallet discloses a privacy effect. If these transfers are sent at application-open time, the broadcasts are correlated with the sync activity of the wallet. As a result, the privacy of those transfers is weaker.</li>
+<li>The wallet <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> send more than one overdue transfer at wallet open. This <span class="kw" data-bcp14="may" tabindex="0">can</span> delay the migration of user funds. But with the alternative, balance is leaked (the alternative is to send multiple transactions with pool-crossing value in the same session).</li>
+<li>This recommendation applies when a window is missed and the remaining transfers are rescheduled. <span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> the wallet shifts the remaining schedule by the offset, or draws the delays of the remaining transfers again.</li>
+<li>A slip of approximately two hours or less can occur before the background task runs in the end. <span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> such a slip is treated as normal operation. <span class="kw" data-bcp14="SHOULD NOT" tabindex="0">We recommend that</span> it is not shown as an error.</li>
+</ul>
+</section>
+</section>
+
+<section id="destination">
+<h3>Destination</h3>
+<ul>
+<li>The destination of a migration <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be the internal change address of the user in the <em>Ironwood pool</em>. Migration to the <em>Sapling pool</em> <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> be offered or recommended as part of this flow.</li>
+</ul>
+</section>
+
+<section id="network-layerprivacy">
+<h3>Network-layer privacy</h3>
+<p>Before the schedule is committed, the wallet <span class="kw" data-bcp14="MUST" tabindex="0">must</span> show a network-privacy step.</p>
+<ul>
+<li>The wallet <span class="kw" data-bcp14="MUST" tabindex="0">must</span> offer Tor <a class="ref" href="#tor">[tor]</a> and (if available) Nym <a class="ref" href="#nym">[nym]</a> network options. When a network option is active, all broadcasts of migration transactions <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be routed through the selected network.</li>
+<li>It is possible that Tor and Nym are unavailable on the network or in the region of the user. In that case, <span class="kw" data-bcp14="SHOULD" tabindex="0">we recommend that</span> the wallet suggests the use of a trusted VPN before the user continues.</li>
+<li>The user <span class="kw" data-bcp14="MAY" tabindex="0">can</span> continue without Tor, Nym, or a VPN. The user makes this choice.</li>
+<li>The wallet <span class="kw" data-bcp14="MUST" tabindex="0">must</span> show a disclaimer about the IP-correlation risk. The explanation of this risk is as follows. Pool-crossing transfers are visible on-chain. Thus, without network-level privacy, a server operator or a network operator can correlate the broadcasting IP address with the on-chain event. If IPs are used again, the total Orchard balance of the wallet <span class="kw" data-bcp14="may" tabindex="0">can</span> leak to the server operator as a result.</li>
+<li>The broadcast of migration transactions to a server that is different from the synchronization server <span class="kw" data-bcp14="MAY" tabindex="0">can</span> decrease correlation more. A wallet <span class="kw" data-bcp14="MAY" tabindex="0">can</span> do this.</li>
+</ul>
+</section>
+
+<section id="platformconsiderations">
+<h3>Platform considerations</h3>
+<p>This section is non-normative, except where requirements from <a href="#backgroundscheduling">Background scheduling</a> and <a href="#decouplingsynchronizationfrombroadcast">Decoupling synchronization from broadcast</a> are repeated in it. The flow applies to iOS and to Android. Differences are noted where they have an effect on implementation.</p>
+
+<section id="ios">
+<h4>iOS</h4>
+<ul>
+<li><span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> background scheduling uses <em>BGTaskScheduler</em> with a background-processing task type that is suitable for longer work.</li>
+<li>One task execution <span class="kw" data-bcp14="MUST" tabindex="0">must</span> synchronize (with an update of anchors and proofs) or broadcast, and never do the two operations.</li>
+<li>If the task does not run, the fallback prompt <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be shown at the next application open.</li>
+</ul>
+</section>
+
+<section id="android">
+<h4>Android</h4>
+<ul>
+<li><span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> background scheduling uses <em>WorkManager</em> with a flex interval that is aligned to the scheduled broadcast heights.</li>
+<li>One Worker execution <span class="kw" data-bcp14="MUST" tabindex="0">must</span> synchronize (with an update of anchors and proofs) or broadcast, and never do the two operations.</li>
+<li>Tasks <span class="kw" data-bcp14="may" tabindex="0">can</span> be suppressed by OEM battery-optimization behaviour (for example on MIUI or One UI), even when permissions are granted. This is acknowledged as a known limitation. During onboarding, <span class="kw" data-bcp14="SHOULD" tabindex="0">we recommend that</span> the wallet asks for a battery-optimization exemption to increase reliability. The wallet <span class="kw" data-bcp14="MUST" tabindex="0">must</span> continue to function if the exemption is denied (the wallet then depends on the on-launch fallback).</li>
+<li>At each application launch, the wallet <span class="kw" data-bcp14="MUST" tabindex="0">must</span> reconcile if a pending transfer is overdue, and show the fallback prompt if necessary.</li>
+<li><span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> the implementation verifies WorkManager task persistence across reboots. If a boot receiver is used to enqueue tasks again, the applicable platform permission <span class="kw" data-bcp14="must" tabindex="0">must</span> be declared.</li>
+</ul>
+</section>
+</section>
+
+<section id="statusnotifications">
+<h3>Status notifications</h3>
+<ul>
+<li>On a successful transfer, the wallet <span class="kw" data-bcp14="MAY" tabindex="0">can</span> show a notification.</li>
+<li>On a failed transfer, the wallet <span class="kw" data-bcp14="MUST" tabindex="0">must</span> show the failure with the ability to try again. <span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> the retry affordance leads to a self-contained screen that does not start a synchronization.</li>
+<li><span class="kw" data-bcp14="SHOULD NOT" tabindex="0">We recommend that</span> notification delivery is not used as the primary status mechanism. On-launch reconciliation is primary (refer to <a href="#fallbackonapplicationopen">Fallback on application open</a>).</li>
+<li>On some platforms (notably Android), notifications can be cleared by a reboot or suppressed by the OS or OEM managers. On these platforms, the wallet <span class="kw" data-bcp14="MUST" tabindex="0">must</span> disclose that notification delivery is not certain. The wallet <span class="kw" data-bcp14="MUST" tabindex="0">must</span> also tell the user to go back to the application to examine progress.</li>
+</ul>
+</section>
+
+<section id="progressvisibility">
+<h3>Progress visibility</h3>
+<p><span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> the wallet reports migration progress.</p>
+</section>
+
+<section id="user-facingcopyrequirements">
+<h3>User-facing copy requirements</h3>
+<p>Background scheduling is best-effort. Thus <span class="kw" data-bcp14="SHOULD NOT" tabindex="0">we recommend that</span> the migration is not described as automatic or guaranteed in product copy. The fallback (a prompt at the next application open) <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be shown as a normal part of the flow, and not as an error state.</p>
+</section>
+
+<section id="errorhandling">
+<h3>Error handling</h3>
+<p>The wallet <span class="kw" data-bcp14="MUST" tabindex="0">must</span> handle these conditions as a minimum.</p>
+<ul>
+<li><strong>Transient broadcast failure (network unavailable).</strong> The stored pre-signed transaction <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> be discarded. <span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> the task tries again in its window and depends on background backoff for the next window. If broadcast continues to fail, the on-launch fallback <span class="kw" data-bcp14="MUST" tabindex="0">must</span> offer the user the choice to send now or to try again in the background.</li>
+<li><p><strong>Invalid transaction (input note already spent).</strong> If the user spends <em>Orchard-pool</em> funds outside the migration, a queued migration transaction <span class="kw" data-bcp14="may" tabindex="0">can</span> become invalid. The wallet <span class="kw" data-bcp14="MUST" tabindex="0">must</span> detect this. (The detection condition is that the confirmed-spendable <em>Orchard-pool</em> balance is greater than zero while the next scheduled migration transaction is absent or invalid.) The wallet <span class="kw" data-bcp14="MUST" tabindex="0">must</span> tell the user about the failure.</p>
+<p>The wallet <span class="kw" data-bcp14="MUST" tabindex="0">must</span> create a revised schedule for the remaining unspent balance with a new anchor. The screen that does this <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be self-contained and <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> trigger a synchronization. A rebuilt transaction <span class="kw" data-bcp14="MAY" tabindex="0">can</span> have change in the <em>Orchard pool</em>. With the canonical shape, the presence or absence of change is hidden. Thus this has no privacy penalty. It has only the operational cost of a later synchronization to recover the change.</p></li>
+<li><strong>Expired transaction.</strong> It is possible that the expiry height of a pre-signed transaction is reached before the transaction is broadcast <a class="ref" href="#zip-0203">[zip-0203]</a>. Such a transaction <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be detected at the next application open and handled in the same way as an invalid transaction. A new transaction with a new anchor and expiry height is created for the affected part, and its denomination stays the same.</li>
+<li><strong>Canonical fee change.</strong> With exact-value funding notes, the canonical fee is included in note values at preparation time. If the canonical fee changes between preparation and broadcast, the affected pre-signed parts no longer agree with the canonical structure. <span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> these parts are rebuilt, or that the remaining balance is prepared again. (In a rebuild, the difference is produced or consumed as <em>Orchard-pool</em> change.) This has no privacy penalty, but it costs one more confirmation round.</li>
+<li><strong>Negligible remaining balance.</strong> After the last scheduled transfer, it is possible that only an amount below a significance threshold remains (for example, because of fee rounding). In that case, the wallet <span class="kw" data-bcp14="MAY" tabindex="0">can</span> treat the migration as complete and tell the user that a negligible amount remains. If the remaining amount is above <code>MAX_RESIDUAL_VALUE</code>, the wallet <span class="kw" data-bcp14="MAY" tabindex="0">can</span> add a final transfer. <span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> wallets apply the ZIP 317 marginal-fee considerations <a class="ref" href="#zip-0317">[zip-0317]</a> when they decide if it is economic to migrate a residual note.</li>
+<li><strong>Note-preparation transaction unconfirmed or failed.</strong> It is possible that the application is closed before a note-preparation transaction confirms. In that case, when the application opens again, the wallet <span class="kw" data-bcp14="MUST" tabindex="0">must</span> report that it waits for confirmation. The wallet <span class="kw" data-bcp14="MUST" tabindex="0">must</span> continue to scheduling after the preparation transactions confirm. If a preparation transaction expired, the wallet <span class="kw" data-bcp14="MUST" tabindex="0">must</span> offer to try it again. Where preparation was partitioned across multiple transactions, partial confirmation <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be handled. Parts that are funded by confirmed preparation outputs <span class="kw" data-bcp14="MAY" tabindex="0">can</span> continue on schedule while the remainder waits.</li>
+<li><strong>Application reinstall or restore on a new device.</strong> When the wallet detects unspent <em>Orchard-pool</em> funds with no local migration state, it <span class="kw" data-bcp14="MAY" tabindex="0">can</span> treat this as a situation where a new migration is necessary. (Transfers that are already confirmed stay on-chain. Only the remaining balance is rescheduled.) Refer to <a href="#non-requirements">Non-requirements</a>.</li>
+</ul>
+</section>
+
+</section>
+<section id="rationale">
+<h2>Rationale</h2>
+
+<section id="rationaleforthescheduledbackgroundapproach">
+<h3>Rationale for the scheduled background approach</h3>
+<p>In the selected approach, best-effort background tasks broadcast migration transactions at pre-determined, randomly drawn times. These times are de-correlated from the interaction of the user with the application. An alternative that was considered was a guided "on-open" approach. In that approach, each transfer is created at the moment when the user opens the application.</p>
+<p>The on-open approach was rejected primarily because too much information leaks from user-triggered sends. The notes of a wallet are already linked to one user by the scan ranges that the wallet requests from a light wallet server. If each pool-crossing send also occurs together with an application open, an observer can monitor the wallet across the full migration. There is also no temporal de-correlation in the on-open approach, because each transfer is anchored to the moment of user interaction.</p>
+<p>With the scheduled approach, there is temporal de-correlation in the common case. In its worst case, no background task ever runs and the user sends everything on one application open. This worst case is no worse than the on-open approach, and its best case is significantly better. Pre-signed transactions can be stored with existing transaction-resubmission infrastructure.</p>
+</section>
+
+<section id="rationaleforpoissontransferscheduling">
+<h3>Rationale for Poisson transfer scheduling</h3>
+<p>This subsection is non-normative.</p>
+<p>When inter-transfer delays are drawn from an exponential distribution, the schedule is memoryless. An observer who sees one of the broadcasts of a wallet gets no information about the time of its next broadcast. Thus there is no per-wallet timing signature to recover. The superposition of independent Poisson processes is itself a Poisson process. Thus the aggregate traffic of all wallets that follow this schedule blends into one pooled process. The contribution of an individual wallet cannot be separated from this pooled process by timing analysis.</p>
+<p>Because the parts are shuffled before scheduling, the same property applies to values: the sequence of denominations that a wallet emits is not a predictable function of its balance.</p>
+<p>The mean delay <span class="kw" data-bcp14="must" tabindex="0">must</span> not be too short relative to the anchor-bucket interval. If schedule delays are much shorter than the bucket interval (for example, minutes), the full migration of a wallet is compressed into a tight, predictable window. The burst itself is then a clustering signal.</p>
+<p>Here, <code>MEAN_DELAY</code> = 66 reference blocks and the bucket modulus \(M\) = 144 reference blocks (the two are scaled by the same factor after NU7). With these values, a wallet broadcasts approximately two parts for each bucket on average. At the same time, the exponential tail continues to spread its transfers across several cohorts. As a result, the expected inter-transfer latency is approximately half of the latency with a 144-block mean.</p>
+<p><code>MAX_DELAY</code> stays at 576 blocks, more than eight mean delays. Thus almost all of the variance of the exponential distribution is preserved, and the worst-case gap is bounded. As a result, migration completes in bounded time and canonical expiry windows stay practical.</p>
+<p>Delays are given in reference blocks and converted to heights, and not given in wall-clock time. The reason is that bucket boundaries, anchors, and expiry heights are all block-denominated. Also, block height is the quantity that an on-chain observer measures.</p>
+<p>The de-correlation properties of the schedule do not become weaker because of routine background synchronization. From a synchronization, the light wallet server learns only that some wallet synchronized past a given height. The anchor of a migration transaction is the shared boundary anchor that is common to its full cohort. If synchronization and broadcast never share a background processing window, the server learns nothing that correlates a specific synchronizing wallet with a specific migration transaction.</p>
+<p>The same reasoning applies, at a smaller scale, to the note-preparation broadcasts. Their values and direction are fully shielded. But a burst of identically shaped padded transactions that appear at one instant is a shape-and-timing cluster that is attributable to one wallet. Such a burst is also a sign that a migration schedule will follow it. When the preparation broadcasts are spaced with a smaller-mean exponential (<code>PREP_MEAN_DELAY</code>), the cluster does not form, and the migration is not materially delayed.</p>
+<p>Preparation is not constrained by anchor buckets, because its transactions anchor at the ordinary near-tip depth of the wallet. Thus the only function of its spacing is to break up the burst. Its function is not to put transactions into shared anchor cohorts.</p>
+</section>
+
+<section id="rationaleforthestatefuldesign">
+<h3>Rationale for the stateful design</h3>
+<p>An attractive alternative is a <strong>stateless, chain-recoverable</strong> design. In that design, no scheduler state is persisted. Instead, migration progress is recovered from the chain with the viewing keys of the wallet (migration transactions are identified by the canonical predicate). The quantization of the remaining balance is also calculated again deterministically.</p>
+<p>The quantization is a pure function of the balance. Thus the result of the calculation is identical on each activation and after restore-from-seed. As a result, that design is robust to restart and to multi-device restore.</p>
+<p>But this unified ZIP has a <strong>stateful</strong> design (a persisted schedule plus pre-signed transactions). In this ZIP, statelessness and multi-device/recovery continuity are non-requirements (refer to <a href="#non-requirements">Non-requirements</a>). The reasons are:</p>
+<ul>
+<li>With persisted, pre-signed transactions, best-effort background broadcast is practical. Also, temporal de-correlation of broadcast from synchronization and from application opens is straightforward to implement.</li>
+<li>The judgment was that the desired temporal de-correlation is harder, not easier, with statelessness. The robustness that comes from statelessness (restart and restore continuity) is not necessary for this flow.</li>
+</ul>
+<p>The chain-recoverability property is not wasted. With the canonical migration-transaction predicate of <a href="#canonicalmigrationtransactionstructure">Canonical migration transaction structure</a>, a wallet can still use its viewing keys to reconstruct the set of confirmed denominations. This is how the reinstall/restore case is handled as a new migration. The full stateless design is recorded as a rejected alternative (refer to <a href="#alternatives">Alternatives</a>).</p>
+</section>
+<section id="rationaleforcanonicalamountselection">
+<h3>Rationale for canonical amount selection</h3>
+<p>Privacy for value-transparent transfers comes from <strong>value collision</strong> (many wallets emit the same amount) and <strong>ambiguity of grouping</strong> (an observer cannot tell the amounts that belong together). It does not come from unpredictability of the amount. A high-entropy random amount collides with no other wallet and is a near-unique fingerprint. With a random partition into high-entropy pieces, the balance is also exposed to subset-sum reconstruction.</p>
+<p>Thus canonical denominations are preferred precisely because they are <em>not</em> distinctive. Many wallets emit identical denominations. Thus no single transfer is identifiable by its value, and a wallet <span class="kw" data-bcp14="MAY" tabindex="0">can</span> safely put several transfers in one cohort.</p>
+<p>To randomize the <em>choice among canonical denominations</em> (refer to <a href="#amountselectioncanonicalquantization">Amount selection, canonical quantization</a>) is categorically different from the randomization of amounts. Each emitted part still collides with the population. But the multiset that is emitted for a given balance is no longer predictable. As a result, balance hiding is better and targeted subset-sum is even weaker.</p>
+<p>The detailed privacy argument is in <a class="verbatim" href="#whyvaluecollisionprovidesprivacy">Why value collision provides privacy</a> and the sections that follow it. The discarded random-amount strategies are listed in <a href="#alternatives">Alternatives</a>.</p>
+</section>
+
+<section id="rationaleforthecanonicaltransactionshape">
+<h3>Rationale for the canonical transaction shape</h3>
+<p>The canonical migration transaction has these properties:</p>
+<ul>
+<li>Exactly one <em>Orchard-pool</em> note is spent.</li>
+<li>The Orchard bundle is padded to exactly two actions.</li>
+<li>Exactly one <em>Ironwood</em> output is produced.</li>
+</ul>
+<p>Under NU6.3, each spend and each output in an Orchard bundle is paired with a dummy counterpart <a class="ref" href="#zip-0326-orchard">[zip-0326-orchard]</a>. Thus the action count of a bundle is the sum of its spends and outputs. Values and the dummy/real distinction are hidden. Thus the canonical two-action Orchard bundle has one spend action and one output action. An observer cannot tell if the output action contains a change output or a zero-valued dummy. This has two consequences:</p>
+<ul>
+<li><p><strong>Indistinguishability from manual spends.</strong> An automated migration transaction is structurally identical to a manually created <em>Orchard</em>→<em>Ironwood</em> spend, because that spend has the same shape. Thus the anonymity set for a migration transaction is the full population of conforming cross-pool spends. It is not only the transactions that migrating wallets generate.</p>
+<p>Ordinary payments in the old pool are disabled from NU6.3 <a class="ref" href="#zip-2006">[zip-2006]</a>. Thus that population is essentially all post-upgrade <em>Orchard-pool</em> activity. The position of ZIP 308 <a class="ref" href="#zip-0308">[zip-0308]</a> is that it is only necessary to hide migration transactions among themselves. This position becomes stronger as a result.</p></li>
+<li><strong class="verbatim">Change carries no privacy penalty.</strong> A migration transaction with change is indistinguishable from a migration transaction without change. (Examples of a transaction with change are a transaction that was rebuilt during error recovery, or a transaction from a wallet that skipped note preparation.) The production of change has only an operational cost. The change cannot be spent until a later synchronization witnesses it. A part that spends this change cannot be pre-signed until then.</li>
+</ul>
+<p>The <em>Ironwood</em> bundle is one action. It is not padded to the two-action minimum. On the Orchard side, the presence or absence of a change output is hidden by padding. The Ironwood side of a canonical transfer is different: it has exactly one output and nothing more to hide. Its shape is already fixed by the <a href="#canonicalmigrationtransactionstructure">canonical structure</a>.</p>
+<p>Thus there is no indistinguishability gain from a padding dummy, but the cost is the proof of one more action. This is a real burden when a hardware device generates the proofs. The cause is that the proving data of each action <span class="kw" data-bcp14="must" tabindex="0">must</span> cross the bandwidth-constrained link of the device.</p>
+<p>The important point is that <strong>one</strong> action count is pinned as canonical. If padding is optional, conforming wallets divide into a padded population and an unpadded population that are distinguishable. The result is a partition of the same anonymity set that the canonical shape is intended to unify.</p>
+<p>(The indistinguishability argument above extends to manually created <em>Orchard</em>→<em>Ironwood</em> spends to the extent that they are built to this same single-action shape. Wallet builders are encouraged to use this shape for this transfer form.)</p>
+<p>A corollary is that the motivation for note preparation and pre-signing is operational, and is not privacy. The privacy properties come from the canonical shape, the canonical values, and the scheduling. With exact-value funding notes, it is possible to pre-sign the full schedule at one time and to broadcast it in any order.</p>
+<p>The same hiding applies to note preparation. Dummy components are indistinguishable from real components. Thus nothing is revealed about how the actions of an \(N\)-action preparation transaction divide between spends and outputs. That is, an observer cannot tell if notes are divided, or combined, or if the two operations are done. Only its action count and timing are observable.</p>
+</section>
+
+<section id="rationalefordecouplingsynchronizationfrombroadcast">
+<h3>Rationale for decoupling synchronization from broadcast</h3>
+<p>If synchronization and broadcast are linked in the same background session, an observer can correlate the two events. The observer can thus link the broadcast to the wallet. When they stay separated in time, the de-correlation that is the design purpose of the scheduling is preserved.</p>
+<p>The principal place where a synchronization is unavoidable is after the note-preparation transactions confirm. The reason is that the wallet <span class="kw" data-bcp14="must" tabindex="0">must</span> witness the prepared notes before the first scheduled send. The exceptional case is a migration transaction that outputs change back to the <em>Orchard pool</em>. That case is handled in the same way: the synchronization is scheduled at a time different from the next broadcast.</p>
+</section>
+
+<section id="rationaleforanchor-heightbucketing">
+<h3>Rationale for anchor-height bucketing</h3>
+<p>Anchors are drawn from shared, network-wide boundaries. Thus only one fact is revealed by the anchor of a transaction: the creator scanned beyond that boundary at some time before broadcast. The precise sync height or sync schedule of the wallet is not revealed. Also, the transactions of many users can share anchors.</p>
+<p>This is the same as the goal of ZIP 308 <a class="ref" href="#zip-0308">[zip-0308]</a>, adapted to anchor selection in the light-client setting. (That goal is to hide individual migration transactions among the migration transactions of all migrating users.) It also complements the anchor-selection guidance of ZIP 315 <a class="ref" href="#zip-0315">[zip-0315]</a>.</p>
+</section>
+
+<section id="rationaleforscalingblockcountsatnu7">
+<h3>Rationale for scaling block counts at NU7</h3>
+<p>The delays, the bucket modulus, and the expiry modulus are selected for their durations:</p>
+<ul>
+<li>the time between broadcasts,</li>
+<li>the time for a cohort to form, and</li>
+<li>the validity period of a pre-signed transaction.</li>
+</ul>
+<p>At NU7, the target block spacing decreases from 75 seconds to 25 seconds <a class="ref" href="#zip-0218">[zip-0218]</a>. After that, the duration of a fixed number of blocks is one third of its previous duration. If these parameters are fixed numbers of blocks, the results are:</p>
+<ul>
+<li>A schedule is compressed into a tighter burst.</li>
+<li>Cohorts become smaller.</li>
+<li>Validity decreases to 10–20 days.</li>
+</ul>
+<p>Thus, in this ZIP, these parameters are given in reference blocks and scaled by \(\mathsf{NU7PoWTargetSpacingRatio}\). This is the recommendation of ZIP 218 <a class="ref" href="#zip-0218-block-count-constants">[zip-0218-block-count-constants]</a>.</p>
+<p>A delay that crosses activation is converted piecewise, so that its length in time stays exactly the same. In other respects, it is drawn as before. Thus a schedule that spans activation has the same Poisson character in time.</p>
+<p>Boundaries after activation are absolute multiples of \(R \cdot M\), and not multiples of \(R \cdot M\) counted from \(A\). There are two purposes: all wallets agree on the grid with only the height, and each boundary is a multiple of \(M\). Thus a wallet that keeps treestates at each multiple of \(M\) keeps each boundary, before and after activation, without regard to \(A\).</p>
+<p>The one bucket that contains \(A\) can be shorter or longer in time than the other buckets, to a maximum of approximately six hours. On Mainnet, that bucket goes from height 3543264 to height 3543696. Its duration is 17800 seconds (4 hours 56 minutes 40 seconds) at the target block spacing, and not 3 hours.</p>
+<p>The expiry modulus is selected by the scheduled broadcast height only. Thus the canonical expiry height stays a function of that height, and all transactions that are scheduled in the same period share it. Each canonical expiry height is a multiple of <code>EXPIRY_MODULUS</code>.</p>
+</section>
+
+<section id="rationaleforanchorselection">
+<h3>Rationale for anchor selection</h3>
+<p>This subsection is non-normative.</p>
+<p>With a "sign ahead, broadcast later" workflow, information can leak through anchor selection. If the anchor is fixed at signing time, the time when the transaction was prepared is revealed at broadcast time. It is revealed by the gap between the age of the anchor and the broadcast height. (The anchor is fixed in this way under the version 5 transaction-digest rules <a class="ref" href="#zip-0244">[zip-0244]</a>, where the anchor is committed by the signature hash.)</p>
+<p>Two design choices remove this leak:</p>
+<ol>
+<li>In the version 6 transaction format <a class="ref" href="#zip-0229">[zip-0229]</a>, the anchor is committed as authorizing data (a public input to the proof) and not in the signature hash. Thus the prover can select the anchor <em>after</em> signing. The wallet can also update the anchor and proof of a pre-signed transaction at broadcast time, and it is not necessary to sign again (refer to <a href="#pre-signedtransactionstorage">Pre-signed transaction storage</a>).</li>
+<li>The anchor is drawn at random from the shared candidate set of boundaries, and is not pinned to the most recent boundary.</li>
+</ol>
+<p>If the anchor is pinned to the most recent boundary, there is a bottleneck at each boundary. The anonymity set for a transaction that is anchored at boundary \(B\) is the set of wallets that scanned beyond \(B\) by proving time. An adversary who compromises a light wallet server can approximate this set: the adversary observes the clients that fetched blocks past \(B\). A short time after each boundary, that set is small.</p>
+<p>The anchor is drawn at random from all candidate boundaries. Thus an observed anchor implies membership only in the set of wallets that scanned beyond that boundary at <em>some</em> time before broadcast. That set had time to grow.</p>
+<p>This is also the reason why no privacy-preserving block-download mechanism is necessary for these invariants. The light wallet server learns the wallets that scanned past a given height. But that knowledge narrows the sender of a migration transaction no more than the anchor itself already does.</p>
+<p>The randomized draw has a tension. For an earlier anchor, it is necessary that the funding note of the transaction existed at that boundary. Thus the population that can emit early anchors is bounded by the wallets with note preparation that was confirmed by then. This is possibly a smaller global anonymity set.</p>
+<p>This is mitigated because note preparation can be done before the network upgrade activates. Thus the funding notes of many wallets already exist at the earliest post-activation boundaries. But the candidate set is always restricted to boundaries above the NU6.3 activation height. Thus wallets that prepared before the network upgrade do not form a distinguishable subpopulation that emits pre-activation anchors.</p>
+<p>The draw is recency-weighted, and not uniform over the candidate set, for four reasons:</p>
+<ol>
+<li><p>Uniformity across wallets. With a uniform draw over the window of each wallet, the anchor-age distribution that a wallet emits is a function of its preparation time. Early preparers emit anchors that are spread over a wide window, and late preparers emit only recent anchors. Thus anchor age becomes a statistical fingerprint of the preparation date.</p>
+<p>With a fixed, capped recency-weighted distribution, each wallet draws from the identical distribution if its window is a minimum of <code>ANCHOR_AGE_CAP</code> deep. Wallets with shallower windows are forced toward recent anchors, where the common distribution already concentrates.</p></li>
+<li>The inevitable preparation-time leak is bounded by the cap. With an anchor, it is always known that the creation of the funding note was before the anchor. But no more than <span class="verbatim">"prepared at least <code>ANCHOR_AGE_CAP</code> boundaries ago"</span> can be revealed by an anchor. This is little more than is already revealed by the act of broadcasting.</li>
+<li>Concentration. By the same reasoning that makes canonical denominations preferable to high-entropy amounts, few heavily-used anchors are preferable to many thinly-used anchors. With recency weighting, the cohorts for each anchor are large.</li>
+<li>Alignment with manual spends. A conforming wallet that makes a one-off <em>Orchard</em>→<em>Ironwood</em> spend will naturally use a recent boundary. When the anchor ages of the migration flow stay similar, automated traffic and manual traffic are not partitioned by anchor age.</li>
+</ol>
+<p>The treestates that a wallet <span class="kw" data-bcp14="must" tabindex="0">must</span> keep for proving are also bounded by the cap, to the last <code>ANCHOR_AGE_CAP</code> boundaries.</p>
+<p>The cost of recency weighting is a sharper posterior on proving time (a recent anchor implies proving a short time after it). This is blunted by the decoupling of proving from broadcast and by the exponential scheduling delay between them. With these two items together, <span class="verbatim">"shortly after the anchor"</span> becomes a multi-boundary window.</p>
+<p>The most recent boundary is fully excluded. The reason is that only wallets that synchronized in the current boundary interval can produce transactions that are anchored to it. This is the bottleneck in miniature.</p>
+<p>In the first days after activation, the window of each wallet is shallow, and all distributions collapse onto the few boundaries that exist. Privacy in that regime depends on cohort size (all migrating wallets share those anchors), and not on anchor diversity.</p>
+</section>
+</section>
+<section id="privacyimplications">
+<h2>Privacy Implications</h2>
+<p>Information is necessarily revealed in the migration. The purpose of the requirements in this ZIP is to minimize this information and to make sure that the user consents to the remaining leakage. The principal sources of leakage are:</p>
+<ul>
+<li><strong>Migrated amounts.</strong> The value that moves from the <em>Orchard pool</em> to the <em>Ironwood pool</em> in each migration transaction is revealed on-chain <a class="ref" href="#zip-0209">[zip-0209]</a>. The balance is quantized into canonical denominations. Thus the full <em>Orchard-pool</em> balance of the user is not revealed by any single transaction. Each amount also collides with the amounts of many other wallets.</li>
+<li><p><strong>Linkage between a wallet's own transfers.</strong> If multiple migration transactions can be grouped by a shared distinctive item, an observer can possibly cluster them as the transactions of one wallet. Such an item is a value, an anchor, an expiry height, or a broadcast time. These items are intended to defeat this clustering:</p>
+<ul>
+<li>canonical amounts,</li>
+<li>shared network-wide boundary anchors,</li>
+<li>bucketed expiry heights, and</li>
+<li>de-correlated broadcast times.</li>
+</ul></li>
+<li><strong>Synchronization timing.</strong> It is revealed by the anchor height of a transaction that its creator scanned beyond that height at some time before broadcast. Anchors are drawn at random from the shared boundary set. Thus an observer cannot infer when a specific wallet synchronized. The observer also cannot narrow the sender to the initially small set of wallets that scanned past the most recent boundary. If a wallet synchronization is triggered in the same background session as a broadcast, an observer can correlate the two. Thus synchronization stays decoupled in time from broadcast.</li>
+<li><strong>Correlation with user behaviour.</strong> If transfers are broadcast at the moment when the user opens the application, an observer can monitor the wallet across the full migration. (In particular, this applies to a light wallet server that also sees the scan-range requests of the user.) The de-correlation of broadcasts from application opens is the primary privacy goal of the selected approach.</li>
+<li><strong>Network-layer metadata.</strong> Without network-level privacy, the server operator or network operator that receives a broadcast can correlate the broadcasting IP address with the on-chain pool-crossing event. In this ZIP, it is a requirement to offer Tor as an opt-in and to disclose the residual IP-correlation risk.</li>
+<li><strong>Change back to the Orchard pool.</strong> If a migration transaction has change in the <em>Orchard pool</em>, it is necessary for the wallet to synchronize before that change can be spent. At this point, synchronization and migration interact, and they <span class="kw" data-bcp14="must" tabindex="0">must</span> be carefully separated in time. In the canonical shape, the Orchard bundle is padded to two actions. Thus the presence or absence of change is not itself visible on-chain. The concern is operational, and is not a distinguisher.</li>
+<li><strong>Note-preparation transactions.</strong> A note-preparation transaction is fully shielded. Its values are hidden. An observer also cannot tell if notes are divided, or combined, or if the two operations are done. Its only observable features are its action count and its timing. No more than a loose bound on the number of notes is revealed by these features.</li>
+</ul>
+<p>The remaining subsections of this section are non-normative. They contain an analysis of the privacy properties of the procedure specified above.</p>
+
+<section id="threatmodel">
+<h3>Threat model</h3>
+<p>This subsection is non-normative.</p>
+<p>The adversary observes all on-chain migration transactions. For each transaction, the adversary observes the net Orchard-out and Ironwood-in amounts and the block (and thus the time). The adversary does <strong>not</strong> see addresses.</p>
+<p>The adversary has the goal of <strong>clustering</strong>: to partition the global stream of migration transactions into per-wallet sets. With successful clustering, the adversary reconstructs the migration of a wallet (and thus its balance and behavior) without any address.</p>
+<p>We also consider a <strong>targeted</strong> adversary. This adversary adds off-chain knowledge of the incoming note values of a victim to chain observation. In the strongest case, this adversary deliberately sent the victim notes of adversary-selected values ("tagging"). The goal of this adversary is to find if, when, or in what amounts the victim migrated (refer to <a href="#ontargetednotetagging">On targeted note tagging</a>).</p>
+</section>
+
+<section id="whyvaluecollisionprovidesprivacy">
+<h3>Why value collision provides privacy</h3>
+<p>This subsection is non-normative.</p>
+<p>Privacy for value-transparent transfers comes from <strong>value collision</strong> (many wallets emit the <em>same</em> amount) and <strong>ambiguity of grouping</strong> (an observer cannot tell the amounts that belong together). It does not come from unpredictability of the amount. The randomization of amounts is counterproductive: a high-entropy amount collides with no other wallet and is a near-unique fingerprint.</p>
+<p>Each part in this design is a canonical denomination that comes from a small shared set (<code>…, 100, 50, 20, 10, 5, 2, 1, 0.5, …</code>). Many wallets emit identical denominations. Thus no single part is distinctive by its value.</p>
+</section>
+
+<section id="onmultiplicityandcohorts">
+<h3>On multiplicity and cohorts</h3>
+<p>This subsection is non-normative.</p>
+<p>A wallet <span class="kw" data-bcp14="MAY" tabindex="0">can</span> put several parts into the same cohort. This does <strong>not</strong> make it possible for the adversary to attribute those parts to one wallet, because:</p>
+<ul>
+<li><strong>Canonical values are not self-identifying.</strong> It is not possible to attribute several <code>100</code>-ZEC parts in a cohort to one contributor and not to several contributors. The adversary cannot tell if three co-located <code>100</code>s came from one wallet or from three wallets. The grouping is ambiguous <em>by construction</em>. There is no rare value to anchor a reconstruction (the design has no high-entropy remainder).</li>
+<li><p><strong>Parts are not linked by inputs.</strong> Each part is a separate transaction where an <em>Orchard-pool</em> note is spent. Only an unlinkable nullifier is published in that spend. The transactions of a wallet are not visibly linked by shielded inputs. The co-located parts of one wallet are not tied together by anything on-chain. The causes are:</p>
+<ul>
+<li>the mandated absence of transparent components,</li>
+<li>the shared boundary anchors,</li>
+<li>the canonical fee, and</li>
+<li>the uniform two-action, single-output structure.</li>
+</ul></li>
+</ul>
+<p>This is precisely the reason why multiplicity is safe <strong>only</strong> with canonical amounts.</p>
+<p>The only item that <em>is</em> revealed by a cohort is the <strong>aggregate throughput</strong> of the full migrating population (the total value of all parts that share that anchor). This is population-level information, and not the magnitude of any individual.</p>
+</section>
+
+<section id="onsubset-sum">
+<h3>On subset-sum</h3>
+<p>This subsection is non-normative.</p>
+<p>A concern with canonical decompositions is <strong>targeted</strong> subset-sum (to find a subset that sums to a <em>known</em> target). In this specification, the limited residual exposure is accepted for these reasons:</p>
+<ul>
+<li>Canonical values compose ambiguously: many unrelated parts sum to clean totals. Thus the constraint <span class="verbatim">"this subset sums to a round number"</span> is weak. For an <strong>untargeted</strong> adversary (an adversary without a known total), there are exponentially many spurious solutions.</li>
+<li>An adversary can already know the total balance of a wallet from off-chain data. In that case, the adversary gets no <em>new</em> information from the knowledge that the wallet migrated that balance. The only further gain is transaction-level linkage. That linkage stays hard because of canonical collision, dispersion, and the absence of intra-cohort linkage.</li>
+<li>Thus the dominant practical risk is <strong>rarity</strong> (below). This risk is bounded by the <code>DENOM_CAP</code>.</li>
+</ul>
+</section>
+
+<section id="ontargetednotetagging">
+<h3>On targeted note tagging</h3>
+<p>This subsection is non-normative.</p>
+<p>An adversary <span class="kw" data-bcp14="may" tabindex="0">can</span> target a victim: the adversary sends notes of adversary-selected, distinctive values. The adversary hopes to recognize those values (or their sum) when the funds of the victim cross the pool boundary. This is defeated by three mechanisms:</p>
+<ul>
+<li><strong class="verbatim">Quantization severs received values from migrated values.</strong> Migrated amounts are drawn from the canonical denomination set. The values of the notes that fund them have no effect. A distinctive received value never appears as a pool-crossing amount. Any sub-<code>MAX_RESIDUAL_VALUE</code> tail that it adds is withheld as the residual and is not revealed.</li>
+<li><strong class="verbatim">Note preparation absorbs tagged notes invisibly.</strong> The preparation transaction is fully shielded. Thus nothing is revealed about the value of the tagged note when a tagged note is consumed and canonical funding notes are minted again. The adversary also cannot tell if the tagged note participated at all.</li>
+<li><strong class="verbatim">Randomized decomposition hides the multiset.</strong> When the wallet randomizes its decomposition, even an adversary who knows the full balance of the victim cannot predict the emitted denomination multiset. (For example, the adversary funded the balance.) Each denomination that the adversary can look for collides with the denominations of wallets that migrate at the same time.</li>
+</ul>
+<p>The tagging adversary keeps population-level information: that some wallets migrated during a given period. To find that the funds of a specific victim migrated, or did not migrate, a different step is necessary. That step is to cluster the transactions of the victim out of that population. The mechanisms above are designed to prevent this clustering.</p>
+</section>
+
+<section id="acceptedresidualleaks">
+<h3>Accepted residual leaks</h3>
+<p>This subsection is non-normative.</p>
+<ul>
+<li><strong>Rarity bounded by the cap.</strong> No single part is greater than the maximum denomination of 10000 ZEC. Thus no transfer is extremely large/rare. Larger denominations (for example 10000 ZEC) are rarer than smaller denominations. But each value is shared by many wallets in a large migrating population.</li>
+<li><strong>Aggregate cohort throughput.</strong> The total migrated value of the population at that boundary is revealed by a cohort (not individual magnitudes).</li>
+<li><strong>Total part count and migration duration</strong> for very large balances are a loose indication of <em>bucketed</em> magnitude (a whale emits many parts during a longer period). This indication is much weaker than a unique value.</li>
+<li><strong>Whale self-selection (deliberate).</strong> Large holders who want fast, clean UX <span class="kw" data-bcp14="may" tabindex="0">can</span> select to migrate in one transfer and not use this procedure. This is accepted. A long, manually-driven many-transaction process that is forced on whales has a bad effect on adoption. With lower adoption, the anonymity set becomes smaller for <em>everyone</em>.</li>
+</ul>
+</section>
+
+<section id="whalehandling">
+<h3>Whale handling</h3>
+<p>This subsection is non-normative.</p>
+<p>For large balances:</p>
+<ul>
+<li>The number of parts increases with the balance. The expected duration of the migration increases with it (approximately <code>MEAN_DELAY</code> reference blocks for each part). Thus the migration of a very large balance is proportionally longer.</li>
+<li>To divide a very large note into its funding notes, layered preparation <span class="kw" data-bcp14="may" tabindex="0">can</span> be necessary (refer to <a href="#notepreparationtransactions">Note preparation transactions</a>). For each layer, its scheduled broadcast spread plus its mining latency is added to the preparation phase. More signing sessions are also necessary if the layers are not pre-signed as a chain. This is exactly the situation of a wallet that consolidates very many small notes. The two situations are indistinguishable on-chain.</li>
+<li>\(k\) for each cohort is bounded by <code>K_MAX</code> (enforced by a new draw of anchor ages). The purpose is to limit the count signal for each cohort. Thus per-wallet multiplicity stays in a range that the (canonical, ambiguous) cohort can absorb.</li>
+<li>Whales stay weakly protected and <span class="kw" data-bcp14="may" tabindex="0">can</span> self-select to one transfer, as above.</li>
+</ul>
+</section>
+
+<section id="anoteoncohortsizevs.per-walletmultiplicity">
+<h3>A note on cohort size vs. per-wallet multiplicity</h3>
+<p>This subsection is non-normative.</p>
+<p><span class="kw" data-bcp14="should" tabindex="0">Do not</span> confuse two different quantities:</p>
+<ul>
+<li><strong>Cohort size</strong> (parts from <em>all</em> wallets at a boundary): larger is always better for privacy (bigger crowd). Coordinated boundaries exist to maximize it.</li>
+<li><strong>Per-wallet multiplicity \(k\)</strong>: the number of parts of <em>one</em> wallet in one cohort. With canonical-only amounts, \(k &gt; 1\) is safe (parts are unattributable). But with <code>K_MAX</code> (enforced by a new draw of anchor ages), \(k\) stays modest relative to the expected cohort size. Thus per-wallet multiplicity stays well within the crowd.</li>
+</ul>
+</section>
+</section>
+
+<section id="deployment">
+<h2>Deployment</h2>
+<p>This is a Wallet-category ZIP. It does not itself contain new consensus rules. It applies to wallets after the <em>Ironwood pool</em> is activated by its network upgrade <a class="ref" href="#zip-0258">[zip-0258]</a> and the migration becomes applicable. The note-preparation phase <span class="kw" data-bcp14="MAY" tabindex="0">can</span> be done before that activation (refer to <a href="#phase1notepreparation">Phase 1, Note preparation</a>).</p>
+</section>
+
+<section id="referenceimplementation">
+<h2>Reference implementation</h2>
+<p>TODO: link to the SDK pull requests and the wallet pull requests that implement this flow. The intention is to implement Phase 2 in a Rust backend that is exposed through a public SDK interface. Thus wallets can integrate against a stable interface (initially with mocked data) and later change to the production implementation.</p>
+<p>The <code>zcash_pool_migration</code> crate <a class="ref" href="#zcash-pool-migration">[zcash-pool-migration]</a> contains an implementation of a backend-agnostic engine for this migration in Rust.</p>
+</section>
+
+<section id="alternatives">
+<h2>Alternatives</h2>
+<p>These alternative designs were considered and rejected.</p>
+<ul>
+<li><strong>Migrating the raw balance in a single transfer</strong>. The exact balance is publicly revealed, and the transfer is trivially linkable to the other activity of the wallet.</li>
+<li><strong>Random arbitrary amounts per transfer</strong>. These amounts are high-entropy values that collide with no other wallet. Each transfer is a near-unique fingerprint.</li>
+<li><strong>Random partition into high-entropy pieces</strong>. The sum of the pieces is the balance, and thus the balance is exposed to subset-sum reconstruction. Each piece is also self-fingerprinting.</li>
+<li><strong>Whole-ZEC bucketed parts with a high-entropy sub-1-ZEC remainder</strong>. The rare remainder is a discriminator, and thus it is dangerous to co-locate parts in a cohort. The remainder is also itself near-unique. This design is superseded by canonical-only quantization, where there is no remainder output.</li>
+<li><strong>Randomized per-wallet multiplicity \(k\)</strong>. The result is more behavioural entropy, and that entropy is itself a fingerprint. Co-located parts are not dispersed. This design is dominated by a deterministic, cohort-size-governed \(k\).</li>
+<li><strong>Guided on-open sending</strong>. In this design, each transfer is created at the moment when the user opens the application. Thus each broadcast occurs together with application opens and with light-wallet-server scan-range requests. An observer can then track the wallet across the full migration. There is no temporal de-correlation (refer to <a href="#rationaleforthescheduledbackgroundapproach">Rationale for the scheduled background approach</a>).</li>
+<li><strong>Short-interval memoryless timing</strong> (inter-transfer delays of minutes and not hours). With delays that are much shorter than the anchor-bucket interval, the full migration of a wallet is compressed into one or two buckets. The result is a tight, predictable burst that is itself a clustering signal. Such schedules are also incompatible with shared boundary anchors (refer to <a href="#rationaleforpoissontransferscheduling">Rationale for Poisson transfer scheduling</a>).</li>
+<li><strong>Stateless, chain-recoverable migration</strong> (no persisted schedule). This design is robust to restart and restore-from-seed. But statelessness is a non-requirement here, and with persisted state, temporal de-correlation and pre-signed background scheduling are simpler (refer to <a href="#rationaleforthestatefuldesign">Rationale for the stateful design</a>).</li>
+<li><strong>A privacy/speed slider exposed to the user</strong>. The decision and the UI are too complex for typical users. Instead, the wallet selects sensible defaults.</li>
+</ul>
+</section>
+
+<section id="references" class="verbatim">
+<h2>References</h2>
+<dl class="refs">
+<dt id="BCP14">[BCP14]</dt>
+<dd><a href="https://www.rfc-editor.org/info/bcp14">Information on BCP 14, "RFC 2119: Key words for use in RFCs to Indicate Requirement Levels" and "RFC 8174: Ambiguity of Uppercase vs Lowercase in RFC 2119 Key Words"</a></dd>
+<dt id="protocol">[protocol]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf">Zcash Protocol Specification, Version 2025.6.3 [NU6.1] or later</a></dd>
+<dt id="protocol-networks">[protocol-networks]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#networks">Zcash Protocol Specification, Version 2025.6.3 [NU6.1]. Section 3.12: Mainnet and Testnet</a></dd>
+<dt id="zip-0200">[zip-0200]</dt>
+<dd><a href="zip-0200.html">ZIP 200: Network Upgrade Mechanism</a></dd>
+<dt id="zip-0203">[zip-0203]</dt>
+<dd><a href="zip-0203.html">ZIP 203: Transaction Expiry</a></dd>
+<dt id="zip-0209">[zip-0209]</dt>
+<dd><a href="zip-0209.html">ZIP 209: Prohibit Negative Shielded Chain Value Pool Balances</a></dd>
+<dt id="zip-0218">[zip-0218]</dt>
+<dd><a href="zip-0218.html">ZIP 218: 25-second Block Target Spacing</a></dd>
+<dt id="zip-0218-constants">[zip-0218-constants]</dt>
+<dd><a href="zip-0218.html#blocktargetspacing">ZIP 218: 25-second Block Target Spacing — Block target spacing</a></dd>
+<dt id="zip-0218-block-count-constants">[zip-0218-block-count-constants]</dt>
+<dd><a href="zip-0218.html#block-count-basedconstants">ZIP 218: 25-second Block Target Spacing — Block-count-based constants</a></dd>
+<dt id="zip-0229">[zip-0229]</dt>
+<dd><a href="zip-0229.html">ZIP 229: Version 6 Transaction Format</a></dd>
+<dt id="zip-0244">[zip-0244]</dt>
+<dd><a href="zip-0244.html">ZIP 244: Transaction Identifier Non-Malleability</a></dd>
+<dt id="zip-0258">[zip-0258]</dt>
+<dd><a href="zip-0258.html">ZIP 258: Deployment of the NU6.3 Network Upgrade</a></dd>
+<dt id="zip-0308">[zip-0308]</dt>
+<dd><a href="zip-0308.html">ZIP 308: Sprout to Sapling Migration</a></dd>
+<dt id="zip-0315">[zip-0315]</dt>
+<dd><a href="zip-0315.html">ZIP 315: Best Practices for Wallet Implementations</a></dd>
+<dt id="zip-0317">[zip-0317]</dt>
+<dd><a href="zip-0317.html">ZIP 317: Proportional Transfer Fee Mechanism</a></dd>
+<dt id="zip-2006">[zip-2006]</dt>
+<dd><a href="zip-2006.html">ZIP 2006: Restricting Transfers into the Orchard Pool</a></dd>
+<dt id="zcash-pool-migration">[zcash-pool-migration]</dt>
+<dd><a href="https://crates.io/crates/zcash_pool_migration">zcash_pool_migration crate</a></dd>
+<dt id="zip-0257">[zip-0257]</dt>
+<dd><a href="zip-0257.html">ZIP 257: Deployment of the Orchard Temporary Vulnerability Mitigation and NU6.2 Network Upgrade</a></dd>
+<dt id="zip-0326-sending">[zip-0326-sending]</dt>
+<dd><a href="zip-0326.html#restrictionsonsending">ZIP 326: NU6.3 Consequences for Wallets, section "Restrictions on sending"</a></dd>
+<dt id="zip-0326-orchard">[zip-0326-orchard]</dt>
+<dd><a href="zip-0326.html#spendingfromandrebalancingwithintheorchardpool">ZIP 326: NU6.3 Consequences for Wallets, section "Spending from and rebalancing within the Orchard pool"</a></dd>
+<dt id="tor">[tor]</dt>
+<dd><a href="https://www.torproject.org/">Tor Project</a></dd>
+<dt id="nym">[nym]</dt>
+<dd><a href="https://nymtech.net/">Nym</a></dd>
+</dl>
+</section>
+
+</main>
+</body>
+</html>

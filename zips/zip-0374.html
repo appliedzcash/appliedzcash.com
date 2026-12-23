@@ -1,0 +1,1444 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="ste-source" content="zips/zip-0374.md@c41951cc43">
+<title>ZIP 374: Partially Created Zcash Transaction Format (STE)</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.33/dist/katex.min.css" integrity="sha384-fgYS3VC1089n2J3rVcEbXDHlnDLQ9B2Y1hvpQ720q1NvxCduQqT4JoGc4u2QCnzE" crossorigin="anonymous">
+<link rel="stylesheet" href="../style.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.33/dist/katex.min.js" integrity="sha384-YPHNAPyrxGS8BNnA7Q4ommqra8WQPEjooVSLzFgwgs8OXJBvadbyvx4QpfiFurGr" crossorigin="anonymous"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.33/dist/contrib/auto-render.min.js" integrity="sha384-JKXHIJf8PKPyDFptuKZoUyMRQJAmQKj4B4xyOca62ebJhciMYGiDdq/9twUUWyZH" crossorigin="anonymous" onload="renderMathInElement(document.body);"></script>
+</head>
+<body>
+<header class="site-head"><a href="../index.html">Zcash in Simplified Technical English</a></header>
+<main>
+<p class="ste-note">This page is the Simplified Technical English version of ZIP 374. The <a href="https://zips.z.cash/zip-0374">source ZIP</a> is the normative text. Read the <a href="../rules.html">writing rules</a> to understand the marked words.</p>
+
+<h1>ZIP 374: Partially Created Zcash Transaction Format</h1>
+
+<pre>ZIP: 374
+Title: Partially Created Zcash Transaction Format
+Owners: Jack Grigg &lt;jack@electriccoin.co&gt;
+Credits: Daira-Emma Hopwood
+         Kris Nuttycombe
+         Ava Chow
+Status: [Revision 0] Draft
+Category: Standards / Wallet
+Created: 2024-12-09
+License: MIT (and BSD-2-Clause for paragraphs from BIP 174 and BIP 370)
+Discussions-To: &lt;https://github.com/zcash/zips/issues/693&gt;
+Pull-Request: &lt;https://github.com/zcash/zips/pull/1063&gt;</pre>
+
+<section id="terminology">
+<h2>Terminology</h2>
+<p>On this page, STE words are in the place of the BCP 14 key words of the source. Refer to the <a href="../rules.html#keywords">key word table</a>.</p>
+<p><code>I2LEOSP_\ell(k)</code> is the byte sequence \(S\) of length \(\ell/8\). This sequence is the little-endian representation of the integer \(k\) in the range \(\{ 0\,..\, 2^\ell - 1 \}\).</p>
+<p>In structures, a bare type <code>T</code> is always present and always has a value. (An example is <code>u32</code> for an unsigned 32-bit integer.) <code>Option&lt;T&gt;</code> is an optional value. If this value is not set, a sentinel <code>None</code> is present instead.</p>
+<p><code>(A, B)</code> is a sequence of 2 elements. The first element has type <code>A</code>. The second element has type <code>B</code>.</p>
+<p><code>[T; N]</code> is a sequence of length <code>N</code> of elements of type <code>T</code> (such as an array in Rust).</p>
+<p><code>List&lt;T&gt;</code> is a variable-length sequence of elements of type <code>T</code> (such as <code>Vec&lt;T&gt;</code> in Rust).</p>
+<p><code>Map&lt;K, V&gt;</code> is a variable-length key-value map (such as <code>Map&lt;K, V&gt;</code> in Rust).</p>
+<p><code>Enum { A, B, ... }</code> is a tagged enumeration. A value of this type is exactly one of the variants in the list. Each variant has a discriminant as its identifier. The discriminants are assigned in the order of the list, and the first discriminant is 0.</p>
+<p><code>UTF8String</code> is a variable-length string that persons can read. It is encoded with UTF-8.</p>
+</section>
+
+<section id="abstract">
+<h2>Abstract</h2>
+<p>This ZIP is a proposal for a binary format for transactions that are in the process of creation. The format contains the information that is necessary for each participant in the process to do its step. The steps of the process are:</p>
+<ul>
+<li>to create the inputs and outputs</li>
+<li>to calculate the zero-knowledge proofs</li>
+<li>to create the signatures</li>
+<li>to assemble the final transaction</li>
+</ul>
+<p>The format also holds the accumulated proofs and signatures while the set is incomplete. Participants such as signers can be offline, because all necessary information is in the format.</p>
+<p>Two versions of the format are specified:</p>
+<ul>
+<li>v1 is for the creation of v5 transactions.</li>
+<li>v2 is for the creation of v5 and v6 transactions. This includes v6 workflows where a transaction is fully signed before its anchors, Merkle witnesses and proofs are known.</li>
+</ul>
+</section>
+
+<section id="motivation">
+<h2>Motivation</h2>
+<p>The creation of a Zcash transaction is not an operation of one step by one party. Transaction creation has these logical steps:</p>
+<ul>
+<li>to assemble the inputs and outputs</li>
+<li>to calculate the zero-knowledge proofs</li>
+<li>to authorize the spends</li>
+<li>to serialize the result</li>
+</ul>
+<p>In practice, different entities frequently do these steps, on different devices, at different times:</p>
+<ul>
+<li><strong>Offline and hardware signers.</strong> A signing device usually holds spending key material, but its capacity for calculation and communication is limited. It cannot calculate Halo 2 or Groth16 proofs. <span class="kw" data-bcp14="may" tabindex="0">It is possible that</span> it cannot hold all the data of a transaction in memory. For such a device, the necessary format contains exactly the information to verify what the device authorizes and to create signatures. It is possible to omit all other information.</li>
+<li><strong>Proof delegation.</strong> For a shielded spend, the private data of the note and the full viewing key are necessary for the prover. But no spending key material is necessary for the prover. Thus wallets on constrained devices can delegate proving to a device that has more capability. This is possible if there is a standard procedure to give exactly the necessary data to the prover and to receive the proof.</li>
+<li><strong>Multiparty transactions.</strong> In each of these cases, it is necessary to pass a partially created transaction among the participants:
+<ul>
+<li>threshold signing (for example FROST <a class="ref" href="#frost">[frost]</a>)</li>
+<li>transparent multisig <a class="ref" href="#zip-0048">[zip-0048]</a></li>
+<li>transactions with inputs that more than one party contributes</li>
+</ul>
+Contributions that the participants made in parallel accumulate in the transaction, and are merged deterministically.</li>
+<li><strong>Pre-authorization and deferred proving.</strong> From the v6 transaction format and later <a class="ref" href="#zip-0229">[zip-0229]</a>, the anchors of the Sapling, Orchard and Ironwood components are part of the authorizing data. Signatures do not commit to the anchors, and Merkle witnesses are never in the final transaction. Thus the signers of a transaction can fully authorize it before the anchor is selected. The witnesses are calculated and the proofs are created later. This also applies to transactions that spend Orchard-protocol notes from a parent transaction that is not yet mined. This property is used in workflows such as the scheduled Orchard-to-Ironwood migration <a class="ref" href="#draft-schell-ironwood-migration">[draft-schell-ironwood-migration]</a>. In such a workflow, one signing session is sufficient to get the authorization of a user for a chain of transactions. Each transaction is then re-anchored and proved at its broadcast time. It <span class="kw" data-bcp14="must" tabindex="0">must</span> be possible to represent these intermediate states durably in a partial-transaction format, possibly for days.</li>
+</ul>
+<p>For the equivalent problems in Bitcoin, the solution was the Partially Signed Bitcoin Transaction (PSBT) format. BIP 174 <a class="ref" href="#bip-0174">[bip-0174]</a> contains the definition of this format, and BIP 370 <a class="ref" href="#bip-0370">[bip-0370]</a> contains a revision. It is not possible to use PSBTs directly for Zcash, for these reasons:</p>
+<ul>
+<li>PSBTs have no representation for shielded inputs and outputs.</li>
+<li>PSBTs have no concept of proofs as different from signatures.</li>
+<li>In the key-value encoding of PSBTs, unknown fields are not an error. That behavior is not satisfactory for signers that <span class="kw" data-bcp14="must" tabindex="0">must</span> understand everything that they authorize.</li>
+</ul>
+<p>This ZIP contains the definition of the Zcash equivalent. The Zcash equivalent has the same role structure as PSBT and the same semantics for transparent inputs. Thus codebases that already support PSBTs can integrate PCZTs with minimal changes.</p>
+</section>
+
+<section id="privacyimplications">
+<h2>Privacy Implications</h2>
+<p>A PCZT necessarily contains strictly more information than the transaction that is extracted from it. In particular, for each shielded spend or output, a PCZT <span class="kw" data-bcp14="may" tabindex="0">can</span> contain:</p>
+<ul>
+<li>the counterparty address</li>
+<li>the value</li>
+<li>the note randomness</li>
+<li>the value commitment randomness (the value that opens the value commitment)</li>
+<li>the full viewing key of the account that a note is spent from</li>
+<li>ZIP 32 derivation paths</li>
+<li>the <code>ock</code> value (the value that opens <code>out_ciphertext</code>)</li>
+<li>user-facing address strings</li>
+</ul>
+<p>An entity can receive a copy of a PCZT at a given stage of its lifecycle. That entity learns all of the information that is present at that stage. As a result:</p>
+<ul>
+<li><span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> participants send a PCZT only to entities that are necessary for the remaining roles. <span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> participants use the Redactor role to remove fields that are not necessary for later entities.</li>
+<li>When the Prover role is delegated, the prover learns the private data of the notes that are spent or created (but does not get spending authority). If users think that their proving delegate is untrusted, <span class="kw" data-bcp14="should" tabindex="0">we recommend that</span> they assume that the delegate learns the full contents of the transaction.</li>
+<li>Some individual fields below have redaction guidance ("this field can be redacted"). From this guidance, the reader can find the point in the lifecycle where each sensitive field is no longer necessary.</li>
+<li>With PCZTs that have a long life, this information exists outside the normal storage of the wallet for a longer time. (An example is pre-authorized transactions that wait for proving and broadcast.) <span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> wallets protect stored PCZTs in the same way as their own note databases.</li>
+</ul>
+<p>After the final transaction is extracted, none of this additional information is present in it. The on-chain privacy properties of the transaction itself do not change.</p>
+</section>
+
+<section id="requirements">
+<h2>Requirements</h2>
+<p>It <span class="kw" data-bcp14="must" tabindex="0">must</span> be possible to represent a v5 or v6 transaction in the format at each intermediate state of its creation. This applies across the separations of roles that are described above. In particular, it <span class="kw" data-bcp14="must" tabindex="0">must</span> be possible for different entities to do each of the operations below independently. The order of the operations has no constraints other than data dependencies. The operations are:</p>
+<ul>
+<li>to add inputs and outputs</li>
+<li>to decide that the input/output set is final</li>
+<li>to attach key-path metadata and other lookup metadata</li>
+<li>to calculate proofs</li>
+<li>to create signatures</li>
+<li>to merge parallel contributions</li>
+<li>to extract the final transaction</li>
+</ul>
+<p>In the format, the presence of spending key material <span class="kw" data-bcp14="must" tabindex="0">must</span> not be necessary. (Spending keys for dummy spends are the one exception, because they authorize nothing of value. It <span class="kw" data-bcp14="must" tabindex="0">must</span> be possible to remove these keys before signers see the PCZT.)</p>
+<p>From the PCZT alone, signers <span class="kw" data-bcp14="must" tabindex="0">must</span> be able to find exactly what they authorize:</p>
+<ul>
+<li>the amounts</li>
+<li>the recipients</li>
+<li>the relation between the fields that they sign and the values that are shown to the user</li>
+</ul>
+<p>It <span class="kw" data-bcp14="must" tabindex="0">must</span> be possible to remove data that is not necessary for a given signer before the PCZT is sent to that signer.</p>
+<p>The merge of two PCZTs that are derived from the same transaction <span class="kw" data-bcp14="must" tabindex="0">must</span> be deterministic. On any conflict, the merge <span class="kw" data-bcp14="must" tabindex="0">must</span> fail visibly and not discard data silently.</p>
+<p>For v6 transactions, pre-authorization <span class="kw" data-bcp14="must" tabindex="0">must</span> be possible in the format. That is, signatures can be created while the anchors, the Merkle witnesses and the proofs are absent. Those fields are supplied later, and the signatures stay valid. <a class="ref" href="#zip-0229">[zip-0229]</a></p>
+<p>The encoding <span class="kw" data-bcp14="must" tabindex="0">must</span> be sufficiently compact for memory-constrained signing devices. The encoding <span class="kw" data-bcp14="must" tabindex="0">must</span> also be strictly versioned. That is, an implementation <span class="kw" data-bcp14="must" tabindex="0">must</span> never interpret incorrectly data that was created under a different version of this specification.</p>
+</section>
+
+<section id="specification">
+<h2>Specification</h2>
+<p>A PCZT is a versioned binary encoding of a structured set of fields. The definition of the encoding is in the <a href="#encoding">Encoding</a> section. The definition of the fields is in the <a href="#structure">Structure</a> section.</p>
+<p>The fields are in groups, one group for each payment protocol. Entities fill and use the fields. Each entity acts in a well-defined role (the definitions are in the <a href="#roles">Roles</a> section). In its role, each entity brings the PCZT nearer to a complete transaction. The lifecycle of a transaction that is created with PCZTs is:</p>
+<ol>
+<li>A Creator initializes the PCZT with global transaction fields.</li>
+<li>Constructors add transparent inputs and outputs, and shielded spends and outputs. For Orchard-protocol bundles, Constructors also add the actions that contain the spends and outputs.</li>
+<li>An IO Finalizer declares that the input/output set is complete. It also calculates the binding signature keys and signs all dummy spends.</li>
+<li>Updaters attach information that is necessary for later roles:
+<ul>
+<li>key derivation paths</li>
+<li>full viewing keys</li>
+<li>Merkle witnesses</li>
+<li>anchors</li>
+</ul></li>
+<li>Provers attach zero-knowledge proofs, and Signers attach signatures. From the v6 transaction format and later, these two roles are fully independent. They <span class="kw" data-bcp14="may" tabindex="0">can</span> operate in one order or the other, or in parallel.</li>
+<li>Combiners merge PCZTs that different entities processed in parallel. Redactors remove fields that are not necessary for later entities.</li>
+<li>A Spend Finalizer assembles script signatures for transparent inputs. A Transaction Extractor creates (and verifies) the final transaction.</li>
+</ol>
+<p>Sprout is not supported in PCZTs. PCZTs cannot be used to create v4 transactions or earlier transactions. (The v4 transaction format is older than the ZIP 244 <a class="ref" href="#zip-0244">[zip-0244]</a> transaction digest algorithm. Some of the separations of roles that are specified here do not apply to that format. In particular, proving is not independent of signing for that format.)</p>
+
+<section id="versioning">
+<h3>Versioning</h3>
+<p>The PCZT format changes through revisions to this ZIP. The advice for implementors of this ZIP is to review it regularly for new revisions (a minimum of one time for each network upgrade).</p>
+<p>The PCZT format is expected to change gradually. But anything about the format <span class="kw" data-bcp14="MAY" tabindex="0">can</span> be different in newer versions. (Examples are the addition or removal of fields, or the use of a different encoding scheme.)</p>
+<p>Some fields are present only in a specific PCZT version. Below, such a field has an annotation with a version (or a version range, or a set of versions). A field that has no annotation is present in all PCZT versions.</p>
+<p>At this time, these versions are specified:</p>
+<ul>
+<li>v1
+<ul>
+<li>This version is for the creation of v5 transactions <a class="ref" href="#zip-0225">[zip-0225]</a>.</li>
+</ul></li>
+<li>v2
+<ul>
+<li>This version is for the creation of v5 transactions <a class="ref" href="#zip-0225">[zip-0225]</a> and v6 transactions <a class="ref" href="#zip-0229">[zip-0229]</a>.</li>
+<li>This version has a new <code>IronwoodBundle</code> that contains the <em>Ironwood-pool</em> component of a v6 transaction.</li>
+<li>In this version, the Orchard-protocol bundles have a new <code>note_version</code> field. Thus an <code>IronwoodBundle</code> can contain notes in the ZIP 2005 <a class="ref" href="#zip-2005">[zip-2005]</a> quantum-recoverable note plaintext format. (That format cannot be used in an <code>OrchardBundle</code> <a class="ref" href="#zip-0229">[zip-0229]</a>. With the field, the shared bundle structure is self-describing.)</li>
+<li>In this version, the shielded bundle anchors are optional. Thus, for v6 transactions, a PCZT can be signed before its anchors are selected. The PCZT can also be re-anchored, and the signatures stay valid.</li>
+<li>In this version, canonically-empty bundles are omitted from the encoding. Thus the byte streams that are exchanged with constrained signing devices are smaller.</li>
+</ul></li>
+</ul>
+<p>The transaction version is not fixed by the PCZT version. A v2 PCZT <span class="kw" data-bcp14="may" tabindex="0">can</span> contain a v5 transaction or a v6 transaction, if the rules for each field below are obeyed. A v1 PCZT can contain only a v5 transaction.</p>
+</section>
+
+<section id="encoding">
+<h3>Encoding</h3>
+<p>The PCZT encoding is an 8-byte header, then a version-specific encoding:</p>
+<pre>[0x50, 0x43, 0x5a, 0x54] || I2LEOSP_32(version) || VERSION_SPECIFIC_ENCODING</pre>
+<ul>
+<li>The first 4 bytes are magic bytes. They are the ASCII encoding of the string "PCZT".</li>
+<li>The next 4 bytes are the little-endian encoding of the version.</li>
+<li><span class="kw" data-bcp14="should" tabindex="0">Parse</span> the remaining bytes as specified for the version.</li>
+</ul>
+<p>If a parser finds a version number that it does not know, it <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> parse the remaining data. Instead, <span class="kw" data-bcp14="should" tabindex="0">we recommend that</span> the parser returns an error. The content of the error is a recommendation to <span class="kw" data-bcp14="should" tabindex="0">review</span> this ZIP for new versions.</p>
+<p><span class="kw" data-bcp14="should" tabindex="0">We recommend that</span> binary PCZT files have the <code>.pczt</code> file extension.</p>
+
+<section id="datatypeencodings">
+<h4>Data type encodings</h4>
+<p>This section is the canonical definition of the encodings of the data types that are used in the <a href="#structure">Structure</a> part of this specification. The encodings are a profile of the Postcard Wire Format <a class="ref" href="#postcard">[postcard]</a>. They are byte-for-byte identical to the serialization that is implemented in the <code>pczt</code> Rust crate <a class="ref" href="#pczt-rust">[pczt-rust]</a>. (For the v1 encoding, this is true as of release <code>pczt 0.7.0</code> <a class="ref" href="#pczt-0.7.0">[pczt-0.7.0]</a>.)</p>
+<p>That crate is a reference implementation. This ZIP is the canonical definition of the PCZT encodings. Implementations in other languages can be written from this section alone. The Postcard specification and the Rust serialization machinery are not necessary as references.</p>
+<p><code>varint(n)</code> is defined as the unsigned little-endian base-128 encoding of the integer <code>n</code>. The value is encoded 7 bits at a time, with the least significant bits first, and one byte for each group. Each byte other than the last byte has bit 7 set. The last byte has bit 7 clear.</p>
+<p>Encoders <span class="kw" data-bcp14="MUST" tabindex="0">must</span> emit the shortest encoding of the value. (An equivalent statement is that the final byte is nonzero, unless the full encoding is the single byte <code>0x00</code>.)</p>
+<p>The encoding of an integer of <code>k</code> bits has a maximum of <code>ceiling(k/7)</code> bytes. In an encoding of maximum length, the final byte contains only the high <code>k mod 7</code> bits. (For example, the fifth byte of an encoded <code>u32</code> is a maximum of <code>0x0f</code>.)</p>
+<p>Decoders <span class="kw" data-bcp14="MUST" tabindex="0">must</span> reject an encoding that is greater than one of these two limits. Decoders <span class="kw" data-bcp14="MAY" tabindex="0">can</span> accept or reject non-minimal encodings that are in the limits. (The reference implementation accepts them. Encoders <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> rely on this.)</p>
+<p>The data types are encoded as follows:</p>
+<dl>
+<dt class="verbatim"><code>u8</code></dt>
+<dd>One byte that contains the value. (This is not a varint.)</dd>
+<dt class="verbatim"><code>u32</code>, <code>u64</code></dt>
+<dd><code>varint(n)</code>. The maximum is 5 bytes for <code>u32</code> and 10 bytes for <code>u64</code>.</dd>
+<dt class="verbatim"><code>i128</code></dt>
+<dd>This type is used only for <code>SaplingBundle.value_sum</code>. The encoding is <code>varint(zigzag(n))</code>, with a maximum of 19 bytes. <code>zigzag(n)</code> is <code>(n &lt;&lt; 1) XOR (n &gt;&gt; 127)</code>, interpreted as an unsigned 128-bit integer (<code>&gt;&gt;</code> is an arithmetic shift). That is, a non-negative value <code>n</code> is encoded as <code>2n</code>, and a negative value <code>n</code> is encoded as <code>2|n| - 1</code>.</dd>
+<dt class="verbatim"><code>bool</code></dt>
+<dd>One byte. <code>0x00</code> is false and <code>0x01</code> is true. Decoders <span class="kw" data-bcp14="MUST" tabindex="0">must</span> reject other values.</dd>
+<dt class="verbatim"><code>[T; N]</code></dt>
+<dd>The concatenation of the encodings of the N elements, with no length prefix. In particular, <code>[u8; N]</code> is exactly N raw bytes. <code>[[u8; 32]; 32]</code> is the type of <code>witness</code> Merkle paths, and is exactly 1024 raw bytes.</dd>
+<dt class="verbatim"><code>(A, B)</code></dt>
+<dd>The encoding of <code>A</code>, then the encoding of <code>B</code>, with no framing.</dd>
+<dt class="verbatim"><code>Option&lt;T&gt;</code></dt>
+<dd>For <code>None</code>, the single byte <code>0x00</code>. For <code>Some</code>, the single byte <code>0x01</code>, then the encoding of the value. Decoders <span class="kw" data-bcp14="MUST" tabindex="0">must</span> reject other tag bytes.</dd>
+<dt class="verbatim"><code>List&lt;T&gt;</code></dt>
+<dd><code>varint(count)</code>, then the encodings of the elements in order. Here, count is the number of elements. (For <code>List&lt;u8&gt;</code>, the count is the byte length.)</dd>
+<dt class="verbatim"><code>UTF8String</code></dt>
+<dd><code>varint(len)</code>, then the UTF-8 encoding of the string. Here, len is the length in bytes. Decoders <span class="kw" data-bcp14="MUST" tabindex="0">must</span> reject byte sequences that are not valid UTF-8.</dd>
+<dt class="verbatim"><code>Map&lt;K, V&gt;</code></dt>
+<dd><code>varint(count)</code>, then each entry. Here, count is the number of entries. Each entry is the encoding of its key, then the encoding of its value. Encoders <span class="kw" data-bcp14="MUST" tabindex="0">must</span> emit entries in strictly ascending lexicographic byte order of the unencoded keys, with no duplicate keys. Decoders <span class="kw" data-bcp14="MAY" tabindex="0">can</span> accept or reject entries that are out of order or duplicated. (The reference implementation accepts them, and keeps the last value for a duplicated key. Encoders <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> rely on this.)</dd>
+<dt class="verbatim"><code>Enum { A, B, ... }</code></dt>
+<dd><code>varint(d)</code>, then the encoding of the payload of the variant. Here, <code>d</code> is the 0-based discriminant of the variant. (Each enumeration in this ZIP has only variants with no payload. Thus the encoding is the discriminant alone.)</dd>
+<dt>Structures</dt>
+<dd>Structures are <code>Global</code>, the bundles and their substructures. The encoding is the concatenation of the encodings of their fields, in the order of the fields in this ZIP. There is no framing, there are no field tags, and there is no padding. Some fields have an annotation that they are not present in the PCZT version that is encoded. Such a field is fully omitted (it is <em>not</em> encoded as an absent <code>Option</code>).</dd>
+</dl>
+<p>The version-specific encoding ends at the last byte of the final field. Encoders <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> emit trailing data after it. Decoders <span class="kw" data-bcp14="MAY" tabindex="0">can</span> ignore or reject trailing data. (The reference implementation ignores it.)</p>
+</section>
+
+<section id="v1encoding">
+<h4>v1 Encoding</h4>
+<p>The v1 version-specific encoding is the concatenation of the structures below. The structures are encoded as specified in the <a href="#datatypeencodings">Data type encodings</a> section above. The struct names are from the <a href="#structure">Structure</a> part of the specification. The fields in each struct are encoded in their order in the ZIP.</p>
+<pre>PCZT
+- Global
+  - fields...
+- TransparentBundle
+  - List&lt;TransparentInput&gt;
+    - fields...
+  - List&lt;TransparentOutput&gt;
+    - fields...
+- SaplingBundle
+  - List&lt;SaplingSpend&gt;
+    - fields...
+  - List&lt;SaplingOutput&gt;
+    - fields...
+  - fields...
+- OrchardBundle
+  - List&lt;OrchardAction&gt;
+    - cv_net
+    - OrchardSpend
+      - fields...
+    - OrchardOutput
+      - fields...
+    - rcv
+  - fields...</pre>
+<p>Some fields below have an annotation that they are present only in v2 PCZTs. These fields are fully absent from the v1 encoding (they are not encoded as <code>None</code>). Only a subset of the states that are possible in a v2 PCZT can be represented in a v1 PCZT. Serialization to the v1 encoding <span class="kw" data-bcp14="MUST" tabindex="0">must</span> fail if one of these conditions is true:</p>
+<ul>
+<li><code>Global.tx_version</code> is not 5.</li>
+<li>The <code>IronwoodBundle</code> is not the canonical empty bundle (refer to the <a href="#v2encoding">v2 Encoding</a> section).</li>
+<li><code>OrchardBundle.note_version</code> is not <code>V2</code>.</li>
+<li>A bundle anchor that is necessary before the signing of a v5 transaction is absent.</li>
+</ul>
+</section>
+
+<section id="v2encoding">
+<h4>v2 Encoding</h4>
+<p>The encodings of the <a href="#datatypeencodings">Data type encodings</a> section above also apply to the v2 version-specific encoding. The v2 encoding is different from the v1 encoding as follows:</p>
+<pre>PCZT
+- Global
+  - fields...
+- Option&lt;TransparentBundle&gt;
+- Option&lt;SaplingBundle&gt;
+- Option&lt;OrchardBundle&gt;
+- Option&lt;IronwoodBundle&gt;</pre>
+<ul>
+<li><p>Each bundle is in an <code>Option</code>. A bundle that is exactly equal to the <strong>canonical empty bundle</strong> for its slot <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be encoded as <code>None</code>. A parser that finds <code>None</code> <span class="kw" data-bcp14="MUST" tabindex="0">must</span> reconstruct exactly the canonical empty bundle. Thus a PCZT does not change when it is parsed and serialized again. Also, copies of a PCZT that go through different serialization paths stay combinable.</p>
+<p>A bundle that is different from the canonical empty bundle in any field <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be encoded as <code>Some</code>. (This includes a difference in its <code>flags</code>, <code>note_version</code> or <code>anchor</code>.)</p>
+<p>The canonical empty bundles are:</p>
+<ul>
+<li><code>TransparentBundle</code>: The <code>inputs</code> list and the <code>outputs</code> list are empty.</li>
+<li><code>SaplingBundle</code>:
+<ul>
+<li>The <code>spends</code> list and the <code>outputs</code> list are empty.</li>
+<li><code>value_sum = 0</code></li>
+<li><code>anchor = None</code></li>
+<li><code>bsk = None</code></li>
+</ul></li>
+<li><code>OrchardBundle</code>:
+<ul>
+<li>The <code>actions</code> list is empty.</li>
+<li><code>flags = 0b00000011</code> (the flags for spends and outputs are set)</li>
+<li><code>value_sum = (0, false)</code></li>
+<li><code>anchor = None</code></li>
+<li><code>note_version = V2</code></li>
+<li><code>zkproof = None</code></li>
+<li><code>bsk = None</code></li>
+</ul></li>
+<li><code>IronwoodBundle</code>:
+<ul>
+<li>The <code>actions</code> list is empty.</li>
+<li><code>flags = 0b00000111</code> (the flags for spends, outputs and cross-address transfers are set)</li>
+<li><code>value_sum = (0, false)</code></li>
+<li><code>anchor = None</code></li>
+<li><code>note_version = V3</code></li>
+<li><code>zkproof = None</code></li>
+<li><code>bsk = None</code></li>
+</ul></li>
+</ul></li>
+<li>The <code>IronwoodBundle</code> slot is new. It has the same structure as <code>OrchardBundle</code> (refer to the <a href="#ironwoodbundlepcztv2"><code>IronwoodBundle</code></a> section below).</li>
+<li>The <code>OrchardBundle</code> and <code>IronwoodBundle</code> structures have a new <code>note_version</code> field. This field is encoded after <code>anchor</code>.</li>
+<li>In the <code>SaplingBundle</code>, <code>OrchardBundle</code> and <code>IronwoodBundle</code> structures, the type of the <code>anchor</code> field is <code>Option&lt;[u8; 32]&gt;</code> and not <code>[u8; 32]</code>.</li>
+</ul>
+</section>
+</section>
+
+<section id="structure">
+<h3>Structure</h3>
+<p>A PCZT has a number of top-level structures. Each structure is related to an equivalent region of a Zcash transaction:</p>
+<dl>
+<dt class="verbatim"><code>Global</code></dt>
+<dd>Fields that are applicable to the full transaction.</dd>
+<dt class="verbatim"><code>TransparentBundle</code></dt>
+<dd>Fields that are applicable to the transparent protocol.</dd>
+<dt class="verbatim"><code>SaplingBundle</code></dt>
+<dd>Fields that are applicable to the Sapling protocol.</dd>
+<dt class="verbatim"><code>OrchardBundle</code></dt>
+<dd>Fields that are applicable to the <em>Orchard-pool</em> component of the Orchard protocol.</dd>
+<dt class="verbatim"><code>IronwoodBundle</code> (PCZT v2)</dt>
+<dd>Fields that are applicable to the <em>Ironwood-pool</em> component of the Orchard protocol <a class="ref" href="#zip-0229">[zip-0229]</a>.</dd>
+</dl>
+<p>Each structure contains a combination of these types of data:</p>
+<dl>
+<dt>Transaction effecting data</dt>
+<dd>Necessary fields that are part of the final transaction. They are always present in the PCZT.</dd>
+<dt>Transaction authorizing data</dt>
+<dd>Fields that are initially empty. They are filled while the PCZT is processed.</dd>
+<dt>Context data</dt>
+<dd>Information that the transaction effecting data commits to, or that is applicable to the transaction effecting data. With this information, the different Roles can do their work.</dd>
+</dl>
+<p>The bundle substructures are not logically optional. One reason is that a PCZT does not always contain a semantically-valid transaction. Also, there <span class="kw" data-bcp14="may" tabindex="0">can</span> be phases where it is necessary to store protocol-specific metadata before it is known if there are protocol-specific inputs or outputs. (In the v2 <em>encoding</em>, bundles that are exactly equal to their canonical empty values are omitted. But a parser reconstructs those values. Thus each PCZT logically contains all of the bundle substructures.)</p>
+
+<section id="global">
+<h4><code>Global</code></h4>
+<p>The <code>Global</code> struct has these fields:</p>
+<dl>
+<dt class="verbatim"><code>tx_version: u32</code></dt>
+<dd><p>The version of the transaction that is created.</p>
+<ul>
+<li>The Creator sets this field.</li>
+<li>The Constructor examines this field before it adds inputs or outputs. The purpose is to confirm that the transaction version has support for the payment protocol of those inputs or outputs.</li>
+<li>In PCZT version 1, this field <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be 5.</li>
+<li>In PCZT version 2, this field <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be 5 or 6.</li>
+</ul></dd>
+<dt class="verbatim"><code>version_group_id: u32</code></dt>
+<dd><p>The version group ID of the transaction that is created.</p>
+<p>This field <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be consistent with <code>tx_version</code> <a class="ref" href="#zip-0225">[zip-0225]</a> <a class="ref" href="#zip-0229">[zip-0229]</a>.</p></dd>
+<dt class="verbatim"><code>consensus_branch_id: u32</code></dt>
+<dd><p>The consensus branch ID for the chain where this transaction will be mined.</p>
+<p>This field is not optional, because it commits to the set of consensus rules that will apply to the transaction. Differences in that set can have an effect on each role.</p>
+<p>If <code>tx_version</code> is 6, this field <span class="kw" data-bcp14="MUST" tabindex="0">must</span> agree with a network upgrade where the v6 transaction format is supported (NU6.3 or later) <a class="ref" href="#zip-0229">[zip-0229]</a>.</p></dd>
+<dt class="verbatim"><code>fallback_lock_time: Option&lt;u32&gt;</code></dt>
+<dd><p>The transaction locktime to use if no input has a locktime requirement.</p>
+<ul>
+<li>The Creator sets this field.</li>
+<li>If this field is omitted, the fallback locktime is assumed to be 0.</li>
+</ul></dd>
+<dt class="verbatim"><code>expiry_height: u32</code></dt>
+<dd><p>The ZIP 203 <a class="ref" href="#zip-0203">[zip-0203]</a> expiry height to use.</p></dd>
+<dt class="verbatim"><code>coin_type: u32</code></dt>
+<dd><p>The SLIP 44 <a class="ref" href="#slip-0044">[slip-0044]</a> coin type. The coin type is an indication of the network that this transaction is created for.</p>
+<p>Technically, it is possible to find this information indirectly from the <code>consensus_branch_id</code>. It is also possible to find it from BIP 44 <a class="ref" href="#bip-0044">[bip-0044]</a> paths or ZIP 32 <a class="ref" href="#zip-0032">[zip-0032]</a> paths that Updaters added. But the field is included explicitly, to make identification easy. Note that this field is not included in the transaction and has no consensus effect (<code>consensus_branch_id</code> has that function).</p>
+<ul>
+<li>The Creator sets this field.</li>
+<li>Some roles encode network-specific information (for example, derivation paths for key identification). <span class="kw" data-bcp14="should" tabindex="0">We recommend that</span> these roles compare that information with this field, to make sure that the information is correct.</li>
+</ul></dd>
+<dt class="verbatim"><code>tx_modifiable: u8</code></dt>
+<dd><p>A bitfield for different transaction modification flags.</p>
+<ul>
+<li>Bit 0 is the Transparent Inputs Modifiable Flag. It is used to show if transparent inputs can be changed.
+<ul>
+<li>The Creator sets this flag to <code>true</code>.</li>
+<li>The Constructor examines this flag before it adds transparent inputs. The Constructor <span class="kw" data-bcp14="may" tabindex="0">can</span> set this flag to <code>false</code>.</li>
+<li>The IO Finalizer sets this flag to <code>false</code> if there are shielded spends or outputs.</li>
+<li>A Signer sets this flag to <code>false</code> if it adds a signature that does not use <code>SIGHASH_ANYONECANPAY</code>. (This includes all shielded signatures.)</li>
+<li>The Combiner merges this bit towards <code>false</code>.</li>
+</ul></li>
+<li>Bit 1 is the Transparent Outputs Modifiable Flag. It is used to show if transparent outputs can be changed.
+<ul>
+<li>The Creator sets this flag to <code>true</code>.</li>
+<li>The Constructor examines this flag before it adds transparent outputs. The Constructor <span class="kw" data-bcp14="may" tabindex="0">can</span> set this flag to <code>false</code>.</li>
+<li>The IO Finalizer sets this flag to <code>false</code> if there are shielded spends or outputs.</li>
+<li>A Signer sets this flag to <code>false</code> if it adds a signature that does not use <code>SIGHASH_NONE</code>. (This includes all shielded signatures.)</li>
+<li>The Combiner merges this bit towards <code>false</code>.</li>
+</ul></li>
+<li>Bit 2 is the Has <code>SIGHASH_SINGLE</code> Flag. It is used to show if the transaction has a <code>SIGHASH_SINGLE</code> transparent signature. The input and output pairing of such a signature <span class="kw" data-bcp14="must" tabindex="0">must</span> be kept.
+<ul>
+<li>The Creator sets this flag to <code>false</code>.</li>
+<li>A Constructor updates this flag.</li>
+<li>A Signer sets this flag to <code>true</code> if it adds a signature that uses <code>SIGHASH_SINGLE</code>.</li>
+<li>In effect, the meaning of this flag is that the Constructor <span class="kw" data-bcp14="must" tabindex="0">must</span> iterate the transparent inputs. The purpose of the iteration is to find if the Constructor can add a transparent input, and how.</li>
+<li>The Combiner merges this bit towards <code>true</code>.</li>
+</ul></li>
+<li>Bits 3-6 <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be 0 for version 1 PCZTs.</li>
+<li>Bit 7 is the Shielded Modifiable Flag. It is used to show if shielded spends or outputs can be changed.
+<ul>
+<li>The Creator sets this flag to <code>true</code>.</li>
+<li>The Constructor examines this flag before it adds shielded spends or outputs. The Constructor <span class="kw" data-bcp14="may" tabindex="0">can</span> set this flag to <code>false</code>.</li>
+<li>The IO Finalizer sets this flag to <code>false</code> if there are shielded spends or outputs.</li>
+<li>Each Signer sets this flag to <code>false</code> (because all signatures commit to all shielded spends and outputs).</li>
+<li>The Combiner merges this bit towards <code>false</code>.</li>
+</ul></li>
+</ul></dd>
+<dt class="verbatim"><code>proprietary: Map&lt;UTF8String, List&lt;u8&gt;&gt;</code></dt>
+<dd><p>Proprietary fields that are related to the full transaction. Refer to <a href="#proprietaryusefields">Proprietary Use fields</a> below.</p></dd>
+</dl>
+</section>
+
+<section id="transparentbundle">
+<h4><code>TransparentBundle</code></h4>
+<p>The <code>TransparentBundle</code> struct has these fields:</p>
+<dl>
+<dt class="verbatim"><code>inputs: List&lt;TransparentInput&gt;</code></dt>
+<dd><p>The transparent coins that will be spent by this transaction.</p></dd>
+<dt class="verbatim"><code>outputs: List&lt;TransparentOutput&gt;</code></dt>
+<dd><p>The transparent coins that will be created by this transaction.</p></dd>
+</dl>
+
+<section id="transparentinput">
+<h5><code>TransparentInput</code></h5>
+<p>The <code>TransparentInput</code> struct has these fields:</p>
+<dl>
+<dt class="verbatim"><code>prevout_txid: [u8; 32]</code></dt>
+<dd><p>The Constructor fills this field when it adds an input.</p></dd>
+<dt class="verbatim"><code>prevout_index: u32</code></dt>
+<dd><p>The Constructor fills this field when it adds an input.</p></dd>
+<dt class="verbatim"><code>sequence: Option&lt;u32&gt;</code></dt>
+<dd><p>The sequence number of this input.</p>
+<ul>
+<li>The Constructor sets this field.</li>
+<li>If this field is omitted, the sequence number is assumed to be the final sequence number (<code>0xffffffff</code>).</li>
+</ul></dd>
+<dt class="verbatim"><code>required_time_lock_time: Option&lt;u32&gt;</code></dt>
+<dd><p>The minimum Unix timestamp that is necessary for this input as the lock time of the transaction.</p>
+<ul>
+<li>The Constructor sets this field.</li>
+<li>This field <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be greater than or equal to 500000000.</li>
+</ul></dd>
+<dt class="verbatim"><code>required_height_lock_time: Option&lt;u32&gt;</code></dt>
+<dd><p>The minimum block height that is necessary for this input as the lock time of the transaction.</p>
+<ul>
+<li>The Constructor sets this field.</li>
+<li>This field <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be greater than 0 and less than 500000000.</li>
+</ul></dd>
+<dt class="verbatim"><code>script_sig: Option&lt;List&lt;u8&gt;&gt;</code></dt>
+<dd><p>A witness that satisfies the <code>script_pubkey</code> of the input that is spent.</p>
+<p>The Spend Finalizer sets this field.</p></dd>
+<dt class="verbatim"><code>value: u64</code></dt>
+<dd><p>This field is necessary for the Transaction Extractor. The Transaction Extractor uses it to derive the shielded sighash that is necessary to calculate the binding signatures.</p></dd>
+<dt class="verbatim"><code>script_pubkey: List&lt;u8&gt;</code></dt>
+<dd><p>This field is necessary for the Transaction Extractor. The Transaction Extractor uses it to derive the shielded sighash that is necessary to calculate the binding signatures.</p></dd>
+<dt class="verbatim"><code>redeem_script: Option&lt;List&lt;u8&gt;&gt;</code></dt>
+<dd><p>The script that is necessary to spend this output, if the output is P2SH.</p>
+<p>This field is set to <code>None</code> if this is a P2PKH output.</p></dd>
+<dt class="verbatim"><code>partial_signatures: Map&lt;[u8; 33], List&lt;u8&gt;&gt;</code></dt>
+<dd><p>A map from a pubkey to a signature that was created by that pubkey.</p>
+<ul>
+<li><span class="kw" data-bcp14="should" tabindex="0">We recommend that</span> each pubkey is in <code>script_pubkey</code> or <code>redeem_script</code>.</li>
+<li>A Signer sets each entry. <span class="kw" data-bcp14="should" tabindex="0">We recommend that</span> each entry contains an ECDSA signature that is valid under the related pubkey.</li>
+<li>These entries are necessary for the Spend Finalizer to assemble <code>script_sig</code>.</li>
+</ul></dd>
+<dt class="verbatim"><code>sighash_type: u8</code></dt>
+<dd><p>The sighash type to use for this input.</p>
+<ul>
+<li>Signers <span class="kw" data-bcp14="MUST" tabindex="0">must</span> use this sighash type to create their signatures. Signers that cannot create signatures for this sighash type <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> supply a signature.</li>
+<li>Spend Finalizers <span class="kw" data-bcp14="MUST" tabindex="0">must</span> fail to finalize inputs that have signatures that do not agree with this sighash type.</li>
+</ul></dd>
+<dt class="verbatim"><code>bip32_derivation: Map&lt;[u8; 33], Zip32Derivation&gt;</code></dt>
+<dd><p>A map from a pubkey to the BIP 32 derivation path where the related spending key can be found.</p>
+<ul>
+<li><span class="kw" data-bcp14="should" tabindex="0">We recommend that</span> the pubkeys are in <code>script_pubkey</code> or <code>redeem_script</code>.</li>
+<li>An Updater sets each entry.</li>
+<li>Individual entries <span class="kw" data-bcp14="may" tabindex="0">can</span> be necessary for a Signer.</li>
+<li>It is not necessary for the map to include entries for all of the pubkeys that are used. In particular, it is not possible to include entries for non-BIP-32 pubkeys.</li>
+</ul></dd>
+<dt class="verbatim"><code>ripemd160_preimages: Map&lt;[u8; 20], List&lt;u8&gt;&gt;</code></dt>
+<dd><p>Mappings of the form <code>key = RIPEMD160(value)</code>.</p>
+<ul>
+<li>The Signer <span class="kw" data-bcp14="may" tabindex="0">can</span> use these mappings to examine parts of <code>script_pubkey</code> or <code>redeem_script</code>.</li>
+</ul></dd>
+<dt class="verbatim"><code>sha256_preimages: Map&lt;[u8; 32], List&lt;u8&gt;&gt;</code></dt>
+<dd><p>Mappings of the form <code>key = SHA256(value)</code>.</p>
+<ul>
+<li>The Signer <span class="kw" data-bcp14="may" tabindex="0">can</span> use these mappings to examine parts of <code>script_pubkey</code> or <code>redeem_script</code>.</li>
+</ul></dd>
+<dt class="verbatim"><code>hash160_preimages: Map&lt;[u8; 20], List&lt;u8&gt;&gt;</code></dt>
+<dd><p>Mappings of the form <code>key = RIPEMD160(SHA256(value))</code>.</p>
+<ul>
+<li>The Signer <span class="kw" data-bcp14="may" tabindex="0">can</span> use these mappings to examine parts of <code>script_pubkey</code> or <code>redeem_script</code>.</li>
+</ul></dd>
+<dt class="verbatim"><code>hash256_preimages: Map&lt;[u8; 32], List&lt;u8&gt;&gt;</code></dt>
+<dd><p>Mappings of the form <code>key = SHA256(SHA256(value))</code>.</p>
+<ul>
+<li>The Signer <span class="kw" data-bcp14="may" tabindex="0">can</span> use these mappings to examine parts of <code>script_pubkey</code> or <code>redeem_script</code>.</li>
+</ul></dd>
+<dt class="verbatim"><code>proprietary: Map&lt;UTF8String, List&lt;u8&gt;&gt;</code></dt>
+<dd><p>Proprietary fields that are related to the coin that is spent. Refer to <a href="#proprietaryusefields">Proprietary Use fields</a> below.</p></dd>
+</dl>
+</section>
+
+<section id="transparentoutput">
+<h5><code>TransparentOutput</code></h5>
+<p>The <code>TransparentOutput</code> struct has these fields:</p>
+<dl>
+<dt class="verbatim"><code>value: u64</code></dt>
+<dd><p>The Constructor fills this field when it adds an output.</p></dd>
+<dt class="verbatim"><code>script_pubkey: List&lt;u8&gt;</code></dt>
+<dd><p>The Constructor fills this field when it adds an output.</p></dd>
+<dt class="verbatim"><code>redeem_script: Option&lt;List&lt;u8&gt;&gt;</code></dt>
+<dd><p>The script that is necessary to spend this output, if the output is P2SH.</p>
+<p>This field is set to <code>None</code> if this is a P2PKH output.</p></dd>
+<dt class="verbatim"><code>bip32_derivation: Map&lt;[u8; 33], Zip32Derivation&gt;</code></dt>
+<dd><p>A map from a pubkey to the BIP 32 derivation path where the related spending key can be found.</p>
+<ul>
+<li><span class="kw" data-bcp14="should" tabindex="0">We recommend that</span> the pubkeys are in <code>script_pubkey</code> or <code>redeem_script</code>.</li>
+<li>An Updater sets each entry.</li>
+<li>Individual entries <span class="kw" data-bcp14="may" tabindex="0">can</span> be necessary for a Signer.</li>
+<li>It is not necessary for the map to include entries for all of the pubkeys that are used. In particular, it is not possible to include entries for non-BIP-32 pubkeys.</li>
+</ul></dd>
+<dt class="verbatim"><code>user_address: Option&lt;UTF8String&gt;</code></dt>
+<dd><p>The user-facing address that this output is sent to, if there is one.</p>
+<ul>
+<li>An Updater sets this field.</li>
+<li>Signers <span class="kw" data-bcp14="MUST" tabindex="0">must</span> parse this address (if it is present) and confirm that it contains <code>recipient</code>. The address can contain <code>recipient</code> directly, or, for example, as a receiver in a Unified Address.</li>
+</ul></dd>
+<dt class="verbatim"><code>proprietary: Map&lt;UTF8String, List&lt;u8&gt;&gt;</code></dt>
+<dd><p>Proprietary fields that are related to the coin that is created. Refer to <a href="#proprietaryusefields">Proprietary Use fields</a> below.</p></dd>
+</dl>
+</section>
+</section>
+
+<section id="saplingbundle">
+<h4><code>SaplingBundle</code></h4>
+<p>The <code>SaplingBundle</code> struct has these fields:</p>
+<dl>
+<dt class="verbatim"><code>spends: List&lt;SaplingSpend&gt;</code></dt>
+<dd><p>The Sapling notes that will be spent by this transaction.</p></dd>
+<dt class="verbatim"><code>outputs: List&lt;SaplingOutput&gt;</code></dt>
+<dd><p>The Sapling notes that will be created by this transaction.</p></dd>
+<dt class="verbatim"><code>value_sum: i128</code></dt>
+<dd><p>The net value of spends minus outputs for Sapling.</p>
+<p>The Creator initializes this field. The Constructor updates it when spends or outputs are added to the PCZT. With this field, the values for each spend and each output can be redacted from the PCZT after they are no longer necessary.</p></dd>
+<dt class="verbatim"><code>anchor: [u8; 32]</code> (PCZT v1) / <code>anchor: Option&lt;[u8; 32]&gt;</code> (PCZT v2)</dt>
+<dd><p>The Sapling anchor for this transaction.</p>
+<ul>
+<li>If <code>tx_version</code> is 5, the Creator <span class="kw" data-bcp14="MUST" tabindex="0">must</span> set this field, and the field <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> change after that. The v5 signature hash commits to the anchor. Thus signatures become invalid if the anchor changes.</li>
+<li>If <code>tx_version</code> is 6, the Creator or an Updater sets this field. An Updater <span class="kw" data-bcp14="MAY" tabindex="0">can</span> replace it at any time before proving (refer to <a href="#anchorsandpre-authorization">Anchors and pre-authorization</a>). This field <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be set before the Prover operates.</li>
+</ul></dd>
+<dt class="verbatim"><code>bsk: Option&lt;[u8; 32]&gt;</code></dt>
+<dd><p>The Sapling binding signature signing key.</p>
+<ul>
+<li>This field is <code>None</code> until the IO Finalizer sets it.</li>
+<li>The Transaction Extractor uses this field to create the binding signature.</li>
+</ul></dd>
+</dl>
+
+<section id="saplingspend">
+<h5><code>SaplingSpend</code></h5>
+<p>The <code>SaplingSpend</code> struct has these fields:</p>
+<dl>
+<dt class="verbatim"><code>cv: [u8; 32]</code></dt>
+<dd><p>The Constructor fills this field when it adds a spend.</p></dd>
+<dt class="verbatim"><code>nullifier: [u8; 32]</code></dt>
+<dd><p>The Constructor fills this field when it adds a spend.</p></dd>
+<dt class="verbatim"><code>rk: [u8; 32]</code></dt>
+<dd><p>The Constructor fills this field when it adds a spend.</p></dd>
+<dt class="verbatim"><code>zkproof: Option&lt;[u8; 192]&gt;</code></dt>
+<dd><p>The Sapling Spend proof.</p>
+<p>The Prover sets this field.</p></dd>
+<dt class="verbatim"><code>spend_auth_sig: Option&lt;[u8; 64]&gt;</code></dt>
+<dd><p>The spend authorization signature.</p>
+<p>The Signer sets this field.</p></dd>
+<dt class="verbatim"><code>recipient: Option&lt;[u8; 43]&gt;</code></dt>
+<dd><p>The raw encoding <a class="ref" href="#protocol-saplingpaymentaddrencoding">[protocol-saplingpaymentaddrencoding]</a> of the Sapling payment address that received the note that is spent.</p>
+<ul>
+<li>The Constructor sets this field.</li>
+<li>This field is necessary for the Prover.</li>
+</ul></dd>
+<dt class="verbatim"><code>value: Option&lt;u64&gt;</code></dt>
+<dd><p>The value of the input that is spent.</p>
+<p>Signers <span class="kw" data-bcp14="may" tabindex="0">can</span> use this field to verify that the value agrees with <code>cv</code>. Signers can also use it to confirm the values and the change that are part of the transaction.</p>
+<p>All participants can see the input value in this field. This field can be redacted for Signers for whom this information is not necessary. This field can also be redacted after signatures are applied.</p></dd>
+<dt class="verbatim"><code>rcm: Option&lt;[u8; 32]&gt;</code></dt>
+<dd><p>The note commitment randomness.</p>
+<ul>
+<li>The Constructor sets this field. This field <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> be set if the note has an <code>rseed</code> (that is, if the note was created after ZIP 212 <a class="ref" href="#zip-0212">[zip-0212]</a> activation).</li>
+<li>Either this field or <code>rseed</code> is necessary for the Prover.</li>
+</ul></dd>
+<dt class="verbatim"><code>rseed: Option&lt;[u8; 32]&gt;</code></dt>
+<dd><p>The seed randomness for the note that is spent.</p>
+<ul>
+<li>The Constructor sets this field. This field <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> be set if the note has no <code>rseed</code> (that is, if the note was created before ZIP 212 <a class="ref" href="#zip-0212">[zip-0212]</a> activation).</li>
+<li>Either this field or <code>rcm</code> is necessary for the Prover.</li>
+</ul></dd>
+<dt class="verbatim"><code>rcv: Option&lt;[u8; 32]&gt;</code></dt>
+<dd><p>The value commitment randomness.</p>
+<ul>
+<li>The Constructor sets this field.</li>
+<li>The IO Finalizer compresses it into <code>bsk</code>.</li>
+<li>This field is necessary for the Prover.</li>
+<li>Signers <span class="kw" data-bcp14="may" tabindex="0">can</span> use this field to verify that the value correctly agrees with <code>cv</code>.</li>
+</ul>
+<p>With this field, all participants can open <code>cv</code>. This field can be redacted for Signers for whom this information is not necessary. This field can also be redacted after proofs / signatures are applied.</p></dd>
+<dt class="verbatim"><code>proof_generation_key: Option&lt;([u8; 32], [u8; 32])&gt;</code></dt>
+<dd><p>The proof generation key <code>(ak, nsk)</code> for the recipient that received the note that is spent.</p>
+<ul>
+<li>The Updater sets this field.</li>
+<li>This field is necessary for the Prover.</li>
+</ul></dd>
+<dt class="verbatim"><code>witness: Option&lt;(u32, [[u8; 32]; 32])&gt;</code></dt>
+<dd><p>A witness from the note to the anchor of the bundle.</p>
+<ul>
+<li>The Updater sets this field.</li>
+<li>This field is necessary for the Prover.</li>
+</ul></dd>
+<dt class="verbatim"><code>alpha: Option&lt;[u8; 32]&gt;</code></dt>
+<dd><p>The spend authorization randomizer.</p>
+<ul>
+<li>The Constructor selects this value.</li>
+<li>This field is necessary for the Signer to create <code>spend_auth_sig</code>. It <span class="kw" data-bcp14="may" tabindex="0">can</span> also be used to validate <code>rk</code>.</li>
+<li>After <code>zkproof</code> / <code>spend_auth_sig</code> is set, this field can be redacted.</li>
+</ul></dd>
+<dt class="verbatim"><code>zip32_derivation: Option&lt;Zip32Derivation&gt;</code></dt>
+<dd><p>The ZIP 32 derivation path where the spending key can be found for the note that is spent.</p></dd>
+<dt class="verbatim"><code>dummy_ask: Option&lt;[u8; 32]&gt;</code></dt>
+<dd><p>The spend authorizing key for this spent note, if the note is a dummy note.</p>
+<ul>
+<li>The Constructor selects this key.</li>
+<li>This field is necessary for the IO Finalizer. The IO Finalizer clears it after use.</li>
+<li>Signers <span class="kw" data-bcp14="MUST" tabindex="0">must</span> reject PCZTs that contain <code>dummy_ask</code> values.</li>
+</ul></dd>
+<dt class="verbatim"><code>proprietary: Map&lt;UTF8String, List&lt;u8&gt;&gt;</code></dt>
+<dd><p>Proprietary fields that are related to the note that is spent. Refer to <a href="#proprietaryusefields">Proprietary Use fields</a> below.</p></dd>
+</dl>
+</section>
+
+<section id="saplingoutput">
+<h5><code>SaplingOutput</code></h5>
+<p>The <code>SaplingOutput</code> struct has these fields:</p>
+<dl>
+<dt class="verbatim"><code>cv: [u8; 32]</code></dt>
+<dd><p>The Constructor fills this field when it adds an output.</p></dd>
+<dt class="verbatim"><code>cmu: [u8; 32]</code></dt>
+<dd><p>The Constructor fills this field when it adds an output.</p></dd>
+<dt class="verbatim"><code>ephemeral_key: [u8; 32]</code></dt>
+<dd><p>The Constructor fills this field when it adds an output.</p></dd>
+<dt class="verbatim"><code>enc_ciphertext: List&lt;u8&gt;</code></dt>
+<dd><p>The encrypted note plaintext for the output.</p>
+<p>The Constructor fills this field when it adds an output.</p>
+<p>This field is represented as a <code>List&lt;u8&gt;</code> because its length depends on the transaction version.</p>
+<p>When memo bundles <a class="ref" href="#zip-0231">[zip-0231]</a> are available, it will be possible to set memos independently of Outputs. At this time, the Constructor sets the two at the same time.</p></dd>
+<dt class="verbatim"><code>out_ciphertext: List&lt;u8&gt;</code></dt>
+<dd><p>The encrypted note plaintext for the output.</p>
+<p>The Constructor fills this field when it adds an output.</p>
+<p>This field is represented as a <code>List&lt;u8&gt;</code> because its length depends on the transaction version.</p></dd>
+<dt class="verbatim"><code>zkproof: Option&lt;[u8; 192]&gt;</code></dt>
+<dd><p>The Sapling Output proof.</p>
+<p>The Prover sets this field.</p></dd>
+<dt class="verbatim"><code>recipient: Option&lt;[u8; 43]&gt;</code></dt>
+<dd><p>The raw encoding <a class="ref" href="#protocol-saplingpaymentaddrencoding">[protocol-saplingpaymentaddrencoding]</a> of the Sapling payment address that will receive the output.</p>
+<ul>
+<li>The Constructor sets this field.</li>
+<li>This field is necessary for the Prover.</li>
+</ul></dd>
+<dt class="verbatim"><code>value: Option&lt;u64&gt;</code></dt>
+<dd><p>The value of the output.</p>
+<p>Signers <span class="kw" data-bcp14="may" tabindex="0">can</span> use this field to verify that the value agrees with <code>cv</code>. Signers can also use it to confirm the values and the change that are part of the transaction.</p>
+<p>All participants can see the output value in this field. This field can be redacted for Signers for whom this information is not necessary. This field can also be redacted after signatures are applied.</p></dd>
+<dt class="verbatim"><code>rseed: Option&lt;[u8; 32]&gt;</code></dt>
+<dd><p>The seed randomness for the output.</p>
+<ul>
+<li>The Constructor sets this field.</li>
+<li>This field is necessary for the Prover. The Prover gets this field so that <code>shared_secret</code> is not disclosed to the Prover.</li>
+</ul></dd>
+<dt class="verbatim"><code>rcv: Option&lt;[u8; 32]&gt;</code></dt>
+<dd><p>The value commitment randomness.</p>
+<ul>
+<li>The Constructor sets this field.</li>
+<li>The IO Finalizer compresses it into <code>bsk</code>.</li>
+<li>This field is necessary for the Prover.</li>
+<li>Signers <span class="kw" data-bcp14="may" tabindex="0">can</span> use this field to verify that the value correctly agrees with <code>cv</code>.</li>
+</ul>
+<p>With this field, all participants can open <code>cv</code>. This field can be redacted for Signers for whom this information is not necessary. This field can also be redacted after proofs / signatures are applied.</p></dd>
+<dt class="verbatim"><code>ock: Option&lt;[u8; 32]&gt;</code></dt>
+<dd><p>The <code>ock</code> value that is used to encrypt <code>out_ciphertext</code>.</p>
+<p>With this field, Signers can verify that <code>out_ciphertext</code> is correctly encrypted.</p>
+<p>This field <span class="kw" data-bcp14="may" tabindex="0">can</span> be <code>None</code> if the Constructor added the output with an OVK policy of "None". The purpose of that policy is that the sender cannot recover the output from the chain.</p></dd>
+<dt class="verbatim"><code>zip32_derivation: Option&lt;Zip32Derivation&gt;</code></dt>
+<dd><p>The ZIP 32 derivation path where the spending key can be found for the output.</p></dd>
+<dt class="verbatim"><code>user_address: Option&lt;UTF8String&gt;</code></dt>
+<dd><p>The user-facing address that this output is sent to, if there is one.</p>
+<ul>
+<li>An Updater sets this field.</li>
+<li>Signers <span class="kw" data-bcp14="MUST" tabindex="0">must</span> parse this address (if it is present) and confirm that it contains <code>recipient</code>. The address can contain <code>recipient</code> directly, or, for example, as a receiver in a Unified Address.</li>
+</ul></dd>
+<dt class="verbatim"><code>proprietary: Map&lt;UTF8String, List&lt;u8&gt;&gt;</code></dt>
+<dd><p>Proprietary fields that are related to the note that is created. Refer to <a href="#proprietaryusefields">Proprietary Use fields</a> below.</p></dd>
+</dl>
+</section>
+</section>
+
+<section id="orchardbundle">
+<h4><code>OrchardBundle</code></h4>
+<p>The <code>OrchardBundle</code> struct has these fields:</p>
+<dl>
+<dt class="verbatim"><code>actions: List&lt;OrchardAction&gt;</code></dt>
+<dd><p>The Orchard actions in this bundle.</p>
+<p>The Constructor adds entries. These roles change entries:</p>
+<ul>
+<li>an Updater</li>
+<li>an IO Finalizer</li>
+<li>a Signer</li>
+<li>a Combiner</li>
+<li>a Spend Finalizer</li>
+</ul></dd>
+<dt class="verbatim"><code>flags: u8</code></dt>
+<dd><p>The flags for the Orchard bundle.</p>
+<p>This field contains:</p>
+<ul>
+<li>the <code>enableSpends</code> flag (bit 0)</li>
+<li>the <code>enableOutputs</code> flag (bit 1)</li>
+<li>the <code>enableCrossAddress</code> flag (bit 2), in PCZT v2. This flag <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be 0 in PCZT v1. It <span class="kw" data-bcp14="MUST" tabindex="0">must</span> also be 0 in the <code>OrchardBundle</code> of each transaction that will be mined under NU6.3 or later <a class="ref" href="#zip-0229">[zip-0229]</a> <a class="ref" href="#zip-0258">[zip-0258]</a>.</li>
+<li>reserved bits that are zeros (bits 3..=7)</li>
+</ul>
+<p>The Creator sets this field. The Constructor <span class="kw" data-bcp14="MUST" tabindex="0">must</span> add only spends and outputs that are consistent with these flags. That is, the spends and outputs are dummies where applicable. Also, when <code>enableCrossAddress</code> is 0, the output of each action is addressed to the same protocol-level address as its spend. Refer to <a href="#fabricatedsame-addressoutputsnu6.3">Fabricated same-address outputs</a>.</p></dd>
+<dt class="verbatim"><code>value_sum: (u64, bool)</code></dt>
+<dd><p>The net value of spends minus outputs for Orchard.</p>
+<p>The Creator initializes this field. The Constructor updates it when spends or outputs are added to the PCZT. With this field, the values for each spend and each output can be redacted from the PCZT after they are no longer necessary.</p></dd>
+<dt class="verbatim"><code>anchor: [u8; 32]</code> (PCZT v1) / <code>anchor: Option&lt;[u8; 32]&gt;</code> (PCZT v2)</dt>
+<dd><p>The Orchard anchor for this transaction.</p>
+<ul>
+<li>If <code>tx_version</code> is 5, the Creator <span class="kw" data-bcp14="MUST" tabindex="0">must</span> set this field, and the field <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> change after that. The v5 signature hash commits to the anchor. Thus signatures become invalid if the anchor changes.</li>
+<li>If <code>tx_version</code> is 6, the Creator or an Updater sets this field. An Updater <span class="kw" data-bcp14="MAY" tabindex="0">can</span> replace it at any time before proving (refer to <a href="#anchorsandpre-authorization">Anchors and pre-authorization</a>). This field <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be set before the Prover operates.</li>
+</ul></dd>
+<dt class="verbatim"><code>note_version: NoteVersion</code> (PCZT v2)</dt>
+<dd><p>The note plaintext version for notes in this bundle. <code>NoteVersion</code> is <code>Enum { V2, V3 }</code>:</p>
+<ul>
+<li><code>V2</code> is the ZIP 212 <a class="ref" href="#zip-0212">[zip-0212]</a> note plaintext format (lead byte <code>0x02</code>).</li>
+<li><code>V3</code> is the ZIP 2005 <a class="ref" href="#zip-2005">[zip-2005]</a> quantum-recoverable note plaintext format (lead byte <code>0x03</code>).</li>
+</ul>
+<p>Each note in a bundle has the same note version. For an <code>OrchardBundle</code>, this field <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be <code>V2</code>. For an <code>IronwoodBundle</code>, this field <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be <code>V3</code>. <a class="ref" href="#zip-0229">[zip-0229]</a></p>
+<p>In PCZT v1, the note version of the <code>OrchardBundle</code> is implicitly <code>V2</code>.</p></dd>
+<dt class="verbatim"><code>zkproof: Option&lt;List&lt;u8&gt;&gt;</code></dt>
+<dd><p>The Orchard bundle proof.</p>
+<p>This field is <code>None</code> until the Prover sets it.</p>
+<p>If <code>tx_version</code> is 6 and the <code>anchor</code> of the bundle is replaced after this field is set, this field <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be cleared. (The proof commits to the anchor, thus the proof is no longer valid.)</p></dd>
+<dt class="verbatim"><code>bsk: Option&lt;[u8; 32]&gt;</code></dt>
+<dd><p>The Orchard binding signature signing key.</p>
+<ul>
+<li>This field is <code>None</code> until the IO Finalizer sets it.</li>
+<li>The Transaction Extractor uses this field to create the binding signature.</li>
+</ul></dd>
+</dl>
+
+<section id="orchardaction">
+<h5><code>OrchardAction</code></h5>
+<p>The <code>OrchardAction</code> struct has these fields:</p>
+<dl>
+<dt class="verbatim"><code>cv_net: [u8; 32]</code></dt>
+<dd><p>The Constructor fills this field when it adds an action.</p></dd>
+<dt class="verbatim"><code>spend: OrchardSpend</code></dt>
+<dd><p>The Constructor fills this field when it adds an action.</p></dd>
+<dt class="verbatim"><code>output: OrchardOutput</code></dt>
+<dd><p>The Constructor fills this field when it adds an action.</p></dd>
+<dt class="verbatim"><code>rcv: Option&lt;[u8; 32]&gt;</code></dt>
+<dd><p>The value commitment randomness.</p>
+<ul>
+<li>The Constructor sets this field.</li>
+<li>The IO Finalizer compresses it into the bsk.</li>
+<li>This field is necessary for the Prover.</li>
+<li>Signers <span class="kw" data-bcp14="may" tabindex="0">can</span> use this field to verify that the value correctly agrees with <code>cv</code>.</li>
+</ul>
+<p>With this field, all participants can open <code>cv</code>. This field can be redacted for Signers for whom this information is not necessary. This field can also be redacted after proofs / signatures are applied.</p></dd>
+</dl>
+
+<section id="orchardspend">
+<h6><code>OrchardSpend</code></h6>
+<p>The <code>OrchardSpend</code> struct has these fields:</p>
+<dl>
+<dt class="verbatim"><code>nullifier: [u8; 32]</code></dt>
+<dd><p>The Constructor fills this field when it adds a spend.</p></dd>
+<dt class="verbatim"><code>rk: [u8; 32]</code></dt>
+<dd><p>The Constructor fills this field when it adds a spend.</p></dd>
+<dt class="verbatim"><code>spend_auth_sig: Option&lt;[u8; 64]&gt;</code></dt>
+<dd><p>The spend authorization signature.</p>
+<p>The Signer sets this field.</p></dd>
+<dt class="verbatim"><code>recipient: Option&lt;[u8; 43]&gt;</code></dt>
+<dd><p>The raw encoding <a class="ref" href="#protocol-orchardpaymentaddrencoding">[protocol-orchardpaymentaddrencoding]</a> of the Orchard payment address that received the note that is spent.</p>
+<ul>
+<li>The Constructor sets this field.</li>
+<li>This field is necessary for the Prover.</li>
+</ul></dd>
+<dt class="verbatim"><code>value: Option&lt;u64&gt;</code></dt>
+<dd><p>The value of the input that is spent.</p>
+<ul>
+<li>This field is necessary for the Prover.</li>
+<li>Signers <span class="kw" data-bcp14="may" tabindex="0">can</span> use this field to verify that the value agrees with <code>cv</code>. Signers can also use it to confirm the values and the change that are part of the transaction.</li>
+</ul>
+<p>All participants can see the input value in this field. This field can be redacted for Signers for whom this information is not necessary. This field can also be redacted after signatures are applied.</p></dd>
+<dt class="verbatim"><code>rho: Option&lt;[u8; 32]&gt;</code></dt>
+<dd><p>The rho value for the note that is spent.</p>
+<ul>
+<li>The Constructor sets this field.</li>
+<li>This field is necessary for the Prover.</li>
+</ul></dd>
+<dt class="verbatim"><code>rseed: Option&lt;[u8; 32]&gt;</code></dt>
+<dd><p>The seed randomness for the note that is spent.</p>
+<ul>
+<li>The Constructor sets this field.</li>
+<li>This field is necessary for the Prover.</li>
+</ul></dd>
+<dt class="verbatim"><code>fvk: Option&lt;[u8; 96]&gt;</code></dt>
+<dd><p>The full viewing key that received the note that is spent.</p>
+<ul>
+<li>The Updater sets this field.</li>
+<li>This field is necessary for the Prover.</li>
+</ul></dd>
+<dt class="verbatim"><code>witness: Option&lt;(u32, [[u8; 32]; 32])&gt;</code></dt>
+<dd><p>A witness from the note to the anchor of the bundle.</p>
+<ul>
+<li>The Updater sets this field.</li>
+<li>This field is necessary for the Prover.</li>
+<li>If <code>tx_version</code> is 6, this field <span class="kw" data-bcp14="MAY" tabindex="0">can</span> be absent when the spend is signed, and an Updater <span class="kw" data-bcp14="MAY" tabindex="0">can</span> add it later. This also applies to a spend of a note that is not yet added to the note commitment tree (refer to <a href="#anchorsandpre-authorization">Anchors and pre-authorization</a>). Signatures do not commit to this field.</li>
+</ul></dd>
+<dt class="verbatim"><code>alpha: Option&lt;[u8; 32]&gt;</code></dt>
+<dd><p>The spend authorization randomizer.</p>
+<ul>
+<li>The Constructor selects this value.</li>
+<li>This field is necessary for the Signer to create <code>spend_auth_sig</code>. It <span class="kw" data-bcp14="may" tabindex="0">can</span> also be used to validate <code>rk</code>.</li>
+<li>After <code>zkproof</code> / <code>spend_auth_sig</code> is set, this field can be redacted.</li>
+</ul></dd>
+<dt class="verbatim"><code>zip32_derivation: Option&lt;Zip32Derivation&gt;</code></dt>
+<dd><p>The ZIP 32 derivation path where the spending key can be found for the note that is spent.</p></dd>
+<dt class="verbatim"><code>dummy_sk: Option&lt;[u8; 32]&gt;</code></dt>
+<dd><p>The spending key for this spent note, if the note is a dummy note.</p>
+<ul>
+<li>The Constructor selects this key.</li>
+<li>This field is necessary for the IO Finalizer. The IO Finalizer clears it after use.</li>
+<li>Signers <span class="kw" data-bcp14="MUST" tabindex="0">must</span> reject PCZTs that contain <code>dummy_sk</code> values.</li>
+</ul></dd>
+<dt class="verbatim"><code>proprietary: Map&lt;UTF8String, List&lt;u8&gt;&gt;</code></dt>
+<dd><p>Proprietary fields that are related to the note that is spent. Refer to <a href="#proprietaryusefields">Proprietary Use fields</a> below.</p></dd>
+</dl>
+</section>
+
+<section id="orchardoutput">
+<h6><code>OrchardOutput</code></h6>
+<p>The <code>OrchardOutput</code> struct has these fields:</p>
+<dl>
+<dt class="verbatim"><code>cmx: [u8; 32]</code></dt>
+<dd><p>The Constructor fills this field when it adds an output.</p></dd>
+<dt class="verbatim"><code>ephemeral_key: [u8; 32]</code></dt>
+<dd><p>The Constructor fills this field when it adds an output.</p></dd>
+<dt class="verbatim"><code>enc_ciphertext: List&lt;u8&gt;</code></dt>
+<dd><p>The encrypted note plaintext for the output.</p>
+<p>The Constructor fills this field when it adds an output.</p>
+<p>This field is encoded as a <code>List&lt;u8&gt;</code> because its length depends on the transaction version.</p>
+<p>When memo bundles <a class="ref" href="#zip-0231">[zip-0231]</a> are available, it will be possible to set memos independently of Outputs. At this time, the Constructor sets the two at the same time.</p></dd>
+<dt class="verbatim"><code>out_ciphertext: List&lt;u8&gt;</code></dt>
+<dd><p>The encrypted note plaintext for the output.</p>
+<p>The Constructor fills this field when it adds an output.</p>
+<p>This field is encoded as a <code>List&lt;u8&gt;</code> because its length depends on the transaction version.</p></dd>
+<dt class="verbatim"><code>recipient: Option&lt;[u8; 43]&gt;</code></dt>
+<dd><p>The raw encoding <a class="ref" href="#protocol-orchardpaymentaddrencoding">[protocol-orchardpaymentaddrencoding]</a> of the Orchard payment address that will receive the output.</p>
+<ul>
+<li>The Constructor sets this field.</li>
+<li>This field is necessary for the Prover.</li>
+</ul></dd>
+<dt class="verbatim"><code>value: Option&lt;u64&gt;</code></dt>
+<dd><p>The value of the output.</p>
+<p>Signers <span class="kw" data-bcp14="may" tabindex="0">can</span> use this field to verify that the value agrees with <code>cv</code>. Signers can also use it to confirm the values and the change that are part of the transaction.</p>
+<p>All participants can see the value in this field. For Signers for whom this information is not necessary, it is possible to remove the values and to compress the rcvs into the bsk global.</p></dd>
+<dt class="verbatim"><code>rseed: Option&lt;[u8; 32]&gt;</code></dt>
+<dd><p>The seed randomness for the output.</p>
+<ul>
+<li>The Constructor sets this field.</li>
+<li>This field is necessary for the Prover. The Prover gets this field so that <code>shared_secret</code> is not disclosed to the Prover.</li>
+</ul></dd>
+<dt class="verbatim"><code>ock: Option&lt;[u8; 32]&gt;</code></dt>
+<dd><p>The <code>ock</code> value that is used to encrypt <code>out_ciphertext</code>.</p>
+<p>With this field, Signers can verify that <code>out_ciphertext</code> is correctly encrypted.</p>
+<p>This field <span class="kw" data-bcp14="may" tabindex="0">can</span> be <code>None</code> if the Constructor added the output with an OVK policy of "None". The purpose of that policy is that the sender cannot recover the output from the chain.</p></dd>
+<dt class="verbatim"><code>zip32_derivation: Option&lt;Zip32Derivation&gt;</code></dt>
+<dd><p>The ZIP 32 derivation path where the spending key can be found for the output.</p></dd>
+<dt class="verbatim"><code>user_address: Option&lt;UTF8String&gt;</code></dt>
+<dd><p>The user-facing address that this output is sent to, if there is one.</p>
+<ul>
+<li>An Updater sets this field.</li>
+<li>Signers <span class="kw" data-bcp14="MUST" tabindex="0">must</span> parse this address (if it is present) and confirm that it contains <code>recipient</code>. The address can contain <code>recipient</code> directly, or, for example, as a receiver in a Unified Address.</li>
+</ul></dd>
+<dt class="verbatim"><code>proprietary: Map&lt;UTF8String, List&lt;u8&gt;&gt;</code></dt>
+<dd><p>Proprietary fields that are related to the note that is created. Refer to <a href="#proprietaryusefields">Proprietary Use fields</a> below.</p></dd>
+</dl>
+</section>
+</section>
+</section>
+
+<section id="ironwoodbundlepcztv2">
+<h4><code>IronwoodBundle</code> (PCZT v2)</h4>
+<p>The <code>IronwoodBundle</code> struct contains the <em>Ironwood-pool</em> component of a v6 transaction <a class="ref" href="#zip-0229">[zip-0229]</a>. The <em>Ironwood pool</em> is a second value pool of the Orchard protocol. Thus the <code>IronwoodBundle</code> has exactly the same structure, field semantics and role interactions as the <code>OrchardBundle</code>, with these differences:</p>
+<ul>
+<li><code>flags</code>: The <code>enableCrossAddress</code> flag (bit 2) has a meaning, and is usually 1 for an <code>IronwoodBundle</code>. Cross-address transfers are the usual case in the <em>Ironwood pool</em>. In the <em>Orchard pool</em>, they are disabled by consensus from NU6.3 and later. <a class="ref" href="#zip-0229">[zip-0229]</a> <a class="ref" href="#zip-0258">[zip-0258]</a></li>
+<li><code>anchor</code> is a root of the <strong>Ironwood</strong> note commitment tree. That tree is different from the Orchard note commitment tree.</li>
+<li><code>note_version</code> <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be <code>V3</code>. Each <em>Ironwood-pool</em> output note is in the ZIP 2005 <a class="ref" href="#zip-2005">[zip-2005]</a> quantum-recoverable note plaintext format.</li>
+</ul>
+<p>An <code>IronwoodBundle</code> that is not the canonical empty bundle <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> be present in a PCZT that has a <code>tx_version</code> of 5. Roles <span class="kw" data-bcp14="MUST" tabindex="0">must</span> reject such a PCZT.</p>
+</section>
+
+<section id="otherinternalstructures">
+<h4>Other Internal Structures</h4>
+
+<section id="zip32derivation">
+<h5><code>Zip32Derivation</code></h5>
+<p>The <code>Zip32Derivation</code> struct has these fields:</p>
+<dl>
+<dt class="verbatim"><code>seed_fingerprint: [u8; 32]</code></dt>
+<dd><p>The ZIP 32 seed fingerprint <a class="ref" href="#zip-0032-seedfp">[zip-0032-seedfp]</a>.</p></dd>
+<dt class="verbatim"><code>derivation_path: List&lt;u32&gt;</code></dt>
+<dd><p>The sequence of indices for the shielded HD path.</p>
+<p>Indices can be hardened or non-hardened (that is, the hardened flag bit <span class="kw" data-bcp14="may" tabindex="0">can</span> be set). When it is used with a Sapling or Orchard spend, the derivation path is usually fully hardened. When it is used with a transparent input, the derivation path usually includes a non-hardened section. That section agrees with the BIP 44 <a class="ref" href="#bip-0044">[bip-0044]</a> path, or with the path where ephemeral addresses are derived for ZIP 320 <a class="ref" href="#zip-0320">[zip-0320]</a> transactions.</p></dd>
+</dl>
+</section>
+</section>
+</section>
+
+<section id="interpretation">
+<h3>Interpretation</h3>
+
+<section id="determininglocktime">
+<h4>Determining Lock Time</h4>
+<p>The <code>nLockTime</code> field of a transaction is found from an examination of these fields:</p>
+<ul>
+<li>the <code>Global.fallback_lock_time</code> field</li>
+<li>each <code>TransparentInput.required_time_lock_time</code> field</li>
+<li>each <code>TransparentInput.required_height_lock_time</code> field</li>
+</ul>
+<p>If none of the transparent inputs have a <code>TransparentInput.required_time_lock_time</code> and <code>TransparentInput.required_height_lock_time</code>, then <code>Global.fallback_lock_time</code> <span class="kw" data-bcp14="must" tabindex="0">must</span> be used. If <code>Global.fallback_lock_time</code> is not given, then it is assumed to be 0.</p>
+<p>If one or more inputs have a <code>TransparentInput.required_time_lock_time</code> or <code>TransparentInput.required_height_lock_time</code>, then the selected field is the field that is supported by all of the inputs. To find this field, examine all of the inputs that have a locktime in one of those fields or in the two fields. Then select the field that is present in all of those inputs. Inputs that have no lock time field are compatible with the two types of lock time. Inputs that have the two fields are also compatible with the two types. The selected lock time is then the maximum value of the selected type of lock time.</p>
+<p>For a PCZT, the two types of locktime can be possible because one or more inputs have a <code>TransparentInput.required_time_lock_time</code> and also a <code>TransparentInput.required_height_lock_time</code>. In that case, a locktime that is found from the <code>TransparentInput.required_height_lock_time</code> fields of the inputs <span class="kw" data-bcp14="must" tabindex="0">must</span> be selected.</p>
+</section>
+
+<section id="anchorsandpre-authorization">
+<h4>Anchors and pre-authorization</h4>
+<p>In the v5 transaction format, the Sapling and Orchard anchors are transaction effecting data. The signature hash commits to them <a class="ref" href="#zip-0244">[zip-0244]</a>. In the v6 transaction format, the anchors of all shielded bundles are part of the authorizing data. They are omitted from the transaction identifier and the signature hash. Instead, the authorizing data commitment commits to them <a class="ref" href="#zip-0229">[zip-0229]</a>.</p>
+<p>Merkle witnesses are never in the transaction in the one format or the other. They are used only for the proofs, and the proofs are also part of the authorizing data.</p>
+<p>For a PCZT that has a <code>tx_version</code> of 5:</p>
+<ul>
+<li>Each shielded bundle anchor <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be set when the first spend of the bundle is added, and <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> change after that time.</li>
+</ul>
+<p>For a PCZT that has a <code>tx_version</code> of 6 (PCZT v2 is necessary for this):</p>
+<ul>
+<li>A shielded bundle anchor <span class="kw" data-bcp14="MAY" tabindex="0">can</span> be absent until proving. At any time before the Prover operates for that bundle, an Updater <span class="kw" data-bcp14="MAY" tabindex="0">can</span> set an absent anchor, and <span class="kw" data-bcp14="MAY" tabindex="0">can</span> replace an anchor that was set.</li>
+<li>When the anchor of a bundle is set or replaced, all proof fields that are already set in that bundle <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be cleared. These fields are <code>SaplingSpend.zkproof</code> for the Sapling bundle, and <code>OrchardBundle.zkproof</code> or <code>IronwoodBundle.zkproof</code> for the Orchard-protocol bundles. The reason is that proofs commit to the anchor as a circuit public input.</li>
+<li>Signatures (spend authorization signatures and binding signatures) do not commit to the anchors or witnesses. Thus signatures stay valid when the anchors or witnesses are set or replaced. Signers <span class="kw" data-bcp14="MAY" tabindex="0">can</span> sign while the anchors or witnesses are absent.</li>
+<li>A <code>SaplingSpend.witness</code> or <code>OrchardSpend.witness</code> <span class="kw" data-bcp14="MAY" tabindex="0">can</span> also be absent until proving, and an Updater <span class="kw" data-bcp14="MAY" tabindex="0">can</span> set it when it is known.</li>
+<li>This rule applies when the Updater sets an anchor for a bundle that already contains witnesses. It also applies when the Updater sets a witness for a bundle that already contains an anchor. In these cases, the Updater <span class="kw" data-bcp14="MUST" tabindex="0">must</span> verify that the Merkle path of each witness roots to the anchor of the bundle. The Prover <span class="kw" data-bcp14="MUST" tabindex="0">must</span> do the same check before it creates a proof.</li>
+</ul>
+<p>As a result, two workflows are possible that are not possible for v5 transactions:</p>
+<ul>
+<li><strong>Re-anchoring</strong>: A fully signed transaction can be updated to use a more recent anchor at broadcast time. (An example is an anchor that many wallets share <a class="ref" href="#draft-schell-ironwood-migration">[draft-schell-ironwood-migration]</a>.) Only re-proving is necessary for this update. The transaction identifier stays the same after re-anchoring.</li>
+<li><strong>Spending unmined notes</strong>: A transaction can contain a spend of an Orchard-protocol note that was created by a parent transaction that is not yet mined. Each field of a v6 signature hash can be calculated for such a transaction. The reason is that Orchard-protocol nullifiers depend only on note data, and not on the position of the note in the note commitment tree. (ρ is fixed by the action that created the note.) Such a transaction can be created and fully signed even before the parent transaction is broadcast. Its witnesses, anchor and proofs are supplied after the parent is mined.</li>
+</ul>
+<p>Note that the second workflow is not available for Sapling spends, even with the v6 format. A Sapling nullifier depends on the position of the spent note in the note commitment tree. That position is unknown until the note is mined. For Sapling, only the re-anchoring workflow is possible with deferred anchors.</p>
+<p>Signatures commit to the fields that stay effecting data, in the one format and the other. These fields can never change after signing. Important examples of these fields are:</p>
+<ul>
+<li><code>Global.expiry_height</code></li>
+<li><code>Global.fallback_lock_time</code></li>
+<li>the lock time requirements of each input</li>
+<li>all values</li>
+</ul>
+</section>
+
+<section id="fabricatedsame-addressoutputsnu6.3">
+<h4>Fabricated same-address outputs (NU6.3)</h4>
+<p>From NU6.3 activation, it is a consensus requirement that each <em>Orchard-pool</em> action is created with cross-address transfers disabled. That is, the output of the action <span class="kw" data-bcp14="must" tabindex="0">must</span> be addressed to the same protocol-level address as its spend <a class="ref" href="#protocol-actionstatement">[protocol-actionstatement]</a>.</p>
+<p>To spend in the <em>Orchard pool</em> under this restriction, a wallet pairs each real spend with a dummy output note <a class="ref" href="#protocol-orcharddummynotes">[protocol-orcharddummynotes]</a>. This dummy output note is addressed to the receiver of the spent note itself. The wallet fills the <code>enc_ciphertext</code> of that output with random bytes, and not with a real encryption. (Refer to ZIP 326 <a class="ref" href="#zip-0326-dummyoutputnotes">[zip-0326-dummyoutputnotes]</a> for the privacy rationale.)</p>
+<p>In a PCZT, such a fabricated output still contains its explicit <code>recipient</code>, <code>value</code> and <code>rseed</code> fields, but no <code>user_address</code>. A Signer can find an output that has a <code>value</code> of zero and a ciphertext that does not decrypt. The Signer <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> reject the PCZT for that reason alone. <span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> the Signer classifies the output as a tolerable dummy output. If the Signer wants, it can verify that <code>cmx</code> is consistent with the explicit <code>recipient</code>, <code>value</code> and <code>rseed</code>.</p>
+<p>In the opposite case, an action has a real output, but its spend has no spendable value (for example, in a note-splitting transaction). Such an action has a dummy spent note that is addressed to the receiver of the wallet itself <a class="ref" href="#zip-0326-dummyspentnotes">[zip-0326-dummyspentnotes]</a>. In the PCZT, such a fabricated spend is a real spend for the Signer. It has no <code>dummy_sk</code>. Its <code>spend_auth_sig</code> <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be created through the normal Signer flow, with the spend authorizing key for the address of that receiver.</p>
+<p>Only fully-dummy actions contain <code>dummy_sk</code>, and the IO Finalizer signs only these actions. A fully-dummy action is a dummy spend <em>and</em> a dummy output, at a common address that is freshly random.</p>
+</section>
+
+<section id="proprietaryusefields">
+<h4>Proprietary Use fields</h4>
+<p>These fields of type <code>Map</code> are reserved for proprietary use:</p>
+<ul>
+<li><code>Global.proprietary</code></li>
+<li><code>TransparentInput.proprietary</code></li>
+<li><code>TransparentOutput.proprietary</code></li>
+<li><code>SaplingSpend.proprietary</code></li>
+<li><code>SaplingOutput.proprietary</code></li>
+<li><code>OrchardSpend.proprietary</code></li>
+<li><code>OrchardOutput.proprietary</code></li>
+</ul>
+<p>The map keys can be any variable-length string. Software can use such a string to find if it can use the specific data in the proprietary maps.</p>
+<p>The proprietary use maps are for private use by persons and organizations that want to use PCZT in their processes. These maps are useful in this case: it is necessary for these users to attach additional data to a PCZT, but that data is not useful or available for the general public. The proprietary use maps are not for use by a public specification. It is not expected that publicly available software can understand a specific meaning of a key. These fields <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be used for internal processes only.</p>
+</section>
+</section>
+
+<section id="roles">
+<h3>Roles</h3>
+
+<section id="creator">
+<h4>Creator</h4>
+<blockquote><p>One entity</p></blockquote>
+<p>The Creator creates the base PCZT with no information about spends or outputs.</p>
+<p>The Creator selects the transaction version and the consensus branch ID. The Creator also initializes the global fields and the bundles (the bundles are empty). For a v5 transaction, the Creator sets the shielded bundle anchors. For a v6 transaction, the Creator <span class="kw" data-bcp14="MAY" tabindex="0">can</span> leave the anchors unset, for an Updater to supply later (refer to <a href="#anchorsandpre-authorization">Anchors and pre-authorization</a>).</p>
+</section>
+
+<section id="constructor">
+<h4>Constructor</h4>
+<p>The Constructor adds spends and outputs to the PCZT.</p>
+<p>Before an input or output <span class="kw" data-bcp14="may" tabindex="0">can</span> be added, the Constructor <span class="kw" data-bcp14="MUST" tabindex="0">must</span> examine the <code>Global.tx_modifiable</code> field. Transparent inputs <span class="kw" data-bcp14="may" tabindex="0">can</span> be added only if the Transparent Inputs Modifiable flag is True. Transparent outputs <span class="kw" data-bcp14="may" tabindex="0">can</span> be added only if the Transparent Outputs Modifiable flag is True. Shielded spends or outputs <span class="kw" data-bcp14="may" tabindex="0">can</span> be added only if the Shielded Modifiable flag is True.</p>
+<p>When the bundle anchor is set and the Constructor adds a shielded spend, the Constructor <span class="kw" data-bcp14="MUST" tabindex="0">must</span> supply one of these:</p>
+<ul>
+<li>a <code>witness</code> with a Merkle path that roots to that anchor</li>
+<li>for zero-valued notes, any placeholder witness (the circuits do not examine the Merkle paths of zero-valued notes)</li>
+</ul>
+<p>When <code>tx_version</code> is 6, the Constructor <span class="kw" data-bcp14="MAY" tabindex="0">can</span> instead add a spend with no <code>witness</code>. This includes a spend of a note that does not yet exist in the note commitment tree. In that case, the witness is left for an Updater to supply (refer to <a href="#anchorsandpre-authorization">Anchors and pre-authorization</a>).</p>
+<p>This rule applies when <code>tx_version</code> is 5. Each added non-dummy spend <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be of a note that exists in the note commitment tree with a witness to the anchor of the bundle. The reason is that the anchor can no longer change.</p>
+<p>A transparent input that is added can have a time lock requirement. In that case, the Constructor <span class="kw" data-bcp14="must" tabindex="0">must</span> iterate through all of the existing transparent inputs and make sure that the time lock types are compatible. During this iteration, the Constructor can find that some transparent inputs have signatures. In that case, the Constructor <span class="kw" data-bcp14="must" tabindex="0">must</span> also make sure that the new transparent input does not change the locktime of the transaction. If the new transparent input has an incompatible time lock, then it <span class="kw" data-bcp14="must" tabindex="0">must</span> not be added. If it changes the locktime of the transaction when signatures already exist, it <span class="kw" data-bcp14="must" tabindex="0">must</span> not be added.</p>
+<p>If the Has <code>SIGHASH_SINGLE</code> Flag is True, the Constructor <span class="kw" data-bcp14="must" tabindex="0">must</span> iterate through the transparent inputs and find those that have signatures that use <code>SIGHASH_SINGLE</code>. The same number of transparent inputs and outputs <span class="kw" data-bcp14="must" tabindex="0">must</span> be added before those transparent inputs and their related outputs.</p>
+<p>It is probable that one entity is a Creator and also a Constructor.</p>
+</section>
+
+<section id="iofinalizer">
+<h4>IO Finalizer</h4>
+<blockquote><p>Any entity can do this role</p></blockquote>
+<p>The IO Finalizer declares that no more inputs and outputs can be added to the transaction. To do this, it sets the applicable bits in <code>Global.tx_modifiable</code> to 0.</p>
+<p>The IO Finalizer also updates:</p>
+<ul>
+<li><code>SaplingBundle.bsk</code>, with <code>SaplingSpend.rcv</code> and <code>SaplingOutput.rcv</code>.</li>
+<li><code>OrchardBundle.bsk</code> (and, in PCZT v2, <code>IronwoodBundle.bsk</code>), with <code>OrchardAction.rcv</code>.</li>
+</ul>
+<p>During this update, the IO Finalizer aggregates value commitments and <code>rcv</code> values. It <span class="kw" data-bcp14="MUST" tabindex="0">must</span> verify that the <code>value_sum</code> of each bundle is consistent with them. If the <code>value_sum</code> is not consistent, the IO Finalizer <span class="kw" data-bcp14="MUST" tabindex="0">must</span> fail.</p>
+<p>The IO Finalizer then calculates the shielded signature hash of the transaction. It uses each <code>SaplingSpend.dummy_ask</code> and <code>OrchardSpend.dummy_sk</code> to create the <code>spend_auth_sig</code> for the related dummy spends. It clears the dummy key fields after use. As a result, it is not necessary for a Signer to parse spending key material from a PCZT.</p>
+<p>This rule applies to a bundle where <code>enableCrossAddress</code> in the <code>flags</code> is 0. The IO Finalizer <span class="kw" data-bcp14="MUST" tabindex="0">must</span> verify that the output <code>recipient</code> of each action is equal to its spend <code>recipient</code> (refer to <a href="#fabricatedsame-addressoutputsnu6.3">Fabricated same-address outputs</a>). If they are not equal, the IO Finalizer <span class="kw" data-bcp14="MUST" tabindex="0">must</span> fail.</p>
+<p>It is probable that one entity is a Constructor and also an IO Finalizer.</p>
+</section>
+
+<section id="updater">
+<h4>Updater</h4>
+<blockquote><p>Any entity can contribute</p></blockquote>
+<p>The Updater adds information to the PCZT. This is information that the Updater has access to, and that is necessary for later entities to continue. Examples are:</p>
+<ul>
+<li>key paths to sign spends</li>
+<li>full viewing keys and Merkle witnesses for proving</li>
+<li>for v6 transactions, the shielded bundle anchors</li>
+</ul>
+<p>When the Updater sets or replaces a bundle anchor, or sets a witness, it <span class="kw" data-bcp14="MUST" tabindex="0">must</span> obey the rules in <a href="#anchorsandpre-authorization">Anchors and pre-authorization</a>:</p>
+<ul>
+<li>Anchors of v5 transactions never change.</li>
+<li>When the anchor of a v6 bundle is replaced, its proofs are cleared.</li>
+<li>Witnesses of non-zero-valued spends <span class="kw" data-bcp14="must" tabindex="0">must</span> root to the anchor of the bundle when the witness and the anchor are present.</li>
+</ul>
+<p>It is probable that one entity is a Constructor and also an Updater.</p>
+</section>
+
+<section id="redactor">
+<h4>Redactor</h4>
+<blockquote><p>Any entity can do this role</p></blockquote>
+<p>The Redactor removes information that is not necessary for later entities to continue.</p>
+<p>This can be useful, for example, in the creation of a transaction that has inputs from more than one independent Signer. Each Signer can receive a PCZT that contains only the information that is necessary for that Signer to sign. For example, such a PCZT does not contain the <code>alpha</code> values for other Signers.</p>
+</section>
+
+<section id="verifier">
+<h4>Verifier</h4>
+<blockquote><p>Any entity can do this role</p></blockquote>
+<p>The Verifier is not a step in the transaction lifecycle. It is a method to examine a PCZT and to verify the internal consistency of its fields. Examples of these checks are:</p>
+<ul>
+<li>The <code>nullifier</code> of a spend is consistent with its explicit note data and <code>fvk</code>.</li>
+<li>The <code>cmx</code> of an output is consistent with its explicit <code>recipient</code>, <code>value</code> and <code>rseed</code>.</li>
+<li>A bundle satisfies the cross-address restriction.</li>
+</ul>
+<p>Signers usually do a subset of these checks before they sign. A separate Verifier can do the checks for an entity (such as a hardware signer) that does not have the capacity to do them. Such an entity trusts the decision of the Verifier.</p>
+</section>
+
+<section id="prover">
+<h4>Prover</h4>
+<blockquote><p>Entities that hold the capability can contribute</p></blockquote>
+<p>All private information for a single spend or output is necessary for the Prover.</p>
+<p>For Sapling, these items are necessary for the Prover for each spend:</p>
+<ul>
+<li>the explicit note data (<code>recipient</code>, <code>value</code>, and <code>rcm</code> or <code>rseed</code>)</li>
+<li><code>rcv</code></li>
+<li><code>proof_generation_key</code></li>
+<li><code>witness</code></li>
+</ul>
+<p>For Sapling, these items are necessary for the Prover for each output:</p>
+<ul>
+<li><code>recipient</code></li>
+<li><code>value</code></li>
+<li><code>rseed</code></li>
+<li><code>rcv</code></li>
+</ul>
+<p>For the Orchard-protocol bundles, these items are necessary for the Prover for each action:</p>
+<ul>
+<li>from the spend:
+<ul>
+<li>the explicit note data (<code>recipient</code>, <code>value</code>, <code>rho</code>, <code>rseed</code>)</li>
+<li><code>fvk</code></li>
+<li><code>witness</code></li>
+<li><code>alpha</code></li>
+</ul></li>
+<li>from the output:
+<ul>
+<li><code>recipient</code></li>
+<li><code>value</code></li>
+<li><code>rseed</code></li>
+</ul></li>
+<li>the <code>rcv</code> of the action</li>
+</ul>
+<p>In all cases, the <code>anchor</code> of the bundle <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be set before proving.</p>
+<p>The Prover <span class="kw" data-bcp14="MUST" tabindex="0">must</span> do this check before it creates a proof: the Merkle path in the <code>witness</code> of each non-zero-valued spend roots to the <code>anchor</code> of the bundle. If the check fails, the Prover <span class="kw" data-bcp14="MUST" tabindex="0">must</span> fail. (A proof that is created from an inconsistent witness/anchor pair is simply invalid. With the check first, the error becomes visible at the role that is responsible.)</p>
+<p>In practice, the Updater that adds a given spend or output does one of these:</p>
+<ul>
+<li>The Updater acts as the Prover itself.</li>
+<li>The Updater adds the necessary data and gives the work to the Prover. Then the Updater receives the PCZT with the private data removed and the proof added.</li>
+</ul>
+<p>Proofs are part of the authorizing data. Spending key material is not necessary to create them. From the v6 transaction format and later, anchors are also part of the authorizing data. Thus, from that format, proving is fully independent of signing. Proving <span class="kw" data-bcp14="may" tabindex="0">can</span> occur before signing, after signing, or in parallel with signing.</p>
+</section>
+
+<section id="signer">
+<h4>Signer</h4>
+<blockquote><p>Entities that hold the capability can contribute</p></blockquote>
+<p>These items are necessary for the Signer:</p>
+<ul>
+<li>The spend authorization randomizers, to create signatures.</li>
+<li>Sufficient information to verify that the proof is over the correct data. It is not necessary for the Signer to verify the proof itself.</li>
+</ul>
+<p>It is not necessary for Signers to sign for all possible input types. For example, a Signer <span class="kw" data-bcp14="may" tabindex="0">can</span> decide to sign only Orchard inputs.</p>
+<p>Before it signs, these rules apply to a Signer:</p>
+<ul>
+<li>The Signer <span class="kw" data-bcp14="MUST" tabindex="0">must</span> reject a PCZT that contains <code>dummy_ask</code> or <code>dummy_sk</code> values. (The IO Finalizer signs dummy spends and clears these fields. If these fields are present, the Signer is asked to parse spending key material.)</li>
+<li>For each output that has a <code>user_address</code>, the Signer <span class="kw" data-bcp14="MUST" tabindex="0">must</span> parse that address and confirm that it contains the <code>recipient</code> of the output. (The address can contain the <code>recipient</code> directly, or, for example, as a receiver in a Unified Address.)</li>
+<li>The Signer uses explicit values and note data for user confirmation. <span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> the Signer verifies that these are consistent with the effecting data that is signed. For example, the Signer verifies that values agree with value commitments through <code>rcv</code>. As a second example, the Signer verifies that ciphertexts of non-fabricated outputs decrypt to the explicit note data. (Refer to <a href="#fabricatedsame-addressoutputsnu6.3">Fabricated same-address outputs</a> for the exception.)</li>
+</ul>
+<p>After it creates a signature, the Signer <span class="kw" data-bcp14="MUST" tabindex="0">must</span> update <code>Global.tx_modifiable</code> as specified in the description of that field. (With a shielded signature, all effecting data becomes fixed. With a transparent signature, the data that its sighash type commits to becomes fixed.)</p>
+<p>For a v6 transaction, a Signer <span class="kw" data-bcp14="MAY" tabindex="0">can</span> sign a PCZT where the shielded bundle anchors, witnesses or proofs are absent. Signatures commit to none of these. A Signer can be asked to sign such a PCZT. In that case, <span class="kw" data-bcp14="SHOULD" tabindex="0">we recommend that</span> the Signer knows this fact, and where applicable tells its user: a spend with an absent witness <span class="kw" data-bcp14="may" tabindex="0">can</span> be of a note that does not yet exist on chain. The spend is authorized by the signature, even if the note is never created.</p>
+<p>For a v5 transaction, the bundle anchors are part of the signature hash, and <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be present before signing.</p>
+<p>It is probable that one entity is an Updater and also a Signer. The reason is that the entity can update a PCZT with necessary information before it signs the PCZT.</p>
+</section>
+
+<section id="combiner">
+<h4>Combiner</h4>
+<blockquote><p>Any entity can do this role</p></blockquote>
+<p>The Combiner can accept 1 or many PCZTs. The Combiner <span class="kw" data-bcp14="MUST" tabindex="0">must</span> merge them into one PCZT (if possible), or fail. The PCZT that results <span class="kw" data-bcp14="MUST" tabindex="0">must</span> contain all of the fields from each of the PCZTs.</p>
+<p>The merge rules are as follows:</p>
+<ul>
+<li><p><strong>Global fields.</strong> The transaction effecting data in <code>Global</code> and <code>coin_type</code> <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be equal in all inputs. The transaction effecting data in <code>Global</code> is:</p>
+<ul>
+<li><code>tx_version</code></li>
+<li><code>version_group_id</code></li>
+<li><code>consensus_branch_id</code></li>
+<li><code>fallback_lock_time</code></li>
+<li><code>expiry_height</code></li>
+</ul>
+<p><code>Global.tx_modifiable</code> is merged bit by bit as specified in the description of that field. (The modifiable flags merge towards <code>false</code>. The Has <code>SIGHASH_SINGLE</code> flag merges towards <code>true</code>. Bits 3-6 <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be 0 in all inputs.)</p></li>
+<li><p><strong>Lists of inputs, outputs, spends, and actions.</strong> It is possible that the IO Finalizer operated on one or the other input for a shielded bundle. (A <code>bsk</code> that is set is the indication of this.) In that case, the bundles <span class="kw" data-bcp14="MUST" tabindex="0">must</span> have equal numbers of entries and equal <code>value_sum</code> fields.</p>
+<p>If not, the list of one input can be a strict prefix extension of the list of the other input. That is, it contains additional entries after the entries that the two lists have in common. In that case, the additional entries are appended. But they are appended only if, in the <code>Global.tx_modifiable</code> of the shorter input, the applicable kind is modifiable. (The kinds are transparent inputs, transparent outputs, or shielded spends and outputs.) If not, the merge <span class="kw" data-bcp14="MUST" tabindex="0">must</span> fail.</p>
+<p>Entries that the two lists have in common are merged in pairs by position.</p></li>
+<li><p><strong>Necessary (always-present) fields</strong> of entries that are merged in pairs <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be equal, or the merge <span class="kw" data-bcp14="MUST" tabindex="0">must</span> fail. These fields are:</p>
+<ul>
+<li>the transaction effecting data, such as:
+<ul>
+<li><code>prevout_txid</code></li>
+<li><code>cv</code></li>
+<li><code>nullifier</code></li>
+<li><code>rk</code></li>
+<li><code>cmx</code></li>
+<li><code>ephemeral_key</code></li>
+<li><code>enc_ciphertext</code></li>
+<li><code>out_ciphertext</code></li>
+</ul></li>
+<li>the bundle <code>flags</code> and <code>note_version</code></li>
+</ul></li>
+<li><p><strong>Optional fields</strong> merge as follows. If one side is absent, the result is the other side. If the two sides are present, they <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be equal, or the merge <span class="kw" data-bcp14="MUST" tabindex="0">must</span> fail. Note that this is different from BIP 174. In some cases, with BIP 174, one of two conflicting values is kept. Refer to the <a href="#combinerrejectingnon-identicalduplicates">Rationale</a>.</p>
+<p>In PCZT v2, this rule applies to the shielded bundle anchors. An absent anchor merges with an anchor that is set. Two inputs that each have a set anchor <span class="kw" data-bcp14="MUST" tabindex="0">must</span> have equal anchors.</p></li>
+<li><p><strong>Map fields</strong> merge by key union. If a key is present on the two sides, the values <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be equal, or the merge <span class="kw" data-bcp14="MUST" tabindex="0">must</span> fail.</p>
+<p>The map fields are:</p>
+<ul>
+<li><code>partial_signatures</code></li>
+<li><code>bip32_derivation</code></li>
+<li>the preimage maps</li>
+<li>the <code>proprietary</code> maps</li>
+</ul></li>
+</ul>
+<p>A Combiner <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> combine two different PCZTs, that is, two PCZTs that are not representations of the same transaction. Two PCZTs are representations of the same transaction if and only if they have a common ancestor PCZT. That is, they were derived from that ancestor by sequences of the roles that are defined in this ZIP. The merge rules above are a structural verification of this: all transaction effecting data that is in common <span class="kw" data-bcp14="must" tabindex="0">must</span> be identical.</p>
+<p>After the input/output set of a PCZT is finalized, there is only one possible transaction identifier for its effecting data. This is the identifier of the transaction that will be extracted from the PCZT. PCZTs can be considered to be uniquely identified by that transaction identifier. (For a v6 transaction, the identifier is independent of the anchors. Thus re-anchored copies of a PCZT are still representations of the same transaction.)</p>
+<p>A Combiner <span class="kw" data-bcp14="MAY" tabindex="0">can</span> refuse to combine PCZTs because of any field that it understands. This applies if the Combiner finds that there will be inconsistencies or conflicts for that field in the combined PCZT.</p>
+<p>It is not necessary for the Combiner to know how to interpret transparent scripts to combine PCZTs. The Combiner can combine PCZTs with no knowledge of scripts or of the network serialization format.</p>
+<p>In general, a Combiner can combine two PCZTs from independent participants A and B. <span class="kw" data-bcp14="should" tabindex="0">We recommend that</span> the result is functionally equivalent to the result when A and then B process the original PCZT in sequence. Or, for participants that do <code>fA(pczt)</code> and <code>fB(pczt)</code>: <code>Combine(fA(pczt), fB(pczt)) == fA(fB(pczt)) == fB(fA(pczt))</code></p>
+</section>
+
+<section id="spendfinalizer">
+<h4>Spend Finalizer</h4>
+<blockquote><p>Any entity can do this role</p></blockquote>
+<p>For each transparent input, the Spend Finalizer finds if there is sufficient data to pass validation. If there is, it <span class="kw" data-bcp14="must" tabindex="0">must</span> create and set <code>TransparentInput.script_sig</code>. <span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> all other optional data in <code>TransparentInput</code> is cleared from the PCZT (but not <code>TransparentInput.proprietary</code>).</p>
+</section>
+
+<section id="transactionextractor">
+<h4>Transaction Extractor</h4>
+<blockquote><p>Any entity can do this role</p></blockquote>
+<p>The Transaction Extractor does these checks to find if the PCZT is complete and internally consistent:</p>
+<ul>
+<li><code>Global.tx_version</code>, <code>Global.version_group_id</code> and <code>Global.consensus_branch_id</code> <span class="kw" data-bcp14="MUST" tabindex="0">must</span> identify a supported transaction format (refer to the <a href="#global"><code>Global</code></a> field descriptions). It <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be possible to satisfy the lock time requirements of the transparent inputs (refer to <a href="#determininglocktime">Determining Lock Time</a>).</li>
+<li>If <code>Global.tx_version</code> is 5, the <code>IronwoodBundle</code> <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be the canonical empty bundle.</li>
+<li>Each <code>TransparentInput.script_sig</code> <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be set.</li>
+<li>In each <code>SaplingSpend</code>, <code>zkproof</code> and <code>spend_auth_sig</code> <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be set. In each <code>SaplingOutput</code>, <code>zkproof</code> <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be set.</li>
+<li>In each <code>OrchardBundle</code> or <code>IronwoodBundle</code> that contains actions, the bundle <code>zkproof</code> <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be set, with the canonical length for its number of actions. In each action, <code>spend_auth_sig</code> <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be set.</li>
+<li>In each non-empty shielded bundle, <code>anchor</code> and <code>bsk</code> <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be set.</li>
+<li>The <code>rk</code> of an action <span class="kw" data-bcp14="may" tabindex="0">must not</span> be the identity point (this is rejected by consensus <a class="ref" href="#zip-0256">[zip-0256]</a>).</li>
+</ul>
+<p>If all of the above checks pass, the Transaction Extractor does these steps:</p>
+<ol>
+<li>It calculates the shielded signature hash.</li>
+<li>It uses the <code>bsk</code> of each bundle to create the Sapling, Orchard and (for v6) Ironwood binding signatures over that hash.</li>
+<li>It extracts the final transaction.</li>
+</ol>
+<p>A binding signature verification key is derived from the value commitments and the value balance of the bundle. If this key does not agree with the <code>bsk</code> of the bundle, the extraction <span class="kw" data-bcp14="MUST" tabindex="0">must</span> fail. <span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> the Transaction Extractor then verifies the proofs and signatures of the final transaction. Thus an invalid transaction is found before it is broadcast.</p>
+<p>It is not necessary for the Transaction Extractor to know how to interpret transparent scripts to extract the network serialized transaction. But the Transaction Extractor <span class="kw" data-bcp14="may" tabindex="0">can</span> have this knowledge, to validate the network serialized transaction at the same time.</p>
+<p>It is probable that one entity is a Spend Finalizer and also a Transaction Extractor.</p>
+</section>
+</section>
+
+<section id="extensibility">
+<h3>Extensibility</h3>
+<p>The PCZT format is extended through a revision of this ZIP, in one of two ways:</p>
+<ul>
+<li><p><strong>New fields in an existing PCZT version.</strong> This is not possible. The Postcard encoding is positional, thus a parser cannot skip a field that it does not know. PCZTs are different from PSBTs: by design, PCZTs have no non-proprietary arbitrary key-value maps.</p>
+<p>Each field of a given PCZT version is known from the start. Thus it is certain that the view that a Signer has of a PCZT is complete. The <code>proprietary</code> maps are the only extension point in a version, and are reserved for private use (refer to <a href="#proprietaryusefields">Proprietary Use fields</a>).</p></li>
+<li><p><strong>New PCZT versions.</strong> A revision of this ZIP <span class="kw" data-bcp14="may" tabindex="0">can</span> contain the definition of a new version of the version-specific encoding. In the new version, anything about the format <span class="kw" data-bcp14="may" tabindex="0">can</span> be different:</p>
+<ul>
+<li>Fields are added or removed.</li>
+<li>Field types are changed (as in v2 for the bundle anchors).</li>
+<li>Bundles for new payment protocols are added (as in v2 for the <em>Ironwood pool</em>).</li>
+<li>The encoding scheme is fully changed.</li>
+</ul>
+<p>The 4-byte version field in the encoding header is the namespace for the versions. If a parser finds an unknown version, it <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> try to parse the remaining data.</p></li>
+</ul>
+<p><span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> implementations can parse each specified PCZT version. <span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> implementations can also emit the oldest version that can represent the state of a given PCZT. This applies when they interoperate with entities that <span class="kw" data-bcp14="may" tabindex="0">can</span> be without support for the newest version. (An example is hardware signers that get firmware updates infrequently.)</p>
+<p>Conversion between versions is lossless exactly when the state of the PCZT can be represented in the target version. The <a href="#v1encoding">v1 Encoding</a> section contains the list of the states that cannot be represented in v1.</p>
+<p>Some forks of Zcash change the transaction format. <span class="kw" data-bcp14="should" tabindex="0">We recommend that</span> these forks do not use the PCZT magic bytes again (refer to the Rationale for <a href="#includingaglobal.coin_typefield"><code>Global.coin_type</code></a>).</p>
+</section>
+</section>
+
+<section id="rationale">
+<h2>Rationale</h2>
+
+<section id="includingaglobal.coin_typefield">
+<h3>Including a <code>Global.coin_type</code> field</h3>
+<p>With this field, the PCZT format is useful to forks of Zcash that have common transaction versions. The motivation was that the PSBT format has no "network" field. As a result, proprietary fields were used to track that information between specific vendors. The coin type is also encoded into a PCZT in <code>Zip32Derivation.derivation_path</code> at later stages (and implicitly encoded in other locations). Because the Creator encodes it at the start, later Roles can compare their data with it to make sure that the data is correct.</p>
+<p>But note that the field is not as useful to Zcash forks as a "network" field can be in PSBTs. The reason is that the PCZT format does not contain non-proprietary arbitrary maps. Each field <span class="kw" data-bcp14="must" tabindex="0">must</span> be known from the start. If a fork adds to its transaction format, those additions cannot be represented in a way that is compatible with existing PCZT parsers. To create transactions that use those additions, it is necessary to fork the PCZT format. (<span class="kw" data-bcp14="should" tabindex="0">We recommend that</span> the forked format then has different magic bytes for its encoding.)</p>
+</section>
+
+<section id="transparentprotocolchoices">
+<h3>Transparent protocol choices</h3>
+<p>The contents of <code>TransparentBundle</code> are taken directly from BIP 174 <a class="ref" href="#bip-0174">[bip-0174]</a> and BIP 370 <a class="ref" href="#bip-0370">[bip-0370]</a>. The actions of Roles for transparent inputs and outputs are also taken directly from those documents. The intention is to follow the behavior of PSBT version 2 when it is used only with non-SegWit inputs and outputs. The rationale is that the integration of PCZTs is then simpler for codebases that already support PSBTs.</p>
+</section>
+
+<section id="separateshieldedmodifiableflagfromtransparentmodifiableflags">
+<h3>Separate Shielded Modifiable Flag from Transparent Modifiable Flags</h3>
+<p>In the PSBT format, the Constructor and Signer roles can be interleaved when inputs do not use <code>SIGHASH_ALL</code>. Because of the specification of Zcash sighash digests, all non-transparent effecting data becomes fixed when any input is signed. The Shielded and Transparent Modifiable Flags were made separate to decrease the semantic difference between PSBTs and purely-transparent PCZTs.</p>
+</section>
+
+<section id="addinganiofinalizerrole">
+<h3>Adding an IO Finalizer role</h3>
+<p>The effective <code>SaplingBundle.bsk</code> and <code>OrchardBundle.bsk</code> for a PCZT change when a Constructor adds a shielded spend or output. They are necessary for the Transaction Extractor. But if their calculation is left to that role, it is necessary to keep all <code>*.rcv</code> values until then. As a result, the opening of all <code>*.cv</code> values is revealed to all participants. But it is not possible to make the Constructor responsible for the update of <code>*.bsk</code>, because of an interaction with the Combiner role:</p>
+<ul>
+<li>If Constructors add shielded spends or outputs in series, <span class="kw" data-bcp14="should" tabindex="0">we recommend that</span> they always update <code>*.bsk</code> at that time, even if <code>*.rcv</code> is present.</li>
+<li>If Constructors add shielded spends or outputs in parallel and then a Combiner merges the results, <code>*.bsk</code> <span class="kw" data-bcp14="must" tabindex="0">must</span> <em>never</em> be updated.</li>
+</ul>
+<p>We cannot control if the first situation or the second situation occurs. Thus an IO Finalizer role is necessary that is responsible for the update of <code>*.bsk</code>.</p>
+<p>The IO Finalizer role also creates signatures for all dummy spends, and can clear their spending keys. Thus it is never necessary for a Signer to parse spending key material from a PCZT. We want to discourage such parsing for security reasons.</p>
+</section>
+
+<section id="combinerrejectingnon-identicalduplicates">
+<h3>Combiner rejecting non-identical duplicates</h3>
+<p>This behavior is intentionally different from BIP 174 <a class="ref" href="#bip-0174">[bip-0174]</a>. BIP 174 contains this rule for two PSBTs that have conflicting values for the same key:</p>
+<blockquote class="verbatim"><p>the Combiner must choose the value from the PSBT it considers to be correct</p></blockquote>
+<p>In practice, the last value is frequently kept. With that rule, data is silently discarded. Data can be overwritten by a conflicting contribution from a participant that has bugs or is malicious, and no participant gets an alert. An example of such data is a derivation path or a preimage that a later Signer relies on.</p>
+<p>Each PCZT field is typed and known from the start. Thus PCZTs have no equivalent of the unknown key-value pairs of PSBT. For those pairs, "keep one of them" is the only available policy. It is always possible to make equality mandatory. Then each conflict becomes a visible failure at the Combiner, and not a silent divergence that is found later (or not found).</p>
+<ul>
+<li>After the zkproof field of each spend and output is set, PCZT equality <span class="kw" data-bcp14="MUST" tabindex="0">must</span> include identical SpendDescription and OutputDescription contents.
+<ul>
+<li>In practice, this is enforced as follows. A TransactionData / CMutableTransaction is created from the PCZT, with spendAuthSigs and bindingSig empty. Then equality is enforced.</li>
+<li>This is equivalent to the equality definition of BIP 174 (the partial transactions <span class="kw" data-bcp14="must" tabindex="0">must</span> be identical).</li>
+</ul></li>
+</ul>
+</section>
+
+<section id="optionalanchorsinpcztv2">
+<h3>Optional anchors in PCZT v2</h3>
+<p>In the v6 transaction format, the shielded bundle anchors are moved from the effecting data to the authorizing data. The explicit purpose is that a transaction can be pre-authorized with spending key material, and the anchor and proofs can be updated later <a class="ref" href="#zip-0229">[zip-0229]</a>. A PCZT is precisely the artifact that holds a transaction during such a deferral. Thus, in the v2 format, the absence of the anchor can be represented, and a sentinel value is not necessary. The all-zeroes byte string was rejected as a sentinel, because it is a valid Pallas base field element and thus a syntactically valid anchor. An explicit <code>Option</code> cannot be confused with data.</p>
+<p>The deferral rules depend on <code>tx_version</code>, and not on the PCZT version. A v5 transaction in a v2 PCZT still commits to its anchors in its signature hash. Thus its anchors <span class="kw" data-bcp14="must" tabindex="0">must</span> be fixed before signing, exactly as in PCZT v1.</p>
+<p>No format change is necessary to make the <em>witness</em> deferrable. (The witness was already optional, because only the Prover uses it.) The only effect of v2 is that some states are now possible (a signed spend with no witness). Support for these states was not mandatory for v1 role implementations.</p>
+<p>With this combination, the pre-signed transaction chains that are described in the Motivation are possible. For Orchard-protocol notes, nullifiers depend only on note data. Thus each field that a v6 signature commits to can be known before the note that is spent is mined.</p>
+</section>
+
+<section id="omittingemptybundlesinpcztv2">
+<h3>Omitting empty bundles in PCZT v2</h3>
+<p>Logically, a PCZT always contains each bundle substructure (refer to <a href="#structure">Structure</a>). But in most transactions, one or more shielded protocols are not used. Also, PCZTs are routinely transferred through constrained transports:</p>
+<ul>
+<li>QR codes</li>
+<li>NFC</li>
+<li>serial links to hardware signers</li>
+</ul>
+<p>When bundles that are exactly equal to their canonical empty values are omitted, the encoded size decreases and no information is lost. The omission rule has a byte-exact definition (equality with a canonical empty value). Thus serialization is deterministic. Two copies of the same PCZT serialize identically, for any software that made them. Also, a bundle cannot change in re-encoding between the present representation and the absent representation of the same state.</p>
+</section>
+
+<section id="carryingtheironwoodcomponentasasecondorchard-shapedbundle">
+<h3>Carrying the Ironwood component as a second Orchard-shaped bundle</h3>
+<p>In ZIP 229, the <em>Ironwood pool</em> is defined as a second value pool of the Orchard protocol. These parts of the Orchard protocol are used again for the <em>Ironwood pool</em>:</p>
+<ul>
+<li>the Action structure</li>
+<li>the proof system</li>
+<li>the encodings</li>
+</ul>
+<p>The pools are distinguished by these properties <a class="ref" href="#zip-0229">[zip-0229]</a>:</p>
+<ul>
+<li>their note commitment trees</li>
+<li>their nullifier sets</li>
+<li>their value balances</li>
+<li>their component position</li>
+</ul>
+<p>The PCZT v2 format is an exact mirror of this. The <code>IronwoodBundle</code> has the same structure as the <code>OrchardBundle</code>. The one note-level difference between the pools is in the <code>note_version</code> field, and is not a structural difference. Thus the implementation surface stays shared, exactly as in the transaction format itself.</p>
+</section>
+</section>
+
+<section id="referenceimplementation">
+<h2>Reference implementation</h2>
+<p>The <code>pczt</code> Rust crate and the protocol crates in the list below are the reference implementation of this ZIP. The ZIP itself is the canonical definition of the format. The v1 encoding agrees with release <code>pczt 0.7.0</code>. <a class="ref" href="#pczt-0.7.0">[pczt-0.7.0]</a></p>
+<ul>
+<li>Core PCZT format and roles:
+<ul>
+<li><a href="https://github.com/zcash/librustzcash/tree/main/pczt">https://github.com/zcash/librustzcash/tree/main/pczt</a></li>
+</ul></li>
+<li>Transparent-specific logic:
+<ul>
+<li><a href="https://github.com/zcash/librustzcash/blob/main/zcash_transparent/src/pczt.rs">https://github.com/zcash/librustzcash/blob/main/zcash_transparent/src/pczt.rs</a></li>
+<li><a href="https://github.com/zcash/librustzcash/tree/main/zcash_transparent/src/pczt">https://github.com/zcash/librustzcash/tree/main/zcash_transparent/src/pczt</a></li>
+</ul></li>
+<li>Sapling-specific logic:
+<ul>
+<li><a href="https://github.com/zcash/sapling-crypto/blob/main/src/pczt.rs">https://github.com/zcash/sapling-crypto/blob/main/src/pczt.rs</a></li>
+<li><a href="https://github.com/zcash/sapling-crypto/tree/main/src/pczt">https://github.com/zcash/sapling-crypto/tree/main/src/pczt</a></li>
+</ul></li>
+<li>Orchard-specific logic:
+<ul>
+<li><a href="https://github.com/zcash/orchard/blob/main/src/pczt.rs">https://github.com/zcash/orchard/blob/main/src/pczt.rs</a></li>
+<li><a href="https://github.com/zcash/orchard/tree/main/src/pczt">https://github.com/zcash/orchard/tree/main/src/pczt</a></li>
+</ul></li>
+</ul>
+</section>
+
+<section id="source-errata">
+<h2>Source errata</h2>
+<p>The source has these typos in code. This page has the repaired forms.</p>
+<ul>
+<li>Lines 1343, 1345, 1350 and 1360: <code class="erratum">TransparentInput.required_time_locktime</code> is not the name of a field. The name of the field in the <code>TransparentInput</code> struct is <code>required_time_lock_time</code>.</li>
+<li>Lines 1344, 1346, 1351, 1361 and 1362: <code class="erratum">TransparentInput.required_height_locktime</code> is not the name of a field. The name of the field in the <code>TransparentInput</code> struct is <code>required_height_lock_time</code>.</li>
+</ul>
+</section>
+
+<section id="references" class="verbatim">
+<h2>References</h2>
+<dl class="refs">
+<dt id="BCP14">[BCP14]</dt>
+<dd><a href="https://www.rfc-editor.org/info/bcp14">Information on BCP 14 — "RFC 2119: Key words for use in RFCs to Indicate Requirement Levels" and "RFC 8174: Ambiguity of Uppercase vs Lowercase in RFC 2119 Key Words"</a></dd>
+<dt id="pczt-rust">[pczt-rust]</dt>
+<dd><a href="https://github.com/zcash/librustzcash/tree/main/pczt">Source code for the <code>pczt</code> Rust crate</a></dd>
+<dt id="pczt-0.7.0">[pczt-0.7.0]</dt>
+<dd><a href="https://github.com/zcash/librustzcash/releases/tag/pczt-0.7.0">Release <code>pczt 0.7.0</code> of the <code>pczt</code> Rust crate</a></dd>
+<dt id="postcard">[postcard]</dt>
+<dd><a href="https://postcard.jamesmunns.com/">The Postcard Wire Specification</a></dd>
+<dt id="protocol-saplingpaymentaddrencoding">[protocol-saplingpaymentaddrencoding]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#saplingpaymentaddrencoding">Zcash Protocol Specification, Version 2024.5.1 [NU6]. Section 5.6.3.1: Sapling Payment Addresses</a></dd>
+<dt id="protocol-orchardpaymentaddrencoding">[protocol-orchardpaymentaddrencoding]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#orchardpaymentaddrencoding">Zcash Protocol Specification, Version 2024.5.1 [NU6]. Section 5.6.4.2: Orchard Raw Payment Addresses</a></dd>
+<dt id="protocol-orcharddummynotes">[protocol-orcharddummynotes]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#orcharddummynotes">Zcash Protocol Specification, Version 2026.8.0 [NU6.3]. Section 4.8.3: Dummy Notes (Orchard)</a></dd>
+<dt id="protocol-actionstatement">[protocol-actionstatement]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#actionstatement">Zcash Protocol Specification, Version 2026.8.0 [NU6.3]. Section 4.18.4: Action Statement (Orchard)</a></dd>
+<dt id="bip-0044">[bip-0044]</dt>
+<dd><a href="https://github.com/bitcoin/bips/blob/master/bip-0044.mediawiki">BIP 44: Multi-Account Hierarchy for Deterministic Wallets</a></dd>
+<dt id="bip-0174">[bip-0174]</dt>
+<dd><a href="https://github.com/bitcoin/bips/blob/master/bip-0174.mediawiki">BIP 174: Partially Signed Bitcoin Transaction Format</a></dd>
+<dt id="bip-0370">[bip-0370]</dt>
+<dd><a href="https://github.com/bitcoin/bips/blob/master/bip-0370.mediawiki">BIP 370: PSBT Version 2</a></dd>
+<dt id="slip-0044">[slip-0044]</dt>
+<dd><a href="https://github.com/satoshilabs/slips/blob/master/slip-0044.md">SLIP-0044 : Registered coin types for BIP-0044</a></dd>
+<dt id="zip-0032">[zip-0032]</dt>
+<dd><a href="zip-0032.html">ZIP 32: Shielded Hierarchical Deterministic Wallets</a></dd>
+<dt id="zip-0032-seedfp">[zip-0032-seedfp]</dt>
+<dd><a href="zip-0032.html#seed-fingerprints">ZIP 32: Shielded Hierarchical Deterministic Wallets. Section "Seed Fingerprints"</a></dd>
+<dt id="zip-0048">[zip-0048]</dt>
+<dd><a href="zip-0048.html">ZIP 48: Transparent Multisig Wallets</a></dd>
+<dt id="zip-0203">[zip-0203]</dt>
+<dd><a href="zip-0203.html">ZIP 203: Transaction Expiry</a></dd>
+<dt id="zip-0212">[zip-0212]</dt>
+<dd><a href="zip-0212.html">ZIP 212: Allow Recipient to Derive Ephemeral Secret from Note Plaintext</a></dd>
+<dt id="zip-0225">[zip-0225]</dt>
+<dd><a href="zip-0225.html">ZIP 225: Version 5 Transaction Format</a></dd>
+<dt id="zip-0229">[zip-0229]</dt>
+<dd><a href="zip-0229.html">ZIP 229: Version 6 Transaction Format</a></dd>
+<dt id="zip-0231">[zip-0231]</dt>
+<dd><a href="zip-0231.html">ZIP 231: Memo Bundles</a></dd>
+<dt id="zip-0244">[zip-0244]</dt>
+<dd><a href="zip-0244.html">ZIP 244: Transaction Identifier Non-Malleability</a></dd>
+<dt id="zip-0256">[zip-0256]</dt>
+<dd><a href="zip-0256.html">ZIP 256: Deployment of Consensus Bug Fixes Between NU6.1 and NU6.2</a></dd>
+<dt id="zip-0258">[zip-0258]</dt>
+<dd><a href="zip-0258.html">ZIP 258: Deployment of the NU6.3 Network Upgrade</a></dd>
+<dt id="zip-0320">[zip-0320]</dt>
+<dd><a href="zip-0320.html">ZIP 320: Defining an Address Type to which funds can only be sent from Transparent Addresses</a></dd>
+<dt id="zip-2005">[zip-2005]</dt>
+<dd><a href="zip-2005.html">ZIP 2005: Ironwood Quantum Recoverability</a></dd>
+<dt id="frost">[frost]</dt>
+<dd><a href="https://datatracker.ietf.org/doc/rfc9591/">RFC 9591: The Flexible Round-Optimized Schnorr Threshold (FROST) Protocol for Two-Round Schnorr Signatures</a></dd>
+<dt id="draft-schell-ironwood-migration">[draft-schell-ironwood-migration]</dt>
+<dd><a href="https://zips.z.cash/draft-schell-ironwood-migration">Orchard to Ironwood Migration (draft)</a></dd>
+<dt id="zip-0326-dummyoutputnotes">[zip-0326-dummyoutputnotes]</dt>
+<dd><a href="zip-0326.html#dummyoutputnotes">ZIP 326: NU6.3 Consequences for Wallets, section "Dummy output notes"</a></dd>
+<dt id="zip-0326-dummyspentnotes">[zip-0326-dummyspentnotes]</dt>
+<dd><a href="zip-0326.html#dummyspentnotes">ZIP 326: NU6.3 Consequences for Wallets, section "Dummy spent notes"</a></dd>
+</dl>
+</section>
+</main>
+</body>
+</html>

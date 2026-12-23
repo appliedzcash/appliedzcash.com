@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="ste-source" content="zips/zip-0400.rst@c41951cc43">
+<title>ZIP 400: Wallet.dat format (STE)</title>
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<header class="site-head"><a href="../index.html">Zcash in Simplified Technical English</a></header>
+<main>
+<p class="ste-note">This page is the Simplified Technical English version of ZIP 400. The <a href="https://zips.z.cash/zip-0400">source ZIP</a> is the normative text. Read the <a href="../rules.html">writing rules</a> to understand the marked words.</p>
+
+<h1>ZIP 400: Wallet.dat format</h1>
+
+<pre>ZIP: 400
+Title: Wallet.dat format
+Owners: Alfredo Garcia &lt;oxarbitrage@gmail.com&gt;
+Status: Draft
+Category: Wallet
+Created: 2020-05-26
+License: MIT</pre>
+
+<section id="terminology">
+<h2>Terminology</h2>
+<p>On this page, STE words are in the place of the BCP 14 key words of the source. Refer to the <a href="../rules.html#keywords">key word table</a>.</p>
+</section>
+
+<section id="abstract">
+<h2>Abstract</h2>
+<p>This ZIP contains the definition of the format that zcashd uses at this time for the persistent storage of the wallet. The common name of this storage is <code>wallet.dat</code>.</p>
+</section>
+
+<section id="motivation">
+<h2>Motivation</h2>
+<p>At this time, the process to save wallet data to disk has no specification. The key-values that the current implementation uses have no documentation. Without a deep analysis of the applicable source code, their structure and their functionality are not known. This document contains the details of the schema and the mechanics of the wallet database. This is an informational document. No changes will be made to the source code.</p>
+</section>
+
+<section id="specification">
+<h2>Specification</h2>
+<p>Zcash stores wallet information in a Berkeley database (BDB) <a class="ref" href="#BDB">[BDB]</a>. The common name of this database is <code>wallet.dat</code>. The main purpose of this database is the persistence of the public and private keys that the user created. The main purpose also includes the ability to recover the wallet state after a node restart.</p>
+<p>With this file, the migration of user information from one node to a different node is also possible. For this migration, the database is moved to the applicable new data directory. The assumption is that the two zcashd instances run the same version or a similar version. A re-index <span class="kw" data-bcp14="may" tabindex="0">can</span> be necessary after this operation.</p>
+<p>The current database is a key-value store. In this store, keys and values can have multiple data types in binary format. The first data in a database key is always the property name. The remaining part of the key is usually used to identify a record. For example:</p>
+<pre>&lt;------ KEY ----+- VALUE -&gt;
+---------------------------
+| zkey | pubkey | privkey |
+---------------------------</pre>
+<p>In this example, <code>zkey</code> is the property name, and it is at the first position of the database key. The public key is also part of the database key, and it is at the second position. The private key is saved in the database value column at the first position.</p>
+
+<section id="schema">
+<h3>Schema</h3>
+<p>In Zcash v3.0.0-rc1, the key-values that follow can be found. For a property name in <strong>bold</strong>, only one instance of this type can exist in the full database. The other property names have the suffix '*', and they can have multiple instances. The Keys column and the Values column of the table contain the types of the stored data. The variable names are also included. The hope is that, with these names, the meaning of the stored data is clearer.</p>
+<table>
+<tr><th>Name</th><th>Description</th><th>Keys</th><th>Values</th></tr>
+<tr><td class="verbatim">acc*</td><td>Account data</td><td><ol><li><code>string strAccount</code></li></ol></td><td><ol><li><code>CAccount account</code></li></ol></td></tr>
+<tr><td class="verbatim">acentry*</td><td>A record of internal transfers between accounts in the same wallet</td><td><ol><li><code>string strAccount</code></li><li><code>uint64_t nNumber</code></li></ol></td><td><ol><li><code>CAccountingEntry acentry</code></li></ol></td></tr>
+<tr><td class="verbatim"><strong>bestblock</strong></td><td>The current best block of the block chain.</td><td></td><td><ol><li><code>CBlockLocator locator</code></li></ol></td></tr>
+<tr><td class="verbatim"><strong>chdseed</strong></td><td>Encrypted HD seed</td><td><ol><li><code>uint256 seedFp</code></li></ol></td><td><ol><li><code>vector&lt;unsigned char&gt; vchCryptedSecret</code></li></ol></td></tr>
+<tr><td class="verbatim">ckey*</td><td>Encrypted transparent pubkey and private key.</td><td><ol><li><code>vector&lt;unsigned char&gt; vchPubKey</code></li></ol></td><td><ol><li><code>vector&lt;unsigned char&gt; vchPrivKey</code></li></ol></td></tr>
+<tr><td class="verbatim">csapzkey*</td><td>Encrypted Sapling pubkey and private key.</td><td><ol><li><code>libzcash::SaplingIncomingViewingKey ivk</code></li></ol></td><td><ol><li><code>libzcash::SaplingExtendedFullViewingKey extfvk</code></li><li><code>vector&lt;unsigned char&gt; vchCryptedSecret</code></li></ol></td></tr>
+<tr><td class="verbatim"><strong>cscript</strong></td><td>Serialized script that is used in transaction inputs and outputs</td><td><ol><li><code>uint160 hash</code></li></ol></td><td><ol><li><code>CScript script</code></li></ol></td></tr>
+<tr><td class="verbatim">czkey*</td><td>Encrypted Sprout pubkey and private key.</td><td><ol><li><code>libzcash::SproutPaymentAddress addr</code></li></ol></td><td><ol><li><code>uint256 rkValue</code></li><li><code>vector&lt;unsigned char&gt; vchCryptedSecret</code></li></ol></td></tr>
+<tr><td class="verbatim"><strong>defaultkey</strong></td><td>Default Transparent key.</td><td></td><td><ol><li><code>CPubKey CWallet::vchDefaultKey</code></li></ol></td></tr>
+<tr><td class="verbatim">destdata*</td><td>A destination data tuple that is added to the store.</td><td><ol><li><code>std::string strAddress</code></li><li><code>std::string strKey</code></li></ol></td><td><ol><li><code>std::string strValue</code></li></ol></td></tr>
+<tr><td class="verbatim"><strong>hdchain</strong></td><td>Hierarchical Deterministic chain code, derived from seed.</td><td></td><td><ol><li><code>CHDChain chain</code></li></ol></td></tr>
+<tr><td class="verbatim">hdseed*</td><td>Hierarchical Deterministic seed. <a class="ref" href="#zip-0032">[zip-0032]</a></td><td><ol><li><code>uint256 seedFp</code></li></ol></td><td><ol><li><code>RawHDSeed rawSeed</code></li></ol></td></tr>
+<tr><td class="verbatim">key*</td><td>Transparent pubkey and privkey.</td><td><ol><li><code>CPubKey vchPubKey</code></li></ol></td><td><ol><li><code>CPrivKey pkey</code></li></ol></td></tr>
+<tr><td class="verbatim">keymeta*</td><td>Transparent key metadata.</td><td><ol><li><code>CPubKey vchPubKey</code></li></ol></td><td><ol><li><code>CKeyMetadata keyMeta</code></li></ol></td></tr>
+<tr><td class="verbatim"><strong>minversion</strong></td><td>Minimum version that is necessary for the wallet.</td><td></td><td></td></tr>
+<tr><td class="verbatim"><strong>mkey</strong></td><td>Master key, used to encrypt public and private keys of the database.</td><td><ol><li><code>unsigned int nID</code></li></ol></td><td><ol><li><code>CMasterKey kMasterKey</code></li></ol></td></tr>
+<tr><td class="verbatim">name*</td><td>Name of an address to insert in the address book.</td><td><ol><li><code>string strAddress</code></li></ol></td><td><ol><li><code>string strAddress</code></li></ol></td></tr>
+<tr><td class="verbatim"><strong>orderposnext</strong></td><td>Index of the next transaction.</td><td></td><td><ol><li><code>int64_t nOrderPosNext</code></li></ol></td></tr>
+<tr><td class="verbatim">pool*</td><td></td><td><ol><li><code>int64_t nIndex</code></li></ol></td><td><ol><li><code>CKeyPool keypool</code></li></ol></td></tr>
+<tr><td class="verbatim">purpose*</td><td>Short description or identifier of an address.</td><td><ol><li><code>string strAddress</code></li></ol></td><td><ol><li><code>string strPurpose</code></li></ol></td></tr>
+<tr><td class="verbatim">sapzaddr*</td><td>Sapling z-addr Incoming Viewing key and address.</td><td><ol><li><code>libzcash::SaplingPaymentAddress addr</code></li></ol></td><td><ol><li><code>libzcash::SaplingIncomingViewingKey ivk</code></li></ol></td></tr>
+<tr><td class="verbatim">sapextfvk*</td><td>Sapling Extended Full Viewing Key</td><td></td><td></td></tr>
+<tr><td class="verbatim">sapzkey*</td><td>Sapling Incoming Viewing Key and Extended Spending Key</td><td><ol><li><code>libzcash::SaplingIncomingViewingKey ivk</code></li></ol></td><td><ol><li><code>libzcash::SaplingExtendedSpendingKey key</code></li></ol></td></tr>
+<tr><td class="verbatim">tx*</td><td>Storage of all transactions that are related to the wallet.</td><td><ol><li><code>uint256 hash</code></li></ol></td><td><ol><li><code>CWalletTx wtx</code></li></ol></td></tr>
+<tr><td class="verbatim"><strong>version</strong></td><td>The <code>CLIENT_VERSION</code> from <code>clientversion.h</code>.</td><td></td><td><ol><li><code>int nFileVersion</code></li></ol></td></tr>
+<tr><td class="verbatim">vkey*</td><td>Sprout Viewing Keys.</td><td><ol><li><code>libzcash::SproutViewingKey vk</code></li></ol></td><td><ol><li><code>char fYes</code></li></ol></td></tr>
+<tr><td class="verbatim">watchs*</td><td>Watch-only t-addresses.</td><td><ol><li><code>CScript script</code></li></ol></td><td><ol><li><code>char fYes</code></li></ol></td></tr>
+<tr><td class="verbatim"><strong>witnesscachesize</strong></td><td>Shielded Note Witness cache size.</td><td></td><td><ol><li><code>int64_t nWitnessCacheSize</code></li></ol></td></tr>
+<tr><td class="verbatim">wkey*</td><td>Wallet key.</td><td></td><td></td></tr>
+<tr><td class="verbatim">zkey*</td><td>Sprout Payment Address and Spending Key.</td><td><ol><li><code>libzcash::SproutPaymentAddress addr</code></li></ol></td><td><ol><li><code>libzcash::SproutSpendingKey key</code></li></ol></td></tr>
+<tr><td class="verbatim">zkeymeta*</td><td>Sprout Payment Address and key metadata.</td><td><ol><li><code>libzcash::SproutPaymentAddress addr</code></li></ol></td><td><ol><li><code>CKeyMetadata keyMeta</code></li></ol></td></tr>
+</table>
+</section>
+
+<section id="functionality">
+<h3>Functionality</h3>
+<p>When a zcashd node that was built with wallet support is started for the first time, a new wallet database is created. By default, the node automatically does wallet actions. These actions are saved in the database at the first flush time.</p>
+<p>The sequence of events that follows occurs when a node with wallet support is started for the first time:</p>
+<ul>
+<li><code>DEFAULT_KEYPOOL_SIZE</code> keys (100 by default) are added to the pool. Thus 100 records are created with <code>pool</code> as the property name (the first value of the database key).</li>
+<li>Also, 100 <code>key</code> properties are added.</li>
+<li>Also, 100 <code>keymeta</code> properties are added.</li>
+<li><p>The wallet creates a default transparent key to receive. This key is also added as the properties that follow:</p>
+<ul>
+<li><code>key</code></li>
+<li><code>pool</code></li>
+<li><code>keymeta</code></li>
+</ul></li>
+<li>This default key is also added as a <code>defaultkey</code> property.</li>
+<li>In the last action, an entry in the address book was created. This entry is in the database as the <code>name</code> property and the <code>purpose</code> property.</li>
+<li>If the wallet is created with HD support, it has the additional properties <code>hdseed</code> and <code>hdchain</code>. These properties are saved.</li>
+<li><p>The properties that follow are added:</p>
+<ul>
+<li><code>version</code></li>
+<li><code>minversion</code></li>
+<li><code>witnesscachesize</code></li>
+<li><code>bestblock</code></li>
+</ul>
+<p>These properties are settings and state information. The <code>bestblock</code> property is a good example of how the database is populated with no user interaction. But this property is only updated when the best block of the current chain changes.</p></li>
+</ul>
+<p>At any time after the database is created, new properties can be added when the wallet users do actions. For example, if the user creates a new Sapling address with the RPC command <code>z_getnewaddress</code>, new records are added to the database. These records have the properties <code>sapzkey</code> and <code>sapzkeymeta</code>.</p>
+<p>In zcashd, database changes do not occur immediately. They are flushed periodically by the <code>ThreadFlushWalletDB()</code> function in its own thread, to prevent overhead. The internal counter <code>nWalletDBUpdated</code> is increased each time a new write operation to the database is done. This counter is compared with the last flush to commit new data.</p>
+<p>When the node stops for any reason, <span class="kw" data-bcp14="SHOULD" tabindex="0">we recommend that</span> the information in the wallet database stays on the disk. The next time that the node starts, the implementation does these actions:</p>
+<ol>
+<li>It detects the database file.</li>
+<li>It reads from that file.</li>
+<li>It adds the values into memory structures.</li>
+</ol>
+<p>These memory structures are the guarantee of wallet functionality.</p>
+
+<section id="transactions">
+<h4>Transactions</h4>
+<p>Not all the transactions that occur in the block chain are saved in the wallet database. But all the transactions that involve wallet keys are saved in it. This is necessary, for example, to get balances. Thus, to calculate the final value of coin available in the derived address, the wallet <span class="kw" data-bcp14="must" tabindex="0">must</span> have all the transactions related to a key.</p>
+<p>The <code>tx</code> property contains the data that is related to transactions. The key is the transaction hash, and the value is the full transaction.</p>
+</section>
+
+<section id="wallet-state-and-transaction-reordering">
+<h4>Wallet state and transaction reordering</h4>
+<p>Transactions are saved in the database <code>tx</code> key as they arrive. This means that transactions have a sequence. The set of all transactions from the start to a specified timestamp is the wallet state at that instant. Wallet state is important, for example, to get the current balance for a wallet or an address.</p>
+<p>In the block chain, transactions can become invalid because of rollbacks. For this condition, the wallet code updates the transactions in the memory database. It is necessary for the disk database to have the new state. In zcashd, the flag <code>fAnyUnordered</code> is used for this. If this flag is true at start time, a rescan of all transactions is started again.</p>
+</section>
+
+<section id="wallet-recovery">
+<h4>Wallet Recovery</h4>
+<p>The wallet database file <span class="kw" data-bcp14="may" tabindex="0">can</span> become corrupted. There are utilities in the <code>zcutil/bin</code> directory that <span class="kw" data-bcp14="may" tabindex="0">can</span> help to recover it if this occurs. Ask for help on the Zcash forum or on the Community Discord.</p>
+</section>
+
+<section id="wallet-encryption">
+<h4>Wallet Encryption</h4>
+<p>This document does not contain a detailed description of encryption. The reason is that the algorithm is expected to change in the future. This expectation is from the Wallet format ZIP issue: <a class="ref" href="#ZIP400Issue">[ZIP400Issue]</a>.</p>
+<p>For a deeper understanding of the current encryption mechanism, refer to <a class="ref" href="#CrypterCode">[CrypterCode]</a>.</p>
+</section>
+</section>
+</section>
+
+<section id="references" class="verbatim">
+<h2>References</h2>
+<dl class="refs">
+<dt id="BCP14">[BCP14]</dt>
+<dd><a href="https://www.rfc-editor.org/info/bcp14">Information on BCP 14 — "RFC 2119: Key words for use in RFCs to Indicate Requirement Levels" and "RFC 8174: Ambiguity of Uppercase vs Lowercase in RFC 2119 Key Words"</a></dd>
+<dt id="BDB">[BDB]</dt>
+<dd><a href="https://www.oracle.com/database/berkeley-db/db.html">Oracle Berkeley Database</a></dd>
+<dt id="ZIP400Issue">[ZIP400Issue]</dt>
+<dd><a href="https://github.com/zcash/zips/issues/350">ZIP 400 issue</a></dd>
+<dt id="zip-0032">[zip-0032]</dt>
+<dd><a href="zip-0032.html">ZIP 32: Shielded Hierarchical Deterministic Wallets</a></dd>
+<dt id="CrypterCode">[CrypterCode]</dt>
+<dd><a href="https://github.com/zcash/zcash/blob/master/src/wallet/crypter.h">Database key encryption implementation</a></dd>
+</dl>
+</section>
+</main>
+</body>
+</html>

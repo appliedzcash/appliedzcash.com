@@ -2,7 +2,7 @@
 
 The Zcash protocol specification and the ZIPs, rewritten in ASD-STE100 Simplified Technical English (STE). The output is a static site in `site/` (HTML and CSS, KaTeX for math), ready for GitHub Pages.
 
-Status: in progress. The source is `zcash/zips` commit `c41951cc43` (2026-11-19), which has 144 ZIP files. Done: 72 ZIPs with a second review, the 26 reserved or withdrawn stubs, and sections 1 to 3, the introduction of section 4, and sections 4.1.1 to 4.1.3 of the protocol specification. Each Consensus ZIP also has a final audit. To do: 12 Consensus ZIPs, 34 other ZIP files, and sections 4.1.4 to 8 of the specification.
+Status: in progress. The source is `zcash/zips` commit `c41951cc43` (2026-11-19), which has 144 ZIP files. Done: all 144 ZIP files (118 with a second review and the 26 reserved or withdrawn stubs), and sections 1 to 3, the introduction of section 4, and sections 4.1.1 to 4.1.3 of the protocol specification. Each Consensus ZIP also has a final audit. To do: sections 4.1.4 to 8 of the specification.
 
 ## Layout
 
@@ -85,7 +85,7 @@ Source details:
 - A "should" in small letters becomes "we recommend that" or a command, with a mark. "Must" is too strong for it.
 - For a Markdown source, the upstream anchor is the MultiMarkdown form: the heading in lowercase with the spaces removed (`## Issuance Calculation` has the id `issuancecalculation`).
 - If the checker reports an error that you think is false, keep the best wording and report the error.
-- If the source has a typo in math or code, write the repaired form on the page. Then add a `<section id="source-errata">` before the references. In a list, give each source typo as `<code class="erratum">` with its source line number. The checker accepts these items.
+- If the source has a typo in math, code or citation markup (a label with no reference entry, a reference entry with the wrong label), write the repaired form on the page. Then add a `<section id="source-errata">` before the references. In a list, give each source typo as `<code class="erratum">` with its source line number. The checker accepts these items. A typo in prose gets no erratum: write the correct word. If the correct form of a rule is not certain, keep the source text and report the item.
 
 ## Review a page
 
