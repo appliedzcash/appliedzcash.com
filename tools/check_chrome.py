@@ -14,7 +14,8 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-# The pages in zips/ (the ZIPs in Simplified Technical English) have their own frame. tools/ste/check.py examines them.
+# The pages in zips/ (the ZIPs in Simplified Technical English) have a different head and footer, and other file names.
+# The end of this tool compares their header, skip link and site script. tools/ste/check.py examines their text.
 pages = sorted(page for page in {
     *ROOT.glob("index.html"), *ROOT.glob("*/index.html"), *ROOT.glob("*/*/index.html"),
     *ROOT.glob("*/*/*/index.html"), *ROOT.glob("404.html"),
@@ -113,7 +114,18 @@ for root, sets in sorted(topics.items()):
     if len(sets) > 1:
         errors.append(f"{root.relative_to(ROOT)}: the pages of this topic have different tabs")
 
+# The pages in zips/ have the same header, skip link and site script as the other pages.
+ste_pages = sorted((*ROOT.glob("zips/*.html"), *ROOT.glob("zips/protocol/*.html")))
+for page in ste_pages:
+    text = page.read_text()
+    name = page.relative_to(ROOT)
+    if '<main id="main">' not in text or '<body class="ste">' not in text:
+        errors.append(f"{name}: no <body class=\"ste\"> or no <main id=\"main\">")
+    for key in ("header", "skip link", "site script"):
+        if part(text, SHARED[key]) != reference[key][1]:
+            errors.append(f"{name}: {key} differs from {reference[key][0]}")
+
 if errors:
     print("\n".join(errors))
     sys.exit(1)
-print(f"Shared chrome is the same on {len(pages)} pages.")
+print(f"Shared chrome is the same on {len(pages)} pages and on {len(ste_pages)} pages of zips/.")

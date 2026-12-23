@@ -1,6 +1,6 @@
 # ZIPs and protocol specification in Simplified Technical English
 
-The Zcash protocol specification and the ZIPs, rewritten in ASD-STE100 Simplified Technical English (STE). The pages are in `zips/` at the repository root (HTML and CSS, KaTeX for math). The deploy step copies that folder to https://appliedzcash.com/zips/. These pages have their own frame, their own stylesheet and their own writing rules: `zips/rules.html`, and not `.github/copilot-instructions.md`.
+The Zcash protocol specification and the ZIPs, rewritten in ASD-STE100 Simplified Technical English (STE). The pages are in `zips/` at the repository root (HTML and CSS, KaTeX for math). The deploy step copies that folder to https://appliedzcash.com/zips/. These pages have the header, the footer, the fonts and the stylesheet of the site (`styles/main.css`, the part for `.ste`). They have their own writing rules: `zips/rules.html`, and not `.github/copilot-instructions.md`.
 
 This work started in the `appliedzcash/zcash-ste` repository. Its commit history is in this repository, with each file at its path here.
 
@@ -37,8 +37,10 @@ A page passes when the checker prints `ok`. Add `-v` to list the sentences that 
 
 Copy the head and the frame of `zips/zip-0203.html`. For a specification page, copy `zips/protocol/concepts.html`. These rules apply to each page:
 
-- The head has the title with ` | Applied Zcash` at its end, a `<meta name="description">`, a `<link rel="canonical">` with the full URL of the page (`https://appliedzcash.com/zips/<name>.html`) and the site icon. Copy them from the reference example and change the name.
-- The header links to the home page of Applied Zcash, then to `index.html` of this section.
+- The head has the title with ` | Applied Zcash` at its end, a `<meta name="description">`, a `<link rel="canonical">` with the full URL of the page (`https://appliedzcash.com/zips/<name>.html`), the `og:` tags and the icons. Change the title, the description and the URL in each of them.
+- The last three lines of the head load the font, `styles/main.css` and `scripts/site.js`. They come after the KaTeX tags.
+- The frame is `<body class="ste">`, the skip link, the `<header>` of the site, `<main id="main">`, the breadcrumbs and the `<footer>`. Copy them with no changes. `tools/check_chrome.py` compares the header with the other pages of the site.
+- Use the classes that the reference example uses. Their styles are in `styles/main.css`. Add no `<style>` element and no second stylesheet.
 - A link to a ZIP page is `zip-NNNN.html` from a ZIP page and `../zip-NNNN.html` from a specification page. A link to a specification page is `protocol/<section>.html` from a ZIP page.
 - `<meta name="ste-source" content="<path in zcash/zips>@<commit>">` holds the path of the source file.
 - The first paragraph is the `ste-note` notice. It starts with "This page is an unofficial Simplified Technical English version of" and has a link to the source page on zips.z.cash.

@@ -21,8 +21,7 @@ License texts:
 Other files in this folder:
 
 - katex/: KaTeX, MIT license, in katex/LICENSE.txt.
-- fonts/: SIL Open Font License, in fonts/OFL-*.txt.
-- style.css, context.js, find.js, protocol/macros.js: 0BSD, in LICENSE at
+- context.js, find.js, protocol/macros.js: 0BSD, in LICENSE at
   the root of the repository.
 
 ----------------------------------------------------------------------

@@ -10,7 +10,7 @@ page, as markdown. llms-brief.txt is the same text without the sections in
 BRIEF_LEAVES_OUT and without the tutorials and the how-to pages. The plan page puts llms-brief.txt in the plan prompt, and the
 cited pages of llms-full.txt in the check prompt.
 The ZIPs and the protocol specification in Simplified Technical English are in
-zips/. These pages have their own frame, so the tool reads them apart: each one
+zips/. These pages have other file names and no home page list, so the tool reads them apart: each one
 has an entry in sitemap.xml and llms.txt, and one entry in search.json with the
 start of its text. They are not in llms-full.txt or llms-brief.txt.
 Run: python3 tools/site_index.py <output folder>
@@ -211,7 +211,7 @@ def ste_title(page):
 
 def ste_start(page, limit=400):
     """The start of the text of an STE page: the abstract of a ZIP, or the first text after the notice."""
-    body = re.search(r"<main>(.*)</main>", page, re.S).group(1)
+    body = re.search(r'<main id="main">(.*)</main>', page, re.S).group(1)
     abstract = re.search(r'<section id="abstract">(.*?)</section>', body, re.S)
     body = abstract.group(1) if abstract else re.sub(r'<p class="ste-note">.*?</p>|<h1.*?</h1>|<pre>.*?</pre>|<nav.*?</nav>', " ", body, flags=re.S)
     body = re.sub(r"<h2.*?</h2>", " ", body, flags=re.S)
