@@ -74,7 +74,7 @@ Use plain HTML, the one stylesheet in `styles/main.css` and vanilla JavaScript m
 - Code (the `demo/` crate, `scripts/`, `styles/`, the workflows): 0BSD, in `LICENSE`.
 - Page text and images: CC0 1.0, in `LICENSE-CC0`.
 - A spec page has the license of its ZIP draft. The license name is in the draft header.
-- A page in `zips/` has the license of its source document, and your changes to that page have the same license. The list is in `zips/LICENSES.txt`.
+- A page in `zips/` has the license of its source document. Your changes to that page have the same license. The list is in `zips/LICENSES.txt`.
 - The WASM build contains crates under their own licenses. CI writes their notices to `wasm/notices.html`.
 
 You agree that your contribution has these licenses.
