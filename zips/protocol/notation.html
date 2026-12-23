@@ -143,7 +143,7 @@
 <li>integers</li>
 <li>rationals</li>
 <li>finite field elements</li>
-<li>group elements (refer to <a href="https://zips.z.cash/protocol/protocol.pdf#abstractgroup">Represented Group</a>)</li>
+<li>group elements (refer to <a href="abstract.html#abstractgroup">Represented Group</a>)</li>
 </ul>
 
 <p>\(-a\) means the value of the applicable integer, rational, finite field, or group type such that \((-a) + a = 0\) (or when \(a\) is an element of a group \(\GroupG{}\), \((-a) + a = \ZeroG{}\)). \(a - b\) means \(a + (-b)\).</p>
@@ -183,7 +183,7 @@
           \sproduct{i=1}{-b} \kern 0.1em \hfrac{1}{a}, &amp;\caseotherwise.
         \end{cases}\]</p>
 
-<p>The definition of the \(\scalarmult{k}{P}\) notation for scalar multiplication in a group is in <a href="https://zips.z.cash/protocol/protocol.pdf#abstractgroup">Represented Group</a>.</p>
+<p>The definition of the \(\scalarmult{k}{P}\) notation for scalar multiplication in a group is in <a href="abstract.html#abstractgroup">Represented Group</a>.</p>
 <aside class="context">
 <p class="context-label">Context</p>
 <p>In Zcash, each group is written additively. Thus \(\scalarmult{k}{P}\) is \(P\) added to itself \(k\) times. The integer \(k\) is a scalar, and \(P\) is a group element. In many key pairs of Zcash, the private key is a scalar and the public key is a group element. To find \(k\) from \(\scalarmult{k}{P}\) is the discrete logarithm problem.</p>
@@ -199,7 +199,7 @@
 
 <p>\(\bitlength(x)\), for \(x \typecolon \Nat\), means the smallest integer \(\ell\) such that \(2^\ell &gt; x\).</p>
 
-<p>The integer constants in this list will be instantiated in <a href="https://zips.z.cash/protocol/protocol.pdf#constants">Constants</a>:</p>
+<p>The integer constants in this list will be instantiated in <a href="concrete.html#constants">Constants</a>:</p>
 <ul>
 <li>\(\MerkleDepth{Sprout}\)</li>
 <li class="nu-sapling">\(\MerkleDepth{Sapling}\)</li>
@@ -261,7 +261,7 @@
 <li class="nu-nu5">the constant \(\Uncommitted{Orchard} \typecolon \MerkleHashOrchard\)</li>
 </ul>
 
-<p>We use the abbreviation "<dfn>ctEdwards</dfn>" to refer to complete twisted Edwards elliptic curves and coordinates (refer to <a href="https://zips.z.cash/protocol/protocol.pdf#jubjub">Jubjub</a>).</p>
+<p>We use the abbreviation "<dfn>ctEdwards</dfn>" to refer to complete twisted Edwards elliptic curves and coordinates (refer to <a href="concrete.html#jubjub">Jubjub</a>).</p>
 </section>
 
 <section id="references" class="verbatim">

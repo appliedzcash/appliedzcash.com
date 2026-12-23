@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="ste-source" content="protocol/protocol.tex@c41951cc43">
+<title>Zcash Protocol Specification, 6. Network Upgrades (STE) | Applied Zcash</title>
+<meta name="description" content="Zcash Protocol Specification, 6. Network Upgrades, in Simplified Technical English. This page is an unofficial version. The source document is the normative text.">
+<link rel="canonical" href="https://appliedzcash.com/zips/protocol/networkupgrades.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Applied Zcash">
+<meta property="og:title" content="Zcash Protocol Specification, 6. Network Upgrades (STE)">
+<meta property="og:description" content="Zcash Protocol Specification, 6. Network Upgrades, in Simplified Technical English. This page is an unofficial version. The source document is the normative text.">
+<meta property="og:url" content="https://appliedzcash.com/zips/protocol/networkupgrades.html">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:image" content="https://appliedzcash.com/images/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Applied Zcash: build apps on Zcash">
+<meta name="twitter:image:alt" content="Applied Zcash: build apps on Zcash">
+<meta name="theme-color" content="#f6f4ee" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0f1011" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="../../images/mark.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../../images/apple-touch-icon.png">
+<link rel="stylesheet" href="../katex/katex.min.css">
+<script src="macros.js"></script>
+<script defer src="../context.js"></script>
+<script defer src="../katex/katex.min.js"></script>
+<script defer src="../katex/auto-render.min.js" onload="renderMathInElement(document.body, {macros: window.ZCASH_MACROS, trust: true});"></script>
+<link rel="preload" href="../../fonts/source-serif-4.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../styles/main.css">
+<script type="module" src="../../scripts/site.js"></script>
+</head>
+<body class="ste">
+<a class="skip" href="#main">Go to the content</a>
+<header>
+<a class="site-name" href="../../"><svg class="mark" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="1.75" /><circle cx="15.25" cy="15.25" r="2.75" /></svg>Applied Zcash</a>
+<nav><a href="../../basics/">Basics</a> <a href="../../patterns/">Patterns</a> <a href="../../wishlist/">Wishlist</a> <a href="https://github.com/appliedzcash/appliedzcash.com">GitHub</a></nav>
+</header>
+<main id="main">
+<nav aria-label="Breadcrumb">
+<a href="../../reference/">Reference</a> / <a href="../index.html">ZIPs in Simplified Technical English</a>
+</nav>
+<p class="ste-note">This page is an unofficial Simplified Technical English version of section 6 of the Zcash Protocol Specification. The <a href="https://zips.z.cash/protocol/protocol.pdf">source specification</a> is the normative text. Read the <a href="../rules.html">writing rules</a> to understand the marked words.</p>
+
+<h1>6. Network Upgrades</h1>
+
+<nav aria-label="On this page">
+<ul class="doclist">
+
+</ul>
+</nav>
+
+<section id="networkupgrades">
+<p>Zcash started with a protocol revision that we call <dfn>Sprout</dfn>.</p>
+
+<p>The first network upgrade is called <dfn>Overwinter</dfn>. It activated on Mainnet on 26 June, 2018 at block height \(347500\) <a class="ref" href="#Swihart2018">[Swihart2018]</a>. Its specifications are described in these documents:</p>
+<ul>
+<li>this document</li>
+<li><a class="ref" href="#ZIP-201">[ZIP-201]</a></li>
+<li><a class="ref" href="#ZIP-202">[ZIP-202]</a></li>
+<li><a class="ref" href="#ZIP-203">[ZIP-203]</a></li>
+<li><a class="ref" href="#ZIP-143">[ZIP-143]</a></li>
+</ul>
+
+<div class="nu-sapling">
+<p>The second network upgrade is called <dfn>Sapling</dfn>. It activated on Mainnet on 28 October, 2018 at block height \(419200\) <a class="ref" href="#Hamdon2018">[Hamdon2018]</a>. Its specifications are described in these documents:</p>
+<ul>
+<li>this document</li>
+<li><a class="ref" href="#ZIP-205">[ZIP-205]</a></li>
+<li><a class="ref" href="#ZIP-243">[ZIP-243]</a></li>
+</ul>
+</div>
+
+<div class="nu-blossom">
+<p>The third network upgrade is called <dfn>Blossom</dfn>. It activated on Mainnet on 11 December, 2019 at block height \(653600\) <a class="ref" href="#Zcash-Blossom">[Zcash-Blossom]</a>. Its specifications are described in these documents:</p>
+<ul>
+<li>this document</li>
+<li><a class="ref" href="#ZIP-206">[ZIP-206]</a></li>
+<li><a class="ref" href="#ZIP-208">[ZIP-208]</a></li>
+</ul>
+</div>
+
+<div class="nu-heartwood">
+<p>The fourth network upgrade is called <dfn>Heartwood</dfn>. It activated on Mainnet on 16 July, 2020 at block height \(903000\) <a class="ref" href="#Zcash-Heartwd">[Zcash-Heartwd]</a>. Its specifications are described in these documents:</p>
+<ul>
+<li>this document</li>
+<li><a class="ref" href="#ZIP-250">[ZIP-250]</a></li>
+<li><a class="ref" href="#ZIP-213">[ZIP-213]</a></li>
+<li><a class="ref" href="#ZIP-221">[ZIP-221]</a></li>
+</ul>
+</div>
+
+<div class="nu-canopy">
+<p>The fifth network upgrade is called <dfn>Canopy</dfn>. It activated on Mainnet on 18 November, 2020 at block height \(1046400\) (at the same time as the first block subsidy halving) <a class="ref" href="#Zcash-Canopy">[Zcash-Canopy]</a>. Its specifications are described in these documents:</p>
+<ul>
+<li>this document</li>
+<li><a class="ref" href="#ZIP-251">[ZIP-251]</a></li>
+<li><a class="ref" href="#ZIP-207">[ZIP-207]</a></li>
+<li><a class="ref" href="#ZIP-211">[ZIP-211]</a></li>
+<li><a class="ref" href="#ZIP-212">[ZIP-212]</a></li>
+<li><a class="ref" href="#ZIP-214">[ZIP-214]</a></li>
+<li><a class="ref" href="#ZIP-215">[ZIP-215]</a></li>
+</ul>
+<p>More information and rationale are given in <a class="ref" href="#ZIP-1014">[ZIP-1014]</a>.</p>
+</div>
+
+<div class="nu-nu5">
+<p>The sixth network upgrade is called <dfn>NU5</dfn>. It activated on Mainnet on 31 May, 2022 at block height \(1687104\) <a class="ref" href="#Zcash-Nu5">[Zcash-Nu5]</a>. Its specifications are described in these documents:</p>
+<ul>
+<li>this document</li>
+<li><a class="ref" href="#ZIP-252">[ZIP-252]</a></li>
+<li><a class="ref" href="#ZIP-216">[ZIP-216]</a></li>
+<li><a class="ref" href="#ZIP-221">[ZIP-221]</a></li>
+<li><a class="ref" href="#ZIP-224">[ZIP-224]</a></li>
+<li><a class="ref" href="#ZIP-225">[ZIP-225]</a></li>
+<li><a class="ref" href="#ZIP-239">[ZIP-239]</a></li>
+<li><a class="ref" href="#ZIP-244">[ZIP-244]</a></li>
+<li><a class="ref" href="#ZIP-316">[ZIP-316]</a></li>
+</ul>
+<p>Its specifications also include updates to these documents:</p>
+<ul>
+<li><a class="ref" href="#ZIP-32">[ZIP-32]</a></li>
+<li><a class="ref" href="#ZIP-203">[ZIP-203]</a></li>
+<li><a class="ref" href="#ZIP-209">[ZIP-209]</a></li>
+<li><a class="ref" href="#ZIP-212">[ZIP-212]</a></li>
+<li><a class="ref" href="#ZIP-213">[ZIP-213]</a></li>
+<li><a class="ref" href="#ZIP-221">[ZIP-221]</a></li>
+</ul>
+<p>More information and rationale are given in <a class="ref" href="#Zcash-Orchard">[Zcash-Orchard]</a> and <a class="ref" href="#Zcash-halo2">[Zcash-halo2]</a>.</p>
+</div>
+
+<div class="nu-nu6">
+<p>The seventh network upgrade is called <dfn>NU6</dfn>. It activated on Mainnet on 23 November, 2024 at block height \(2726400\) (at the same time as the second block subsidy halving) <a class="ref" href="#Zcash-Nu6">[Zcash-Nu6]</a>. Its specifications are described in these documents:</p>
+<ul>
+<li>this document</li>
+<li><a class="ref" href="#ZIP-253">[ZIP-253]</a></li>
+<li><a class="ref" href="#ZIP-236">[ZIP-236]</a></li>
+<li><a class="ref" href="#ZIP-2001">[ZIP-2001]</a></li>
+</ul>
+<p>Its specifications also include updates to <a class="ref" href="#ZIP-207">[ZIP-207]</a> and <a class="ref" href="#ZIP-214">[ZIP-214]</a>. More information and rationale are given in <a class="ref" href="#ZIP-1015">[ZIP-1015]</a>.</p>
+</div>
+
+<div class="nu-nu6-1">
+<p>The eighth network upgrade is called <dfn>NU6.1</dfn>. It activated on Mainnet on 24 November, 2025 at block height \(3146400\) <a class="ref" href="#Zcash-Nu6.1">[Zcash-Nu6.1]</a>. Its specifications are described in these documents:</p>
+<ul>
+<li>this document</li>
+<li><a class="ref" href="#ZIP-255">[ZIP-255]</a></li>
+<li><a class="ref" href="#ZIP-271">[ZIP-271]</a></li>
+</ul>
+<p>Its specifications also include updates to <a class="ref" href="#ZIP-214">[ZIP-214]</a>. More information and rationale are given in <a class="ref" href="#ZIP-1016">[ZIP-1016]</a>.</p>
+</div>
+
+<p class="nu-nu6-2">The ninth network upgrade is called <dfn>NU6.2</dfn>. It activated on Mainnet on 3 June, 2026 at block height \(3364600\) <a class="ref" href="#Zcash-Nu6.2">[Zcash-Nu6.2]</a> <a class="ref" href="#GHSA-zcashd">[GHSA-zcashd]</a>. This network upgrade was necessary to put the Orchard pool back into operation. Before this, the Orchard pool was temporarily disabled to mitigate a soundness vulnerability <a class="ref" href="#GHSA-circuit">[GHSA-circuit]</a> <a class="ref" href="#ZIP-257">[ZIP-257]</a>. The specifications of NU6.2 are described in this document and <a class="ref" href="#ZIP-257">[ZIP-257]</a>.</p>
+
+<div class="nu-nu6-3">
+<p>The tenth network upgrade is called <dfn>NU6.3</dfn>. It activated on Mainnet on 28 July, 2026 at block height \(3428143\) <a class="ref" href="#Zcash-Nu6.3">[Zcash-Nu6.3]</a>. Its specifications are described in these documents:</p>
+<ul>
+<li>this document</li>
+<li><a class="ref" href="#ZIP-258">[ZIP-258]</a></li>
+<li><a class="ref" href="#ZIP-229">[ZIP-229]</a></li>
+<li><a class="ref" href="#ZIP-2005">[ZIP-2005]</a></li>
+<li><a class="ref" href="#ZIP-2006">[ZIP-2006]</a></li>
+</ul>
+<p>Its specifications also include updates to these documents:</p>
+<ul>
+<li><a class="ref" href="#ZIP-209">[ZIP-209]</a></li>
+<li><a class="ref" href="#ZIP-213">[ZIP-213]</a></li>
+<li><a class="ref" href="#ZIP-221">[ZIP-221]</a></li>
+<li><a class="ref" href="#ZIP-317">[ZIP-317]</a></li>
+</ul>
+<p>More information and rationale are given in <a class="ref" href="#ZODL-Ironwood">[ZODL-Ironwood]</a>. The specifications that relate to wallet support and migration to the Ironwood pool are in <a class="ref" href="#ZIP-318">[ZIP-318]</a> and <a class="ref" href="#ZIP-326">[ZIP-326]</a>.</p>
+</div>
+
+<div class="nu-nu7">
+<p>The eleventh network upgrade is called <dfn>NU7</dfn>. It activated on Mainnet on 6 November, 2026 at block height \(3543405\) <a class="ref" href="#ZIP-259">[ZIP-259]</a>. Its specifications are described in these documents:</p>
+<ul>
+<li>this document</li>
+<li><a class="ref" href="#ZIP-259">[ZIP-259]</a></li>
+<li><a class="ref" href="#ZIP-218">[ZIP-218]</a></li>
+<li><a class="ref" href="#ZIP-235">[ZIP-235]</a></li>
+<li><a class="ref" href="#ZIP-237">[ZIP-237]</a></li>
+<li><a class="ref" href="#ZIP-2003">[ZIP-2003]</a></li>
+<li><a class="ref" href="#ZIP-2008">[ZIP-2008]</a></li>
+</ul>
+<p>Its specifications also include updates to <a class="ref" href="#ZIP-207">[ZIP-207]</a> and <a class="ref" href="#ZIP-214">[ZIP-214]</a>.</p>
+</div>
+
+<p>This section is a summary of the strategy to upgrade from the Sprout epoch to later epochs of the protocol. The later epochs are:</p>
+<ul>
+<li>Overwinter</li>
+<li>Sapling</li>
+<li>Blossom</li>
+<li>Heartwood</li>
+<li>Canopy</li>
+<li>NU5</li>
+<li>NU6</li>
+<li>NU6.1</li>
+<li>NU6.2</li>
+<li>NU6.3</li>
+<li>NU7</li>
+</ul>
+<p>This section is also a summary of the strategy for future network upgrades.</p>
+
+<p>The <dfn>network upgrade</dfn> mechanism is described in <a class="ref" href="#ZIP-200">[ZIP-200]</a>.</p>
+
+<p>Each network upgrade is introduced as a “<dfn>bilateral consensus rule change</dfn>”. In this type of network upgrade:</p>
+<ul>
+<li>There is an <dfn>activation height</dfn>. The consensus rule change becomes effective at this block height.</li>
+<li>Blocks and transactions that are valid according to the post-upgrade rules are not valid before the block height of the network upgrade.</li>
+<li>Blocks and transactions that are valid according to the pre-upgrade rules are no longer valid at or after the activation height.</li>
+</ul>
+
+<p>Full support for each network upgrade is shown by a minimum version of the peer-to-peer protocol. At the planned activation height, nodes that support a given network upgrade disconnect from nodes with a protocol version lower than this minimum (and do not connect to these nodes again). For example, refer to <a class="ref" href="#ZIP-201">[ZIP-201]</a> for how this applies to the Overwinter network upgrade.</p>
+
+<p>This makes sure that the nodes that support the network upgrade change cleanly from the old protocol to the new protocol. The nodes that do not support the network upgrade are then on a network where the old protocol is in use. That network is fully partitioned from the network that supports the network upgrade. Thus, we can specify arbitrary protocol changes that become effective at a given block height.</p>
+
+<p>But note that a block chain reorganization across the activation height of the network upgrade is possible. In such a reorganization, blocks at a block height before the activation height are still created and validated according to the pre-upgrade rules. Nodes that support the network upgrade <span class="kw" data-bcp14="MUST" tabindex="0">must</span> take this into account.</p>
+
+</section>
+
+<section id="source-errata">
+<h2>Source errata</h2>
+<p>The source has typos in math and in markup. This page has the repaired forms.</p>
+<ul>
+<li>Line 1425 of <code>zcash.bib</code>, entry <code>ZIP-224</code>: <code class="erratum">url={https://zips.z.cash/zip-0225}</code> is the address of ZIP 225. The repaired form is <code>url={https://zips.z.cash/zip-0224}</code>, because the entry is for ZIP 224.</li>
+</ul>
+</section>
+
+<section id="references" class="verbatim">
+<h2>References</h2>
+<dl class="refs">
+<dt id="GHSA-circuit">[GHSA-circuit]</dt>
+<dd>DC. <a href="https://github.com/ZcashFoundation/zebra/security/advisories/GHSA-ww9q-8r59-xv46">GitHub Security Advisory ww9q-8r59-xv46: Missing copy constraint in halo2_gadgets variable-base scalar multiplication allows under-constrained base, breaking Orchard Action circuit soundness</a></dd>
+<dt id="GHSA-zcashd">[GHSA-zcashd]</dt>
+<dd>Kris Nuttycombe. <a href="https://github.com/zcash/zcash/security/advisories/GHSA-ghc3-g8w4-whf9">GitHub Security Advisory ghc3-g8w4-whf9: Urgent Zcash hotfixes v6.12.4 and v6.20.0</a></dd>
+<dt id="Hamdon2018">[Hamdon2018]</dt>
+<dd>Elise Hamdon. <a href="https://electriccoin.co/blog/sapling-activation-complete/">Sapling Activation Complete</a></dd>
+<dt id="Swihart2018">[Swihart2018]</dt>
+<dd>Josh Swihart. <a href="https://electriccoin.co/blog/overwinter-activated-successfully/">Overwinter Activated Successfully</a></dd>
+<dt id="Zcash-Blossom">[Zcash-Blossom]</dt>
+<dd>Electric Coin Company. <a href="https://z.cash/upgrade/blossom/">Blossom</a></dd>
+<dt id="Zcash-Canopy">[Zcash-Canopy]</dt>
+<dd>Electric Coin Company. <a href="https://z.cash/upgrade/canopy/">Canopy</a></dd>
+<dt id="Zcash-halo2">[Zcash-halo2]</dt>
+<dd>Daira-Emma Hopwood, Sean Bowe, Jack Grigg, Kris Nuttycombe, Ying Tong Lai, and Steven Smith. <a href="https://zcash.github.io/halo2/">The halo2 Book</a></dd>
+<dt id="Zcash-Heartwd">[Zcash-Heartwd]</dt>
+<dd>Electric Coin Company. <a href="https://z.cash/upgrade/heartwood/">Heartwood</a></dd>
+<dt id="Zcash-Nu5">[Zcash-Nu5]</dt>
+<dd>Electric Coin Company. <a href="https://z.cash/upgrade/nu5/">Network Upgrade 5</a></dd>
+<dt id="Zcash-Nu6">[Zcash-Nu6]</dt>
+<dd>Electric Coin Company. <a href="https://z.cash/upgrade/nu6/">Network Upgrade 6</a></dd>
+<dt id="Zcash-Nu6.1">[Zcash-Nu6.1]</dt>
+<dd>Electric Coin Company. <a href="https://z.cash/upgrade/nu6.1/">Network Upgrade 6.1</a></dd>
+<dt id="Zcash-Nu6.2">[Zcash-Nu6.2]</dt>
+<dd>Zcash Open Development Lab. <a href="https://zodl.com/orchard-vulnerability-successfully-remediated/">Orchard Vulnerability Successfully Remediated</a></dd>
+<dt id="Zcash-Nu6.3">[Zcash-Nu6.3]</dt>
+<dd>Zcash Open Development Lab. <a href="https://zodl.com/ironwood-is-live-on-zcash/">Ironwood is live on Zcash</a></dd>
+<dt id="Zcash-Orchard">[Zcash-Orchard]</dt>
+<dd>Daira-Emma Hopwood, Sean Bowe, Jack Grigg, Kris Nuttycombe, Ying Tong Lai, and Steven Smith. <a href="https://zcash.github.io/orchard/">The Orchard Book</a></dd>
+<dt id="ZIP-1014">[ZIP-1014]</dt>
+<dd>Andrew Miller and Zooko Wilcox. <a href="../zip-1014.html">Establishing a Dev Fund for ECC, ZF, and Major Grants</a></dd>
+<dt id="ZIP-1015">[ZIP-1015]</dt>
+<dd>Jason McGee, @Peacemonger, and Kris Nuttycombe. <a href="../zip-1015.html">Block Subsidy Allocation for Non-Direct Development Funding</a></dd>
+<dt id="ZIP-1016">[ZIP-1016]</dt>
+<dd>Josh Swihart. <a href="../zip-1016.html">Community and Coinholder Funding Model</a></dd>
+<dt id="ZIP-143">[ZIP-143]</dt>
+<dd>Jack Grigg and Daira-Emma Hopwood. <a href="../zip-0143.html">Transaction Signature Validation for Overwinter</a></dd>
+<dt id="ZIP-200">[ZIP-200]</dt>
+<dd>Jack Grigg. <a href="../zip-0200.html">Network Upgrade Mechanism</a></dd>
+<dt id="ZIP-2001">[ZIP-2001]</dt>
+<dd>Kris Nuttycombe. <a href="../zip-2001.html">Lockbox Funding Streams</a></dd>
+<dt id="ZIP-2003">[ZIP-2003]</dt>
+<dd>Daira-Emma Hopwood. <a href="../zip-2003.html">Disallow version 4 transactions</a></dd>
+<dt id="ZIP-2005">[ZIP-2005]</dt>
+<dd>Daira-Emma Hopwood and Jack Grigg. <a href="../zip-2005.html">Ironwood Quantum Recoverability</a></dd>
+<dt id="ZIP-2006">[ZIP-2006]</dt>
+<dd>Daira-Emma Hopwood. <a href="../zip-2006.html">Restricting Transfers to the Orchard Pool</a></dd>
+<dt id="ZIP-2008">[ZIP-2008]</dt>
+<dd>Jack Grigg. <a href="../zip-2008.html">Update to FS_FPF_ZCG_H3 address list</a></dd>
+<dt id="ZIP-201">[ZIP-201]</dt>
+<dd>Simon Liu and Daira-Emma Hopwood. <a href="../zip-0201.html">Network Peer Management for Overwinter</a></dd>
+<dt id="ZIP-202">[ZIP-202]</dt>
+<dd>Simon Liu and Daira-Emma Hopwood. <a href="../zip-0202.html">Version 3 Transaction Format for Overwinter</a></dd>
+<dt id="ZIP-203">[ZIP-203]</dt>
+<dd>Jay Graber and Daira-Emma Hopwood. <a href="../zip-0203.html">Transaction Expiry</a></dd>
+<dt id="ZIP-205">[ZIP-205]</dt>
+<dd>Simon Liu and Daira-Emma Hopwood. <a href="../zip-0205.html">Deployment of the Sapling Network Upgrade</a></dd>
+<dt id="ZIP-206">[ZIP-206]</dt>
+<dd>Simon Liu and Daira-Emma Hopwood. <a href="../zip-0206.html">Deployment of the Blossom Network Upgrade</a></dd>
+<dt id="ZIP-207">[ZIP-207]</dt>
+<dd>Jack Grigg and Daira-Emma Hopwood. <a href="../zip-0207.html">Funding Streams</a></dd>
+<dt id="ZIP-208">[ZIP-208]</dt>
+<dd>Daira-Emma Hopwood and Simon Liu. <a href="../zip-0208.html">Shorter Block Target Spacing</a></dd>
+<dt id="ZIP-209">[ZIP-209]</dt>
+<dd>Sean Bowe and Daira-Emma Hopwood. <a href="../zip-0209.html">Prohibit Out-of-Range Chain Value Pool Balances</a></dd>
+<dt id="ZIP-211">[ZIP-211]</dt>
+<dd>Daira-Emma Hopwood. <a href="../zip-0211.html">Disabling Addition of New Value to the Sprout Value Pool</a></dd>
+<dt id="ZIP-212">[ZIP-212]</dt>
+<dd>Sean Bowe. <a href="../zip-0212.html">Allow Recipient to Derive Sapling Ephemeral Secret from Note Plaintext</a></dd>
+<dt id="ZIP-213">[ZIP-213]</dt>
+<dd>Jack Grigg. <a href="../zip-0213.html">Shielded Coinbase</a></dd>
+<dt id="ZIP-214">[ZIP-214]</dt>
+<dd>Daira-Emma Hopwood. <a href="../zip-0214.html">Consensus rules for a Zcash Development Fund</a></dd>
+<dt id="ZIP-215">[ZIP-215]</dt>
+<dd>Henry de Valence. <a href="../zip-0215.html">Explicitly Defining and Modifying Ed25519 Validation Rules</a></dd>
+<dt id="ZIP-216">[ZIP-216]</dt>
+<dd>Jack Grigg and Daira-Emma Hopwood. <a href="../zip-0216.html">Require Canonical Point Encodings</a></dd>
+<dt id="ZIP-218">[ZIP-218]</dt>
+<dd>Dev Ojha and Evan Forbes. <a href="../zip-0218.html">25-second Block Target Spacing</a></dd>
+<dt id="ZIP-221">[ZIP-221]</dt>
+<dd>Ying Tong Lai, James Prestwich, Georgios Konstantopoulos, and Jack Grigg. <a href="../zip-0221.html">FlyClient - Consensus-Layer Changes</a></dd>
+<dt id="ZIP-224">[ZIP-224]</dt>
+<dd>Daira-Emma Hopwood, Jack Grigg, Sean Bowe, Kris Nuttycombe, and Ying Tong Lai. <a href="../zip-0224.html">Orchard Shielded Protocol</a></dd>
+<dt id="ZIP-225">[ZIP-225]</dt>
+<dd>Daira-Emma Hopwood, Jack Grigg, Sean Bowe, Kris Nuttycombe, and Ying Tong Lai. <a href="../zip-0225.html">Version 5 Transaction Format</a></dd>
+<dt id="ZIP-229">[ZIP-229]</dt>
+<dd>Daira-Emma Hopwood, Kris Nuttycombe, Dev Ojha, and Sean Bowe. <a href="../zip-0229.html">Version 6 Transaction Format</a></dd>
+<dt id="ZIP-235">[ZIP-235]</dt>
+<dd>Jason McGee, Zooko Wilcox, Mark Henderson, Tomek Piotrowski, Mariusz Pilarek, and Paul Dann. <a href="../zip-0235.html">Remove 60% of Transaction Fees From Circulation</a></dd>
+<dt id="ZIP-236">[ZIP-236]</dt>
+<dd>Daira-Emma Hopwood. <a href="../zip-0236.html">Blocks should balance exactly</a></dd>
+<dt id="ZIP-237">[ZIP-237]</dt>
+<dd>Judah Caruso, Jason McGee, Zooko Wilcox, Mark Henderson, Tomek Piotrowski, Mariusz Pilarek, and Paul Dann. <a href="../zip-0237.html">Network Sustainability Mechanism: Halving-Preserving Issuance</a></dd>
+<dt id="ZIP-239">[ZIP-239]</dt>
+<dd>Daira-Emma Hopwood and Jack Grigg. <a href="../zip-0239.html">Relay of Version 5 Transactions</a></dd>
+<dt id="ZIP-243">[ZIP-243]</dt>
+<dd>Jack Grigg and Daira-Emma Hopwood. <a href="../zip-0243.html">Transaction Signature Validation for Sapling</a></dd>
+<dt id="ZIP-244">[ZIP-244]</dt>
+<dd>Kris Nuttycombe, Daira-Emma Hopwood, and Jack Grigg. <a href="../zip-0244.html">Transaction Identifier Non-Malleability</a></dd>
+<dt id="ZIP-250">[ZIP-250]</dt>
+<dd>Daira-Emma Hopwood. <a href="../zip-0250.html">Deployment of the Heartwood Network Upgrade</a></dd>
+<dt id="ZIP-251">[ZIP-251]</dt>
+<dd>Daira-Emma Hopwood. <a href="../zip-0251.html">Deployment of the Canopy Network Upgrade</a></dd>
+<dt id="ZIP-252">[ZIP-252]</dt>
+<dd>teor and Daira-Emma Hopwood. <a href="../zip-0252.html">Deployment of the NU5 Network Upgrade</a></dd>
+<dt id="ZIP-253">[ZIP-253]</dt>
+<dd>Arya. <a href="../zip-0253.html">Deployment of the NU6 Network Upgrade</a></dd>
+<dt id="ZIP-255">[ZIP-255]</dt>
+<dd>Arya. <a href="../zip-0255.html">Deployment of the NU6.1 Network Upgrade</a></dd>
+<dt id="ZIP-257">[ZIP-257]</dt>
+<dd>Daira-Emma Hopwood. <a href="../zip-0257.html">Deployment of the Orchard Temporary Vulnerability Mitigation and NU6.2 Network Upgrade</a></dd>
+<dt id="ZIP-258">[ZIP-258]</dt>
+<dd>Daira-Emma Hopwood. <a href="../zip-0258.html">Deployment of the NU6.3 Network Upgrade</a></dd>
+<dt id="ZIP-259">[ZIP-259]</dt>
+<dd>Dev Ojha. <a href="../zip-0259.html">Deployment of the NU7 Network Upgrade</a></dd>
+<dt id="ZIP-271">[ZIP-271]</dt>
+<dd>Daira-Emma Hopwood, Kris Nuttycombe, and Jack Grigg. <a href="../zip-0271.html">Deferred Dev Fund Lockbox Disbursement</a></dd>
+<dt id="ZIP-316">[ZIP-316]</dt>
+<dd>Daira-Emma Hopwood, Nathan Wilcox, Taylor Hornby, Jack Grigg, Sean Bowe, Kris Nuttycombe, Greg Pfeil, and Ying Tong Lai. <a href="../zip-0316.html">Unified Addresses and Unified Viewing Keys</a></dd>
+<dt id="ZIP-317">[ZIP-317]</dt>
+<dd>Daira-Emma Hopwood, Kris Nuttycombe, and Jack Grigg. <a href="../zip-0317.html">Proportional Fee Transfer Mechanism</a></dd>
+<dt id="ZIP-318">[ZIP-318]</dt>
+<dd>Schell Scivally and Francisco Gindre. <a href="../zip-0318.html">Migration to the Ironwood Pool</a></dd>
+<dt id="ZIP-32">[ZIP-32]</dt>
+<dd>Jack Grigg and Daira-Emma Hopwood. <a href="../zip-0032.html">Shielded Hierarchical Deterministic Wallets</a></dd>
+<dt id="ZIP-326">[ZIP-326]</dt>
+<dd>Daira-Emma Hopwood. <a href="../zip-0326.html">NU6.3 Consequences for Wallets</a></dd>
+<dt id="ZODL-Ironwood">[ZODL-Ironwood]</dt>
+<dd>Zcash Open Development Lab. <a href="https://zodl.com/ironwood-a-new-shielded-pool-for-zcash/">Ironwood: A New Shielded Pool for Zcash</a></dd>
+</dl>
+</section>
+</main>
+<footer>
+<p>Applied Zcash is a community site. Anyone can propose a change. The <a href="https://github.com/appliedzcash/appliedzcash.com">source</a> is on GitHub.</p>
+<p class="licenses">This page is unofficial. It has the license of its source document: <a href="../LICENSES.txt">licenses</a>. Code: <a href="https://github.com/appliedzcash/appliedzcash.com/blob/main/LICENSE">0BSD</a>.</p>
+</footer>
+</body>
+</html>

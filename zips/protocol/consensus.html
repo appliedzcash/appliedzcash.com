@@ -1,0 +1,1444 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="ste-source" content="protocol/protocol.tex@c41951cc43">
+<title>Zcash Protocol Specification, 7. Consensus Changes from Bitcoin (STE) | Applied Zcash</title>
+<meta name="description" content="Zcash Protocol Specification, 7. Consensus Changes from Bitcoin, in Simplified Technical English. This page is an unofficial version. The source document is the normative text.">
+<link rel="canonical" href="https://appliedzcash.com/zips/protocol/consensus.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Applied Zcash">
+<meta property="og:title" content="Zcash Protocol Specification, 7. Consensus Changes from Bitcoin (STE)">
+<meta property="og:description" content="Zcash Protocol Specification, 7. Consensus Changes from Bitcoin, in Simplified Technical English. This page is an unofficial version. The source document is the normative text.">
+<meta property="og:url" content="https://appliedzcash.com/zips/protocol/consensus.html">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:image" content="https://appliedzcash.com/images/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Applied Zcash: build apps on Zcash">
+<meta name="twitter:image:alt" content="Applied Zcash: build apps on Zcash">
+<meta name="theme-color" content="#f6f4ee" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0f1011" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="../../images/mark.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../../images/apple-touch-icon.png">
+<link rel="stylesheet" href="../katex/katex.min.css">
+<script src="macros.js"></script>
+<script defer src="../context.js"></script>
+<script defer src="../katex/katex.min.js"></script>
+<script defer src="../katex/auto-render.min.js" onload="renderMathInElement(document.body, {macros: window.ZCASH_MACROS, trust: true});"></script>
+<link rel="preload" href="../../fonts/source-serif-4.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../styles/main.css">
+<script type="module" src="../../scripts/site.js"></script>
+</head>
+<body class="ste">
+<a class="skip" href="#main">Go to the content</a>
+<header>
+<a class="site-name" href="../../"><svg class="mark" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="1.75" /><circle cx="15.25" cy="15.25" r="2.75" /></svg>Applied Zcash</a>
+<nav><a href="../../basics/">Basics</a> <a href="../../patterns/">Patterns</a> <a href="../../wishlist/">Wishlist</a> <a href="https://github.com/appliedzcash/appliedzcash.com">GitHub</a></nav>
+</header>
+<main id="main">
+<nav aria-label="Breadcrumb">
+<a href="../../reference/">Reference</a> / <a href="../index.html">ZIPs in Simplified Technical English</a>
+</nav>
+<p class="ste-note">This page is an unofficial Simplified Technical English version of section 7 of the Zcash Protocol Specification. The <a href="https://zips.z.cash/protocol/protocol.pdf">source specification</a> is the normative text. Read the <a href="../rules.html">writing rules</a> to understand the marked words.</p>
+
+<h1>7. Consensus Changes from Bitcoin</h1>
+
+<nav aria-label="On this page">
+<ul class="doclist">
+<li><a href="#txnencoding"><span class="zn">7.1</span> <span class="zt">Transaction Encoding and Consensus</span></a></li>
+<li><a href="#txnidentifiers"><span class="zn">7.1.1</span> <span class="zt">Transaction Identifiers</span></a></li>
+<li><a href="#txnconsensus"><span class="zn">7.1.2</span> <span class="zt">Transaction Consensus Rules</span></a></li>
+<li><a href="#joinsplitencodingandconsensus"><span class="zn">7.2</span> <span class="zt">JoinSplit Description Encoding and Consensus</span></a></li>
+<li><a href="#spendencodingandconsensus"><span class="zn">7.3</span> <span class="zt">Spend Description Encoding and Consensus</span></a></li>
+<li><a href="#outputencodingandconsensus"><span class="zn">7.4</span> <span class="zt">Output Description Encoding and Consensus</span></a></li>
+<li><a href="#actionencodingandconsensus"><span class="zn">7.5</span> <span class="zt">Action Description Encoding and Consensus</span></a></li>
+<li><a href="#blockheader"><span class="zn">7.6</span> <span class="zt">Block Header Encoding and Consensus</span></a></li>
+<li><a href="#pow"><span class="zn">7.7</span> <span class="zt">Proof of Work</span></a></li>
+<li><a href="#equihash"><span class="zn">7.7.1</span> <span class="zt">Equihash</span></a></li>
+<li><a href="#difficulty"><span class="zn">7.7.2</span> <span class="zt">Difficulty filter</span></a></li>
+<li><a href="#diffadjustment"><span class="zn">7.7.3</span> <span class="zt">Difficulty adjustment</span></a></li>
+<li><a href="#nbits"><span class="zn">7.7.4</span> <span class="zt">nBits conversion</span></a></li>
+<li><a href="#workdef"><span class="zn">7.7.5</span> <span class="zt">Definition of Work</span></a></li>
+<li><a href="#subsidies"><span class="zn">7.8</span> <span class="zt">Calculating Block Subsidy, Funding Streams, Lockbox Disbursement, and Founders' Reward</span></a></li>
+<li><a href="#foundersreward"><span class="zn">7.9</span> <span class="zt">Payment of Founders' Reward</span></a></li>
+<li><a href="#fundingstreams"><span class="zn">7.10</span> <span class="zt">Payment of Funding Streams, Deferred Lockbox, and Lockbox Disbursement</span></a></li>
+<li><a href="#zip214fundingstreams"><span class="zn">7.10.1</span> <span class="zt">ZIP 214 Funding Streams</span></a></li>
+<li><a href="#scripts"><span class="zn">7.11</span> <span class="zt">Changes to the Script System</span></a></li>
+<li><a href="#bips"><span class="zn">7.12</span> <span class="zt">Bitcoin Improvement Proposals</span></a></li>
+</ul>
+</nav>
+
+<section id="consensusfrombitcoin">
+
+
+<section id="txnencoding">
+<h2 id="txnencodingandconsensus">7.1. Transaction Encoding and Consensus</h2>
+
+<p>The Zcash <dfn>transaction</dfn> format up to and including transaction version \(4\) is as follows (read this format in the context of the consensus rules later in the section):</p>
+
+<table>
+<thead>
+<tr class="verbatim"><th>Version\(\footnotestar\)</th><th>Bytes</th><th>Name</th><th>Data Type</th><th class="col-wide">Description</th></tr>
+</thead>
+<tbody>
+<tr><td class="verbatim">\(\barerange{1}{4}\)</td><td class="verbatim">\(4\)</td><td class="verbatim">\(\headerField\)</td><td class="verbatim"><code>uint32</code></td><td>The field contains:
+<ul>
+<li>\(\fOverwintered\) flag (bit \(31\))</li>
+<li>\(\versionField\) (bits \(\barerange{30}{0}\)) – transaction version.</li>
+</ul></td></tr>
+<tr><td class="verbatim">\(\barerange{3}{4}\)</td><td class="verbatim">\(4\)</td><td class="verbatim">\(\nVersionGroupId\)</td><td class="verbatim"><code>uint32</code></td><td>The version group ID (nonzero).</td></tr>
+<tr><td class="verbatim">\(\barerange{1}{4}\)</td><td class="verbatim"><em>Varies</em></td><td class="verbatim">\(\txInCount\)</td><td class="verbatim"><code>compactSize</code></td><td>The number of transparent inputs.</td></tr>
+<tr><td class="verbatim">\(\barerange{1}{4}\)</td><td class="verbatim"><em>Varies</em></td><td class="verbatim">\(\txIn\)</td><td class="verbatim">\(\txIn\)</td><td>Transparent inputs. They are encoded as in Bitcoin.</td></tr>
+<tr><td class="verbatim">\(\barerange{1}{4}\)</td><td class="verbatim"><em>Varies</em></td><td class="verbatim">\(\txOutCount\)</td><td class="verbatim"><code>compactSize</code></td><td>The number of transparent outputs.</td></tr>
+<tr><td class="verbatim">\(\barerange{1}{4}\)</td><td class="verbatim"><em>Varies</em></td><td class="verbatim">\(\txOut\)</td><td class="verbatim">\(\txOut\)</td><td>Transparent outputs. They are encoded as in Bitcoin.</td></tr>
+<tr><td class="verbatim">\(\barerange{1}{4}\)</td><td class="verbatim">\(4\)</td><td class="verbatim">\(\lockTime\)</td><td class="verbatim"><code>uint32</code></td><td>A Unix-epoch UTC time or a block height. It is encoded as in Bitcoin.</td></tr>
+<tr><td class="verbatim">\(\barerange{3}{4}\)</td><td class="verbatim">\(4\)</td><td class="verbatim">\(\nExpiryHeight\)</td><td class="verbatim"><code>uint32</code></td><td>The transaction expires after this block height. If the value is \(0\), the transaction does not expire. <a class="ref" href="#ZIP-203">[ZIP-203]</a></td></tr>
+<tr><td class="verbatim"><span class="nu-sapling">\(4\)</span></td><td class="verbatim"><span class="nu-sapling">\(8\)</span></td><td class="verbatim"><span class="nu-sapling">\(\valueBalance{Sapling}\)</span></td><td class="verbatim"><span class="nu-sapling"><code>int64</code></span></td><td><span class="nu-sapling">The net value of spends minus outputs for the Sapling pool.</span></td></tr>
+<tr><td class="verbatim"><span class="nu-sapling">\(4\)</span></td><td class="verbatim"><span class="nu-sapling"><em>Varies</em></span></td><td class="verbatim"><span class="nu-sapling">\(\nSpendsSapling\)</span></td><td class="verbatim"><span class="nu-sapling"><code>compactSize</code></span></td><td><span class="nu-sapling">The number of Spend descriptions in \(\vSpendsSapling\).</span></td></tr>
+<tr><td class="verbatim"><span class="nu-sapling">\(4\)</span></td><td class="verbatim"><span class="nu-sapling">\(384 \mult\) \(\nSpendsSapling\)</span></td><td class="verbatim"><span class="nu-sapling">\(\vSpendsSapling\)</span></td><td class="verbatim"><span class="nu-sapling"><code>SpendDescriptionV4</code> <code>[</code>\(\nSpendsSapling\)<code>]</code></span></td><td><span class="nu-sapling">A sequence of Spend descriptions. They are encoded as specified in <a href="#spendencodingandconsensus">Spend Description Encoding and Consensus</a>.</span></td></tr>
+<tr><td class="verbatim"><span class="nu-sapling">\(4\)</span></td><td class="verbatim"><span class="nu-sapling"><em>Varies</em></span></td><td class="verbatim"><span class="nu-sapling">\(\nOutputsSapling\)</span></td><td class="verbatim"><span class="nu-sapling"><code>compactSize</code></span></td><td><span class="nu-sapling">The number of Output descriptions in \(\vOutputsSapling\).</span></td></tr>
+<tr><td class="verbatim"><span class="nu-sapling">\(4\)</span></td><td class="verbatim"><span class="nu-sapling">\(948 \mult\) \(\nOutputsSapling\)</span></td><td class="verbatim"><span class="nu-sapling">\(\vOutputsSapling\)</span></td><td class="verbatim"><span class="nu-sapling"><code>OutputDescriptionV4</code> <code>[</code>\(\nOutputsSapling\)<code>]</code></span></td><td><span class="nu-sapling">A sequence of Output descriptions. They are encoded as specified in <a href="#outputencodingandconsensus">Output Description Encoding and Consensus</a>.</span></td></tr>
+<tr><td class="verbatim">\(\barerange{2}{4}\)</td><td class="verbatim"><em>Varies</em></td><td class="verbatim">\(\nJoinSplit\)</td><td class="verbatim"><code>compactSize</code></td><td>The number of JoinSplit descriptions in \(\vJoinSplit\).</td></tr>
+<tr><td class="verbatim">\(\barerange{2}{3}\)</td><td class="verbatim">\(1802 \mult\) \(\nJoinSplit\)</td><td class="verbatim">\(\vJoinSplit\)</td><td class="verbatim"><code>JSDescriptionBCTV14</code> <code>[</code>\(\nJoinSplit\)<code>]</code></td><td>A sequence of JoinSplit descriptions with BCTV14 proofs. They are encoded as specified in <a href="#joinsplitencodingandconsensus">JoinSplit Description Encoding and Consensus</a>.</td></tr>
+<tr><td class="verbatim"><span class="nu-sapling">\(4\)</span></td><td class="verbatim"><span class="nu-sapling">\(1698 \mult\) \(\nJoinSplit\)</span></td><td class="verbatim"><span class="nu-sapling">\(\vJoinSplit\)</span></td><td class="verbatim"><span class="nu-sapling"><code>JSDescriptionGroth16</code> <code>[</code>\(\nJoinSplit\)<code>]</code></span></td><td><span class="nu-sapling">A sequence of JoinSplit descriptions with Groth16 proofs. They are encoded as specified in <a href="#joinsplitencodingandconsensus">JoinSplit Description Encoding and Consensus</a>.</span></td></tr>
+<tr><td class="verbatim">\(\barerange{2}{4}\;\dagger\)</td><td class="verbatim">\(32\)</td><td class="verbatim">\(\joinSplitPubKey\)</td><td class="verbatim"><code>byte[32]</code></td><td>An encoding of a \(\JoinSplitSig\) public validating key.</td></tr>
+<tr><td class="verbatim">\(\barerange{2}{4}\;\dagger\)</td><td class="verbatim">\(64\)</td><td class="verbatim">\(\joinSplitSig\)</td><td class="verbatim"><code>byte[64]</code></td><td>A signature on a prefix of the transaction encoding. This signature is validated with \(\joinSplitPubKey\) as specified in <a href="abstract.html#sproutnonmalleability">Non-malleability (Sprout)</a>.</td></tr>
+<tr><td class="verbatim"><span class="nu-sapling">\(4\;\ddagger\)</span></td><td class="verbatim"><span class="nu-sapling">\(64\)</span></td><td class="verbatim"><span class="nu-sapling">\(\bindingSig{Sapling}\)</span></td><td class="verbatim"><span class="nu-sapling"><code>byte[64]</code></span></td><td><span class="nu-sapling">A Sapling binding signature on the SIGHASH transaction hash. This signature is validated as specified in <a href="concrete.html#concretebindingsig">Binding Signature (Sapling and Orchard)</a>.</span></td></tr>
+</tbody>
+</table>
+
+<table>
+<tr><td class="verbatim">\(\footnotestar\)</td><td>Version constraints apply to the \(\effectiveVersion\). When \(\fOverwintered = 0\), the \(\effectiveVersion\) is equal to \(\minimum(2, \versionField)\). In all other conditions, it is equal to \(\versionField\).<span class="nu-nu5"> If \(\effectiveVersion \geq 5\) after \(\headerField\) is parsed, the remainder of the transaction encoding <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be parsed as specified by the <span class="nu-nu6-3">v5 or v6</span> format. The next table contains this format.</span> The consensus rules later in this section contain constraints on \(\nVersionGroupId\). These constraints depend on \(\effectiveVersion\).</td></tr>
+<tr><td class="verbatim">\(\dagger\)</td><td>The \(\joinSplitPubKey\) and \(\joinSplitSig\) fields are present if and only if \(\effectiveVersion \geq 2\) and \(\nJoinSplit > 0\).</td></tr>
+<tr><td class="verbatim"><span class="nu-sapling">\(\ddagger\)</span></td><td><span class="nu-sapling">\(\bindingSig{Sapling}\) is present if and only if \(\effectiveVersion = 4\) and \(\nSpendsSapling + \nOutputsSapling > 0\).</span></td></tr>
+</table>
+
+<p class="nu-sapling">The \(\valueBalance{Sapling}\) field is always present for these transaction versions.</p>
+
+<p class="nu-sapling">The names of some Sapling fields were changed from the names in previous versions of this specification:</p>
+<ul class="verbatim nu-sapling">
+<li>\(\valueBalance{} \rightarrow \valueBalance{Sapling}\)</li>
+<li>\(\nShieldedSpend \rightarrow \nSpendsSapling\)</li>
+<li>\(\vShieldedSpend \rightarrow \vSpendsSapling\)</li>
+<li>\(\nShieldedOutput \rightarrow \nOutputsSapling\)</li>
+<li>\(\vShieldedOutput \rightarrow \vOutputsSapling\)</li>
+<li>\(\bindingSig{} \rightarrow \bindingSig{Sapling}\)</li>
+</ul>
+
+<div class="nu-nu5">
+<p>The Zcash <dfn>transaction</dfn> format for transaction versions 5<span class="nu-nu6-3"> and 6</span> is in the two tables that follow (read this format in the context of the consensus rules later in the section). In the source document, these tables are on two pages.</p>
+
+<table>
+<thead>
+<tr class="verbatim"><th>Version</th><th>Bytes</th><th>Name</th><th>Data Type</th><th class="col-wide">Description</th></tr>
+</thead>
+<tbody>
+<tr><td class="verbatim">\(5\nusixthree{\,..\,6}\)</td><td class="verbatim">\(4\)</td><td class="verbatim">\(\headerField\)</td><td class="verbatim"><code>uint32</code></td><td>The field contains:
+<ul>
+<li>\(\fOverwintered\) flag (bit \(31\), always set)</li>
+<li>\(\versionField\) (bits \(\barerange{30}{0}\)) – transaction version.</li>
+</ul></td></tr>
+<tr><td class="verbatim">\(5\nusixthree{\,..\,6}\)</td><td class="verbatim">\(4\)</td><td class="verbatim">\(\nVersionGroupId\)</td><td class="verbatim"><code>uint32</code></td><td>The version group ID (nonzero).</td></tr>
+<tr><td class="verbatim">\(5\nusixthree{\,..\,6}\)</td><td class="verbatim">\(4\)</td><td class="verbatim">\(\nConsensusBranchId\)</td><td class="verbatim"><code>uint32</code></td><td>The consensus branch ID.</td></tr>
+<tr><td class="verbatim">\(5\nusixthree{\,..\,6}\)</td><td class="verbatim">\(4\)</td><td class="verbatim">\(\lockTime\)</td><td class="verbatim"><code>uint32</code></td><td>A Unix-epoch UTC time or a block height. It is encoded as in Bitcoin.</td></tr>
+<tr><td class="verbatim">\(5\nusixthree{\,..\,6}\)</td><td class="verbatim">\(4\)</td><td class="verbatim">\(\nExpiryHeight\)</td><td class="verbatim"><code>uint32</code></td><td>The transaction expires after this block height. If the value is \(0\), the transaction does not expire. <a class="ref" href="#ZIP-203">[ZIP-203]</a></td></tr>
+</tbody>
+<tbody>
+<tr><td class="verbatim">\(5\nusixthree{\,..\,6}\)</td><td class="verbatim"><em>Varies</em></td><td class="verbatim">\(\txInCount\)</td><td class="verbatim"><code>compactSize</code></td><td>The number of transparent inputs.</td></tr>
+<tr><td class="verbatim">\(5\nusixthree{\,..\,6}\)</td><td class="verbatim"><em>Varies</em></td><td class="verbatim">\(\txIn\)</td><td class="verbatim">\(\txIn\)</td><td>Transparent inputs. They are encoded as in Bitcoin.</td></tr>
+<tr><td class="verbatim">\(5\nusixthree{\,..\,6}\)</td><td class="verbatim"><em>Varies</em></td><td class="verbatim">\(\txOutCount\)</td><td class="verbatim"><code>compactSize</code></td><td>The number of transparent outputs.</td></tr>
+<tr><td class="verbatim">\(5\nusixthree{\,..\,6}\)</td><td class="verbatim"><em>Varies</em></td><td class="verbatim">\(\txOut\)</td><td class="verbatim">\(\txOut\)</td><td>Transparent outputs. They are encoded as in Bitcoin.</td></tr>
+</tbody>
+<tbody>
+<tr><td class="verbatim">\(5\nusixthree{\,..\,6}\)</td><td class="verbatim"><em>Varies</em></td><td class="verbatim">\(\nSpendsSapling\)</td><td class="verbatim"><code>compactSize</code></td><td>The number of Spend descriptions in \(\vSpendsSapling\).</td></tr>
+<tr><td class="verbatim">\(5\nusixthree{\,..\,6}\)</td><td class="verbatim">\(96 \mult\) \(\nSpendsSapling\)</td><td class="verbatim">\(\vSpendsSapling\)</td><td class="verbatim"><code>SpendDescriptionV5Onward</code> <code>[</code>\(\nSpendsSapling\)<code>]</code></td><td>A sequence of Spend descriptions. They are encoded as specified in <a href="#spendencodingandconsensus">Spend Description Encoding and Consensus</a>.</td></tr>
+<tr><td class="verbatim">\(5\nusixthree{\,..\,6}\)</td><td class="verbatim"><em>Varies</em></td><td class="verbatim">\(\nOutputsSapling\)</td><td class="verbatim"><code>compactSize</code></td><td>The number of Output descriptions in \(\vOutputsSapling\).</td></tr>
+<tr><td class="verbatim">\(5\nusixthree{\,..\,6}\)</td><td class="verbatim">\(756 \mult\) \(\nOutputsSapling\)</td><td class="verbatim">\(\vOutputsSapling\)</td><td class="verbatim"><code>OutputDescriptionV5Onward</code> <code>[</code>\(\nOutputsSapling\)<code>]</code></td><td>A sequence of Output descriptions. They are encoded as specified in <a href="#outputencodingandconsensus">Output Description Encoding and Consensus</a>.</td></tr>
+<tr><td class="verbatim">\(5\nusixthree{\,..\,6}\;\dagger\)</td><td class="verbatim">\(8\)</td><td class="verbatim">\(\valueBalance{Sapling}\)</td><td class="verbatim"><code>int64</code></td><td>The net value of spends minus outputs for the Sapling pool.</td></tr>
+<tr><td class="verbatim">\(5\nusixthree{\,..\,6}\;\ddagger\)</td><td class="verbatim">\(32\)</td><td class="verbatim">\(\anchorField{Sapling}\)</td><td class="verbatim"><code>byte[32]</code></td><td>A root of the Sapling-pool note commitment tree at some block height in the past, \(\LEBStoOSP{256}\big(\rt{\SaplingPoolId}\big)\).</td></tr>
+<tr><td class="verbatim">\(5\nusixthree{\,..\,6}\)</td><td class="verbatim">\(192 \mult\) \(\nSpendsSapling\)</td><td class="verbatim">\(\vSpendProofsSapling\)</td><td class="verbatim"><code>byte[192]</code> <code>[</code>\(\nSpendsSapling\)<code>]</code></td><td>The encodings of the zk-SNARK proofs for each Sapling-pool Spend description.</td></tr>
+<tr><td class="verbatim">\(5\nusixthree{\,..\,6}\)</td><td class="verbatim">\(64 \mult\) \(\nSpendsSapling\)</td><td class="verbatim">\(\vSpendAuthSigs{Sapling}\)</td><td class="verbatim"><code>byte[64]</code> <code>[</code>\(\nSpendsSapling\)<code>]</code></td><td>The authorizing signatures for each Sapling-pool Spend description.</td></tr>
+<tr><td class="verbatim">\(5\nusixthree{\,..\,6}\)</td><td class="verbatim">\(192 \mult\) \(\nOutputsSapling\)</td><td class="verbatim">\(\vOutputProofsSapling\)</td><td class="verbatim"><code>byte[192]</code> <code>[</code>\(\nOutputsSapling\)<code>]</code></td><td>The encodings of the zk-SNARK proofs for each Sapling-pool Output description.</td></tr>
+<tr><td class="verbatim">\(5\nusixthree{\,..\,6}\;\dagger\)</td><td class="verbatim">\(64\)</td><td class="verbatim">\(\bindingSig{Sapling}\)</td><td class="verbatim"><code>byte[64]</code></td><td>A Sapling binding signature on the SIGHASH transaction hash. This signature is validated as specified in <a href="concrete.html#concretebindingsig">Binding Signature (Sapling and Orchard)</a>.</td></tr>
+</tbody>
+</table>
+
+<p>In the source document, the table continues on the next page.</p>
+
+<table>
+<tr><td class="verbatim">\(\dagger\)</td><td>The fields \(\valueBalance{Sapling}\) and \(\bindingSig{Sapling}\) are present if and only if \(\nSpendsSapling + \nOutputsSapling > 0\). If \(\valueBalance{Sapling}\) is not present, then \(\vBalance{\SaplingPoolId}\) is defined as \(0\).</td></tr>
+<tr><td class="verbatim">\(\ddagger\)</td><td>The field \(\anchorField{Sapling}\) is present if and only if \(\nSpendsSapling > 0\).</td></tr>
+</table>
+
+<table>
+<thead>
+<tr class="verbatim"><th>Version</th><th>Bytes</th><th>Name</th><th>Data Type</th><th class="col-wide">Description</th></tr>
+</thead>
+<tbody>
+<tr><td class="verbatim">\(5\nusixthree{\,..\,6}\)</td><td class="verbatim"><em>Varies</em></td><td class="verbatim">\(\nActionsField{Orchard}\)</td><td class="verbatim"><code>compactSize</code></td><td>The number of Action descriptions in \(\vActionsField{Orchard}\).</td></tr>
+<tr><td class="verbatim">\(5\nusixthree{\,..\,6}\)</td><td class="verbatim">\(820 \mult\) \(\nActionsField{Orchard}\)</td><td class="verbatim">\(\vActionsField{Orchard}\)</td><td class="verbatim"><code>ActionDescription</code> <code>[</code>\(\nActionsField{Orchard}\)<code>]</code></td><td>A sequence of Action descriptions. They are encoded as specified in <a href="#actionencodingandconsensus">Action Description Encoding and Consensus</a>.</td></tr>
+<tr><td class="verbatim">\(5\nusixthree{\,..\,6}\;\mathsection\)</td><td class="verbatim">\(1\)</td><td class="verbatim">\(\flagsField{Orchard}\)</td><td class="verbatim"><code>byte</code></td><td>The field contains:
+<ul>
+<li>\(\enableSpendsField{}\) flag (bit \(0\))</li>
+<li>\(\enableOutputsField{}\) flag (bit \(1\))</li>
+<li>Bit \(2\): reserved (v5)<span class="nu-nu6-3"> or \(\enableCrossAddressField\) (v6)</span>, always \(0\)</li>
+<li>Reserved, zeros (bits \(\barerange{3}{7}\)).</li>
+</ul></td></tr>
+<tr><td class="verbatim">\(5\nusixthree{\,..\,6}\;\mathsection\)</td><td class="verbatim">\(8\)</td><td class="verbatim">\(\valueBalance{Orchard}\)</td><td class="verbatim"><code>int64</code></td><td>The net value of spends minus outputs for the Orchard pool.</td></tr>
+<tr><td class="verbatim">\(5\nusixthree{\,..\,6}\;\mathsection\)</td><td class="verbatim">\(32\)</td><td class="verbatim">\(\anchorField{Orchard}\)</td><td class="verbatim"><code>byte[32]</code></td><td>A root of the Orchard-pool note commitment tree at some block height in the past, \(\LEBStoOSP{256}\big(\rt{\OrchardPoolId}\big)\).</td></tr>
+<tr><td class="verbatim">\(5\nusixthree{\,..\,6}\;\mathsection\)</td><td class="verbatim"><em>Varies</em></td><td class="verbatim">\(\sizeProofsField{Orchard}\)</td><td class="verbatim"><code>compactSize</code></td><td>The length of the aggregated zk-SNARK proof \(\ProofAction{\OrchardPoolId}\). The value is \(2720 + 2272 \cdot \nActionsField{Orchard}\).</td></tr>
+<tr><td class="verbatim">\(5\nusixthree{\,..\,6}\;\mathsection\)</td><td class="verbatim">\(\sizeProofsField{Orchard}\)</td><td class="verbatim">\(\proofsField{Orchard}\)</td><td class="verbatim"><code>byte[</code>\(\sizeProofsField{Orchard}\)<code>]</code></td><td>The aggregated zk-SNARK proof \(\ProofAction{\OrchardPoolId}\) (refer to <a href="concrete.html#halo2">Halo 2</a>).</td></tr>
+<tr><td class="verbatim">\(5\nusixthree{\,..\,6}\)</td><td class="verbatim">\(64 \mult\) \(\nActionsField{Orchard}\)</td><td class="verbatim">\(\vSpendAuthSigs{Orchard}\)</td><td class="verbatim"><code>byte[64]</code> <code>[</code>\(\nActionsField{Orchard}\)<code>]</code></td><td>The authorizing signatures for each spend of an Orchard-pool Action description.</td></tr>
+<tr><td class="verbatim">\(5\nusixthree{\,..\,6}\;\mathsection\)</td><td class="verbatim">\(64\)</td><td class="verbatim">\(\bindingSig{Orchard}\)</td><td class="verbatim"><code>byte[64]</code></td><td>An Orchard binding signature on the SIGHASH transaction hash. This signature is validated as specified in <a href="concrete.html#concretebindingsig">Binding Signature (Sapling and Orchard)</a>.</td></tr>
+</tbody>
+<tbody>
+<tr><td class="verbatim"><span class="nu-nu6-3">\(6\)</span></td><td class="verbatim"><span class="nu-nu6-3"><em>Varies</em></span></td><td class="verbatim"><span class="nu-nu6-3">\(\nActionsField{Ironwood}\)</span></td><td class="verbatim"><span class="nu-nu6-3"><code>compactSize</code></span></td><td><span class="nu-nu6-3">The number of Action descriptions in \(\vActionsField{Ironwood}\).</span></td></tr>
+<tr><td class="verbatim"><span class="nu-nu6-3">\(6\)</span></td><td class="verbatim"><span class="nu-nu6-3">\(820 \mult\) \(\nActionsField{Ironwood}\)</span></td><td class="verbatim"><span class="nu-nu6-3">\(\vActionsField{Ironwood}\)</span></td><td class="verbatim"><span class="nu-nu6-3"><code>ActionDescription</code> <code>[</code>\(\nActionsField{Ironwood}\)<code>]</code></span></td><td><span class="nu-nu6-3">A sequence of Action descriptions. They are encoded as specified in <a href="#actionencodingandconsensus">Action Description Encoding and Consensus</a>.</span></td></tr>
+<tr><td class="verbatim"><span class="nu-nu6-3">\(6\;\medlozenge\)</span></td><td class="verbatim"><span class="nu-nu6-3">\(1\)</span></td><td class="verbatim"><span class="nu-nu6-3">\(\flagsField{Ironwood}\)</span></td><td class="verbatim"><span class="nu-nu6-3"><code>byte</code></span></td><td><div class="nu-nu6-3">The field contains:
+<ul>
+<li>\(\enableSpendsField{}\) flag (bit \(0\))</li>
+<li>\(\enableOutputsField{}\) flag (bit \(1\))</li>
+<li>\(\enableCrossAddressField\) flag (bit \(2\))</li>
+<li>Reserved, zeros (bits \(\barerange{3}{7}\)).</li>
+</ul></div></td></tr>
+<tr><td class="verbatim"><span class="nu-nu6-3">\(6\;\medlozenge\)</span></td><td class="verbatim"><span class="nu-nu6-3">\(8\)</span></td><td class="verbatim"><span class="nu-nu6-3">\(\valueBalance{Ironwood}\)</span></td><td class="verbatim"><span class="nu-nu6-3"><code>int64</code></span></td><td><span class="nu-nu6-3">The net value of spends minus outputs for the Ironwood pool.</span></td></tr>
+<tr><td class="verbatim"><span class="nu-nu6-3">\(6\;\medlozenge\)</span></td><td class="verbatim"><span class="nu-nu6-3">\(32\)</span></td><td class="verbatim"><span class="nu-nu6-3">\(\anchorField{Ironwood}\)</span></td><td class="verbatim"><span class="nu-nu6-3"><code>byte[32]</code></span></td><td><span class="nu-nu6-3">A root of the Ironwood-pool note commitment tree at some block height in the past, \(\LEBStoOSP{256}\big(\rt{\IronwoodPoolId}\big)\).</span></td></tr>
+<tr><td class="verbatim"><span class="nu-nu6-3">\(6\;\medlozenge\)</span></td><td class="verbatim"><span class="nu-nu6-3"><em>Varies</em></span></td><td class="verbatim"><span class="nu-nu6-3">\(\sizeProofsField{Ironwood}\)</span></td><td class="verbatim"><span class="nu-nu6-3"><code>compactSize</code></span></td><td><span class="nu-nu6-3">The length of the aggregated zk-SNARK proof \(\ProofAction{\IronwoodPoolId}\). The value is \(2720 + 2272 \cdot \nActionsField{Ironwood}\).</span></td></tr>
+<tr><td class="verbatim"><span class="nu-nu6-3">\(6\;\medlozenge\)</span></td><td class="verbatim"><span class="nu-nu6-3">\(\sizeProofsField{Ironwood}\)</span></td><td class="verbatim"><span class="nu-nu6-3">\(\proofsField{Ironwood}\)</span></td><td class="verbatim"><span class="nu-nu6-3"><code>byte[</code>\(\sizeProofsField{Ironwood}\)<code>]</code></span></td><td><span class="nu-nu6-3">The aggregated zk-SNARK proof \(\ProofAction{\IronwoodPoolId}\) (refer to <a href="concrete.html#halo2">Halo 2</a>).</span></td></tr>
+<tr><td class="verbatim"><span class="nu-nu6-3">\(6\)</span></td><td class="verbatim"><span class="nu-nu6-3">\(64 \mult\) \(\nActionsField{Ironwood}\)</span></td><td class="verbatim"><span class="nu-nu6-3">\(\vSpendAuthSigs{Ironwood}\)</span></td><td class="verbatim"><span class="nu-nu6-3"><code>byte[64]</code> <code>[</code>\(\nActionsField{Ironwood}\)<code>]</code></span></td><td><span class="nu-nu6-3">The authorizing signatures for each spend of an Ironwood-pool Action description.</span></td></tr>
+<tr><td class="verbatim"><span class="nu-nu6-3">\(6\;\medlozenge\)</span></td><td class="verbatim"><span class="nu-nu6-3">\(64\)</span></td><td class="verbatim"><span class="nu-nu6-3">\(\bindingSig{Ironwood}\)</span></td><td class="verbatim"><span class="nu-nu6-3"><code>byte[64]</code></span></td><td><span class="nu-nu6-3">An Ironwood binding signature on the SIGHASH transaction hash. This signature is validated as specified in <a href="concrete.html#concretebindingsig">Binding Signature (Sapling and Orchard)</a>.</span></td></tr>
+</tbody>
+</table>
+
+<table>
+<tr><td class="verbatim">\(\mathsection\)</td><td><p>These fields are present if and only if \(\nActionsField{Orchard} > 0\):</p>
+<ul>
+<li>\(\flagsField{Orchard}\)</li>
+<li>\(\valueBalance{Orchard}\)</li>
+<li>\(\anchorField{Orchard}\)</li>
+<li>\(\sizeProofsField{Orchard}\)</li>
+<li>\(\proofsField{Orchard}\)</li>
+<li>\(\bindingSig{Orchard}\)</li>
+</ul>
+<p>If \(\valueBalance{Orchard}\) is not present, then \(\vBalance{\OrchardPoolId}\) is defined as \(0\).</p></td></tr>
+<tr><td class="verbatim"><span class="nu-nu6-3">\(\medlozenge\)</span></td><td><div class="nu-nu6-3"><p>These fields are present if and only if \(\nActionsField{Ironwood} > 0\):</p>
+<ul>
+<li>\(\flagsField{Ironwood}\)</li>
+<li>\(\valueBalance{Ironwood}\)</li>
+<li>\(\anchorField{Ironwood}\)</li>
+<li>\(\sizeProofsField{Ironwood}\)</li>
+<li>\(\proofsField{Ironwood}\)</li>
+<li>\(\bindingSig{Ironwood}\)</li>
+</ul>
+<p>If \(\valueBalance{Ironwood}\) is not present, then \(\vBalance{\IronwoodPoolId}\) is defined as \(0\).</p></div></td></tr>
+</table>
+
+<p><span class="nu-nu6-3">Transaction versions 5 and 6 have no</span> support for JoinSplit transfers. For some fields, the position or the name (or both) is different from the position or the name in previous versions.</p>
+
+<p class="nu-nu6-3">The names of some flags were changed from the names in previous versions of this specification:</p>
+<ul class="verbatim nu-nu6-3">
+<li>\(\enableSpendsField{Orchard} \rightarrow \enableSpendsField{}\)</li>
+<li>\(\enableOutputsField{Orchard} \rightarrow \enableOutputsField{}\)</li>
+</ul>
+</div>
+
+<section id="txnidentifiers">
+<h3>7.1.1. Transaction Identifiers</h3>
+
+<p>The transaction ID of a <span class="nu-sapling">version 4</span> or earlier transaction is the \(\SHAFulld\) hash of the transaction encoding. This encoding is in the pre-v5 format that is described above.</p>
+
+<p class="nu-nu5">The transaction ID of a version 5 transaction is as defined in <a class="ref" href="#ZIP-244">[ZIP-244]</a>.</p>
+
+<p class="nu-nu6-3">The transaction ID of a version 6 transaction is as defined in <a class="ref" href="#ZIP-229">[ZIP-229]</a>.</p>
+
+<p class="nu-nu5">A version 5<span class="nu-nu6-3"> or version 6</span> transaction also has a wtxid (used for example in the peer-to-peer protocol) as defined in <a class="ref" href="#ZIP-239">[ZIP-239]</a>.</p>
+
+</section>
+
+<section id="txnconsensus">
+<h3>7.1.2. Transaction Consensus Rules</h3>
+
+<div class="note">
+<p><strong class="verbatim">Consensus rules:</strong></p>
+<ul>
+<li>The <dfn>transaction version number</dfn> <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be greater than or equal to \(1\).</li>
+<li>[Pre-Overwinter] The \(\fOverwintered\) flag <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> be set.</li>
+<li>[Overwinter onward] The \(\fOverwintered\) flag <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be set.</li>
+<li>[Overwinter onward] The version group ID <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be recognized.</li>
+<li>[Overwinter only, pre-Sapling] The transaction version number <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be \(3\), and the version group ID <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be \(\hexint{03C48270}\).</li>
+<li class="nu-sapling">[Sapling to Canopy inclusive, pre-NU5] The transaction version number <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be \(4\).</li>
+<li class="nu-nu5">[NU5 onward, pre-NU6.3] The transaction version number <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be \(4\) or \(5\).</li>
+<li class="nu-nu6-3">[NU6.3 only, pre-NU7] The transaction version number <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be \(4\) or \(5\) or \(6\).</li>
+<li class="nu-nu7">[NU7 onward] The transaction version number <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be \(5\) or \(6\).</li>
+<li class="nu-sapling">[Sapling onward] If the transaction version number is \(4\), then the version group ID <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be \(\hexint{892F2085}\).</li>
+<li class="nu-nu5">[NU5 onward] If the transaction version number is \(5\), then the version group ID <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be \(\hexint{26A7270A}\).</li>
+<li class="nu-nu6-3">[NU6.3 onward] If the transaction version number is \(6\), then the version group ID <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be \(\hexint{D884B698}\).</li>
+<li class="nu-nu5">[NU5 onward] If \(\effectiveVersion \geq 5\), the \(\nConsensusBranchId\) field <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be equal to the consensus branch ID that is used for SIGHASH transaction hashes, as specified in <a class="ref" href="#ZIP-244">[ZIP-244]</a>.</li>
+<li><span class="nu-sapling">[Pre-Sapling]</span> The encoded size of the transaction <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be less than or equal to \(100000\) bytes.</li>
+<li class="nu-nu5">[NU5 onward] \(\nSpendsSapling\), \(\nOutputsSapling\), and (if \(\effectiveVersion \geq 5\)) \(\nActionsField{Orchard}\) <span class="kw" data-bcp14="MUST" tabindex="0">must</span> all be less than \(2^{16}\).</li>
+<li class="nu-nu6-3">[NU6.3 onward] If \(\effectiveVersion \geq 6\), then \(\nActionsField{Ironwood}\) <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be less than \(2^{16}\).</li>
+<li><span class="nu-sapling">[Pre-Sapling]</span> If \(\effectiveVersion = 1\) or \(\nJoinSplit = 0\), then both \(\txInCount\) and \(\txOutCount\) <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be nonzero.</li>
+<li class="nu-sapling">[Sapling onward] If \(\effectiveVersion &lt; 5\), then a minimum of one of \(\txInCount\), \(\nSpendsSapling\), and \(\nJoinSplit\) <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be nonzero.</li>
+<li class="nu-sapling">[Sapling onward] If \(\effectiveVersion &lt; 5\), then a minimum of one of \(\txOutCount\), \(\nOutputsSapling\), and \(\nJoinSplit\) <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be nonzero.</li>
+<li class="nu-nu5">[NU5 onward] If \(\effectiveVersion = 5\), then this condition <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be true: \(\txInCount > 0\) or \(\nSpendsSapling > 0\) or \((\nActionsField{Orchard} > 0\) and \(\enableSpendsField{Orchard} = 1)\).</li>
+<li class="nu-nu5">[NU5 onward] If \(\effectiveVersion = 5\), then this condition <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be true: \(\txOutCount > 0\) or \(\nOutputsSapling > 0\) or \((\nActionsField{Orchard} > 0\) and \(\enableOutputsField{Orchard} = 1)\).</li>
+<li class="nu-nu6-3">[NU6.3 onward] If \(\effectiveVersion \geq 6\), then this condition <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be true: \(\txInCount > 0\) or \(\nSpendsSapling > 0\) or \((\nActionsField{Orchard}\kern-0.1em >\kern-0.1em 0\text{ and }\enableSpendsField{Orchard}\kern-0.1em =\kern-0.12em 1\kern-0.02em)\,\text{or}\,(\nActionsField{Ironwood}\kern-0.1em >\kern-0.1em 0\text{ and }\enableSpendsField{Ironwood}\kern-0.1em =\kern-0.12em 1\kern-0.02em)\).</li>
+<li class="nu-nu6-3">[NU6.3 onward] If \(\effectiveVersion \geq 6\), then this condition <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be true: \(\txOutCount > 0\) or \(\nOutputsSapling > 0\) or \((\nActionsField{Orchard}\kern-0.1em >\kern-0.1em 0\text{ and }\enableOutputsField{Orchard}\kern-0.1em =\kern-0.12em 1\kern-0.02em)\,\text{or}\,(\nActionsField{Ironwood}\kern-0.1em >\kern-0.1em 0\text{ and }\enableOutputsField{Ironwood}\kern-0.1em =\kern-0.12em 1\kern-0.02em)\).</li>
+<li class="nu-nu5">[NU5 onward] If \(\effectiveVersion \geq 5\) and \(\nActionsField{Orchard} > 0\), then a minimum of one of \(\enableSpendsField{Orchard}\) and \(\enableOutputsField{Orchard}\) <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be \(1\).</li>
+<li class="nu-nu6-3">[NU6.3 onward] If \(\effectiveVersion \geq 6\) and \(\nActionsField{Ironwood} > 0\), then a minimum of one of \(\enableSpendsField{Ironwood}\) and \(\enableOutputsField{Ironwood}\) <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be \(1\).</li>
+<li class="nu-nu5"><span class="nu-nu6-2">[Pre-NU6.2]</span> This rule applies from block height \(3363426\) (Mainnet) or \(4048500\) (Testnet) onward, until the activation of NU6.2 on each network. If \(\effectiveVersion \geq 5\), then the transaction <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> contain Orchard Action descriptions. That is, \(\nActionsField{Orchard} = 0\).</li>
+<li>A transaction that has one or more transparent inputs from coinbase transactions <span class="kw" data-bcp14="MUST" tabindex="0">must</span> have no transparent outputs (that is, \(\txOutCount\) <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be \(0\)). Inputs from coinbase transactions include Founders' Reward outputs<span class="nu-canopy"> and funding stream outputs</span>.</li>
+<li>If \(\effectiveVersion \geq 2\) and \(\nJoinSplit > 0\), then:
+<ul>
+<li>\(\joinSplitPubKey\) <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be a valid encoding of an Ed25519 validating key (refer to <a href="concrete.html#concretejssig">Ed25519</a>).</li>
+<li>\(\joinSplitSig\) <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be a representation of a valid signature under \(\joinSplitPubKey\) of \(\dataToBeSigned\), as defined in <a href="abstract.html#sproutnonmalleability">Non-malleability (Sprout)</a>.</li>
+</ul>
+</li>
+<li class="nu-sapling">[Sapling onward] If \(\effectiveVersion \geq 4\) and \(\nSpendsSapling + \nOutputsSapling > 0\), then:
+<ul>
+<li>Let \(\BindingPublic{Sapling}\) and \(\SigHash\) be as defined in <a href="abstract.html#saplingbalance">Balance and Binding Signature (Sapling)</a>.</li>
+<li>
+<p>\(\bindingSig{Sapling}\) <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be a representation of a valid signature under the transaction binding validating key \(\BindingPublic{Sapling}\) of \(\SigHash\). That is, \(\BindingSigValidate{Sapling}{\BindingPublic{Sapling}}(\SigHash, \bindingSig{Sapling}) = 1\).</p>
+<p class="nu-nu5">[NU5 onward] As specified in <a href="concrete.html#concretereddsa">RedDSA, RedJubjub, and RedPallas</a>, the validation of the \(\RedDSAReprR{}\) component of the signature changes: non-canonical point encodings are prohibited. This change is also retrospectively valid on Mainnet and Testnet before NU5.</p>
+</li>
+</ul>
+</li>
+<li class="nu-sapling">[Sapling onward] If \(\effectiveVersion = 4\) and there are no Spend descriptions or Output descriptions, then \(\valueBalance{Sapling}\) <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be \(0\). <a class="ref" href="#fn-u21-1">[note 1]</a></li>
+<li class="nu-nu5">[NU5 onward] If \(\effectiveVersion \geq 5\) and \(\nActionsField{Orchard} > 0\), then:
+<ul>
+<li>Let \(\BindingPublic{Orchard}\) and \(\SigHash\) be as defined in <a href="abstract.html#orchardbalance">Balance and Binding Signature (Orchard)</a>.</li>
+<li>\(\bindingSig{Orchard}\) <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be a representation of a valid signature under the transaction binding validating key \(\BindingPublic{Orchard}\) of \(\SigHash\). That is, \(\BindingSigValidate{Orchard}{\BindingPublic{Orchard}}(\SigHash, \bindingSig{Orchard}) = 1\). As specified in <a href="concrete.html#concretereddsa">RedDSA, RedJubjub, and RedPallas</a>, non-canonical point encodings are prohibited in the validation of the \(\RedDSAReprR{}\) component of the signature.</li>
+</ul>
+</li>
+<li class="nu-nu6-3">[NU6.3 onward] If \(\effectiveVersion \geq 6\) and \(\nActionsField{Ironwood} > 0\), then:
+<ul>
+<li>Let \(\BindingPublic{Ironwood}\) and \(\SigHash\) be as defined in <a href="abstract.html#orchardbalance">Balance and Binding Signature (Orchard)</a>.</li>
+<li>\(\bindingSig{Ironwood}\) <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be a representation of a valid signature under the transaction binding validating key \(\BindingPublic{Ironwood}\) of \(\SigHash\). That is, \(\BindingSigValidate{Ironwood}{\BindingPublic{Ironwood}}(\SigHash, \bindingSig{Ironwood}) = 1\). As specified in <a href="concrete.html#concretereddsa">RedDSA, RedJubjub, and RedPallas</a>, non-canonical point encodings are prohibited in the validation of the \(\RedDSAReprR{}\) component of the signature.</li>
+</ul>
+</li>
+<li>
+<p><span class="nu-nu6">Let \(\totalDeferredOutput\)<span class="nu-nu6-1"> and \(\totalDeferredInput\)</span> be as defined in <a href="#subsidies">Calculating Block Subsidy, Funding Streams, Lockbox Disbursement, and Founders' Reward</a>.</span> <span class="nu-nu7">Let \(\MinerFees\) be as defined in <a href="#subsidies">Calculating Block Subsidy, Funding Streams, Lockbox Disbursement, and Founders' Reward</a>.</span> For the block at block height \(\mathsf{height}\):</p>
+<ul>
+<li>The <dfn>total output value</dfn> of its coinbase transaction is defined as this value in zatoshi: the total value of its transparent outputs<span class="nu-heartwood">, minus \(\vBalance{\SaplingPoolId}\)</span><span class="nu-nu5">, minus \(\vBalance{\OrchardPoolId}\)</span><span class="nu-nu6-3">, minus \(\vBalance{\IronwoodPoolId}\)</span><span class="nu-nu6">, plus \(\totalDeferredOutput\)\((\mathsf{height})\)</span>.</li>
+<li>The <dfn>total input value</dfn> of its coinbase transaction is defined as this value in zatoshi: the value of the block subsidy, plus <span class="nu-nu7">[Pre-NU7]</span> the transaction fees that are paid by transactions in the block<span class="nu-nu7"> or </span><span class="nu-nu7">[NU7 onward] \(\MinerFees(\mathsf{height})\)</span><span class="nu-nu6-1">, plus \(\totalDeferredInput(\mathsf{height})\)</span>.</li>
+</ul>
+<p><span class="nu-nu6">[Pre-NU6]</span> The total output value of a coinbase transaction <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> be greater than its total input value.</p>
+<p class="nu-nu6">[NU6 onward] The total output value of a coinbase transaction <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be equal to its total input value.</p>
+</li>
+<li>A coinbase transaction <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> have JoinSplit descriptions.</li>
+<li><span class="nu-sapling">A coinbase transaction <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> have Spend descriptions.</span></li>
+<li><span class="nu-heartwood">[Pre-Heartwood]</span> <span class="nu-sapling">A coinbase transaction <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> have Output descriptions.</span></li>
+<li class="nu-nu6-3">[NU6.3 onward] A coinbase transaction <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> have Orchard-pool Action descriptions.</li>
+<li class="nu-nu5">[NU5 onward] In a version 5<span class="nu-nu6-3"> or version 6</span> coinbase transaction, the \(\enableSpendsField{Orchard}\) flag <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be \(0\).</li>
+<li class="nu-nu6-3">[NU6.3 onward] In a v6 coinbase transaction, the \(\enableSpendsField{Ironwood}\) flag <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be \(0\).</li>
+<li class="nu-nu5">[NU5 onward] In a version 5<span class="nu-nu6-3"> or version 6</span> transaction, the reserved bits \(\barerange{2}{7}\) of the \(\flagsField{Orchard}\) field <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be zero.</li>
+<li class="nu-nu6-3">[NU6.3 onward] In a v6 transaction, bit 2 of \(\flagsField{Orchard}\) is the encoding of \(\enableCrossAddress\) for the Orchard-pool Action descriptions. The previous rule applies to this bit, and thus this bit is \(0\).</li>
+<li class="nu-nu6-3">[NU6.3 onward] In a v6 transaction, the reserved bits \(\barerange{3}{7}\) of the \(\flagsField{Ironwood}\) field <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be zero.</li>
+<li>
+<p>A coinbase transaction for a block at a block height greater than \(0\) <span class="kw" data-bcp14="MUST" tabindex="0">must</span> have a script of this type: the first item of the script is the encoding of the block height \(\BlockHeight\), as follows.</p>
+<p>For \(\BlockHeight\) in the range \(\range{1}{16}\), the encoding is one byte that has the value \(\hexint{50} + \BlockHeight\).</p>
+<p>Otherwise, let \(\heightBytes\) be the signed little-endian representation of \(\BlockHeight\). This representation has the minimum nonzero number of bytes such that the most significant byte is \(&lt; \hexint{80}\). The length of \(\heightBytes\) <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be in the range \(\range{1}{5}\). Then the encoding is the length of \(\heightBytes\), encoded as one byte, followed by \(\heightBytes\) itself.</p>
+<p>This encoding agrees with the encoding that Bitcoin uses in the implementation of <a class="ref" href="#BIP-34">[BIP-34]</a> (but the description here is the normative description).</p>
+</li>
+<li>The script of a coinbase transaction <span class="kw" data-bcp14="MUST" tabindex="0">must</span> have a length in \(\range{2}{100}\) bytes.</li>
+<li>A transparent input in a non-coinbase transaction <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> have a null prevout.</li>
+<li>Each non-null prevout <span class="kw" data-bcp14="MUST" tabindex="0">must</span> point to a unique UTXO in a previous block, or in a <em>previous</em> transaction in the same block.</li>
+<li>A transaction <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> contain a spend of a transparent output of a coinbase transaction from a block less than 100 blocks before the spend. The transparent outputs of coinbase transactions include these outputs:
+<ul>
+<li>Founders' Reward outputs</li>
+<li class="nu-canopy">transparent funding stream outputs <a class="ref" href="#ZIP-207">[ZIP-207]</a></li>
+<li class="nu-nu6-1">lockbox disbursement outputs <a class="ref" href="#ZIP-271">[ZIP-271]</a></li>
+</ul>
+</li>
+<li>A transaction <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> contain a spend of an output of the coinbase transaction of the genesis block. (There is one such output, with a value of zero, on each of Testnet and Mainnet.)</li>
+<li>[Overwinter to Canopy inclusive, pre-NU5] \(\nExpiryHeight\) <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be less than or equal to \(499999999\).</li>
+<li class="nu-nu5">[NU5 onward] \(\nExpiryHeight\) <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be less than or equal to \(499999999\) for non-coinbase transactions.</li>
+<li>[Overwinter onward] This rule applies to a transaction that is not a coinbase transaction and that has a nonzero \(\nExpiryHeight\) field. Such a transaction <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> be mined at a block height greater than its \(\nExpiryHeight\).</li>
+<li class="nu-nu5">[NU5 onward] The \(\nExpiryHeight\) field of a coinbase transaction <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be equal to its block height.</li>
+<li class="nu-sapling">[Sapling onward] \(\valueBalance{Sapling}\), if it exists, <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be in the range \(\range{-\MAXMONEY}{\MAXMONEY}\).</li>
+<li class="nu-nu5">[NU5 onward] \(\valueBalance{Orchard}\), if it exists, <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be in the range \(\range{-\MAXMONEY}{\MAXMONEY}\).</li>
+<li class="nu-nu6-3">[NU6.3 onward] \(\valueBalance{Ironwood}\), if it exists, <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be in the range \(\range{-\MAXMONEY}{\MAXMONEY}\).</li>
+<li class="nu-nu6-3">[NU6.3 onward] \(\valueBalance{Orchard}\), if it exists, <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be nonnegative.</li>
+<li class="nu-heartwood">[Heartwood onward] All Sapling-pool<span class="nu-nu5"> and Orchard-pool</span><span class="nu-nu6-3"> and Ironwood-pool</span> outputs in coinbase transactions <span class="kw" data-bcp14="MUST" tabindex="0">must</span> decrypt to a note plaintext. That is, <a href="abstract.html#decryptovk">Decryption using an Outgoing Viewing Key (Sapling and Orchard)</a> does not return \(\bot\) when the outgoing viewing key is a sequence of \(32\) zero bytes. (As a result,<span class="nu-canopy"> before Canopy activation,</span> Sapling-pool outputs of a coinbase transaction <span class="kw" data-bcp14="MUST" tabindex="0">must</span> have a note plaintext lead byte equal to \(\hexint{01}\).)</li>
+<li class="nu-canopy">[Canopy onward] For each <span class="nu-sapling">Sapling-pool</span><span class="nu-nu5"> or Orchard-pool</span> output of a coinbase transaction that is decrypted to a note plaintext as in the previous rule: the note plaintext <span class="kw" data-bcp14="MUST" tabindex="0">must</span> have a lead byte equal to \(\hexint{02}\). (This rule also applies during the “grace period” that is specified in <a class="ref" href="#ZIP-212">[ZIP-212]</a>.)</li>
+<li class="nu-nu6-3">[NU6.3 onward] For each Ironwood-pool output of a coinbase transaction that is decrypted to a note plaintext as in that rule: the note plaintext <span class="kw" data-bcp14="MUST" tabindex="0">must</span> have a lead byte equal to \(\hexint{03}\).</li>
+<li><span class="verbatim">{ TODO: Other rules inherited from Bitcoin. }</span></li>
+</ul>
+</div>
+
+<p>The types that are specified in <a href="#txnencoding">Transaction Encoding and Consensus</a> are part of the consensus rules.</p>
+
+<p>The consensus rules that are associated with each of these items <span class="kw" data-bcp14="MUST" tabindex="0">must</span> also be obeyed:</p>
+<ul>
+<li>each JoinSplit description (<a href="#joinsplitencodingandconsensus">JoinSplit Description Encoding and Consensus</a>)</li>
+<li class="nu-sapling">each Spend description (<a href="#spendencodingandconsensus">Spend Description Encoding and Consensus</a>)</li>
+<li class="nu-sapling">each Output description (<a href="#outputencodingandconsensus">Output Description Encoding and Consensus</a>)</li>
+<li class="nu-nu5">each Action description (<a href="#actionencodingandconsensus">Action Description Encoding and Consensus</a>)</li>
+</ul>
+
+<div class="note">
+<p><strong class="verbatim">Notes:</strong></p>
+<ul>
+<li>In previous versions of this specification, the field that is now the \(\headerField\) field was defined as a signed <code>int32</code> field. A positive value was necessary for that field. This consensus rule has the same effect: the \(\fOverwintered\) flag <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> be set before the activation of Overwinter.</li>
+<li>The semantics of transactions with a version number that is not one of \(\{1, 2\overwinter{, 3}\sapling{, 4}\nufive{, 5}\nusixthree{, 6}\}\) is not defined at this time.</li>
+<li>Before Overwinter activation, the exclusion of transactions with a transaction version number <em>greater than</em> \(2\) is not a consensus rule. Such transactions can be in the block chain, and they <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be treated the same as version 2 transactions.</li>
+<li>[Overwinter onward] After the activation of Overwinter, limits on the maximum transaction version number are consensus rules.</li>
+<li>The transaction version number \(\hexint{7FFFFFFF}\) and the version group ID \(\hexint{FFFFFFFF}\) are reserved for experimental extensions to the transaction format or semantics on private testnets. They <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> be used on the Zcash Mainnet or Testnet.</li>
+<li>It is possible that <em>any</em> transaction version number or version group ID is used in a future network upgrade. A network upgrade with a change to the transaction version number or version group ID probably also has a change to the transaction format. <span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> software that parses transactions takes this into account.</li>
+<li>[Overwinter onward] The purpose of the <dfn>version group ID</dfn> is to make possible the unambiguous parsing of “loose” transactions. This parsing is independent of the context of a block chain. It is probable that code that parses transactions is used again between <dfn>consensus branches</dfn>, as defined in <a class="ref" href="#ZIP-200">[ZIP-200]</a>. In that case, it is possible that the \(\fOverwintered\) and \(\versionField\) fields alone are not sufficient to find the format to use for parsing.</li>
+<li>A transaction version number of \(2\) does not have the same meaning as in Bitcoin. In Bitcoin, it is associated with support for <code>OP_CHECKSEQUENCEVERIFY</code> as specified in <a class="ref" href="#BIP-68">[BIP-68]</a>. Zcash was forked from Bitcoin Core v0.11.2, and it does not have support for BIP 68 at this time.</li>
+<li class="nu-sapling">[Sapling onward] Coinbase transactions have no Spend descriptions. Thus the \(\valueBalance{Sapling}\) field of a coinbase transaction must have a<span class="nu-heartwood"> negative or</span> zero value. <span class="nu-heartwood">The negative case can only occur after Heartwood activation, for transactions with <a class="ref" href="#ZIP-213">[ZIP-213]</a> shielded outputs.</span></li>
+<li class="nu-heartwood">Before the Heartwood network upgrade, coinbase transactions with shielded outputs were not possible. Thus these two rules applied to <em>all</em> coinbase outputs: the “coinbase maturity” rule, and the requirement to spend coinbase outputs only in transactions that have no transparent outputs.</li>
+<li class="nu-canopy">[Canopy onward] There is a rule that Sapling-pool outputs in coinbase transactions <span class="kw" data-bcp14="MUST" tabindex="0">must</span> decrypt to a note plaintext with the lead byte \(\hexint{02}\). This rule also applies to funding stream outputs that have Sapling shielded payment addresses, if there are any.</li>
+<li class="nu-nu5">
+<p>[NU5 onward] In the flags in \(\flagsField{\OrchardLike}\), a version 5<span class="nu-nu6-3"> or version 6</span> transaction can contain these declarations:</p>
+<ul>
+<li>No funds are spent from Orchard-pool<span class="nu-nu6-3"> or Ironwood-pool</span> notes. For this declaration, \(\enableSpendsField{\OrchardLike}\) is set to \(0\).</li>
+<li>No new Orchard-pool<span class="nu-nu6-3"> or Ironwood-pool</span> notes that have a nonzero value are created. For this declaration, \(\enableOutputsFieldOrchardLike\) is set to \(0\).</li>
+</ul>
+<p>These flags have two purposes.</p>
+<p>First, the value of the \(\enableSpendsField{\OrchardLike}\) flag must be \(0\) in version 5<span class="nu-nu6-3"> or version 6</span> coinbase transactions. The purpose is to make sure that spends from existing Orchard-pool<span class="nu-nu6-3"> or Ironwood-pool</span> outputs are not possible in these transactions. Thus a restriction that applies to coinbase transactions for Transparent-pool, Sprout-pool, or Sapling-pool funds is kept. Otherwise, it is not possible to enforce this restriction in the combined Action transfer design.</p>
+<p>Second, this condition is possible: a security vulnerability has an effect only on the input side, or only on the output side, of the Action circuit. If such a vulnerability is found, it is possible to use these flags in a soft fork (that is, a strictly contracting consensus change). The effect is that transfers with a nonzero value are “switched off” only on the applicable side.</p>
+<p>If either of these flags is set to \(0\), this has no effect on the presence or validation of spend authorization signatures. It also has no effect on other consensus rules that are associated with Action descriptions. These consensus rules for the spending and creation of notes are specified as part of the Orchard Action statement. Refer to <a href="abstract.html#actionstatement">Action Statement (Orchard)</a>.</p>
+</li>
+<li class="nu-nu5">[NU5 onward] \(\enableSpendsField{Orchard}\) is set to \(0\) in version 5<span class="nu-nu6-3"> or version 6</span> coinbase transactions. As a result, Orchard-pool<span class="nu-nu6-3"> or Ironwood-pool</span> spends that have a nonzero value are disabled. Thus the \(\valueBalance{\OrchardLike}\) field of a coinbase transaction must have a negative or zero value. The negative case can only occur for transactions with <a class="ref" href="#ZIP-213">[ZIP-213]</a> shielded outputs.</li>
+<li class="nu-nu5">[NU5 onward] There is a rule that \(\nSpendsSapling\), \(\nOutputsSapling\), \(\nActionsField{Orchard}\)<span class="nu-nu6-3">, and \(\nActionsField{Ironwood}\)</span> <span class="kw" data-bcp14="MUST" tabindex="0">must</span> all be less than \(2^{16}\). This rule is technically redundant: if this rule is not true for a transaction, that transaction cannot fit within the \(2\) MB block size limit. The rule is included to make the security argument for balance preservation simpler.</li>
+<li class="nu-nu5">
+<p>[NU5 onward] There is a rule that from NU5 activation, the \(\nExpiryHeight\) field of a coinbase transaction <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be equal to the block height. This rule is necessary to keep the property that all transactions have unique transaction IDs.</p>
+<p>All non-coinbase transactions necessarily have some effecting data that is unique across all transactions in a valid block chain. This data is a \(\txIn\) that refers to a previous unique \(\txOut\), or a Spend description or Action description that refers to a unique nullifier.</p>
+<p>But coinbase transactions do not necessarily have such unique <em>effecting</em> data. The block height that is encoded in the coinbase script is unique in a valid block chain. But for v5 transactions, it is not included in the transaction ID hash that is specified by <a class="ref" href="#ZIP-244">[ZIP-244]</a>.</p>
+<p>Because \(\nExpiryHeight\) must be set to the block height, the effecting data that the transaction ID depends on is unique, also for v5 coinbase transactions. To prevent a limit of \(499999999\) on the block height, we also remove that limit on \(\nExpiryHeight\) for coinbase transactions. For consistency, these changes apply to <em>all</em> coinbase transactions, not only to v5 coinbase transactions.</p>
+</li>
+</ul>
+</div>
+
+<p>These are the changes from Bitcoin version 1 transactions as described in <a class="ref" href="#Bitcoin-Format">[Bitcoin-Format]</a>:</p>
+<ul>
+<li>Transaction version 0 is not supported.</li>
+<li>A version 1 transaction is equivalent to a version 2 transaction that has \(\nJoinSplit = 0\).</li>
+<li>The fields \(\nJoinSplit\), \(\vJoinSplit\), \(\joinSplitPubKey\), and \(\joinSplitSig\) were added.</li>
+<li>[Overwinter onward] The field \(\nVersionGroupId\) was added.</li>
+<li class="nu-sapling">[Sapling onward] These fields were added: \(\nSpendsSapling\), \(\vSpendsSapling\), \(\nOutputsSapling\), \(\vOutputsSapling\), and \(\bindingSig{Sapling}\).</li>
+<li class="nu-nu5">[NU5 onward] In version 5 transactions, these fields were added: \(\nConsensusBranchId\), \(\nActionsField{Orchard}\), \(\vActionsField{Orchard}\), \(\flagsField{Orchard}\), \(\valueBalance{Orchard}\), \(\anchorField{Orchard}\), \(\sizeProofsField{Orchard}\), \(\proofsField{Orchard}\), \(\bindingSig{Orchard}\), and \(\vSpendAuthSigs{Orchard}\).</li>
+<li class="nu-nu6-3">[NU6.3 onward] In version 6 transactions, these fields were added: \(\nActionsField{Ironwood}\), \(\vActionsField{Ironwood}\), \(\flagsField{Ironwood}\), \(\valueBalance{Ironwood}\), \(\anchorField{Ironwood}\), \(\sizeProofsField{Ironwood}\), \(\proofsField{Ironwood}\), \(\bindingSig{Ironwood}\), and \(\vSpendAuthSigs{Ironwood}\).</li>
+<li>In Zcash, a transaction can have no transparent inputs, on the condition that shielded inputs are possible.</li>
+<li>A consensus rule for a limit on the transaction size was added. In Bitcoin there is a related standard rule but no consensus rule.</li>
+</ul>
+
+</section>
+
+</section>
+
+<section id="joinsplitencodingandconsensus">
+<h2 id="joinsplitencoding">7.2. JoinSplit Description Encoding and Consensus</h2>
+
+<p>An abstract JoinSplit description, as described in <a href="concepts.html#joinsplit">JoinSplit Transfers and Descriptions</a>, is encoded in a transaction as an instance of a <code>JoinSplitDescription</code> type:</p>
+
+<table>
+<tr class="verbatim"><th>Bytes</th><th>Name</th><th>Data Type</th><th class="col-wide">Description</th></tr>
+<tr><td class="verbatim">\(8\)</td><td class="verbatim">\(\vpubOldField\)</td><td class="verbatim"><code>uint64</code></td><td>A value \(\vpubOld\) that is removed from the transparent transaction value pool by the JoinSplit transfer.</td></tr>
+<tr><td class="verbatim">\(8\)</td><td class="verbatim">\(\vpubNewField\)</td><td class="verbatim"><code>uint64</code></td><td>A value \(\vpubNew\) that is inserted into the transparent transaction value pool by the JoinSplit transfer.</td></tr>
+<tr><td class="verbatim">\(32\)</td><td class="verbatim">\(\anchorField{}\)</td><td class="verbatim"><code>byte[32]</code></td><td>One of these roots:<ul><li>a root \(\rt{\SproutPoolId}\) of the Sprout-pool note commitment tree at some block height in the past, or</li><li>the root that was produced by a previous JoinSplit transfer in this transaction.</li></ul></td></tr>
+<tr><td class="verbatim">\(64\)</td><td class="verbatim">\(\nullifiersField\)</td><td class="verbatim"><code>byte[32][</code>\(\NOld\)<code>]</code></td><td>A sequence of nullifiers of the input notes \(\nfOld{\allOld}\).</td></tr>
+<tr><td class="verbatim">\(64\)</td><td class="verbatim">\(\commitmentsField\)</td><td class="verbatim"><code>byte[32][</code>\(\NNew\)<code>]</code></td><td>A sequence of note commitments for the output notes \(\cmNew{\allNew}\).</td></tr>
+<tr><td class="verbatim">\(32\)</td><td class="verbatim">\(\ephemeralKey\)</td><td class="verbatim"><code>byte[32]</code></td><td>A \(\KASproutCurve\) public key \(\EphemeralPublic\).</td></tr>
+<tr><td class="verbatim">\(32\)</td><td class="verbatim">\(\randomSeed\)</td><td class="verbatim"><code>byte[32]</code></td><td>A \(256\)-bit seed that must be selected independently at random for each JoinSplit description.</td></tr>
+<tr><td class="verbatim">\(64\)</td><td class="verbatim">\(\vmacs\)</td><td class="verbatim"><code>byte[32][</code>\(\NOld\)<code>]</code></td><td>A sequence of message authentication tags \(\h{\allOld}\). With these tags, \(\hSig\) is bound to each \(\AuthPrivate\) of the JoinSplit description. The tags are calculated as described in <a href="abstract.html#sproutnonmalleability">Non-malleability (Sprout)</a>.</td></tr>
+<tr><td class="verbatim">\(296\;\dagger\)</td><td class="verbatim">\(\zkproof\)</td><td class="verbatim"><code>byte[296]</code></td><td>An encoding of the zk-SNARK proof \(\ProofJoinSplit\) (refer to <a href="concrete.html#bctv">BCTV14</a>).</td></tr>
+<tr class="nu-sapling"><td class="verbatim">\(192\;\ddagger\)</td><td class="verbatim">\(\zkproof\)</td><td class="verbatim"><code>byte[192]</code></td><td>An encoding of the zk-SNARK proof \(\ProofJoinSplit\) (refer to <a href="concrete.html#groth">Groth16</a>).</td></tr>
+<tr><td class="verbatim">\(1202\)</td><td class="verbatim">\(\encCiphertexts\)</td><td class="verbatim"><code>byte[601][</code>\(\NNew\)<code>]</code></td><td>A sequence of ciphertext components for the encrypted output notes, \(\TransmitCiphertext{\allNew}\).</td></tr>
+</table>
+
+<p>\(\dagger\) BCTV14 proofs are used when the transaction version is \(2\) or \(3\), that is, before Sapling activation.</p>
+
+<p class="nu-sapling">\(\ddagger\) Groth16 proofs are used when the transaction version is \(\geq 4\), that is, after Sapling activation.</p>
+
+<p>The \(\ephemeralKey\) and \(\encCiphertexts\) fields together are the transmitted notes ciphertext. This ciphertext is calculated as described in <a href="abstract.html#sproutinband">In-band secret distribution (Sprout)</a>.</p>
+
+<p>The consensus rules that apply to a JoinSplit description are given in <a href="abstract.html#joinsplitdesc">JoinSplit Descriptions</a>.</p>
+
+</section>
+
+<section id="spendencodingandconsensus">
+<div class="nu-sapling">
+<h2 id="spendencoding">7.3. Spend Description Encoding and Consensus</h2>
+
+<p>Let \(\LEBStoOSP{}{}\) be as defined in <a href="concrete.html#endian">Integers, Bit Sequences, and Endianness</a>.</p>
+
+<p>Let \(\reprJ\) and \(\ParamJ{q}\) be as defined in <a href="concrete.html#jubjub">Jubjub</a>.</p>
+
+<p>Let \(\spendAuthSig\) be the spend authorization signature for this Spend transfer. Let \(\ProofSpend\) be the zk-SNARK proof of the related Spend statement. In a version 4 transaction, they are encoded in the \(\spendAuthSigField\) field and the \(\zkproof\) field of the Spend description, in that order.<span class="nu-nu5"> In a version 5<span class="nu-nu6-3"> or version 6</span> transaction, spend authorization signatures in \(\vSpendAuthSigs{Sapling}\) are in one-to-one correspondence with Spend descriptions in \(\vSpendsSapling\). This is also true for proofs in \(\vSpendProofsSapling\).</span></p>
+
+<p>An abstract Spend description is described in <a href="concepts.html#spendsandoutputs">Spend Transfers, Output Transfers, and their Descriptions</a>. It is encoded in a transaction as an instance of a <code>SpendDescriptionV4</code><span class="nu-nu5"> or <code>SpendDescriptionV5Onward</code></span> type:</p>
+
+<table>
+<tr class="verbatim"><th>Bytes</th><th>Name</th><th>Data Type</th><th class="col-wide">Description</th></tr>
+<tr><td class="verbatim">\(32\)</td><td class="verbatim">\(\cvField\)</td><td class="verbatim"><code>byte[32]</code></td><td>A value commitment to the value of the input note, \(\LEBStoOSPOf{256}{\reprJ\Of{\cv}\kern 0.05em}\).</td></tr>
+<tr><td class="verbatim">\(32\nufive{\;\dagger}\)</td><td class="verbatim">\(\anchorField{}\)</td><td class="verbatim"><code>byte[32]</code></td><td>A root of the Sapling-pool note commitment tree at some block height in the past, \(\LEBStoOSP{256}\big(\rt{\SaplingPoolId}\big)\).</td></tr>
+<tr><td class="verbatim">\(32\)</td><td class="verbatim">\(\nullifierField\)</td><td class="verbatim"><code>byte[32]</code></td><td>The nullifier of the input note, \(\nf\).</td></tr>
+<tr><td class="verbatim">\(32\)</td><td class="verbatim">\(\rkField\)</td><td class="verbatim"><code>byte[32]</code></td><td>The randomized validating key for \(\spendAuthSig\), \(\LEBStoOSPOf{256}{\reprJ\Of{\AuthSignRandomizedPublic}\kern 0.05em}\).</td></tr>
+<tr><td class="verbatim">\(192\nufive{\;\dagger}\)</td><td class="verbatim">\(\zkproof\)</td><td class="verbatim"><code>byte[192]</code></td><td>An encoding of the zk-SNARK proof \(\ProofSpend\) (refer to <a href="concrete.html#groth">Groth16</a>).</td></tr>
+<tr><td class="verbatim">\(64\nufive{\;\dagger}\)</td><td class="verbatim">\(\spendAuthSigField\)</td><td class="verbatim"><code>byte[64]</code></td><td>A signature for the authorization of this Spend.</td></tr>
+</table>
+
+<p class="nu-nu5">\(\dagger\) The \(\anchorField{}\), \(\zkproof\), and \(\spendAuthSigField\) fields are present in a Spend description only if the transaction version is \(4\). For version 5<span class="nu-nu6-3"> or version 6</span> transactions, all Spend descriptions have the same anchor. This anchor is encoded one time, as the \(\anchorField{Sapling}\) field of the transaction, as described in <a href="#txnencoding">Transaction Encoding and Consensus</a>. The \(\zkproof\) and \(\spendAuthSigField\) fields were moved into \(\vSpendProofsSapling\) and \(\vSpendAuthSigs{Sapling}\), in that order, for<span class="nu-nu6-3"> these versions</span>.</p>
+
+<div class="note">
+<p><strong class="verbatim">Consensus rule:</strong> \(\LEOStoIPOf{256}{\anchorField{Sapling}}\)<span class="nu-nu5">, if it is present,</span> <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be less than \(\ParamJ{q}\).</p>
+</div>
+
+<p>Other consensus rules that apply to a Spend description are given in <a href="abstract.html#spenddesc">Spend Descriptions</a>.</p>
+</div>
+
+</section>
+
+<section id="outputencodingandconsensus">
+<div class="nu-sapling">
+<h2 id="outputencoding">7.4. Output Description Encoding and Consensus</h2>
+
+<p>Let \(\LEBStoOSP{}{}\) be as defined in <a href="concrete.html#endian">Integers, Bit Sequences, and Endianness</a>.</p>
+
+<p>Let \(\reprJ\) and \(\ParamJ{q}\) be as defined in <a href="concrete.html#jubjub">Jubjub</a>. Let \(\ExtractJ\) be as defined in <a href="concrete.html#concreteextractorjubjub">Coordinate Extractor for Jubjub</a>.</p>
+
+<p>Let \(\ProofOutput\) be the zk-SNARK proof of the Output statement for this Output transfer. In a version 4 transaction, this proof is encoded in the \(\zkproof\) field of the Output description.<span class="nu-nu5"> In a version 5<span class="nu-nu6-3"> or version 6</span> transaction, proofs in \(\vOutputProofsSapling\) are in one-to-one correspondence with Output descriptions in \(\vOutputsSapling\).</span></p>
+
+<p>An abstract Output description is described in <a href="concepts.html#spendsandoutputs">Spend Transfers, Output Transfers, and their Descriptions</a>. It is encoded in a transaction as an instance of an <code>OutputDescriptionV4</code><span class="nu-nu5"> or <code>OutputDescriptionV5Onward</code></span> type:</p>
+
+<table>
+<tr class="verbatim"><th>Bytes</th><th>Name</th><th>Data Type</th><th class="col-wide">Description</th></tr>
+<tr><td class="verbatim">\(32\)</td><td class="verbatim">\(\cvField\)</td><td class="verbatim"><code>byte[32]</code></td><td>A value commitment to the value of the output note, \(\LEBStoOSPOf{256}{\reprJ\Of{\cv}\kern 0.05em}\).</td></tr>
+<tr><td class="verbatim">\(32\)</td><td class="verbatim">\(\cmuField\)</td><td class="verbatim"><code>byte[32]</code></td><td>The \(u\)-coordinate of the note commitment for the output note, \(\LEBStoOSPOf{256}{\cmU}\) where \(\cmU = \ExtractJ(\cm)\).</td></tr>
+<tr><td class="verbatim">\(32\)</td><td class="verbatim">\(\ephemeralKey\)</td><td class="verbatim"><code>byte[32]</code></td><td>An encoding of an ephemeral Jubjub public key, \(\LEBStoOSPOf{256}{\reprJ\Of{\EphemeralPublic}\kern 0.05em}\).</td></tr>
+<tr><td class="verbatim">\(580\)</td><td class="verbatim">\(\encCiphertext\)</td><td class="verbatim"><code>byte[580]</code></td><td>A ciphertext component for the encrypted output note, \(\TransmitCiphertext{}\).</td></tr>
+<tr><td class="verbatim">\(80\)</td><td class="verbatim">\(\outCiphertext\)</td><td class="verbatim"><code>byte[80]</code></td><td>A ciphertext component. With this component, the holder of the outgoing cipher key can recover the diversified transmission key \(\DiversifiedTransmitPublic\) and the ephemeral private key \(\EphemeralPrivate\). Thus this holder can recover all of the note plaintext.</td></tr>
+<tr><td class="verbatim">\(192\nufive{\;\dagger}\)</td><td class="verbatim">\(\zkproof\)</td><td class="verbatim"><code>byte[192]</code></td><td>An encoding of the zk-SNARK proof \(\ProofOutput\) (refer to <a href="concrete.html#groth">Groth16</a>).</td></tr>
+</table>
+
+<p class="nu-nu5">\(\dagger\) The \(\zkproof\) field is present in an Output description only if the transaction version is \(4\). This field was moved into the \(\vOutputProofsSapling\) field of version 5<span class="nu-nu6-3"> or version 6</span> transactions.</p>
+
+<p>The \(\ephemeralKey\), \(\encCiphertext\), and \(\outCiphertext\) fields together are the transmitted note ciphertext. This ciphertext is calculated as described in <a href="abstract.html#saplinginband">In-band secret distribution (Sapling and Orchard)</a>.</p>
+
+<div class="note">
+<p><strong class="verbatim">Consensus rule:</strong> \(\LEOStoIPOf{256}{\cmuField}\) <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be less than \(\ParamJ{q}\).</p>
+</div>
+
+<p>Other consensus rules that apply to an Output description are given in <a href="abstract.html#outputdesc">Output Descriptions</a>.</p>
+</div>
+
+</section>
+
+<section id="actionencodingandconsensus">
+<div class="nu-nu5">
+<h2>7.5. Action Description Encoding and Consensus</h2>
+
+<p>Let \(\LEBStoOSP{}{}\) be as defined in <a href="concrete.html#endian">Integers, Bit Sequences, and Endianness</a>.</p>
+
+<p>Let \(\reprP\) and \(\ParamP{q}\) be as defined in <a href="concrete.html#pallasandvesta">Pallas and Vesta</a>.</p>
+
+<p>Let \(\spendAuthSig\) be the spend authorization signature for this Action transfer from \(\vSpendAuthSigs{Orchard}\)<span class="nu-nu6-3"> or \(\vSpendAuthSigs{Ironwood}\)</span>. Let \(\ProofAction{\OrchardLikePoolId}\) be the zk-SNARK proof of the related Action statement.</p>
+
+<p>Spend authorization signatures in the \(\vSpendAuthSigs{Orchard}\) field of a version 5<span class="nu-nu6-3"> or version 6</span> transaction are in one-to-one correspondence with Action descriptions in \(\vActionsField{Orchard}\). This is also true for aggregated proofs in the \(\proofsField{Orchard}\) field. <span class="nu-nu6-3">In the same way, spend authorization signatures in the \(\vSpendAuthSigs{Ironwood}\) field of a version 6 transaction are in one-to-one correspondence with Action descriptions in \(\vActionsField{Ironwood}\). This is also true for aggregated proofs in the \(\proofsField{Ironwood}\) field.</span></p>
+
+<p>An abstract Action description, as described in <a href="concepts.html#actions">Action Transfers and their Descriptions</a>, is encoded in a transaction as an instance of an <code>ActionDescription</code> type:</p>
+
+<table>
+<tr class="verbatim"><th>Bytes</th><th>Name</th><th>Data Type</th><th class="col-wide">Description</th></tr>
+<tr><td class="verbatim">\(32\)</td><td class="verbatim">\(\cvField\)</td><td class="verbatim"><code>byte[32]</code></td><td>A value commitment to the net value of the input note minus the output note, \(\LEBStoOSP{256}\big(\reprP\Of{\cv}\kern-0.1em\big)\).</td></tr>
+<tr><td class="verbatim">\(32\)</td><td class="verbatim">\(\nullifierField\)</td><td class="verbatim"><code>byte[32]</code></td><td>The nullifier of the input note, \(\nf\).</td></tr>
+<tr><td class="verbatim">\(32\)</td><td class="verbatim">\(\rkField\)</td><td class="verbatim"><code>byte[32]</code></td><td>The randomized validating key for \(\spendAuthSig\), \(\LEBStoOSP{256}\big(\reprP\Of{\AuthSignRandomizedPublic}\kern-0.1em\big)\).</td></tr>
+<tr><td class="verbatim">\(32\)</td><td class="verbatim">\(\cmxField\)</td><td class="verbatim"><code>byte[32]</code></td><td>The \(x\)-coordinate of the note commitment for the output note, \(\LEBStoOSPOf{256}{\cmX}\) where \(\cmX = \ExtractP(\cm)\).</td></tr>
+<tr><td class="verbatim">\(32\)</td><td class="verbatim">\(\ephemeralKey\)</td><td class="verbatim"><code>byte[32]</code></td><td>An encoding of an ephemeral Pallas public key, \(\LEBStoOSP{256}\big(\reprP\Of{\EphemeralPublic}\kern-0.1em\big)\).</td></tr>
+<tr><td class="verbatim">\(580\)</td><td class="verbatim">\(\encCiphertext\)</td><td class="verbatim"><code>byte[580]</code></td><td>A ciphertext component for the encrypted output note, \(\TransmitCiphertext{}\).</td></tr>
+<tr><td class="verbatim">\(80\)</td><td class="verbatim">\(\outCiphertext\)</td><td class="verbatim"><code>byte[80]</code></td><td>A ciphertext component. With this component, the holder of the outgoing cipher key can recover the recipient diversified transmission key \(\DiversifiedTransmitPublic\) and the ephemeral private key \(\EphemeralPrivate\). Thus this holder can recover all of the note plaintext. The outgoing cipher key can be derived from a full viewing key.</td></tr>
+</table>
+
+<p>The \(\ephemeralKey\), \(\encCiphertext\), and \(\outCiphertext\) fields together are the transmitted note ciphertext. This ciphertext is calculated as described in <a href="abstract.html#saplinginband">In-band secret distribution (Sapling and Orchard)</a>.</p>
+
+<div class="note">
+<p><strong class="verbatim">Consensus rules:</strong></p>
+<ul>
+<li>\(\LEOStoIPOf{256}{\cmxField}\) <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be less than \(\ParamP{q}\).</li>
+<li class="nu-nu6-2">[NU6.2 onward] The \(\proofsField{Orchard}\) field <span class="kw" data-bcp14="MUST" tabindex="0">must</span> have the canonical length of \(2720 + 2272 \cdot \nActionsField{Orchard}\) bytes.</li>
+<li class="nu-nu6-3">[NU6.3 onward] For version 6 transactions, the \(\proofsField{Ironwood}\) field <span class="kw" data-bcp14="MUST" tabindex="0">must</span> have the canonical length of \(2720 + 2272 \cdot \nActionsField{Ironwood}\) bytes.</li>
+</ul>
+</div>
+
+<p>Other consensus rules that apply to an Action description are given in <a href="abstract.html#actiondesc">Action Descriptions</a>.</p>
+
+<div class="note">
+<p><strong class="verbatim">Non-normative notes:</strong></p>
+<ul>
+<li class="nu-nu6-2">Before NU6.2, the length of the \(\proofsField{Orchard}\) field was not enforced as a consensus rule. The canonical length is determined by the circuit. It is the same for the pre-NU6.2 and post-NU6.2 circuits. Refer to <a href="concrete.html#halo2encoding">Encoding of Halo 2 Proofs</a>, where a Halo 2 proof is encoded as the proof byte sequence itself.</li>
+<li>
+<p>zcashd accepted an Orchard Action description in these two cases, but zebra rejected it:</p>
+<ul>
+<li>\(\ephemeralKey\) was an encoding of the zero point.</li>
+<li>\(\ephemeralKey\) was any other 32-byte string that is not an encoding of a valid Pallas curve point.</li>
+</ul>
+<p>The rejection is a requirement of <a href="abstract.html#actiondesc">Action Descriptions</a>. This difference was a potential consensus split.</p>
+<p>For zcashd, it is now necessary that \(\ephemeralKey\) decodes to a valid nonzero Pallas curve point. This was partially corrected in <a href="https://github.com/zcash/zcash/releases/tag/v6.12.1">zcashd v6.12.1</a> (the encoding of the zero Pallas curve point was rejected). The correction was extended to all invalid encodings in <a href="https://github.com/zcash/zcash/releases/tag/v6.12.2">zcashd v6.12.2</a>.</p>
+</li>
+</ul>
+</div>
+</div>
+
+</section>
+
+<section id="blockheader">
+<h2>7.6. Block Header Encoding and Consensus</h2>
+
+<p>The Zcash <dfn>block header</dfn> format is as follows (read this format in the context of the consensus rules that are later in this section):</p>
+
+<table>
+<tr><th>Bytes</th><th>Name</th><th>Data Type</th><th>Description</th></tr>
+<tr><td class="verbatim">\(4\)</td><td class="verbatim">\(\nVersion\)</td><td class="verbatim"><code>int32</code></td><td>The set of block validation rules to obey depends on the <dfn>block version number</dfn>. For Zcash, the current block version number is \(4\). No other block version number is defined.</td></tr>
+<tr><td class="verbatim">\(32\)</td><td class="verbatim">\(\hashPrevBlock\)</td><td class="verbatim"><code>byte[32]</code></td><td>A \(\SHAFulld\) hash, in internal byte order, of the header of the previous block. Thus it is not possible to change a previous block without a change to the header of this block also.</td></tr>
+<tr><td class="verbatim">\(32\)</td><td class="verbatim">\(\hashMerkleRoot\)</td><td class="verbatim"><code>byte[32]</code></td><td>A \(\SHAFulld\) hash in internal byte order. The merkle root is derived from the hashes of all transactions that are included in this block. Thus it is not possible to change any of those transactions without a change to the header.</td></tr>
+<tr><td class="verbatim">\(32\)</td><td class="verbatim">\(\hashReserved\) /<br><span class="nu-sapling">\(\hashFinalSaplingRoot\)</span> /<br><span class="nu-heartwood">\(\hashLightClientRoot\)</span> /<br><span class="nu-nu5">\(\hashBlockCommitments\)</span></td><td class="verbatim"><code>byte[32]</code></td><td><span class="nu-sapling">[Pre-Sapling]</span> A reserved field. Ignore this field.<br>
+<span class="nu-sapling">[Sapling and Blossom only, pre-Heartwood] The root \(\LEBStoOSP{256}\big(\rt{\SaplingPoolId}\big)\) of the Sapling pool note commitment tree for the final Sapling-pool treestate of this block.</span><br>
+<span class="nu-heartwood">[Heartwood and Canopy only, pre-NU5] The \(\hashChainHistoryRoot\) of this block <a class="ref" href="#ZIP-221">[ZIP-221]</a>.</span><br>
+<span class="nu-nu5">[NU5 onward] The \(\hashBlockCommitments\) of this block <a class="ref" href="#ZIP-244">[ZIP-244]</a>.</span></td></tr>
+<tr><td class="verbatim">\(4\)</td><td class="verbatim">\(\nTimeField\)</td><td class="verbatim"><code>uint32</code></td><td>The <dfn>block timestamp</dfn> is a Unix epoch time (UTC). It is the time when the miner started to hash the header (as the miner gives it).</td></tr>
+<tr><td class="verbatim">\(4\)</td><td class="verbatim">\(\nBitsField\)</td><td class="verbatim"><code>uint32</code></td><td>An encoded version of the target threshold. The header hash of this block must be less than or equal to this target threshold. The encoding has the same nBits format as in Bitcoin. <a class="ref" href="#Bitcoin-nBits">[Bitcoin-nBits]</a></td></tr>
+<tr><td class="verbatim">\(32\)</td><td class="verbatim">\(\nNonce\)</td><td class="verbatim"><code>byte[32]</code></td><td>An arbitrary field. Miners can change this field to change the header hash. The purpose is to get a hash that is less than or equal to the target threshold.</td></tr>
+<tr><td class="verbatim">\(3\)</td><td class="verbatim">\(\solutionSize\)</td><td class="verbatim"><code>compactSize</code></td><td>The size of an Equihash solution in bytes (always \(1344\)).</td></tr>
+<tr><td class="verbatim">\(1344\)</td><td class="verbatim">\(\solution\)</td><td class="verbatim"><code>byte[1344]</code></td><td>The Equihash solution.</td></tr>
+</table>
+
+<p>A block has two parts: a block header and a sequence of transactions. The encoding of transactions in a block is part of the Zcash peer-to-peer protocol. It is not part of the consensus protocol.</p>
+
+<p>Let \(\ThresholdBits\) be as defined in <a href="#diffadjustment">Difficulty adjustment</a>, and let \(\PoWMedianBlockSpan\) be the constant that is defined in <a href="concrete.html#constants">Constants</a>.</p>
+
+<p>The <dfn>median-time-past</dfn> of a block is defined as the median of the \(\nTimeField\) fields of the <em>previous</em> \(\PoWMedianBlockSpan\) blocks (or of all previous blocks, if there are fewer than \(\PoWMedianBlockSpan\)). The median is as defined in <a href="#diffadjustment">Difficulty adjustment</a>. The median-time-past of a genesis block is not defined.</p>
+
+<div class="note">
+<p><strong class="verbatim">Consensus rules:</strong></p>
+<ul>
+<li>The block version number <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be greater than or equal to \(4\).</li>
+<li>For a block at block height \(\BlockHeight\), \(\nBitsField\) <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be equal to \(\ThresholdBits(\BlockHeight)\).</li>
+<li>The block <span class="kw" data-bcp14="MUST" tabindex="0">must</span> pass the difficulty filter that is defined in <a href="#difficulty">Difficulty filter</a>.</li>
+<li>\(\solution\) <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be a representation of a valid Equihash solution, as defined in <a href="#equihash">Equihash</a>.</li>
+<li>For each block other than the genesis block, \(\nTimeField\) <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be strictly greater than the median-time-past of that block.</li>
+<li>For each block at block height \(2\) or greater on Mainnet, or block height \(653606\) or greater on Testnet: \(\nTimeField\) <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be less than or equal to the median-time-past of that block plus \(90 \mult 60\) seconds.</li>
+<li>The size of a block <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be less than or equal to \(2000000\) bytes.</li>
+<li class="nu-nu7">
+<p>[NU7 onward] Let \(\nActionsField{Orchard}\), \(\nActionsField{Ironwood}\), \(\nSpendsSapling\), \(\nOutputsSapling\), and \(\nJoinSplit\) be the fields of a transaction that are specified in <a href="#txnencoding">Transaction Encoding and Consensus</a>. For a transaction version that does not have one of these fields, that field is taken as \(0\). In the list that follows, each quantity is a sum over the transactions in the block:</p>
+<ul>
+<li>\(\nActionsField{Orchard}\) <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> be greater than \(\OrchardProtocolBlockActionLimit\);</li>
+<li>\(\nActionsField{Ironwood}\) <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> be greater than \(\OrchardProtocolBlockActionLimit\);</li>
+<li>\(\nSpendsSapling + \nOutputsSapling\) <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> be greater than \(\SaplingBlockIOLimit\);</li>
+<li>\(\nJoinSplit\) <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> be greater than \(\SproutBlockJoinSplitLimit\); and</li>
+<li>\(\nActionsField{Orchard} + \nActionsField{Ironwood} + \nSpendsSapling + \nOutputsSapling + 2 \mult \nJoinSplit\) <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> be greater than \(\GlobalShieldedBudget\).</li>
+</ul>
+</li>
+<li class="nu-sapling">[Sapling and Blossom only, pre-Heartwood] \(\hashLightClientRoot\) <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be \(\LEBStoOSP{256}\big(\rt{\SaplingPoolId}\big)\). Here, \(\rt{\SaplingPoolId}\) is the root of the Sapling-pool note commitment tree for the final Sapling-pool treestate of the block.</li>
+<li class="nu-heartwood">[Heartwood and Canopy only, pre-NU5] \(\hashLightClientRoot\) <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be set to the \(\hashChainHistoryRoot\) for the block, as specified in <a class="ref" href="#ZIP-221">[ZIP-221]</a>.</li>
+<li class="nu-nu5">[NU5 onward] \(\hashBlockCommitments\) <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be set to the value of \(\hashBlockCommitments\) for the block, as specified in <a class="ref" href="#ZIP-244">[ZIP-244]</a>.</li>
+<li>A block <span class="kw" data-bcp14="MUST" tabindex="0">must</span> have a minimum of one transaction.</li>
+<li>The first transaction in a block <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be a coinbase transaction, and later transactions <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> be coinbase transactions.</li>
+<li>{TODO: Other rules that are inherited from Bitcoin.}</li>
+</ul>
+</div>
+
+<p>Also, a full validator <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> accept blocks that have an \(\nTimeField\) more than two hours in the future, as measured by its clock. This rule is not strictly a consensus rule, because it is nondeterministic and clock time is different between nodes. Also note that a full validator can reject a block because of this rule at a given time and accept the same block later.</p>
+
+<div class="note">
+<p><strong class="verbatim">Notes:</strong></p>
+<ul>
+<li>The semantics of blocks that have a block version number not equal to \(4\) is not defined at this time. Miners <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> create such blocks.</li>
+<li>The exclusion of blocks that have a block version number <em>greater than</em> \(4\) is not a consensus rule. Such blocks can be in the block chain, and full validators <span class="kw" data-bcp14="MUST" tabindex="0">must</span> treat them identically to version 4 blocks. Note that, in a future network upgrade, the block version number can be greater than \(4\) or less than \(4\). It is likely that the block header format, the transaction format, or both will change in such a network upgrade. <span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> an implementation that parses blocks takes this into account.</li>
+<li>The \(\nVersion\) field is a signed integer. (It was specified as unsigned in a previous version of this specification.) In a future network upgrade, this field can have negative values, or its interpretation can change in a different way.</li>
+<li>There is no relation between the values of the \(\versionField\) field of a transaction, and the \(\nVersion\) field of a block header.</li>
+<li>As for other serialized fields of type <code>compactSize</code>, the \(\solutionSize\) field <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be encoded with the minimum number of bytes (\(3\) in this case). Other encodings <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be rejected. This is necessary to prevent a possible attack. In this attack, a miner tests several different encodings of each Equihash solution against the difficulty filter, and not only the one intended encoding.</li>
+<li>As in Bitcoin, the time in the \(\nTimeField\) field <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be <em>strictly greater than</em> the median of the timestamps of the past \(\PoWMedianBlockSpan\) blocks. The Bitcoin Developer Reference <a class="ref" href="#Bitcoin-Block">[Bitcoin-Block]</a> had an error on this point before, but the error is now corrected.</li>
+<li>The rule that \(\nTimeField\) is no later than \(90 \mult 60\) seconds after the median-time-past is a retrospective consensus change. It was applied as a soft fork in <a href="https://github.com/zcash/zcash/releases/tag/v2.1.1-1">zcashd v2.1.1-1</a>. At that time, no block from the given block heights in the consensus block chains of Mainnet or Testnet was in violation of this rule.</li>
+<li>There are no changes to the block version number or format for Overwinter.</li>
+<li class="nu-sapling">The block version number does not change for Sapling. But the \(\hashReserved\) field, a field that was reserved (and ignored) before this change, is now used for \(\hashFinalSaplingRoot\). There are no other format changes.</li>
+<li class="nu-blossom">There are no changes to the block version number or format for Blossom.</li>
+<li class="nu-heartwood">For Heartwood, the \(\hashFinalSaplingRoot\) field is renamed to \(\hashLightClientRoot\). When Heartwood activates, the meaning of this field changes as specified in <a class="ref" href="#ZIP-221">[ZIP-221]</a>.</li>
+<li class="nu-canopy">There are no changes to the block version number or format for Canopy.</li>
+<li class="nu-nu5">For NU5, the \(\hashLightClientRoot\) field is renamed to \(\hashBlockCommitments\). When NU5 activates, the meaning of this field changes as specified in <a class="ref" href="#ZIP-244">[ZIP-244]</a>.</li>
+<li class="nu-nu6">There are no changes to the block version number or format for NU6.</li>
+<li class="nu-nu6-1">There are no changes to the block version number or format for NU6.1.</li>
+<li class="nu-nu6-2">There are no changes to the block version number or format for NU6.2.</li>
+<li class="nu-nu6-3">There are no changes to the block version number or format for NU6.3.</li>
+</ul>
+</div>
+
+<p>These are the changes in relation to Bitcoin version 4 blocks as described in <a class="ref" href="#Bitcoin-Block">[Bitcoin-Block]</a>:</p>
+<ul>
+<li>Block versions less than \(4\) are not supported.</li>
+<li>
+<p>These fields were added:</p>
+<ul>
+<li>\(\hashReserved\)<span class="nu-sapling"> / \(\hashFinalSaplingRoot\)</span><span class="nu-heartwood"> / \(\hashLightClientRoot\)</span><span class="nu-nu5"> / \(\hashBlockCommitments\)</span></li>
+<li>\(\solutionSize\)</li>
+<li>\(\solution\)</li>
+</ul>
+</li>
+<li>The type of the \(\nNonce\) field changed from <code>uint32</code> to <code>byte[32]</code>.</li>
+<li>The maximum block size was doubled to \(2000000\) bytes.</li>
+</ul>
+
+</section>
+
+<section id="pow">
+<h2>7.7. Proof of Work</h2>
+
+<p>The proof-of-work of Zcash is Equihash <a class="ref" href="#BK2016">[BK2016]</a>. The original reasons for the change of the proof-of-work from the \(\SHAFulld\) that is used in Bitcoin are described in <a class="ref" href="#WG2016">[WG2016]</a>.</p>
+
+<p>A block satisfies the proof-of-work if and only if:</p>
+<ul>
+<li>The \(\solution\) field is the encoding of a valid Equihash solution, as specified in <a href="#equihash">Equihash</a>.</li>
+<li>The block header satisfies the difficulty check, as specified in <a href="#difficulty">Difficulty filter</a>.</li>
+</ul>
+
+<section id="equihash">
+<h3>7.7.1. Equihash</h3>
+
+<p>The parameters of an instance of the <dfn>Equihash</dfn> algorithm are the positive integers \(n\) and \(k\), such that \(n\) is a multiple of \(k+1\). We assume that \(k \geq 3\), \(n \leq 512\), and \((n \mult \floor{\frac{512}{n}}) \bmod 8 = 0\).</p>
+
+<p>The Equihash parameters for Mainnet and Testnet are \(n = 200, k = 9\).</p>
+
+<p>Equihash is based on a variation of the Generalized Birthday Problem <a class="ref" href="#AR2017">[AR2017]</a>: given a sequence \(X_\barerange{1}{\rmN}\) of \(n\)-bit strings, find \(2^k\) different \(X_{i_j}\) such that \(\sxor{j=1}{2^k} X_{i_j} = 0\).</p>
+
+<p>In Equihash, \(\rmN = 2^{\frac{n}{k+1}+1}\), and the sequence \(X_\barerange{1}{\rmN}\) is derived from the block header and a nonce.</p>
+
+<p>Let \(\powheader := \Justthebox[-5.2ex]{\powheaderbox}\)</p>
+
+<p>For \(i \in \range{1}{N}\), let \(X_i = \EquihashGen{n, k}(\powheader, i)\).</p>
+
+<p>\(\EquihashGen{}\) is instantiated in <a href="concrete.html#equihashgen">Equihash Generator</a>.</p>
+
+<p>Define \(\ItoBEBSP{} \typecolon (\ell \typecolon \Nat) \times \binaryrange{\ell} \rightarrow \bitseq{\ell}\) as in <a href="concrete.html#endian">Integers, Bit Sequences, and Endianness</a>.</p>
+
+<p>A <dfn>valid Equihash solution</dfn> is then a sequence \(i \typecolon \range{1}{N}^{2^k}\) of <em>different</em> indices that satisfies these conditions:</p>
+
+<p><strong class="verbatim">Generalized Birthday condition</strong> \(\vxor{j=1}{2^k} X_{i_j} = 0\).</p>
+
+<p><strong class="verbatim">Algorithm Binding conditions</strong></p>
+<ul>
+<li>For all \(r \in \range{1}{k\!-\!1}\), for all \(w \in \binaryrange{k-r}:
+        \smash{\vxor{j=1}{2^r}} X_{i_{w \mult \scalebox{0.65}[0.6]{$2^r$} + j}}\) has \(\frac{n \mult r}{k+1}\) leading zeros; and</li>
+<li>For all \(r \in \range{1}{k}\), for all \(w \in \binaryrange{k-r}:
+        i_{w \mult 2^r + 1 .. w \mult 2^r + 2^{r-1}} &lt;
+        i_{w \mult 2^r + 2^{r-1} + 1 .. w \mult 2^r + 2^r}\) lexicographically.</li>
+</ul>
+
+<div class="note">
+<p><strong class="verbatim">Notes:</strong></p>
+<ul>
+<li>These conditions do not include a difficulty condition. The reason is that here we define the validity of an Equihash solution independently of difficulty.</li>
+<li>In previous versions of this specification, the range of \(r\) was incorrectly specified to be \(\range{1}{k\!-\!1}\) for the two parts of the algorithm binding condition. The implementation in zcashd was as intended.</li>
+</ul>
+</div>
+
+<p>An Equihash solution with \(n = 200\) and \(k = 9\) is encoded in the \(\solution\) field of a block header as follows:</p>
+
+<table class="bitlayout verbatim">
+<tr><td>\(\ItoBEBSP{21}(i_1-1)\)</td><td>\(\ItoBEBSP{21}(i_2-1)\)</td><td>\(\cdots\)</td><td>\(\ItoBEBSP{21}(i_{512}-1)\)</td></tr>
+</table>
+
+<p>As specified in <a href="concrete.html#bitlayout">Bit layout diagrams</a>, the bits in the diagram above are in the order from most significant to least significant in each byte. For example, if the first \(3\) elements of \(i\) are \([69, 42, 2^{21}]\), then the bit array that corresponds to these elements is:</p>
+
+<table class="bitlayout verbatim">
+<tr><td colspan="21">\(\ItoBEBSP{21}(68)\)</td><td colspan="21">\(\ItoBEBSP{21}(41)\)</td><td colspan="21">\(\ItoBEBSP{21}(2^{21}-1)\)</td></tr>
+<tr><td>\(0\)</td><td>\(0\)</td><td>\(0\)</td><td>\(0\)</td><td>\(0\)</td><td>\(0\)</td><td>\(0\)</td><td>\(0\)</td><td>\(0\)</td><td>\(0\)</td><td>\(0\)</td><td>\(0\)</td><td>\(0\)</td><td>\(0\)</td><td>\(1\)</td><td>\(0\)</td><td>\(0\)</td><td>\(0\)</td><td>\(1\)</td><td>\(0\)</td><td>\(0\)</td>
+<td>\(0\)</td><td>\(0\)</td><td>\(0\)</td><td>\(0\)</td><td>\(0\)</td><td>\(0\)</td><td>\(0\)</td><td>\(0\)</td><td>\(0\)</td><td>\(0\)</td><td>\(0\)</td><td>\(0\)</td><td>\(0\)</td><td>\(0\)</td><td>\(0\)</td><td>\(1\)</td><td>\(0\)</td><td>\(1\)</td><td>\(0\)</td><td>\(0\)</td><td>\(1\)</td>
+<td>\(1\)</td><td>\(1\)</td><td>\(1\)</td><td>\(1\)</td><td>\(1\)</td><td>\(1\)</td><td>\(1\)</td><td>\(1\)</td><td>\(1\)</td><td>\(1\)</td><td>\(1\)</td><td>\(1\)</td><td>\(1\)</td><td>\(1\)</td><td>\(1\)</td><td>\(1\)</td><td>\(1\)</td><td>\(1\)</td><td>\(1\)</td><td>\(1\)</td><td>\(1\)</td></tr>
+<tr><td colspan="8">8-bit \(0\)</td><td colspan="8">8-bit \(2\)</td><td colspan="8">8-bit \(32\)</td><td colspan="8">8-bit \(0\)</td><td colspan="8">8-bit \(10\)</td><td colspan="8">8-bit \(127\)</td><td colspan="8">8-bit \(255\)</td><td colspan="7">\(\cdots\)</td></tr>
+</table>
+
+<p>Thus the first \(7\) bytes of \(\solution\) are \([0, 2, 32, 0, 10, 127, 255]\).</p>
+
+<div class="note">
+<p><strong class="verbatim">Note:</strong> \(\ItoBEBSP{}\) is big-endian, but the integer field encodings in \(\powheader\) and in the instantiation of \(\EquihashGen{}\) are little-endian. This is the rationale: little-endian serialization of block headers is consistent with Bitcoin. But if the order of bits in the solution encoding is little-endian, bit-reversal is necessary (and not only a shift).</p>
+</div>
+
+</section>
+
+<section id="difficulty">
+<h3>7.7.2. Difficulty filter</h3>
+
+<p>Let \(\ToTarget\) be as defined in <a href="#nbits">nBits conversion</a>.</p>
+
+<p>Difficulty is defined in terms of a target threshold. The target threshold is adjusted for each block by the algorithm that is defined in <a href="#diffadjustment">Difficulty adjustment</a>.</p>
+
+<p>The difficulty filter is the same as in Bitcoin. It is calculated with \(\SHAFulld\) on the full block header (including \(\solutionSize\) and \(\solution\)). The result is interpreted as a \(256\)-bit integer that is represented in little-endian byte order. This integer <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be less than or equal to the target threshold that is given by \(\ToTarget(\nBitsField)\).</p>
+
+</section>
+
+<section id="diffadjustment">
+<h3>7.7.3. Difficulty adjustment</h3>
+
+<p>The desired time between blocks is called the <dfn>target block spacing</dfn>. Zcash has a difficulty adjustment algorithm that is based on DigiShield v3/v4 <a class="ref" href="#DigiByte-PoW">[DigiByte-PoW]</a>, with simplifications and changed parameters. This algorithm is used to adjust the difficulty, with the desired target block spacing as the target. The difficulty adjustment occurs after each block. This is different from Bitcoin.</p>
+
+<p>These constants are specified in <a href="concrete.html#constants">Constants</a>:</p>
+<ul>
+<li>\(\PoWLimit\)</li>
+<li>\(\PreBlossomHalvingInterval\)</li>
+<li class="nu-nu7">\(\PreNUSevenPoWAveragingWindow\)</li>
+<li class="nu-nu7">\(\PostNUSevenPoWAveragingWindow\)</li>
+<li>\(\PoWMaxAdjustDown\)</li>
+<li>\(\PoWMaxAdjustUp\)</li>
+<li>\(\PoWDampingFactor\)</li>
+<li>\(\PreBlossomPoWTargetSpacing\)</li>
+<li class="nu-blossom">\(\PostBlossomPoWTargetSpacing\)</li>
+<li class="nu-nu7">\(\PostNUSevenPoWTargetSpacing\)</li>
+<li class="nu-nu7">\(\NUSevenActivationHeight\)</li>
+</ul>
+
+<p>Let \(\ToCompact\) and \(\ToTarget\) be as defined in <a href="#nbits">nBits conversion</a>.</p>
+
+<p>Let \(\nTime(\BlockHeight)\) be the value of the \(\nTimeField\) field in the header of the block at block height \(\BlockHeight\).</p>
+
+<p>Let \(\nBits(\BlockHeight)\) be the value of the \(\nBitsField\) field in the header of the block at block height \(\BlockHeight\).</p>
+
+<p>Block header fields are specified in <a href="#blockheader">Block Header Encoding and Consensus</a>.</p>
+
+<p>Define:</p>
+<ul class="verbatim">
+<li>\(\mean(S) := \hfrac{\ssum{i=1}{\length(S)} S_i}{\length(S)}\)</li>
+<li>\(\median(S) := \sorted(S)_{\sceiling{(\length(S)+1) / 2}}\)</li>
+<li>\(\bound{\Lower}{\Upper}(x) := \maximum(\Lower, \minimum(\Upper, x))\)</li>
+<li>\(\trunc{x} := \begin{cases}
+          \floor{x},&amp;\caseif x \geq 0 \\
+          -\floor{-x},&amp;\caseotherwise
+        \end{cases}\)</li>
+<li class="nu-blossom">\(\IsBlossomActivated(\BlockHeight \typecolon \Nat) := (\BlockHeight \geq \BlossomActivationHeight)\)</li>
+<li class="nu-blossom">\(\BlossomPoWTargetSpacingRatio := \hfrac{\PreBlossomPoWTargetSpacing}{\PostBlossomPoWTargetSpacing}\)</li>
+<li class="nu-blossom">\(\PostBlossomHalvingInterval := \floor{\PreBlossomHalvingInterval \mult \BlossomPoWTargetSpacingRatio}\)</li>
+<li class="nu-nu7">\(\IsNUSevenActivated(\BlockHeight \typecolon \Nat) := (\BlockHeight \geq \NUSevenActivationHeight)\)</li>
+<li class="nu-nu7">\(\NUSevenPoWTargetSpacingRatio := \hfrac{\PostBlossomPoWTargetSpacing}{\PostNUSevenPoWTargetSpacing}\)</li>
+<li class="nu-nu7">\(\CombinedPoWTargetSpacingRatio := \BlossomPoWTargetSpacingRatio \mult \NUSevenPoWTargetSpacingRatio\)</li>
+<li class="nu-nu7">\(\PostNUSevenHalvingInterval := \floor{\PostBlossomHalvingInterval \mult \NUSevenPoWTargetSpacingRatio}\)</li>
+<li class="nu-blossom">\(\PoWTargetSpacingFunc(\BlockHeight \typecolon \Nat) :=\)<br>
+\(\begin{cases}
+          \PreBlossomPoWTargetSpacing,&amp;\caseif \text{not } \IsBlossomActivated(\BlockHeight) \\
+          \PostBlossomPoWTargetSpacing,&amp;\nuseven{\caseif \IsBlossomActivated(\BlockHeight)} \\[-0.8ex]
+          &amp;\nuseven{\text{ and not } \IsNUSevenActivated(\BlockHeight)}\! \\
+          \nuseven{\PostNUSevenPoWTargetSpacing,}&amp;\nuseven{\caseotherwise}
+        \end{cases}\)</li>
+<li class="nu-nu7">\(\PoWAveragingWindow(\BlockHeight \typecolon \Nat) :=\)<br>
+\(\begin{cases}
+          \PreNUSevenPoWAveragingWindow,&amp;\caseif \text{not } \IsNUSevenActivated(\BlockHeight) \\
+          \PostNUSevenPoWAveragingWindow,&amp;\caseotherwise
+        \end{cases}\)</li>
+<li>\(\AveragingWindowTimespan\blossom{(\BlockHeight \typecolon \Nat)} :=\)<br>
+\(\PoWAveragingWindow(\BlockHeight) \mult \PoWTargetSpacingFunc(\BlockHeight)\)</li>
+<li>\(\MinActualTimespan\blossom{(\BlockHeight \typecolon \Nat)} := \floor{\AveragingWindowTimespan\blossom{(\BlockHeight)} \mult (1 - \PoWMaxAdjustUp)}\)</li>
+<li>\(\MaxActualTimespan\blossom{(\BlockHeight \typecolon \Nat)} := \floor{\AveragingWindowTimespan\blossom{(\BlockHeight)} \mult (1 + \PoWMaxAdjustDown)}\)</li>
+<li>\(\MedianTime(\BlockHeight \typecolon \Nat) :=
+          \median(\listcomp{\nTime(i) \for i \from \maximum(0, \BlockHeight - \PoWMedianBlockSpan) \upto \BlockHeight - 1})\)</li>
+<li>\(\ActualTimespan(\BlockHeight \typecolon \Nat) :=\)<br>
+\(\MedianTime(\BlockHeight) - \MedianTime(\BlockHeight - \PoWAveragingWindow(\BlockHeight))\)</li>
+<li>\(\ActualTimespanDamped(\BlockHeight \typecolon \Nat) :=\)<br>
+\(\AveragingWindowTimespan\blossom{(\BlockHeight)} + \trunc{\hfrac{\ActualTimespan(\BlockHeight) - \AveragingWindowTimespan\blossom{(\BlockHeight)}}{\PoWDampingFactor}}\)</li>
+<li>\(\ActualTimespanBounded(\BlockHeight \typecolon \Nat) := \bound{\MinActualTimespan\blossom{(\BlockHeight)}}{\MaxActualTimespan\blossom{(\BlockHeight)}}(\ActualTimespanDamped(\BlockHeight))\)</li>
+<li>\(\MeanTarget(\BlockHeight \typecolon \Nat) :=\)<br>
+\(\begin{cases}
+          \PoWLimit, \hspace{16em}\text{if } \BlockHeight \leq \PoWAveragingWindow\nuseven{(\BlockHeight)} \\
+          \mean(\listcomp{\!\ToTarget(\nBits(i)\kern-0.1em) \for i \from \BlockHeight\!-\!\PoWAveragingWindow\nuseven{(\BlockHeight)} \upto \BlockHeight\!-\!1\!}),\\
+                     \hspace{20.7em}\text{otherwise.}
+        \end{cases}\)</li>
+</ul>
+
+<p>The target threshold for a given block height \(\BlockHeight\) is then calculated as:</p>
+<ul class="verbatim">
+<li>\(\Threshold(\BlockHeight \typecolon \Nat) :=\)<br>
+\(\begin{cases}
+               \PoWLimit, \hspace{16em}\text{if } \BlockHeight \leq \PoWAveragingWindow\nuseven{(\BlockHeight)} \\
+               \minimum(\PoWLimit, \floor{\hfrac{\MeanTarget(\BlockHeight)}{\AveragingWindowTimespan\blossom{(\BlockHeight)}}}
+                                   \mult \ActualTimespanBounded(\BlockHeight)),\\
+                          \hspace{20.7em}\text{otherwise}
+             \end{cases}\)</li>
+<li>\(\ThresholdBits(\BlockHeight \typecolon \Nat) := \ToCompact(\Threshold(\BlockHeight))\).</li>
+</ul>
+
+<div class="note">
+<p><strong class="verbatim">Notes:</strong></p>
+<ul>
+<li>
+<p>This convention applies to the height parameters to the functions in the list that follows. Only information from blocks <em>before</em> the given block height is used in these functions.</p>
+<ul>
+<li>\(\MedianTime\)</li>
+<li>\(\MeanTarget\)</li>
+<li>\(\ActualTimespan\)</li>
+<li>\(\ActualTimespanDamped\)</li>
+<li>\(\ActualTimespanBounded\)</li>
+<li>\(\Threshold\)</li>
+<li>\(\ThresholdBits\)</li>
+</ul>
+</li>
+<li>When the \(\median\) function is applied to a sequence of even length, the first element of the second half of the sequence is taken. (This only occurs in the definition of \(\MedianTime\) during the first \(\PoWMedianBlockSpan - 1\) blocks of the block chain.) This agrees with the zcashd implementation. But it was not specified correctly in versions of this specification before <a href="https://zips.z.cash/protocol/protocol.pdf#2019.0.0">v2019.0.0</a>.</li>
+</ul>
+</div>
+
+<p>On Testnet from block height \(299188\) onward, the difficulty adjustment algorithm is changed so that minimum-difficulty blocks are possible, as described in <a class="ref" href="#ZIP-205">[ZIP-205]</a>. <span class="nu-blossom">With the Blossom network upgrade, the minimum-difficulty time threshold changes to \(6\) times the target block spacing, as described in <a class="ref" href="#ZIP-208">[ZIP-208]</a>.</span> <span class="nu-nu7">With the NU7 network upgrade, it changes to \(18\) times the target block spacing, as described in <a class="ref" href="#ZIP-218">[ZIP-218]</a>. As a result, it stays \(450\) seconds at the \(25\)-second target block spacing.</span> These changes do not apply to Mainnet.</p>
+
+</section>
+
+<section id="nbits">
+<h3>7.7.4. nBits conversion</h3>
+
+<p>Deterministic conversions between a <dfn>target threshold</dfn> and a “compact” nBits value are not fully defined in the Bitcoin documentation <a class="ref" href="#Bitcoin-nBits">[Bitcoin-nBits]</a>. Thus we define them here:</p>
+<ul class="verbatim">
+<li>\(\size(x) := \ceiling{\hfrac{\bitlength(x)}{8}}\)</li>
+<li>\(\mantissa(x) := \floor{x \mult 256^{3 - \size(x)}}\)</li>
+<li>\(\ToCompact(x) := \begin{cases}
+          \mantissa(x) + 2^{24} \smult \size(x),&amp;\caseif \mantissa(x) &lt; 2^{23} \\
+          \floor{\hfrac{\mantissa(x)}{256}} + 2^{24} \smult (\size(x)+1),&amp;\caseotherwise
+        \end{cases}\)</li>
+<li>\(\ToTarget(x) := \begin{cases}
+          0,&amp;\caseif x \band 2^{23} = 2^{23} \\
+          (x \band (2^{23}-1)) \mult 256^{\floor{x / 2^{24}} - 3},&amp;\caseotherwise.
+        \end{cases}\)</li>
+</ul>
+
+</section>
+
+<section id="workdef">
+<h3>7.7.5. Definition of Work</h3>
+
+<p>As explained in <a href="concepts.html#blockchain">The Block Chain</a>, a node selects the “best” block chain that is visible to it. To do this, the node finds the chain of valid blocks that has the greatest total work.</p>
+
+<p>Let \(\ToTarget\) be as defined in <a href="#nbits">nBits conversion</a>.</p>
+
+<p>The work of a block that has the value \(\nBits\) for the \(\nBitsField\) field in its block header is defined as \(\floor{\hfrac{2^{256}}{\ToTarget(\nBits) + 1}}\).</p>
+
+</section>
+
+</section>
+
+<section id="subsidies">
+<h2>7.8. Calculating Block Subsidy, Funding Streams, Lockbox Disbursement, and Founders' Reward</h2>
+
+<p>The block subsidy, the miner subsidy, the Founders' Reward<span class="nu-canopy">, and the funding streams</span> are defined in <a href="concepts.html#subsidyconcepts">Block Subsidy, Funding Streams, and Founders' Reward</a>. Their amounts in zatoshi are calculated from the block height with the formulae below.</p>
+
+<p>Let the constants \(\SlowStartInterval\), \(\PreBlossomHalvingInterval\), <span class="nu-blossom">\(\BlossomActivationHeight\), </span><span class="nu-nu7">\(\NUSevenActivationHeight\), \(\LNTwoScaled\), \(\NSMReissuanceHeight\), </span>\(\MaxBlockSubsidy\), and \(\FoundersFraction\) be as defined in <a href="concrete.html#constants">Constants</a>. <span class="nu-blossom">Let \(\PostBlossomHalvingInterval\)<span class="nu-nu7"> and \(\PostNUSevenHalvingInterval\)</span> be as defined in <a href="#diffadjustment">Difficulty adjustment</a>.</span></p>
+
+<p class="nu-canopy">Let \(\FundingStreams\) be as specified in <a href="#zip214fundingstreams">ZIP 214 Funding Streams</a>.</p>
+
+<p class="nu-nu7">Let \(\NSMValueBalance\) be as defined in <a href="abstract.html#chainvaluepoolbalances">Chain Value Pool Balances</a>.</p>
+
+<p class="nu-nu6-1">Let \(\ZIPTwoSevenOneActivationHeight\) and \(\ZIPTwoSevenOneDisbursementAmount\) be as defined in <a class="ref" href="#ZIP-271">[ZIP-271]</a>.</p>
+
+<ul>
+<li class="verbatim">\(\SlowStartShift \typecolon \Nat := \hfrac{\SlowStartInterval}{2}\)</li>
+<li class="verbatim">\(\SlowStartRate \typecolon \Nat := \hfrac{\MaxBlockSubsidy}{\SlowStartInterval}\)</li>
+<li class="verbatim nu-blossom">\(\BlossomAdjustment \typecolon \Rat := \hfrac{\BlossomActivationHeight - \SlowStartShift}{\PreBlossomHalvingInterval}\)</li>
+<li class="verbatim nu-nu7">\(\NUSevenAdjustment \typecolon \Rat := \BlossomAdjustment + \hfrac{\NUSevenActivationHeight - \BlossomActivationHeight}{\PostBlossomHalvingInterval}\)</li>
+<li class="verbatim">\(\Halving(\BlockHeight \typecolon \Nat) :=\)<br>
+\(\begin{cases}
+          0,&amp;\caseif \BlockHeight &lt; \SlowStartShift \\
+          \floor{\hfrac{\BlockHeight - \SlowStartShift}{\PreBlossomHalvingInterval}}\kern-0.25em,&amp;\blossom{\caseif \text{not } \IsBlossomActivated(\BlockHeight)} \\[1.2ex]
+          \blossom{\floor{\BlossomAdjustment + \hfrac{\BlockHeight - \BlossomActivationHeight}{\PostBlossomHalvingInterval}}\kern-0.3em,}&amp;\blossom{\nuseven{\caseif \IsBlossomActivated(\BlockHeight)}} \\[-1.8ex]
+          &amp;\nuseven{\text{ and not } \IsNUSevenActivated(\BlockHeight)}\! \\[1.2ex]
+          \nuseven{\floor{\NUSevenAdjustment + \hfrac{\BlockHeight - \NUSevenActivationHeight}{\PostNUSevenHalvingInterval}}\kern-0.3em,}&amp;\nuseven{\caseotherwise}
+        \end{cases}\)</li>
+<li class="verbatim">\(\nuseven{\ScheduledBlockSubsidy}(\BlockHeight \typecolon \Nat) :=\)<br>
+\(\begin{cases}
+          \SlowStartRate \mult \BlockHeight,&amp;\caseif \BlockHeight &lt; \SlowStartShift \\[1.2ex]
+          \SlowStartRate \mult (\BlockHeight + 1),&amp;\caseif \SlowStartShift \leq \BlockHeight \\[-0.8ex]
+                                                  &amp;\text{ and } \BlockHeight &lt; \SlowStartInterval \\[1.2ex]
+          \floor{\hfrac{\MaxBlockSubsidy}{2^{\Halving(\BlockHeight)}}}\kern-0.25em,&amp;\caseif \SlowStartInterval \leq \BlockHeight \\[-1.4ex]
+                                                                                   &amp;\blossom{\text{ and not } \IsBlossomActivated(\BlockHeight)}\! \\[1.2ex]
+          \blossom{\floor{\hfrac{\MaxBlockSubsidy}{\BlossomPoWTargetSpacingRatio \mult 2^{\Halving(\BlockHeight)}}}\kern-0.25em,}&amp;\blossom{\nuseven{\caseif \IsBlossomActivated(\BlockHeight)}} \\[-1.8ex]
+                                                                                   &amp;\nuseven{\text{ and not } \IsNUSevenActivated(\BlockHeight)}\! \\[1.2ex]
+          \nuseven{\floor{\hfrac{\MaxBlockSubsidy}{\CombinedPoWTargetSpacingRatio \mult 2^{\Halving(\BlockHeight)}}}\kern-0.25em,}&amp;\nuseven{\caseotherwise}
+        \end{cases}\)</li>
+<li class="verbatim nu-nu7">\(\HalvingIntervalFunc(\BlockHeight \typecolon \Nat) := \begin{cases}
+          \PostBlossomHalvingInterval,&amp;\caseif \text{not } \IsNUSevenActivated(\BlockHeight) \\
+          \PostNUSevenHalvingInterval,&amp;\caseotherwise
+        \end{cases}\)</li>
+<li class="verbatim nu-nu7">\(\BlockSubsidyFraction(\BlockHeight \typecolon \Nat) \typecolon \Rat :=
+           \hfrac{\floor{\LNTwoScaled / \HalvingIntervalFunc(\BlockHeight)}}{10^{10}}\)</li>
+<li class="verbatim nu-nu7">\(\AdditionalBlockSubsidy(\BlockHeight \typecolon \Nat) :=\)<br>
+\(\begin{cases}
+          0,&amp;\caseif \BlockHeight &lt; \NSMReissuanceHeight \\[1ex]
+          \mathsf{ceiling}\big(\BlockSubsidyFraction(\BlockHeight) \mult \\[-0.4ex]
+          \hspace{4em} \NSMValueBalance(\BlockHeight - 1)\big),&amp;\caseotherwise
+        \end{cases}\)</li>
+<li class="verbatim nu-nu7">\(\BlockSubsidy(\BlockHeight \typecolon \Nat) := \ScheduledBlockSubsidy(\BlockHeight) + \AdditionalBlockSubsidy(\BlockHeight)\)</li>
+<li class="verbatim">\(\FoundersReward(\BlockHeight \typecolon \Nat) := \begin{cases}
+          \BlockSubsidy(\BlockHeight) \mult \FoundersFraction,&amp;\caseif \Halving(\BlockHeight) &lt; 1 \\
+          0,&amp;\caseotherwise
+        \end{cases}\)</li>
+<li class="verbatim nu-canopy">for \(\fs \in \FundingStreams\), \(\fsValue(\BlockHeight) :=\)<br>
+\(\begin{cases}
+          0,&amp;\caseif \BlockHeight &lt; \CanopyActivationHeight \\
+          \floor{\BlockSubsidy(\BlockHeight) \mult
+            \hfrac{\fsNumerator}{\fsDenominator}},&amp;\caseif \fsStartHeight \leq \BlockHeight
+                                                   \text{ and } \BlockHeight &lt; \fsEndHeight \\
+          0,&amp;\caseotherwise
+        \end{cases}\)</li>
+<li class="verbatim nu-nu6">\(\totalDeferredOutput(\BlockHeight) := \ssum{\fs\, \in\, \FundingStreams \;:\; \fsRecipient(\BlockHeight) \;=\; \DeferredPoolRecipient}{} \fsValue(\BlockHeight)\)</li>
+<li class="verbatim nu-nu6-1">\(\totalDeferredInput(\BlockHeight) := \begin{cases}
+           \ZIPTwoSevenOneDisbursementAmount,&amp;\caseif \BlockHeight = \ZIPTwoSevenOneActivationHeight \\
+           0,&amp;\caseotherwise.
+         \end{cases}\)</li>
+<li class="verbatim">\(\MinerSubsidy(\BlockHeight) := \BlockSubsidy(\BlockHeight) - \FoundersReward(\BlockHeight)
+           \canopy{\,- \ssum{\fs\, \in\, \FundingStreams}{} \fsValue(\BlockHeight)}\).</li>
+<li class="nu-nu7">\(\TransactionFees(\BlockHeight \typecolon \Nat) \typecolon \range{0}{\MAXMONEY} :=\) the total value in zatoshi of the transaction fees that are paid by the non-coinbase transactions in the block at block height \(\BlockHeight\)</li>
+<li class="verbatim nu-nu7">\(\NSMFeeContribution(\BlockHeight \typecolon \Nat) := \floor{\hfrac{6 \mult \TransactionFees(\BlockHeight)}{10}}\)</li>
+<li class="verbatim nu-nu7">\(\MinerFees(\BlockHeight \typecolon \Nat) := \TransactionFees(\BlockHeight) - \NSMFeeContribution(\BlockHeight)\).</li>
+</ul>
+
+<div class="note nu-nu7">
+<p><strong class="verbatim">Non-normative note:</strong> In <a class="ref" href="#ZIP-235">[ZIP-235]</a>, \(\NSMFeeContribution(\BlockHeight)\) is written as \(6 \mult q + \floor{6 \mult r / 10}\). In that formula, \(q\) is the quotient and \(r\) is the remainder of \(\TransactionFees(\BlockHeight)\) divided by \(10\). That formula is equal to the definition above. With that formula, it is not necessary to calculate \(6 \mult \TransactionFees(\BlockHeight)\). In an implementation where \(\MAXMONEY\) is the upper limit of the amounts, this product can be greater than \(\MAXMONEY\). \(\NSMFeeContribution(\BlockHeight)\) is removed from circulation into the NSM Value Balance that is defined in <a href="abstract.html#chainvaluepoolbalances">Chain Value Pool Balances</a>.</p>
+</div>
+
+</section>
+
+<section id="foundersreward">
+<h2>7.9. Payment of Founders' Reward</h2>
+
+<p>The Founders' Reward is paid by a transparent output in the coinbase transaction. It is paid to one of \(\NumFounderAddresses\) transparent addresses. The address depends on the block height.</p>
+
+<p>For Mainnet, \(\FounderAddressList_{\oneto{\NumFounderAddresses}}\) is:</p>
+<table class="verbatim">
+<tr><td>[</td><td>\(\ascii{t3Vz22vK5z2LcKEdg16Yv4FFneEL1zg9ojd}\), \(\ascii{t3cL9AucCajm3HXDhb5jBnJK2vapVoXsop3}\),</td></tr>
+<tr><td></td><td>\(\ascii{t3fqvkzrrNaMcamkQMwAyHRjfDdM2xQvDTR}\), \(\ascii{t3TgZ9ZT2CTSK44AnUPi6qeNaHa2eC7pUyF}\),</td></tr>
+<tr><td></td><td>\(\ascii{t3SpkcPQPfuRYHsP5vz3Pv86PgKo5m9KVmx}\), \(\ascii{t3Xt4oQMRPagwbpQqkgAViQgtST4VoSWR6S}\),</td></tr>
+<tr><td></td><td>\(\ascii{t3ayBkZ4w6kKXynwoHZFUSSgXRKtogTXNgb}\), \(\ascii{t3adJBQuaa21u7NxbR8YMzp3km3TbSZ4MGB}\),</td></tr>
+<tr><td></td><td>\(\ascii{t3K4aLYagSSBySdrfAGGeUd5H9z5Qvz88t2}\), \(\ascii{t3RYnsc5nhEvKiva3ZPhfRSk7eyh1CrA6Rk}\),</td></tr>
+<tr><td></td><td>\(\ascii{t3Ut4KUq2ZSMTPNE67pBU5LqYCi2q36KpXQ}\), \(\ascii{t3ZnCNAvgu6CSyHm1vWtrx3aiN98dSAGpnD}\),</td></tr>
+<tr><td></td><td>\(\ascii{t3fB9cB3eSYim64BS9xfwAHQUKLgQQroBDG}\), \(\ascii{t3cwZfKNNj2vXMAHBQeewm6pXhKFdhk18kD}\),</td></tr>
+<tr><td></td><td>\(\ascii{t3YcoujXfspWy7rbNUsGKxFEWZqNstGpeG4}\), \(\ascii{t3bLvCLigc6rbNrUTS5NwkgyVrZcZumTRa4}\),</td></tr>
+<tr><td></td><td>\(\ascii{t3VvHWa7r3oy67YtU4LZKGCWa2J6eGHvShi}\), \(\ascii{t3eF9X6X2dSo7MCvTjfZEzwWrVzquxRLNeY}\),</td></tr>
+<tr><td></td><td>\(\ascii{t3esCNwwmcyc8i9qQfyTbYhTqmYXZ9AwK3X}\), \(\ascii{t3M4jN7hYE2e27yLsuQPPjuVek81WV3VbBj}\),</td></tr>
+<tr><td></td><td>\(\ascii{t3gGWxdC67CYNoBbPjNvrrWLAWxPqZLxrVY}\), \(\ascii{t3LTWeoxeWPbmdkUD3NWBquk4WkazhFBmvU}\),</td></tr>
+<tr><td></td><td>\(\ascii{t3P5KKX97gXYFSaSjJPiruQEX84yF5z3Tjq}\), \(\ascii{t3f3T3nCWsEpzmD35VK62JgQfFig74dV8C9}\),</td></tr>
+<tr><td></td><td>\(\ascii{t3Rqonuzz7afkF7156ZA4vi4iimRSEn41hj}\), \(\ascii{t3fJZ5jYsyxDtvNrWBeoMbvJaQCj4JJgbgX}\),</td></tr>
+<tr><td></td><td>\(\ascii{t3Pnbg7XjP7FGPBUuz75H65aczphHgkpoJW}\), \(\ascii{t3WeKQDxCijL5X7rwFem1MTL9ZwVJkUFhpF}\),</td></tr>
+<tr><td></td><td>\(\ascii{t3Y9FNi26J7UtAUC4moaETLbMo8KS1Be6ME}\), \(\ascii{t3aNRLLsL2y8xcjPheZZwFy3Pcv7CsTwBec}\),</td></tr>
+<tr><td></td><td>\(\ascii{t3gQDEavk5VzAAHK8TrQu2BWDLxEiF1unBm}\), \(\ascii{t3Rbykhx1TUFrgXrmBYrAJe2STxRKFL7G9r}\),</td></tr>
+<tr><td></td><td>\(\ascii{t3aaW4aTdP7a8d1VTE1Bod2yhbeggHgMajR}\), \(\ascii{t3YEiAa6uEjXwFL2v5ztU1fn3yKgzMQqNyo}\),</td></tr>
+<tr><td></td><td>\(\ascii{t3g1yUUwt2PbmDvMDevTCPWUcbDatL2iQGP}\), \(\ascii{t3dPWnep6YqGPuY1CecgbeZrY9iUwH8Yd4z}\),</td></tr>
+<tr><td></td><td>\(\ascii{t3QRZXHDPh2hwU46iQs2776kRuuWfwFp4dV}\), \(\ascii{t3enhACRxi1ZD7e8ePomVGKn7wp7N9fFJ3r}\),</td></tr>
+<tr><td></td><td>\(\ascii{t3PkLgT71TnF112nSwBToXsD77yNbx2gJJY}\), \(\ascii{t3LQtHUDoe7ZhhvddRv4vnaoNAhCr2f4oFN}\),</td></tr>
+<tr><td></td><td>\(\ascii{t3fNcdBUbycvbCtsD2n9q3LuxG7jVPvFB8L}\), \(\ascii{t3dKojUU2EMjs28nHV84TvkVEUDu1M1FaEx}\),</td></tr>
+<tr><td></td><td>\(\ascii{t3aKH6NiWN1ofGd8c19rZiqgYpkJ3n679ME}\), \(\ascii{t3MEXDF9Wsi63KwpPuQdD6by32Mw2bNTbEa}\),</td></tr>
+<tr><td></td><td>\(\ascii{t3WDhPfik343yNmPTqtkZAoQZeqA83K7Y3f}\), \(\ascii{t3PSn5TbMMAEw7Eu36DYctFezRzpX1hzf3M}\),</td></tr>
+<tr><td></td><td>\(\ascii{t3R3Y5vnBLrEn8L6wFjPjBLnxSUQsKnmFpv}\), \(\ascii{t3Pcm737EsVkGTbhsu2NekKtJeG92mvYyoN}\) ]</td></tr>
+</table>
+
+<p>For Testnet, \(\FounderAddressList_{\oneto{\NumFounderAddresses}}\) is:</p>
+<table class="verbatim">
+<tr><td>[</td><td>\(\ascii{t2UNzUUx8mWBCRYPRezvA363EYXyEpHokyi}\), \(\ascii{t2N9PH9Wk9xjqYg9iin1Ua3aekJqfAtE543}\),</td></tr>
+<tr><td></td><td>\(\ascii{t2NGQjYMQhFndDHguvUw4wZdNdsssA6K7x2}\), \(\ascii{t2ENg7hHVqqs9JwU5cgjvSbxnT2a9USNfhy}\),</td></tr>
+<tr><td></td><td>\(\ascii{t2BkYdVCHzvTJJUTx4yZB8qeegD8QsPx8bo}\), \(\ascii{t2J8q1xH1EuigJ52MfExyyjYtN3VgvshKDf}\),</td></tr>
+<tr><td></td><td>\(\ascii{t2Crq9mydTm37kZokC68HzT6yez3t2FBnFj}\), \(\ascii{t2EaMPUiQ1kthqcP5UEkF42CAFKJqXCkXC9}\),</td></tr>
+<tr><td></td><td>\(\ascii{t2F9dtQc63JDDyrhnfpzvVYTJcr57MkqA12}\), \(\ascii{t2LPirmnfYSZc481GgZBa6xUGcoovfytBnC}\),</td></tr>
+<tr><td></td><td>\(\ascii{t26xfxoSw2UV9Pe5o3C8V4YybQD4SESfxtp}\), \(\ascii{t2D3k4fNdErd66YxtvXEdft9xuLoKD7CcVo}\),</td></tr>
+<tr><td></td><td>\(\ascii{t2DWYBkxKNivdmsMiivNJzutaQGqmoRjRnL}\), \(\ascii{t2C3kFF9iQRxfc4B9zgbWo4dQLLqzqjpuGQ}\),</td></tr>
+<tr><td></td><td>\(\ascii{t2MnT5tzu9HSKcppRyUNwoTp8MUueuSGNaB}\), \(\ascii{t2AREsWdoW1F8EQYsScsjkgqobmgrkKeUkK}\),</td></tr>
+<tr><td></td><td>\(\ascii{t2Vf4wKcJ3ZFtLj4jezUUKkwYR92BLHn5UT}\), \(\ascii{t2K3fdViH6R5tRuXLphKyoYXyZhyWGghDNY}\),</td></tr>
+<tr><td></td><td>\(\ascii{t2VEn3KiKyHSGyzd3nDw6ESWtaCQHwuv9WC}\), \(\ascii{t2F8XouqdNMq6zzEvxQXHV1TjwZRHwRg8gC}\),</td></tr>
+<tr><td></td><td>\(\ascii{t2BS7Mrbaef3fA4xrmkvDisFVXVrRBnZ6Qj}\), \(\ascii{t2FuSwoLCdBVPwdZuYoHrEzxAb9qy4qjbnL}\),</td></tr>
+<tr><td></td><td>\(\ascii{t2SX3U8NtrT6gz5Db1AtQCSGjrpptr8JC6h}\), \(\ascii{t2V51gZNSoJ5kRL74bf9YTtbZuv8Fcqx2FH}\),</td></tr>
+<tr><td></td><td>\(\ascii{t2FyTsLjjdm4jeVwir4xzj7FAkUidbr1b4R}\), \(\ascii{t2EYbGLekmpqHyn8UBF6kqpahrYm7D6N1Le}\),</td></tr>
+<tr><td></td><td>\(\ascii{t2NQTrStZHtJECNFT3dUBLYA9AErxPCmkka}\), \(\ascii{t2GSWZZJzoesYxfPTWXkFn5UaxjiYxGBU2a}\),</td></tr>
+<tr><td></td><td>\(\ascii{t2RpffkzyLRevGM3w9aWdqMX6bd8uuAK3vn}\), \(\ascii{t2JzjoQqnuXtTGSN7k7yk5keURBGvYofh1d}\),</td></tr>
+<tr><td></td><td>\(\ascii{t2AEefc72ieTnsXKmgK2bZNckiwvZe3oPNL}\), \(\ascii{t2NNs3ZGZFsNj2wvmVd8BSwSfvETgiLrD8J}\),</td></tr>
+<tr><td></td><td>\(\ascii{t2ECCQPVcxUCSSQopdNquguEPE14HsVfcUn}\), \(\ascii{t2JabDUkG8TaqVKYfqDJ3rqkVdHKp6hwXvG}\),</td></tr>
+<tr><td></td><td>\(\ascii{t2FGzW5Zdc8Cy98ZKmRygsVGi6oKcmYir9n}\), \(\ascii{t2DUD8a21FtEFn42oVLp5NGbogY13uyjy9t}\),</td></tr>
+<tr><td></td><td>\(\ascii{t2UjVSd3zheHPgAkuX8WQW2CiC9xHQ8EvWp}\), \(\ascii{t2TBUAhELyHUn8i6SXYsXz5Lmy7kDzA1uT5}\),</td></tr>
+<tr><td></td><td>\(\ascii{t2Tz3uCyhP6eizUWDc3bGH7XUC9GQsEyQNc}\), \(\ascii{t2NysJSZtLwMLWEJ6MH3BsxRh6h27mNcsSy}\),</td></tr>
+<tr><td></td><td>\(\ascii{t2KXJVVyyrjVxxSeazbY9ksGyft4qsXUNm9}\), \(\ascii{t2J9YYtH31cveiLZzjaE4AcuwVho6qjTNzp}\),</td></tr>
+<tr><td></td><td>\(\ascii{t2QgvW4sP9zaGpPMH1GRzy7cpydmuRfB4AZ}\), \(\ascii{t2NDTJP9MosKpyFPHJmfjc5pGCvAU58XGa4}\),</td></tr>
+<tr><td></td><td>\(\ascii{t29pHDBWq7qN4EjwSEHg8wEqYe9pkmVrtRP}\), \(\ascii{t2Ez9KM8VJLuArcxuEkNRAkhNvidKkzXcjJ}\),</td></tr>
+<tr><td></td><td>\(\ascii{t2D5y7J5fpXajLbGrMBQkFg2mFN8fo3n8cX}\), \(\ascii{t2UV2wr1PTaUiybpkV3FdSdGxUJeZdZztyt}\) ]</td></tr>
+</table>
+
+<div class="note">
+<p><strong class="verbatim">Note:</strong> For Testnet only, the addresses from index \(4\) onward were changed from the addresses that were implemented at launch. This change is the result of an upgrade on Testnet, from block height \(53127\). <a class="ref" href="#Zcash-Issue2113">[Zcash-Issue2113]</a></p>
+</div>
+
+<p>Each address representation in \(\FounderAddressList\) is the representation of a transparent P2SH multisig address.</p>
+
+<p>Let \(\SlowStartShift\) and \(\Halving\) be as defined in the previous section.</p>
+
+<p>Define:</p>
+<ul class="verbatim">
+<li>\(\FounderAddressChangeInterval := \ceiling{\hfrac{\SlowStartShift + \PreBlossomHalvingInterval}{\NumFounderAddresses}}\)</li>
+<li class="nu-blossom">\(\FounderAddressAdjustedHeight(\BlockHeight \typecolon \Nat) :=\)<br>
+\(\begin{cases}
+                \BlockHeight, &amp;\caseif \text{ not } \IsBlossomActivated(\BlockHeight), \\
+                \BlossomActivationHeight + \floor{\hfrac{\BlockHeight - \BlossomActivationHeight}{\BlossomPoWTargetSpacingRatio}}, &amp;\caseotherwise
+              \end{cases}\)</li>
+<li>\(\FounderAddressIndex(\BlockHeight \typecolon \Nat) := 1 + \floor{\hfrac{\blossom{\FounderAddressAdjustedHeight(}\BlockHeight\blossom{)}}{\FounderAddressChangeInterval}}\)</li>
+<li>\(\FoundersRewardLastBlockHeight :=
+\blossom{\maximum\Of{\setof{\BlockHeight \typecolon \Nat \suchthat \Halving(\BlockHeight) &lt; 1}}}\).</li>
+</ul>
+
+<p>Let \(\FounderRedeemScriptHash(\BlockHeight \typecolon \Nat)\) be the standard redeem script hash for a P2SH multisig address, as specified in <a class="ref" href="#Bitcoin-Multisig">[Bitcoin-Multisig]</a>. This address is the P2SH multisig address that has the Base58Check form \(\FounderAddressList_{\,\FounderAddressIndex(\BlockHeight)}\).</p>
+
+<div class="note">
+<p><strong class="verbatim">Consensus rule:</strong> <span class="nu-canopy">[Pre-Canopy]</span> A coinbase transaction at \(\BlockHeight \in \range{1}{\FoundersRewardLastBlockHeight}\) <span class="kw" data-bcp14="MUST" tabindex="0">must</span> include a minimum of one output that satisfies these two conditions:</p>
+<ul>
+<li>The output pays exactly \(\FoundersReward(\BlockHeight)\) zatoshi.</li>
+<li>The \(\scriptPubKey\) of the output is a standard P2SH script of the form \(\ScriptOP{HASH160}\) \(\FounderRedeemScriptHash(\BlockHeight)\; \ScriptOP{EQUAL}\).</li>
+</ul>
+</div>
+
+<div class="note">
+<p><strong class="verbatim">Notes:</strong></p>
+<ul>
+<li>It is not necessary to pay a Founders' Reward in these cases:
+<ul>
+<li>for \(\BlockHeight &gt; \FoundersRewardLastBlockHeight\) (that is, after the first halving)</li>
+<li>for \(\BlockHeight = 0\) (that is, the genesis block)</li>
+<li class="nu-canopy">after Canopy activation</li>
+</ul></li>
+<li>There is no other special treatment for the Founders' Reward addresses. Other outputs to these addresses are possible, in coinbase transactions or in other transactions. In particular, it is valid that a coinbase transaction with \(\BlockHeight \in \range{1}{\FoundersRewardLastBlockHeight}\) has other outputs that do not satisfy the criterion in the consensus rule above. These other outputs can be to the same address. The condition is that a minimum of one output satisfies the criterion.</li>
+<li>The assertion \(\FounderAddressIndex(\FoundersRewardLastBlockHeight) \leq \NumFounderAddresses\) is true. Thus the Founders' Reward address index stays in range for the full period when the Founders' Reward is paid.</li>
+</ul>
+</div>
+
+<div class="note nu-blossom">
+<p><strong class="verbatim">Non-normative notes:</strong></p>
+<ul>
+<li>[Blossom onward] \(\FoundersRewardLastBlockHeight = 1046399\).</li>
+<li>It is not intended that Blossom has an effect on the total Founders' Reward, or on the effective period of its payment.</li>
+</ul>
+</div>
+
+</section>
+
+<section id="fundingstreams">
+<div class="nu-canopy">
+<h2 id="lockbox">7.10. Payment of Funding Streams, Deferred Lockbox, and Lockbox Disbursement</h2>
+
+<p>Let \(\PostBlossomHalvingInterval\) be as defined in <a href="#diffadjustment">Difficulty adjustment</a>.</p>
+
+<p>Let \(\Halving\) be as defined in <a href="#subsidies">Calculating Block Subsidy, Funding Streams, Lockbox Disbursement, and Founders' Reward</a>.</p>
+
+<p class="nu-nu6-1">Let \(\ZIPTwoSevenOneActivationHeight\), \(\ZIPTwoSevenOneDisbursementAmount\), \(\ZIPTwoSevenOneDisbursementChunks\), and \(\ZIPTwoSevenOneDisbursementAddress\) be as defined for the applicable network (Mainnet or Testnet) in <a class="ref" href="#ZIP-271">[ZIP-271]</a>.</p>
+
+<p>A consensus mechanism is defined in <a class="ref" href="#ZIP-207">[ZIP-207]</a>. With this mechanism, it is necessary for coinbase transactions to include funding stream outputs. The intention is to supply funds from issuance for Zcash development.</p>
+
+<p class="nu-nu6">This mechanism was extended in <a class="ref" href="#ZIP-2001">[ZIP-2001]</a>. With the extension, funds from issuance can also be sent into a reserve, the <dfn>deferred development fund lockbox</dfn>.</p>
+
+<p class="nu-nu6-1">A one-time disbursement of funds from this lockbox is defined in <a class="ref" href="#ZIP-271">[ZIP-271]</a>. The purpose of this disbursement is to support the Community And Coinholder Funding Model <a class="ref" href="#ZIP-1016">[ZIP-1016]</a>.</p>
+
+<p>The <dfn>funding streams</dfn> are paid to one of a pre-defined set of recipients. The recipient depends on the block height. Each recipient identifier is one of these:</p>
+<ul>
+<li>the string encoding of an address that is paid by an output in the coinbase transaction</li>
+<li class="nu-nu6">the identifier \(\DeferredPoolRecipient\)</li>
+</ul>
+<p class="nu-nu6">The identifier \(\DeferredPoolRecipient\) means that the value is paid into the deferred development fund lockbox.</p>
+
+<p>A funding stream \(\fs\) is defined by these items:</p>
+<ul>
+<li>a block subsidy fraction (represented as a numerator and a denominator)</li>
+<li>a start block height (inclusive)</li>
+<li>an end block height (exclusive)</li>
+<li>a sequence of recipients</li>
+</ul>
+<ul class="verbatim">
+<li>\(\fsNumerator \typecolon \PosInt\)</li>
+<li>\(\fsDenominator \typecolon \PosInt\)</li>
+<li>\(\fsStartHeight \typecolon \Nat\)</li>
+<li>\(\fsEndHeight \typecolon \Nat\)</li>
+<li>\(\fsRecipients \typecolon \typeexp{\big(\byteseqs\nusix{ \,\union\, \setof{\DeferredPoolRecipient}}\big)}{\PosInt}\).</li>
+</ul>
+
+<p>Define:</p>
+<ul class="verbatim">
+<li>\(\HeightForHalving(\HalvingNum \typecolon \PosInt) :=
+          \minimum\Of{\setof{\BlockHeight \typecolon \Nat \suchthat \Halving(\BlockHeight) = \HalvingNum}}\)</li>
+<li>\(\FSRecipientChangeInterval := \PostBlossomHalvingInterval / 48\)</li>
+<li class="nu-nu7">\(\PreNUSevenEquivalentHeight(\BlockHeight \typecolon \Nat) :=\)<br>
+\(\begin{cases}
+          \BlockHeight,&amp;\caseif \text{not } \IsNUSevenActivated(\BlockHeight) \\[1ex]
+          \NUSevenActivationHeight + \hfrac{\BlockHeight - \NUSevenActivationHeight}{\NUSevenPoWTargetSpacingRatio},&amp;\caseotherwise
+        \end{cases}\)</li>
+<li class="nu-nu7">\(\FSRecipientPeriod(\BlockHeight) :=\)<br>
+\(\floor{\hfrac{\PreNUSevenEquivalentHeight(\BlockHeight) - (\HeightForHalving(1) - \PostBlossomHalvingInterval)}{\FSRecipientChangeInterval}}\).</li>
+</ul>
+
+<div class="note nu-nu7">
+<p><strong class="verbatim">Note:</strong> \(\PreNUSevenEquivalentHeight(\BlockHeight)\) is a rational number. This number is the block height that the block at block height \(\BlockHeight\) has with this assumption: the blocks from NU7 activation onward are mined at the pre-NU7 target block spacing.</p>
+<p>In Revision 2 of <a class="ref" href="#ZIP-207">[ZIP-207]</a>, the NU7 case of \(\FSRecipientPeriod\) is written as \(\floor{\hfrac{R \mult (A + I - H_1) + \BlockHeight - A}{R \mult C}}\). In that formula:</p>
+<ul>
+<li>\(A\) is \(\NUSevenActivationHeight\)</li>
+<li>\(R\) is \(\NUSevenPoWTargetSpacingRatio\)</li>
+<li>\(C\) is \(\FSRecipientChangeInterval\)</li>
+<li>\(I\) is \(\PostBlossomHalvingInterval\)</li>
+<li>\(H_1\) is \(\HeightForHalving(1)\)</li>
+</ul>
+<p>The definition above is the result when the numerator and the denominator of that formula are divided by \(R\). With this definition, the recipient index stays the same at NU7 activation. The number of remaining blocks of the period that contains NU7 activation is multiplied by three. Each later period has a length of \(3 \mult \FSRecipientChangeInterval\) blocks. Thus the duration and the total value of each period stay approximately the same as before.</p>
+</div>
+
+<p>For each funding stream \(\fs\), define:</p>
+<ul class="verbatim">
+<li>\(\fsRecipientIndex(\BlockHeight) := 1 + \FSRecipientPeriod(\BlockHeight) - \FSRecipientPeriod(\fsStartHeight)\)</li>
+<li>\(\fsRecipient(\BlockHeight) := \fsRecipients_{\,\fsRecipientIndex(\BlockHeight)}\)</li>
+<li>\(\fsNumRecipients := \fsRecipientIndex(\fsEndHeight - 1)\).</li>
+</ul>
+
+<p>\(\fsRecipients\) <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be of length \(\fsNumRecipients\). Each element of \(\fsRecipients\) <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be a representation of one of these:</p>
+<ul>
+<li>a transparent P2SH address<span class="nu-nu7"> or a transparent P2PKH address</span>, as specified in <a href="concrete.html#transparentaddrencoding">Transparent Addresses</a></li>
+<li>a Sapling shielded payment address, as specified in <a href="concrete.html#saplingpaymentaddrencoding">Sapling Payment Addresses</a></li>
+<li class="nu-nu7">a Unified Address <a class="ref" href="#ZIP-316">[ZIP-316]</a> that contains only an Orchard Receiver and no other Items</li>
+<li class="nu-nu6">the identifier \(\DeferredPoolRecipient\)</li>
+</ul>
+<p class="nu-nu7">A Unified Address recipient identifier is a representation of its Orchard Receiver. This Orchard Receiver is paid by an Ironwood-pool output, as specified below.</p>
+
+<p>A funding stream \(\fs\) is “active” at block height \(\BlockHeight\) when \(\fsValue(\BlockHeight) &gt; 0\). \(\fsValue\) is defined in <a href="#subsidies">Calculating Block Subsidy, Funding Streams, Lockbox Disbursement, and Founders' Reward</a>.</p>
+
+<div class="note">
+<p><strong class="verbatim">Consensus rule:</strong> [Canopy onward] This rule applies to each block at block height \(\BlockHeight\), with the coinbase transaction \(\cb\). \(\cb\) <span class="kw" data-bcp14="MUST" tabindex="0">must</span> contain a minimum of the given number of distinct outputs for each of these items:</p>
+<ul>
+<li>for each funding stream \(\fs\) that is active at that block height and has a recipient identifier<span class="nu-nu6"> other than \(\DeferredPoolRecipient\)</span> given by \(\fsRecipient(\BlockHeight)\): one output that pays \(\fsValue(\BlockHeight)\) zatoshi in the prescribed way to the address that is represented by that recipient identifier</li>
+<li class="nu-nu6-1">[NU6.1 onward] if the block height is \(\ZIPTwoSevenOneActivationHeight\): \(\ZIPTwoSevenOneDisbursementChunks\) equal outputs that pay a total of \(\ZIPTwoSevenOneDisbursementAmount\) zatoshi in the prescribed way to the Key-Holder Organizations' P2SH multisig address (this address is represented by \(\ZIPTwoSevenOneDisbursementAddress\)), as specified by <a class="ref" href="#ZIP-271">[ZIP-271]</a></li>
+</ul>
+<p>The term <dfn>“prescribed way”</dfn> is defined as follows:</p>
+<ul>
+<li><p>The <dfn>prescribed way</dfn> to pay a transparent P2SH address is to use a <dfn>standard P2SH script</dfn> of the form \(\ScriptOP{HASH160}\) \(\fsRedeemScriptHash(\BlockHeight)\; \ScriptOP{EQUAL}\) as the \(\scriptPubKey\). Here \(\fsRedeemScriptHash(\BlockHeight)\) is the standard redeem script hash for the recipient address for \(\fsRecipient(\BlockHeight)\) in Base58Check form.</p>
+<p><dfn>Standard redeem script</dfn> hashes are defined in <a class="ref" href="#ZIP-48">[ZIP-48]</a> for P2SH multisig addresses, or in <a class="ref" href="#Bitcoin-P2SH">[Bitcoin-P2SH]</a> for other P2SH addresses.</p></li>
+<li class="nu-nu7">The <dfn>prescribed way</dfn> to pay a transparent P2PKH address is to use a script of the form \(\ScriptOP{DUP}\) \(\ScriptOP{HASH160}\) \(\fsPubKeyHash(\BlockHeight)\;
+        \ScriptOP{EQUALVERIFY}\) \(\ScriptOP{CHECKSIG}\) as the \(\scriptPubKey\). Here \(\fsPubKeyHash(\BlockHeight)\) is the direct push of the \(20\)-byte public key hash in the raw encoding of the recipient address for \(\fsRecipient(\BlockHeight)\) (refer to <a href="concrete.html#transparentaddrencoding">Transparent Addresses</a> for the raw encoding). No other script encoding satisfies this rule.</li>
+<li>The <dfn>prescribed way</dfn> to pay a Sapling<span class="nu-nu5"> or Orchard</span> payment address is defined in <a class="ref" href="#ZIP-213">[ZIP-213]</a>. The post-Heartwood consensus rules in <a href="#txnconsensus">Transaction Consensus Rules</a> for the shielded outputs of coinbase transactions are used for this. A Sapling payment address is paid by a Sapling-pool output<span class="nu-nu5">, and an Orchard payment address is paid by an Orchard-pool output<span class="nu-nu6-3"> before NU6.3 activation</span></span>.<span class="nu-nu6-3"> From NU6.3 activation onward, an Orchard payment address is paid by an Ironwood-pool output. The reason is that a coinbase transaction then cannot have Orchard-pool Action descriptions.</span></li>
+</ul>
+</div>
+
+<div class="note">
+<p><strong class="verbatim">Notes:</strong></p>
+<ul>
+<li>There is no other special treatment for the funding stream addresses. Other outputs to these addresses are possible, in coinbase transactions or in other transactions. In particular, it is valid that a coinbase transaction has other outputs that do not satisfy the criterion in the consensus rule above. These other outputs can be to the same address. The condition is that a minimum of the given number of distinct outputs satisfy the criterion, disjointly for each funding item.</li>
+<li>For clarification: it is possible that more than one active funding stream or lockbox disbursement has the same recipient identifier, the same value, or both. In that case, there <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be a minimum of the given number of distinct outputs for each of them.</li>
+<li>Up to and including NU6.3, no funding stream or lockbox disbursement was defined with a shielded payment address as a recipient. That can change in the future. Thus implementations are encouraged to support Sapling<span class="nu-nu5"> and Orchard</span> shielded payment addresses as recipients. According to <a class="ref" href="#ZIP-213">[ZIP-213]</a>, shielded outputs of coinbase transactions to such addresses are valid.<span class="nu-nu5"> Before Revision 2 of <a class="ref" href="#ZIP-207">[ZIP-207]</a>, the recipient identifiers that are specified above as valid do not include Orchard shielded payment addresses.<span class="nu-nu7"> Revision 2 applies from NU7.</span></span></li>
+</ul>
+</div>
+</div>
+
+<section id="zip214fundingstreams">
+<h3><span class="nu-canopy">7.10.1. ZIP 214 Funding Streams</span></h3>
+
+<div class="nu-canopy">
+<p>Let \(\CanopyActivationHeight\) be as defined in <a href="concrete.html#constants">Constants</a>.</p>
+
+<p>These funding streams for Mainnet are defined in <a class="ref" href="#ZIP-214">[ZIP-214]</a> Revision 0:</p>
+<table class="verbatim">
+<tr><th>Stream</th><th>Numerator</th><th>Denominator</th><th>Start height</th><th>End height</th></tr>
+<tr><td><code>FS_ZIP214_BP</code></td><td>\(7\)</td><td>\(100\)</td><td>\(1046400\)</td><td>\(2726400\)</td></tr>
+<tr><td><code>FS_ZIP214_ZF</code></td><td>\(5\)</td><td>\(100\)</td><td>\(1046400\)</td><td>\(2726400\)</td></tr>
+<tr><td><code>FS_ZIP214_MG</code></td><td>\(8\)</td><td>\(100\)</td><td>\(1046400\)</td><td>\(2726400\)</td></tr>
+</table>
+
+<p>These funding streams for Testnet are also defined in <a class="ref" href="#ZIP-214">[ZIP-214]</a> Revision 0:</p>
+<table class="verbatim">
+<tr><th>Stream</th><th>Numerator</th><th>Denominator</th><th>Start height</th><th>End height</th></tr>
+<tr><td><code>FS_ZIP214_BP</code></td><td>\(7\)</td><td>\(100\)</td><td>\(1028500\)</td><td>\(2796000\)</td></tr>
+<tr><td><code>FS_ZIP214_ZF</code></td><td>\(5\)</td><td>\(100\)</td><td>\(1028500\)</td><td>\(2796000\)</td></tr>
+<tr><td><code>FS_ZIP214_MG</code></td><td>\(8\)</td><td>\(100\)</td><td>\(1028500\)</td><td>\(2796000\)</td></tr>
+</table>
+
+<div class="note">
+<p><strong class="verbatim">Notes:</strong></p>
+<ul>
+<li>The block heights of halvings on Testnet are different from the block heights of halvings on Mainnet. The cause is that the activation heights for the Blossom network upgrade are different (the target block spacing changed in this network upgrade). The end height of these funding streams agrees with the second halving on each network.</li>
+<li>On Testnet, the activation height of Canopy is before the first halving. Thus the rules above have this result for Testnet. Initially (before Testnet block height \(1116000\)), the number of currency units that is sent to each Zcash Development Fund recipient address is two times the equivalent initial number on Mainnet. This number decreases to the same number of currency units as on Mainnet, from Testnet block height \(1116000\) (inclusive) to \(2796000\) (exclusive).</li>
+</ul>
+</div>
+</div>
+
+<div class="nu-nu6">
+<p>[NU6 onward] These funding streams for Mainnet are defined in <a class="ref" href="#ZIP-214">[ZIP-214]</a> Revision 1:</p>
+<table class="verbatim">
+<tr><th>Stream</th><th>Numerator</th><th>Denominator</th><th>Start height</th><th>End height</th></tr>
+<tr><td><code>FS_FPF_ZCG</code></td><td>\(8\)</td><td>\(100\)</td><td>\(2726400\)</td><td>\(3146400\)</td></tr>
+<tr><td><code>FS_DEFERRED</code></td><td>\(12\)</td><td>\(100\)</td><td>\(2726400\)</td><td>\(3146400\)</td></tr>
+</table>
+
+<p>These funding streams for Testnet are also defined in <a class="ref" href="#ZIP-214">[ZIP-214]</a> Revision 1:</p>
+<table class="verbatim">
+<tr><th>Stream</th><th>Numerator</th><th>Denominator</th><th>Start height</th><th>End height</th></tr>
+<tr><td><code>FS_FPF_ZCG</code></td><td>\(8\)</td><td>\(100\)</td><td>\(2976000\)</td><td>\(3396000\)</td></tr>
+<tr><td><code>FS_DEFERRED</code></td><td>\(12\)</td><td>\(100\)</td><td>\(2976000\)</td><td>\(3396000\)</td></tr>
+</table>
+
+<div class="note">
+<p><strong class="verbatim">Note:</strong> For Mainnet, the new funding streams start at the second halving. But on Testnet, the second halving occurred before the introduction of the new funding streams. For the two new funding streams on each network, the related duration is equivalent to approximately one year of blocks.</p>
+</div>
+</div>
+
+<div class="nu-nu6-1">
+<p>[NU6.1 onward] These funding streams for Mainnet are defined in <a class="ref" href="#ZIP-214">[ZIP-214]</a> Revision 2:</p>
+<table class="verbatim">
+<tr><th>Stream</th><th>Numerator</th><th>Denominator</th><th>Start height</th><th>End height</th></tr>
+<tr><td><code>FS_FPF_ZCG_H3</code></td><td>\(8\)</td><td>\(100\)</td><td>\(3146400\)</td><td>\(\nuseven{6132390}\)</td></tr>
+<tr><td><code>FS_CCF_H3</code></td><td>\(12\)</td><td>\(100\)</td><td>\(3146400\)</td><td>\(\nuseven{6132390}\)</td></tr>
+</table>
+
+<p>These funding streams for Testnet are also defined in <a class="ref" href="#ZIP-214">[ZIP-214]</a> Revision 2:</p>
+<table class="verbatim">
+<tr><th>Stream</th><th>Numerator</th><th>Denominator</th><th>Start height</th><th>End height</th></tr>
+<tr><td><code>FS_FPF_ZCG_H3</code></td><td>\(8\)</td><td>\(100\)</td><td>\(3536500\)</td><td>\(\nuseven{4497948}\)</td></tr>
+<tr><td><code>FS_CCF_H3</code></td><td>\(12\)</td><td>\(100\)</td><td>\(3536500\)</td><td>\(\nuseven{4497948}\)</td></tr>
+</table>
+
+<p class="nu-nu7"><a class="ref" href="#ZIP-214">[ZIP-214]</a> Revision 3 applies from NU7 activation. In Revision 3, the end height of each Revision 2 funding stream is changed to \(\HeightForHalving(3)\) under the NU7 definition of \(\Halving\), as shown above. Before NU7, the end heights were \(4406400\) on Mainnet and \(4476000\) on Testnet. In Revision 3, the recipients of <code>FS_FPF_ZCG_H3</code> on Mainnet are also changed, as specified in <a class="ref" href="#ZIP-2008">[ZIP-2008]</a>. This second change is for the recipient periods after the period that contains the last pre-NU7 block.</p>
+</div>
+
+</section>
+
+</section>
+
+<section id="scripts">
+<h2>7.11. Changes to the Script System</h2>
+
+<p>The \(\ScriptOP{CODESEPARATOR}\) opcode is disabled. Also, this opcode no longer has an effect on the calculation of SIGHASH transaction hashes.</p>
+
+</section>
+
+<section id="bips">
+<h2>7.12. Bitcoin Improvement Proposals</h2>
+
+<p>In general, Bitcoin Improvement Proposals (BIPs) do not apply to Zcash unless it is specified differently in this section.</p>
+
+<p>Interpret all of the BIPs that are referred to below with these replacements:</p>
+<ul>
+<li>Replace “BTC” with “ZEC”.</li>
+<li>Replace “bitcoin” with “ZEC” when “bitcoin” is used as a currency unit.</li>
+<li>Replace “satoshi” with “zatoshi”.</li>
+</ul>
+
+<p>These BIPs apply to Zcash, with no other changes: <a class="ref" href="#BIP-11">[BIP-11]</a>, <a class="ref" href="#BIP-14">[BIP-14]</a>, <a class="ref" href="#BIP-31">[BIP-31]</a>, <a class="ref" href="#BIP-35">[BIP-35]</a>, <a class="ref" href="#BIP-37">[BIP-37]</a>, <a class="ref" href="#BIP-61">[BIP-61]</a>.</p>
+
+<p>These BIPs apply from the Zcash genesis block: <a class="ref" href="#BIP-16">[BIP-16]</a>, <a class="ref" href="#BIP-30">[BIP-30]</a>, <a class="ref" href="#BIP-65">[BIP-65]</a>, <a class="ref" href="#BIP-66">[BIP-66]</a>. That is, ignore all activation rules or exceptions for particular blocks in the Bitcoin block chain.</p>
+
+<p>The effect of <a class="ref" href="#BIP-34">[BIP-34]</a> is included in the consensus rules (refer to <a href="#txnconsensus">Transaction Consensus Rules</a>). This does not apply to the Mainnet and Testnet genesis blocks. The “height in coinbase” was omitted from these blocks by mistake.</p>
+
+<p><a class="ref" href="#BIP-13">[BIP-13]</a> applies with the changes to address version bytes that are described in <a href="concrete.html#transparentaddrencoding">Transparent Addresses</a>.</p>
+
+<p><a class="ref" href="#BIP-111">[BIP-111]</a> applies from peer-to-peer protocol version \(170004\) onward. That is:</p>
+<ul>
+<li>Replace references to protocol version \(70002\) with \(170003\).</li>
+<li>Replace references to protocol version \(70011\) with \(170004\).</li>
+<li>Ignore the reference to protocol version \(70000\) (from launch, Zcash nodes support Bloom-filtered connections).</li>
+</ul>
+
+</section>
+</section>
+
+<section id="footnotes">
+<h2>Footnotes</h2>
+<ol>
+<li id="fn-u21-1" class="nu-sapling">Before <a href="https://github.com/zcash/zcash/releases/tag/v6.12.1">zcashd v6.12.1</a>, zcashd implemented a rule incorrectly. The rule is that \(\valueBalance{Sapling} = 0\) is necessary for a v4 transaction with no Spend descriptions and no Output descriptions. zcashd incorrectly normalized the value to \(0\) when there were no Spend descriptions or Output descriptions. As a result, the failure case for this rule never occurred. To make this clear: \(\valueBalance{Sapling}\) is the value as encoded in the transaction, and that value is not normalized in this way. It is not \(\vBalance{\SaplingPoolId}\).</li>
+</ol>
+</section>
+
+<section id="source-errata">
+<h2>Source errata</h2>
+<p>The source has typos in math and in markup. This page has the repaired forms.</p>
+<ul>
+<li>Line 15037: <code class="erratum">\bound{\Lower}{\Upper}(x) := \maximum(\Lower, \minimum(\Upper, x)))</code> has one closing parenthesis too many at the end. The repaired form is <code>\bound{\Lower}{\Upper}(x) := \maximum(\Lower, \minimum(\Upper, x))</code>.</li>
+</ul>
+</section>
+
+<section id="references" class="verbatim">
+<h2>References</h2>
+<dl class="refs">
+<dt id="AR2017">[AR2017]</dt>
+<dd>Leo Alcock and Ling Ren. <a href="https://sci-hubtw.hkvisa.net/10.1145/3140649.3140652">A Note on the Security of Equihash</a></dd>
+<dt id="BIP-11">[BIP-11]</dt>
+<dd>Gavin Andresen. <a href="https://github.com/bitcoin/bips/blob/master/bip-0011.mediawiki">M-of-N Standard Transactions</a></dd>
+<dt id="BIP-111">[BIP-111]</dt>
+<dd>Matt Corallo and Peter Todd. <a href="https://github.com/bitcoin/bips/blob/master/bip-0111.mediawiki"><code>NODE_BLOOM</code> service bit</a></dd>
+<dt id="BIP-13">[BIP-13]</dt>
+<dd>Gavin Andresen. <a href="https://github.com/bitcoin/bips/blob/master/bip-0013.mediawiki">Address Format for pay-to-script-hash</a></dd>
+<dt id="BIP-14">[BIP-14]</dt>
+<dd>Amir Taaki and Patrick Strateman. <a href="https://github.com/bitcoin/bips/blob/master/bip-0014.mediawiki">Protocol Version and User Agent</a></dd>
+<dt id="BIP-16">[BIP-16]</dt>
+<dd>Gavin Andresen. <a href="https://github.com/bitcoin/bips/blob/master/bip-0016.mediawiki">Pay to Script Hash</a></dd>
+<dt id="BIP-30">[BIP-30]</dt>
+<dd>Pieter Wuille. <a href="https://github.com/bitcoin/bips/blob/master/bip-0030.mediawiki">Duplicate transactions</a></dd>
+<dt id="BIP-31">[BIP-31]</dt>
+<dd>Mike Hearn. <a href="https://github.com/bitcoin/bips/blob/master/bip-0031.mediawiki">Pong message</a></dd>
+<dt id="BIP-34">[BIP-34]</dt>
+<dd>Gavin Andresen. <a href="https://github.com/bitcoin/bips/blob/master/bip-0034.mediawiki">Block v2, Height in Coinbase</a></dd>
+<dt id="BIP-35">[BIP-35]</dt>
+<dd>Jeff Garzik. <a href="https://github.com/bitcoin/bips/blob/master/bip-0035.mediawiki">mempool message</a></dd>
+<dt id="BIP-37">[BIP-37]</dt>
+<dd>Mike Hearn and Matt Corallo. <a href="https://github.com/bitcoin/bips/blob/master/bip-0037.mediawiki">Connection Bloom filtering</a></dd>
+<dt id="BIP-61">[BIP-61]</dt>
+<dd>Gavin Andresen. <a href="https://github.com/bitcoin/bips/blob/master/bip-0061.mediawiki">Reject P2P message</a></dd>
+<dt id="BIP-65">[BIP-65]</dt>
+<dd>Peter Todd. <a href="https://github.com/bitcoin/bips/blob/master/bip-0065.mediawiki"><code>OP_CHECKLOCKTIMEVERIFY</code></a></dd>
+<dt id="BIP-66">[BIP-66]</dt>
+<dd>Pieter Wuille. <a href="https://github.com/bitcoin/bips/blob/master/bip-0066.mediawiki">Strict DER signatures</a></dd>
+<dt id="BIP-68">[BIP-68]</dt>
+<dd>Mark Friedenbach, BtcDrak, Nicolas Dorier, and kinoshitajona. <a href="https://github.com/bitcoin/bips/blob/master/bip-0068.mediawiki">Relative lock-time using consensus-enforced sequence numbers</a></dd>
+<dt id="Bitcoin-Block">[Bitcoin-Block]</dt>
+<dd><a href="https://developer.bitcoin.org/reference/block_chain.html#block-headers">Block Headers — Bitcoin Developer Reference</a></dd>
+<dt id="Bitcoin-Format">[Bitcoin-Format]</dt>
+<dd><a href="https://developer.bitcoin.org/reference/transactions.html#raw-transaction-format">Raw Transaction Format — Bitcoin Developer Reference</a></dd>
+<dt id="Bitcoin-Multisig">[Bitcoin-Multisig]</dt>
+<dd><a href="https://developer.bitcoin.org/devguide/transactions.html#multisig">Transactions: Multisig — Bitcoin Developer Guide</a></dd>
+<dt id="Bitcoin-nBits">[Bitcoin-nBits]</dt>
+<dd><a href="https://developer.bitcoin.org/reference/block_chain.html#target-nbits">Target nBits — Bitcoin Developer Reference</a></dd>
+<dt id="Bitcoin-P2SH">[Bitcoin-P2SH]</dt>
+<dd><a href="https://developer.bitcoin.org/devguide/transactions.html#pay-to-script-hash-p2sh">Transactions: P2SH Scripts — Bitcoin Developer Guide</a></dd>
+<dt id="BK2016">[BK2016]</dt>
+<dd>Alex Biryukov and Dmitry Khovratovich. <a href="https://eprint.iacr.org/2015/946">Equihash: Asymmetric Proof-of-Work Based on the Generalized Birthday Problem (full version)</a></dd>
+<dt id="DigiByte-PoW">[DigiByte-PoW]</dt>
+<dd>DigiByte Core Developers. <a href="https://github.com/digibyte/digibyte/blob/178e1348a67d9624db328062397fde0de03fe388/src/main.cpp#L1587">DigiSpeed 4.0.0 source code, functions GetNextWorkRequiredV3/4 in src/main.cpp as of commit 178e134</a></dd>
+<dt id="WG2016">[WG2016]</dt>
+<dd>Zooko Wilcox and Jack Grigg. <a href="https://electriccoin.co/blog/why-equihash/">Why Equihash?</a></dd>
+<dt id="Zcash-Issue2113">[Zcash-Issue2113]</dt>
+<dd>Simon Liu. <a href="https://github.com/zcash/zcash/issues/2113">GitHub repository ‘zcash/zcash’: Issue 2113 – Upgrade testnet to fix bug in test and update fr addresses</a></dd>
+<dt id="ZIP-1016">[ZIP-1016]</dt>
+<dd>Josh Swihart. <a href="../zip-1016.html">Community and Coinholder Funding Model</a></dd>
+<dt id="ZIP-200">[ZIP-200]</dt>
+<dd>Jack Grigg. <a href="../zip-0200.html">Network Upgrade Mechanism</a></dd>
+<dt id="ZIP-2001">[ZIP-2001]</dt>
+<dd>Kris Nuttycombe. <a href="../zip-2001.html">Lockbox Funding Streams</a></dd>
+<dt id="ZIP-2008">[ZIP-2008]</dt>
+<dd>Jack Grigg. <a href="../zip-2008.html">Update to FS_FPF_ZCG_H3 address list</a></dd>
+<dt id="ZIP-203">[ZIP-203]</dt>
+<dd>Jay Graber and Daira-Emma Hopwood. <a href="../zip-0203.html">Transaction Expiry</a></dd>
+<dt id="ZIP-205">[ZIP-205]</dt>
+<dd>Simon Liu and Daira-Emma Hopwood. <a href="../zip-0205.html">Deployment of the Sapling Network Upgrade</a></dd>
+<dt id="ZIP-207">[ZIP-207]</dt>
+<dd>Jack Grigg and Daira-Emma Hopwood. <a href="../zip-0207.html">Funding Streams</a></dd>
+<dt id="ZIP-208">[ZIP-208]</dt>
+<dd>Daira-Emma Hopwood and Simon Liu. <a href="../zip-0208.html">Shorter Block Target Spacing</a></dd>
+<dt id="ZIP-212">[ZIP-212]</dt>
+<dd>Sean Bowe. <a href="../zip-0212.html">Allow Recipient to Derive Sapling Ephemeral Secret from Note Plaintext</a></dd>
+<dt id="ZIP-213">[ZIP-213]</dt>
+<dd>Jack Grigg. <a href="../zip-0213.html">Shielded Coinbase</a></dd>
+<dt id="ZIP-214">[ZIP-214]</dt>
+<dd>Daira-Emma Hopwood. <a href="../zip-0214.html">Consensus rules for a Zcash Development Fund</a></dd>
+<dt id="ZIP-218">[ZIP-218]</dt>
+<dd>Dev Ojha and Evan Forbes. <a href="../zip-0218.html">25-second Block Target Spacing</a></dd>
+<dt id="ZIP-221">[ZIP-221]</dt>
+<dd>Ying Tong Lai, James Prestwich, Georgios Konstantopoulos, and Jack Grigg. <a href="../zip-0221.html">FlyClient - Consensus-Layer Changes</a></dd>
+<dt id="ZIP-229">[ZIP-229]</dt>
+<dd>Daira-Emma Hopwood, Kris Nuttycombe, Dev Ojha, and Sean Bowe. <a href="../zip-0229.html">Version 6 Transaction Format</a></dd>
+<dt id="ZIP-235">[ZIP-235]</dt>
+<dd>Jason McGee, Zooko Wilcox, Mark Henderson, Tomek Piotrowski, Mariusz Pilarek, and Paul Dann. <a href="../zip-0235.html">Remove 60% of Transaction Fees From Circulation</a></dd>
+<dt id="ZIP-239">[ZIP-239]</dt>
+<dd>Daira-Emma Hopwood and Jack Grigg. <a href="../zip-0239.html">Relay of Version 5 Transactions</a></dd>
+<dt id="ZIP-244">[ZIP-244]</dt>
+<dd>Kris Nuttycombe, Daira-Emma Hopwood, and Jack Grigg. <a href="../zip-0244.html">Transaction Identifier Non-Malleability</a></dd>
+<dt id="ZIP-271">[ZIP-271]</dt>
+<dd>Daira-Emma Hopwood, Kris Nuttycombe, and Jack Grigg. <a href="../zip-0271.html">Deferred Dev Fund Lockbox Disbursement</a></dd>
+<dt id="ZIP-316">[ZIP-316]</dt>
+<dd>Daira-Emma Hopwood, Nathan Wilcox, Taylor Hornby, Jack Grigg, Sean Bowe, Kris Nuttycombe, Greg Pfeil, and Ying Tong Lai. <a href="../zip-0316.html">Unified Addresses and Unified Viewing Keys</a></dd>
+<dt id="ZIP-48">[ZIP-48]</dt>
+<dd>Kris Nuttycombe, Jack Grigg, Daira-Emma Hopwood, and Arya. <a href="../zip-0048.html">Transparent Multisig Wallets</a></dd>
+</dl>
+</section>
+</main>
+<footer>
+<p>Applied Zcash is a community site. Anyone can propose a change. The <a href="https://github.com/appliedzcash/appliedzcash.com">source</a> is on GitHub.</p>
+<p class="licenses">This page is unofficial. It has the license of its source document: <a href="../LICENSES.txt">licenses</a>. Code: <a href="https://github.com/appliedzcash/appliedzcash.com/blob/main/LICENSE">0BSD</a>.</p>
+</footer>
+</body>
+</html>
