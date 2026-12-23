@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="ste-source" content="zips/zip-0302.rst@c41951cc43">
+<title>ZIP 302: Standardized Memo Field Format (STE) | Applied Zcash</title>
+<meta name="description" content="ZIP 302: Standardized Memo Field Format, in Simplified Technical English. This page is an unofficial version. The source document is the normative text.">
+<link rel="canonical" href="https://appliedzcash.com/zips/zip-0302.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Applied Zcash">
+<meta property="og:title" content="ZIP 302: Standardized Memo Field Format (STE)">
+<meta property="og:description" content="ZIP 302: Standardized Memo Field Format, in Simplified Technical English. This page is an unofficial version. The source document is the normative text.">
+<meta property="og:url" content="https://appliedzcash.com/zips/zip-0302.html">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:image" content="https://appliedzcash.com/images/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Applied Zcash: build apps on Zcash">
+<meta name="twitter:image:alt" content="Applied Zcash: build apps on Zcash">
+<meta name="theme-color" content="#f6f4ee" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0f1011" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="../images/mark.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../images/apple-touch-icon.png">
+<link rel="preload" href="../fonts/source-serif-4.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../styles/main.css">
+<script type="module" src="../scripts/site.js"></script>
+</head>
+<body class="ste">
+<a class="skip" href="#main">Go to the content</a>
+<header>
+<a class="site-name" href="../"><svg class="mark" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="1.75" /><circle cx="15.25" cy="15.25" r="2.75" /></svg>Applied Zcash</a>
+<nav><a href="../basics/">Basics</a> <a href="../patterns/">Patterns</a> <a href="../wishlist/">Wishlist</a> <a href="https://github.com/appliedzcash/appliedzcash.com">GitHub</a></nav>
+</header>
+<main id="main">
+<nav aria-label="Breadcrumb">
+<a href="../reference/">Reference</a> / <a href="index.html">ZIPs in Simplified Technical English</a>
+</nav>
+<p class="ste-note">This page is an unofficial Simplified Technical English version of ZIP 302. The <a href="https://zips.z.cash/zip-0302">source ZIP</a> is the normative text. Read the <a href="rules.html">writing rules</a> to understand the marked words.</p>
+
+<h1>ZIP 302: Standardized Memo Field Format</h1>
+
+<pre>ZIP: 302
+Title: Standardized Memo Field Format
+Owners: Jack Grigg &lt;thestr4d@gmail.com&gt;
+Original-Authors: Jay Graber
+Status: Draft
+Category: Standards / RPC / Wallet
+Created: 2017-02-08
+Discussions-To: &lt;https://github.com/zcash/zips/issues/366&gt;
+Pull-Request: &lt;https://github.com/zcash/zips/pull/105&gt;</pre>
+
+<section id="abstract">
+<h2>Abstract</h2>
+<p>This ZIP contains a proposed specification for a standard format. The format is for clients that send or receive content in the encrypted memo field of shielded transactions.</p>
+</section>
+
+<section id="motivation">
+<h2>Motivation</h2>
+<p>The use of the encrypted memo field in the Zcash ecosystem will increase more easily with a well-defined standard for the format of its content. With such a standard, memo values that contain different types of data have a commonly recognized format. Users and third-party services get an advantage from standard format rules. These rules contain the definition of the type and the length of the data in the memo field.</p>
+</section>
+
+<section id="specification">
+<h2>Specification</h2>
+<p>Section 5.5 of the Zcash protocol specification <a class="ref" href="#protocol">[protocol]</a> contains the definitions of three cases for the encoding of a memo field:</p>
+<ul>
+<li>a UTF-8 human-readable string <a class="ref" href="#UTF-8">[UTF-8]</a>, with zero bytes appended as padding; or</li>
+<li>the byte <code>0xF6</code> and then 511 <code>0x00</code> bytes, as an indication of "no memo"; or</li>
+<li>any other sequence of 512 bytes that has a first byte value of <code>0xF5</code> or greater, as specified in ZIP 302. (Thus such a sequence is not a valid UTF-8 string.)</li>
+</ul>
+<p>This ZIP contains a more precise specification of the third case.</p>
+<p>The specification that follows contains constraints on a party that interprets the contents of a memo. This party is called the "reader". The specification does not contain consensus requirements.</p>
+<ul>
+<li>If the first byte (byte 0) has a value of <code>0xF4</code> or smaller, the reader <span class="kw" data-bcp14="MUST" tabindex="0">must</span> do these operations:
+<ul>
+<li>Remove all trailing zero bytes.</li>
+<li>Decode the memo as a UTF-8 string. (If the decoding fails, report an error.)</li>
+</ul>
+</li>
+<li>If the first byte has a value of <code>0xF6</code>, and each of the other 511 bytes is <code>0x00</code>, the user supplied no memo. In this case, the reader treats the encrypted memo field as empty.</li>
+<li>If the memo has one of these patterns, this memo is from the future, because these ranges are reserved for future updates to this specification:
+<ul>
+<li>The first byte has a value of <code>0xF6</code>, and the other 511 bytes are not all <code>0x00</code>.</li>
+<li>The first byte has a value between <code>0xF7</code> and <code>0xFE</code> inclusive.</li>
+</ul>
+</li>
+<li>If the first byte has a value of <code>0xFF</code>, <span class="kw" data-bcp14="should" tabindex="0">we recommend that</span> the reader does not make any other assumption about the memo. To put arbitrary data into a memo field, <span class="kw" data-bcp14="SHOULD" tabindex="0">we recommend that</span> the value of the first byte is set to 0xFF. (This data can have a private structure that is not standard.) Then the other 511 bytes have no constraints.</li>
+<li>If the first byte has a value of <code>0xF5</code>, <span class="kw" data-bcp14="should" tabindex="0">we recommend that</span> the reader does not make any other assumption about the memo. In the past, this value was used by private agreement, and its use was ambiguous. <span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> applications use <code>0xFF</code> and not this value. The value <code>0xFF</code> is for this purpose, and its use is not ambiguous.</li>
+</ul>
+</section>
+
+<section id="rationale">
+<h2>Rationale</h2>
+<p>The new protocol specification is an improvement on the current specification of the memo field content. That specification was in the protocol specification up to version 2020.1.0. Its text was:</p>
+<blockquote class="verbatim">
+<p>The usage of the memo field is by agreement between the sender and recipient of the note. The memo field SHOULD be encoded either as:</p>
+<ul>
+<li>a UTF-8 human-readable string [Unicode], padded by appending zero bytes; or</li>
+<li>an arbitrary sequence of 512 bytes starting with a byte value of <code>0xF5</code> or greater, which is therefore not a valid UTF-8 string.</li>
+</ul>
+<p>In the former case, wallet software is expected to strip any trailing zero bytes and then display the resulting UTF-8 string to the recipient user, where applicable. Incorrect UTF-8-encoded byte sequences should be displayed as replacement characters (<code>U+FFFD</code>).</p>
+<p>In the latter case, the contents of the memo field SHOULD NOT be displayed. A start byte of <code>0xF5</code> is reserved for use by automated software by private agreement. A start byte of <code>0xF6</code> or greater is reserved for use in future Zcash protocol extensions.</p>
+</blockquote>
+<p>Refer to issue <a href="https://github.com/zcash/zcash/issues/1849">#1849</a> for more discussion.</p>
+</section>
+
+<section id="backwards-compatibility">
+<h2>Backwards Compatibility</h2>
+<p>Encrypted memo field contents sent without the standard format proposed in this ZIP will be interpreted as specified in older versions of the protocol specification.</p>
+</section>
+
+<section id="references" class="verbatim">
+<h2>References</h2>
+<dl class="refs">
+<dt id="protocol">[protocol]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf">Zcash Protocol Specification, Version 2021.1.19</a></dd>
+<dt id="UTF-8">[UTF-8]</dt>
+<dd><a href="https://www.rfc-editor.org/rfc/rfc3629.html">UTF-8, a transformation format of ISO 10646</a></dd>
+<dt id="Bitcoin-CompactSize">[Bitcoin-CompactSize]</dt>
+<dd><a href="https://en.bitcoin.it/wiki/Protocol_documentation#Variable_length_integer">Variable length integer. Bitcoin Wiki</a></dd>
+</dl>
+</section>
+</main>
+<footer>
+<p>Applied Zcash is a community site. Anyone can propose a change. The <a href="https://github.com/appliedzcash/appliedzcash.com">source</a> is on GitHub.</p>
+<p class="licenses">This page is unofficial. It has the license of its source document: <a href="LICENSES.txt">licenses</a>. Code: <a href="https://github.com/appliedzcash/appliedzcash.com/blob/main/LICENSE">0BSD</a>.</p>
+</footer>
+</body>
+</html>

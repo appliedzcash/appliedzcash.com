@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="ste-source" content="zips/zip-0234.md@c41951cc43">
+<title>ZIP 234: Network Sustainability Mechanism: Issuance Smoothing (STE) | Applied Zcash</title>
+<meta name="description" content="ZIP 234: Network Sustainability Mechanism: Issuance Smoothing, in Simplified Technical English. This page is an unofficial version. The source document is the normative text.">
+<link rel="canonical" href="https://appliedzcash.com/zips/zip-0234.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Applied Zcash">
+<meta property="og:title" content="ZIP 234: Network Sustainability Mechanism: Issuance Smoothing (STE)">
+<meta property="og:description" content="ZIP 234: Network Sustainability Mechanism: Issuance Smoothing, in Simplified Technical English. This page is an unofficial version. The source document is the normative text.">
+<meta property="og:url" content="https://appliedzcash.com/zips/zip-0234.html">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:image" content="https://appliedzcash.com/images/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Applied Zcash: build apps on Zcash">
+<meta name="twitter:image:alt" content="Applied Zcash: build apps on Zcash">
+<meta name="theme-color" content="#f6f4ee" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0f1011" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="../images/mark.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../images/apple-touch-icon.png">
+<link rel="stylesheet" href="katex/katex.min.css">
+<script defer src="katex/katex.min.js"></script>
+<script defer src="katex/auto-render.min.js" onload="renderMathInElement(document.body);"></script>
+<link rel="preload" href="../fonts/source-serif-4.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../styles/main.css">
+<script type="module" src="../scripts/site.js"></script>
+</head>
+<body class="ste">
+<a class="skip" href="#main">Go to the content</a>
+<header>
+<a class="site-name" href="../"><svg class="mark" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="1.75" /><circle cx="15.25" cy="15.25" r="2.75" /></svg>Applied Zcash</a>
+<nav><a href="../basics/">Basics</a> <a href="../patterns/">Patterns</a> <a href="../wishlist/">Wishlist</a> <a href="https://github.com/appliedzcash/appliedzcash.com">GitHub</a></nav>
+</header>
+<main id="main">
+<nav aria-label="Breadcrumb">
+<a href="../reference/">Reference</a> / <a href="index.html">ZIPs in Simplified Technical English</a>
+</nav>
+<p class="ste-note">This page is an unofficial Simplified Technical English version of ZIP 234. The <a href="https://zips.z.cash/zip-0234">source ZIP</a> is the normative text. Read the <a href="rules.html">writing rules</a> to understand the marked words.</p>
+
+<h1>ZIP 234: Network Sustainability Mechanism: Issuance Smoothing</h1>
+
+<pre>ZIP: 234
+Title: Network Sustainability Mechanism: Issuance Smoothing
+Owners: Jason McGee &lt;jason@shieldedlabs.net&gt;
+        Zooko Wilcox &lt;zooko@shieldedlabs.net&gt;
+        Mark Henderson &lt;mark@shieldedlabs.net&gt;
+        Tomek Piotrowski &lt;tomek@eiger.co&gt;
+        Mariusz Pilarek &lt;mariusz@eiger.co&gt;
+        Paul Dann &lt;paul@eiger.co&gt;
+Original-Authors: Nathan Wilcox
+Credits:
+Status: Draft
+Category: Consensus
+Created: 2023-08-23
+License: BSD-2-Clause
+Discussions-To: &lt;https://github.com/zcash/zips/issues/923&gt;</pre>
+
+<p class="note">This ZIP was replaced by ZIP 237 (<span class="verbatim">"Network Sustainability Mechanism: Halving-Preserving Issuance"</span> <a class="ref" href="#zip-0237">[zip-0237]</a>). ZIP 237 is deployed in Network Upgrade 7 in the place of this ZIP <a class="ref" href="#zip-0259">[zip-0259]</a>.</p>
+
+<section id="terminology">
+<h2>Terminology</h2>
+<p>On this page, STE words are in the place of the BCP 14 key words of the source. Refer to the <a href="rules.html#keywords">key word table</a>.</p>
+<p>The term "network upgrade" on this page has the meaning in ZIP 200 <a class="ref" href="#zip-0200">[zip-0200]</a>.</p>
+<p>The character § is a reference to a section of the Zcash Protocol Specification <a class="ref" href="#protocol">[protocol]</a>.</p>
+<p>The terms "Mainnet" and "Testnet" have the meanings in § 3.12 ‘Mainnet and Testnet’ <a class="ref" href="#protocol-networks">[protocol-networks]</a>.</p>
+<p>The symbol "\(\,\cdot\,\)" means multiplication, as described in § 2 ‘Notation’ <a class="ref" href="#protocol-notation">[protocol-notation]</a>.</p>
+<p>"ZEC/TAZ" is the native currency of Zcash on a given network. On Mainnet, this currency is ZEC. On Testnet, it is TAZ.</p>
+<p>The terms "Block Subsidy" and "Issuance" have the meanings in ZIP 233 <a class="ref" href="#zip-0233">[zip-0233]</a>.</p>
+<p>\(\mathsf{PostBlossomHalvingInterval}\) has the definition in <a class="ref" href="#protocol-diffadjustment">[protocol-diffadjustment]</a>.</p>
+<p>\(\mathsf{MAX\_MONEY}\) is the total ZEC/TAZ supply cap in zatoshi. Its definition is in § 5.3 ‘Constants’ <a class="ref" href="#protocol-constants">[protocol-constants]</a>. This value is equal to 21,000,000 ZEC. It is slightly larger than the supply cap for the current issuance mechanism. But this value is used in existing critical consensus checks.</p>
+<dl>
+<dt>Issued Supply</dt>
+<dd>The Issued Supply at a given height of a block chain is the total ZEC/TAZ value in all chain value pool balances at that height. This value is calculated by \(\mathsf{IssuedSupply}(\mathsf{height})\). The definition of this function is in § 4.17 ‘Chain Value Pool Balances’ <a class="ref" href="#protocol-chainvaluepoolbalances">[protocol-chainvaluepoolbalances]</a>.</dd>
+<dt>Money Reserve</dt>
+<dd>The Money Reserve at a given height of a block chain is the total ZEC/TAZ value that is still to be issued. This value is calculated by \(\mathsf{MAX\_MONEY} - \mathsf{IssuedSupply}(\mathsf{height})\).</dd>
+</dl>
+</section>
+
+<section id="abstract">
+<h2>Abstract</h2>
+<p>This ZIP is a proposal to change how nodes calculate the block subsidy.</p>
+<p>At this time, the issuance is a step function around the 4-year halving intervals. These halving intervals come from Bitcoin. In the place of this step function, we propose a smooth logarithmic curve. At a given block height, the curve is defined as a fixed portion of the current value of the Money Reserve.</p>
+<p>Over 4-year intervals, the new issuance scheme is approximately equal to the current issuance, if no ZEC/TAZ is removed from circulation during that time. The overall supply cap of <code>MAX_MONEY</code> stays the same in the new issuance scheme.</p>
+</section>
+
+<section id="motivation">
+<h2>Motivation</h2>
+<p>The current block reward halving schedule is fixed. With this schedule, funds that are removed from circulation through ZIP-233 cannot be “recycled” into future issuance. After the scheduled issuance ends, the network becomes dependent on transaction fees for the security budget.</p>
+<p>Key Objectives:</p>
+<ol>
+<li>We want to introduce an automated mechanism. With this mechanism, users of the network can contribute to the long-term sustainability of the network.</li>
+<li>We want ZEC that was removed from circulation to be reissued in the future, for the benefit of network sustainability.</li>
+<li>We want to keep the existing ZEC supply cap of 21 million.</li>
+<li>We want the issuance rate to stay similar to the historical rate for Zcash (and before that, Bitcoin).</li>
+<li>We want issuance to be easy for all network users to understand and predict.</li>
+<li>We want the new issuance to activate at a block where the delta from the current issuance is as small as possible.</li>
+</ol>
+<p>The current Zcash economic model comes from Bitcoin. This model includes a halving mechanism. The issuance of new coins through the mining block reward is controlled by this mechanism. Halvings are now culturally foundational. But after an abrupt decrease in miner revenue, mining participation can drop for a short time. The hashrate/difficulty data is evidence of this effect.</p>
+<p>In Zcash, difficulty decreased materially after recent halving events: After the 2020-11-18 halving, weekly difficulty became approximately 20.6% lower in approximately one week. Approximately 30 days later, it was still approximately 9.1% lower. After the 2024-11-23 halving, weekly difficulty became approximately 17% lower in approximately one week. Approximately 30 days later, it was approximately 23% lower <a class="ref" href="#zechub-difficulty">[zechub-difficulty]</a>.</p>
+<p>Difficulty changes in response to hashrate. Thus these short-term drops are consistent with this effect: after a discrete subsidy decrease, mining participation decreases by a measurable amount.</p>
+<p>Bitcoin halvings often occur together with bullish narratives. Sometimes, strong price performance followed a Bitcoin halving. But Zcash did not consistently follow the same pattern. Thus, when we smooth out the issuance curve, we decrease the risks of abrupt changes in issuance rates.</p>
+<p>This new NSM-based issuance scheme is a solution to these problems. With this scheme, the rate of coin issuance is more consistent and predictable. The core aspects of the Zcash issuance policy stay the same. The 21-million-coin cap also stays the same.</p>
+<p>Critically, this scheme contains the intended path for two types of funds:</p>
+<ul>
+<li>ZEC that was voluntarily removed from circulation.</li>
+<li>Transaction fees that are deliberately redirected into the reserve.</li>
+</ul>
+<p>These funds are automatically and algorithmically reissued over future block subsidies. Thus these funds benefit the long-term security of the network.</p>
+</section>
+
+<section id="requirements">
+<h2>Requirements</h2>
+<p>It is possible to smooth the issuance curve with an exponential decay formula that satisfies these requirements:</p>
+<ol>
+<li>It is possible to summarize the issuance in a reasonably simple explanation.</li>
+<li>Block subsidies are an approximation of a continuous function.</li>
+<li>If the Money Reserve is greater than 0, then the block subsidy <span class="kw" data-bcp14="must" tabindex="0">must</span> be non-zero. Thus there are no final "unmined" zatoshis.</li>
+<li>This requirement applies to any 4-year period with no ZEC removed from circulation. In this period, the sum of the paid out block subsidies is approximately half the Money Reserve at the start of the period.</li>
+<li>Decrease the short-term effect of the deployment of this ZIP on block subsidy recipients. Also, make the potential reputation risk to Zcash from a change to the block subsidy amount as small as possible.</li>
+<li><span class="kw" data-bcp14="should" tabindex="0">We recommend that</span> the immediate change in issuance is minimal when this mechanism activates.</li>
+</ol>
+</section>
+
+<section id="specification">
+<h2>Specification</h2>
+
+<section id="parameters">
+<h3>Parameters</h3>
+<p>\(\mathsf{BLOCK\_SUBSIDY\_FRACTION} = 4126 / 10\_000\_000\_000 = 0.0000004126\)</p>
+<p>\(\mathsf{DEPLOYMENT\_BLOCK\_HEIGHT} = \mathsf{TBD}\)</p>
+<p>\(\mathsf{MoneyReserveAfter}(\mathsf{height}) =\) The value of the Money Reserve after the specified block height.</p>
+<p>The block height will be selected with these criteria:</p>
+<ul>
+<li>It is after the NU7 activation height.</li>
+<li>It is calculated as the lowest height after the second halving where the NSM issuance is less than the current BTC-style issuance. In this calculation, all ZEC removed from circulation is <em>neglected</em>. That is, the amount of ZEC removed from circulation is assumed to be exactly 0.</li>
+</ul>
+</section>
+
+<section id="issuance-calculation">
+<h3>Issuance Calculation</h3>
+<p>At the \(\mathsf{DEPLOYMENT\_BLOCK\_HEIGHT}\), nodes <span class="kw" data-bcp14="MUST" tabindex="0">must</span> change from the current issuance calculation to this calculation:</p>
+<p>\(\mathsf{BlockSubsidy}(\mathsf{height}) = \mathsf{ceiling}(\mathsf{BLOCK\_SUBSIDY\_FRACTION} \cdot \mathsf{MoneyReserveAfter}(\mathsf{height} - 1))\)</p>
+</section>
+
+<section id="applicability">
+<h3>Applicability</h3>
+<p>All of these changes apply in the same way to Mainnet and Testnet.</p>
+</section>
+</section>
+
+<section id="rationale">
+<h2>Rationale</h2>
+<ul>
+<li>An exponential decay function satisfies <strong>Requirements 1</strong> and <strong>2</strong> above.</li>
+<li>We round up to the next zatoshi to satisfy <strong>Requirement 3</strong> above.</li>
+<li>The issuance formula depends only on <code>MoneyReserveAfter(height - 1)</code> and a single constant fraction. Thus the formula is simple to implement and explain. It is also simple to verify.</li>
+</ul>
+
+<section id="parameters-1">
+<h3>Parameters</h3>
+<p>The selection is intended to achieve Key Objective 6 at a constant, predictable height. Another possible approach is a dynamic "latch"-style activation. In this approach, the activation height is calculated with a test of the "less than" conditional at each block after the second halving. We prefer the pre-defined constant height parameter, because then everyone has more <em>time</em> certainty. The cost is less <em>issuance level</em> certainty.</p>
+<p>The difference between up-front calculation and dynamic calculation is if funds removed from circulation are included or not. (It is not possible to calculate up-front the funds that are removed from circulation in the future.) Thus, with the pre-defined constant parameter approach, issuance will suddenly <em>increase</em> by some amount at activation. This amount <span class="kw" data-bcp14="should" tabindex="0">is expected to be</span> equal to all ZEC removed from circulation before that height, times \(\mathsf{BLOCK\_SUBSIDY\_FRACTION}\).</p>
+<p>For example, assume that a total of 100,000 ZEC is removed from circulation before the pre-defined constant activation height. In this case, at activation, the issuance is larger than BTC-style issuance by \(100\_000\textsf{ ZEC} \cdot \mathsf{BLOCK\_SUBSIDY\_FRACTION}\). We calculate that this value is \(0.04126\) ZEC.</p>
+<p>The purpose of this example is to show this result: with a very large amount removed from circulation, the increase in issuance is relatively small. (This amount is much larger than expected.) For this reason, we think that a pre-defined constant is a better approach than "dynamic latch" logic to achieve Key Objective 6. This is because a pre-defined constant is much simpler to implement and reason about.</p>
+</section>
+
+<section id="block_subsidy_fraction">
+<h3>BLOCK_SUBSIDY_FRACTION</h3>
+<p>Let \(\mathsf{IntendedMoneyReserveFractionRemainingAfterFourYears} = 0.5\).</p>
+<p>The value \(4126 / 10\_000\_000\_000\) satisfies this approximation within \(\pm 0.002\%\):</p>
+<p>\((1 - \mathsf{BLOCK\_SUBSIDY\_FRACTION})^\mathsf{PostBlossomHalvingInterval} \approx \mathsf{IntendedMoneyReserveFractionRemainingAfterFourYears}\)</p>
+<p>Thus, after a period of 4 years, approximately half of the Money Reserve is issued as block subsidies. This satisfies <strong>Requirement 4</strong>.</p>
+<p>The largest possible value in the Money Reserve is \(\mathsf{MAX\_MONEY}\). This value occurs in a theoretically possible case: all issued funds are removed from circulation. In that case, the largest interim sum in the block subsidy calculation is \(\mathsf{MAX\_MONEY} \cdot 4126 / 10\_000\_000\_000\).</p>
+<p>This sum has a size of 62.91 bits. This size is just below the 63-bit limit for signed two's complement 64-bit integer amount types.</p>
+<p>With a larger denominator, the numerator can be closer to the limit. But the difference in the amount issued is very small. Thus we selected a power-of-10 denominator for simplicity.</p>
+<p class="note">TODO for the Owners: How many ZEC per day?</p>
+</section>
+
+<section id="visualization-of-the-smoothed-curve">
+<h3>Visualization of the Smoothed Curve</h3>
+<p>The graph that follows has a comparison of issuance for the current halving-based step function and for the smoothed curve.</p>
+<p><img src="zip-0234-block_subsidy.png" alt="A graph showing a comparison of the halving-based step function vs the smoothed curve" style="max-width: 100%; height: auto;"></p>
+<p>The graph that follows has the balance of the Money Reserve, if smooth issuance is implemented.</p>
+<p><img src="zip-0234-balance.png" alt="A graph showing the balance of the Money Reserve assuming smooth issuance is implemented" style="max-width: 100%; height: auto;"></p>
+</section>
+</section>
+
+<section id="appendix-simulation">
+<h2>Appendix: Simulation</h2>
+<p>With the <a href="https://github.com/eigerco/zsf-simulator">NSM Simulator</a>, we can simulate the effects of this ZIP on the Money Reserve and the block subsidy. We can also generate plots like the ones above with it. This is its output:</p>
+<pre>Last block is 47917869 in ~113.88 years</pre>
+<p>This output means: if no ZEC is ever removed from circulation, the Money Reserve will be depleted after 113.88 years. In that case, the block subsidy will be 0 ZEC after that point.</p>
+<p>This is a fragment of the output:</p>
+<pre>Halving  1 at block  1680000:
+  NSM subsidies:    262523884819889 (~ 2625238.848 ZEC,        1.563 ZEC per block)
+  legacy subsidies: 262500000000000 (~ 2625000.000 ZEC,        1.562 ZEC per block)
+  difference:           23884819889 (~         238 ZEC),         NSM/legacy: 1.0001</pre>
+<p>In this fragment, the difference between the smoothed out issuance scheme and the current issuance scheme is 238 ZEC after 1680000 blocks (approximately 4 years).</p>
+</section>
+
+<section id="appendix-considerations-for-the-future">
+<h2>Appendix: Considerations for the Future</h2>
+<p>With future protocol changes, the payout rate <span class="kw" data-bcp14="may" tabindex="0">must not</span> increase beyond the four year half-life constraint, to a reasonable approximation.</p>
+</section>
+
+<section id="deployment">
+<h2>Deployment</h2>
+<p>This ZIP is not deployed in Network Upgrade 7. ZIP 237 (<span class="verbatim">"NSM: Halving-Preserving Issuance"</span> <a class="ref" href="#zip-0237">[zip-0237]</a>) is deployed in Network Upgrade 7 in its place <a class="ref" href="#zip-0259">[zip-0259]</a>. This ZIP <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be deployed at the same time as ZIP 233 (<span class="verbatim">"NSM: Removing Funds From Circulation"</span> <a class="ref" href="#zip-0233">[zip-0233]</a>), or after it.</p>
+</section>
+
+<section id="references" class="verbatim">
+<h2>References</h2>
+<dl class="refs">
+<dt id="BCP14">[BCP14]</dt>
+<dd><a href="https://www.rfc-editor.org/info/bcp14">Information on BCP 14 — "RFC 2119: Key words for use in RFCs to Indicate Requirement Levels" and "RFC 8174: Ambiguity of Uppercase vs Lowercase in RFC 2119 Key Words"</a></dd>
+<dt id="protocol">[protocol]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf">Zcash Protocol Specification, Version 2025.6.2 [NU6.1] or later</a></dd>
+<dt id="protocol-notation">[protocol-notation]</dt>
+<dd><a href="protocol/notation.html">Zcash Protocol Specification, Version 2025.6.2 [NU6.1]. Section 2: Notation</a></dd>
+<dt id="protocol-networks">[protocol-networks]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#networks">Zcash Protocol Specification, Version 2025.6.2 [NU6.1]. Section 3.12: Mainnet and Testnet</a></dd>
+<dt id="protocol-chainvaluepoolbalances">[protocol-chainvaluepoolbalances]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#chainvaluepoolbalances">Zcash Protocol Specification, Version 2025.6.2 [NU6.1]. Section 4.17 Chain Value Pool Balances</a></dd>
+<dt id="protocol-constants">[protocol-constants]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#constants">Zcash Protocol Specification, Version 2025.6.2 [NU6.1]. Section 5.3: Constants</a></dd>
+<dt id="protocol-diffadjustment">[protocol-diffadjustment]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#diffadjustment">Zcash Protocol Specification, Version 2025.6.2 [NU6.1]. Section 7.7.3 Difficulty Adjustment</a></dd>
+<dt id="zip-0200">[zip-0200]</dt>
+<dd><a href="zip-0200.html">ZIP 200: Network Upgrade Mechanism</a></dd>
+<dt id="zip-0233">[zip-0233]</dt>
+<dd><a href="zip-0233.html">ZIP 233: Network Sustainability Mechanism: Removing Funds From Circulation</a></dd>
+<dt id="zip-0237">[zip-0237]</dt>
+<dd><a href="zip-0237.html">ZIP 237: Network Sustainability Mechanism: Halving-Preserving Issuance</a></dd>
+<dt id="zip-0259">[zip-0259]</dt>
+<dd><a href="zip-0259.html">ZIP 259: Deployment of the NU7 Network Upgrade</a></dd>
+<dt id="zechub-difficulty">[zechub-difficulty]</dt>
+<dd><a href="https://raw.githubusercontent.com/ZecHub/zechub-wiki/refs/heads/main/public/data/zcash/difficulty.json">ZecHub weekly difficulty dataset</a></dd>
+</dl>
+</section>
+</main>
+<footer>
+<p>Applied Zcash is a community site. Anyone can propose a change. The <a href="https://github.com/appliedzcash/appliedzcash.com">source</a> is on GitHub.</p>
+<p class="licenses">This page is unofficial. It has the license of its source document: <a href="LICENSES.txt">licenses</a>. Code: <a href="https://github.com/appliedzcash/appliedzcash.com/blob/main/LICENSE">0BSD</a>.</p>
+</footer>
+</body>
+</html>

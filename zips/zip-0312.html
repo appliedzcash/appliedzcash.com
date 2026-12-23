@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="ste-source" content="zips/zip-0312.rst@c41951cc43">
+<title>ZIP 312: FROST for Spend Authorization Multisignatures (STE) | Applied Zcash</title>
+<meta name="description" content="ZIP 312: FROST for Spend Authorization Multisignatures, in Simplified Technical English. This page is an unofficial version. The source document is the normative text.">
+<link rel="canonical" href="https://appliedzcash.com/zips/zip-0312.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Applied Zcash">
+<meta property="og:title" content="ZIP 312: FROST for Spend Authorization Multisignatures (STE)">
+<meta property="og:description" content="ZIP 312: FROST for Spend Authorization Multisignatures, in Simplified Technical English. This page is an unofficial version. The source document is the normative text.">
+<meta property="og:url" content="https://appliedzcash.com/zips/zip-0312.html">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:image" content="https://appliedzcash.com/images/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Applied Zcash: build apps on Zcash">
+<meta name="twitter:image:alt" content="Applied Zcash: build apps on Zcash">
+<meta name="theme-color" content="#f6f4ee" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0f1011" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="../images/mark.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../images/apple-touch-icon.png">
+<link rel="stylesheet" href="katex/katex.min.css">
+<script defer src="katex/katex.min.js"></script>
+<script defer src="katex/auto-render.min.js" onload="renderMathInElement(document.body);"></script>
+<link rel="preload" href="../fonts/source-serif-4.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../styles/main.css">
+<script type="module" src="../scripts/site.js"></script>
+</head>
+<body class="ste">
+<a class="skip" href="#main">Go to the content</a>
+<header>
+<a class="site-name" href="../"><svg class="mark" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="1.75" /><circle cx="15.25" cy="15.25" r="2.75" /></svg>Applied Zcash</a>
+<nav><a href="../basics/">Basics</a> <a href="../patterns/">Patterns</a> <a href="../wishlist/">Wishlist</a> <a href="https://github.com/appliedzcash/appliedzcash.com">GitHub</a></nav>
+</header>
+<main id="main">
+<nav aria-label="Breadcrumb">
+<a href="../reference/">Reference</a> / <a href="index.html">ZIPs in Simplified Technical English</a>
+</nav>
+<p class="ste-note">This page is an unofficial Simplified Technical English version of ZIP 312. The <a href="https://zips.z.cash/zip-0312">source ZIP</a> is the normative text. Read the <a href="rules.html">writing rules</a> to understand the marked words.</p>
+
+<h1>ZIP 312: FROST for Spend Authorization Multisignatures</h1>
+
+<pre>ZIP: 312
+Title: FROST for Spend Authorization Multisignatures
+Owners: Conrado Gouvea &lt;conrado@zfnd.org&gt;
+        Chelsea Komlo &lt;ckomlo@uwaterloo.ca&gt;
+        Deirdre Connolly &lt;deirdre@zfnd.org&gt;
+Status: Draft
+Category: Wallet
+Created: 2022-08-dd
+License: MIT
+Discussions-To: &lt;https://github.com/zcash/zips/issues/382&gt;
+Pull-Request: &lt;https://github.com/zcash/zips/pull/662&gt;</pre>
+
+<section id="terminology">
+<h2>Terminology</h2>
+<p>{Change this to show the key words that are actually used.}</p>
+<p>On this page, STE words are in the place of the BCP 14 key words of the source. Refer to the <a href="rules.html#keywords">key word table</a>.</p>
+<p>The terms below have these meanings:</p>
+<dl>
+<dt>Unlinkability</dt>
+<dd>The property that signatures are statistically independent of the long-term keys of the signers. Assume perfectly uniform generation of Randomizers and no leakage of metadata. Then, as a result of this property, it is impossible to find if the same party generated two transactions.</dd>
+</dl>
+</section>
+
+<section id="abstract">
+<h2>Abstract</h2>
+<p>In this ZIP, FROST <a class="ref" href="#FROST">[FROST]</a>, a threshold signature scheme, is adapted to make it unlinkable. Unlinkability is a requirement for the use of FROST in the Zcash protocol. The signatures that are generated with the adapted scheme are compatible with spend authorization signatures. These are the spend authorization signatures in the Sapling and Orchard shielded protocols as deployed in Zcash.</p>
+</section>
+
+<section id="motivation">
+<h2>Motivation</h2>
+<p>In the Zcash protocol, Spend Authorization Signatures are used to authorize a transaction. A user can generate these signatures with the private key of the user. In effect, the user can spend funds because of this ability.</p>
+<p>This step is critical for security, because each person who gets access to the private key can spend the funds of the user. Thus one interesting possibility is to make the approval of multiple parties necessary before the transaction can continue. This can be done with threshold signatures.</p>
+<p>With threshold signatures, the private key is split between parties (or it is generated in split form with a distributed protocol). The split is such that a threshold of the parties (for example, 2 out of 3) <span class="kw" data-bcp14="must" tabindex="0">must</span> sign the transaction to create the final signature. As a result, some scenarios are possible. For example, users and third-party services can share custody of a wallet, or a group of people can manage shared funds.</p>
+<p>FROST is one of these threshold signature protocols. But FROST cannot be used with no changes. The cause is that, in the Zcash protocol, it is also necessary to re-randomize public and private keys. The purpose of the re-randomization is to make sure that there is unlinkability between transactions. This ZIP contains the specification of a variant of FROST with support for re-randomization. The name of this variant is "Re-Randomized FROST", and its description is in <a class="ref" href="#frost-rerandomized">[frost-rerandomized]</a>.</p>
+</section>
+
+<section id="requirements">
+<h2>Requirements</h2>
+<ul>
+<li>All signatures generated as specified in this ZIP <span class="kw" data-bcp14="must" tabindex="0">must</span> be verified successfully as Sapling or Orchard spend authorization signatures with the applicable validating key.</li>
+<li><span class="kw" data-bcp14="should" tabindex="0">We recommend that</span> the signatures generated as specified in this ZIP agree with the security criteria for Signature with Re-Randomizable Keys. These criteria are specified in the Zcash protocol <a class="ref" href="#protocol-concretereddsa">[protocol-concretereddsa]</a>.</li>
+<li>The threat model described below <span class="kw" data-bcp14="must" tabindex="0">must</span> be taken into account.</li>
+</ul>
+
+<section id="threat-model">
+<h3>Threat Model</h3>
+<p>In normal use, a Zcash user does multiple steps to generate a shielded transaction:</p>
+<ul>
+<li>The user creates the transaction.</li>
+<li>The user signs the transaction with a re-randomized version of the spend authorization private key of the user.</li>
+<li>The user creates the zero-knowledge proof for the transaction. The randomizer is one of the auxiliary (secret) inputs of the proof.</li>
+</ul>
+<p>When re-randomizable FROST is used as specified in this ZIP, the goal is to split the spend authorization private key \(\mathsf{ask}\) among multiple possible signers. This means that one participant still does the proof generation. This participant is probably the one that created the transaction initially. Note that this user already controls the privacy of the transaction, because this user is responsible for the creation of the proof.</p>
+<p>This agrees well with the "Coordinator" role from the FROST specification <a class="ref" href="#frost-protocol">[frost-protocol]</a>. The Coordinator has two responsibilities: to send the message to be signed to all participants, and to aggregate the signature shares.</p>
+<p>With these considerations, the threat model for this ZIP is:</p>
+<ul>
+<li>The Coordinator is trusted with the privacy of the transaction (this includes the unlinkability property). A rogue Coordinator can break unlinkability and privacy. But <span class="kw" data-bcp14="should" tabindex="0">the expectation is that</span> a rogue Coordinator cannot create signed transactions without the approval of <code>MIN_PARTICIPANTS</code> participants, as specified in FROST.</li>
+<li>All key share holders are also trusted with the privacy of the transaction. Thus a rogue key share holder can break the privacy and the unlinkability of the transaction.</li>
+</ul>
+</section>
+</section>
+
+<section id="non-requirements">
+<h2>Non-requirements</h2>
+<ul>
+<li>This ZIP has no support for the removal of the Coordinator role, as described in <a class="ref" href="#frost-removingcoordinator">[frost-removingcoordinator]</a>.</li>
+<li>This ZIP has no protection against a key share holder that links the signing operation to a transaction in the block chain.</li>
+<li>As in the FROST specification <a class="ref" href="#FROST">[FROST]</a>, a key generation procedure is not specified in this ZIP. But refer to that specification for guidelines.</li>
+<li>Network privacy is not in the scope of this ZIP. If network privacy is wanted, it <span class="kw" data-bcp14="must" tabindex="0">must</span> come from other tools.</li>
+</ul>
+</section>
+
+<section id="specification">
+<h2>Specification</h2>
+<p>The algorithms in this section are specified in Python pseudo-code, in the same manner as in the FROST specification <a class="ref" href="#FROST">[FROST]</a>.</p>
+<p>These types are defined in <a class="ref" href="#frost-primeordergroup">[frost-primeordergroup]</a>:</p>
+<ul>
+<li>Scalar</li>
+<li>Element</li>
+<li>G</li>
+</ul>
+<p>The notation for elliptic-curve arithmetic is also defined there. This notation is the additive notation. Note that this notation is different from the notation in the Zcash Protocol Specification. For example, <code>G.ScalarMult(P, k)</code> is used for scalar multiplication. For the same operation, the notation of the protocol specification is \([k] P\) with the group implied by \(P\).</p>
+<p>An additional hash function is used for each ciphersuite. Its notation is <code>HR(m)</code>. The input of this function is a byte string of arbitrary size, and its output is a Scalar. The concrete definition of this function is in the <a href="#ciphersuites">Ciphersuites</a> section.</p>
+
+<section id="key-generation">
+<h3>Key Generation</h3>
+<p>Key generation is not in the scope of this ZIP or of the FROST specification <a class="ref" href="#FROST">[FROST]</a>. But it is necessary that key generation is consistent with FROST. Refer to <a class="ref" href="#frost-tdkg">[frost-tdkg]</a> for guidance. The spend authorization private key \(\mathsf{ask}\) <a class="ref" href="#protocol-spendauthsig">[protocol-spendauthsig]</a> is the specific key that <span class="kw" data-bcp14="must" tabindex="0">must</span> be used in the context of this ZIP.</p>
+<p>Note that \(\mathsf{ask}\) is usually derived from the spending key \(\mathsf{sk}\), but that is not mandatory. If \(\mathsf{ask}\) is not derived from \(\mathsf{sk}\), distributed key generation can be used, because the key from distributed key generation is unpredictable. But note that, if \(\mathsf{ask}\) is not derived from \(\mathsf{sk}\), seed phrases cannot be used to recover the original secret (this <span class="kw" data-bcp14="may" tabindex="0">can</span> be something desirable in the context of FROST).</p>
+</section>
+
+<section id="re-randomizable-frost">
+<h3>Re-randomizable FROST</h3>
+<p>To add re-randomization to FROST, use the specification <a class="ref" href="#FROST">[FROST]</a> with the changes that follow.</p>
+
+<section id="randomizer-generation">
+<h4>Randomizer Generation</h4>
+<p>A new helper function is defined for the generation of a randomizer. The function <code>encode_signing_package</code> is defined as the byte serialization of the <code>msg</code> and <code>commitment_list</code> values, as described in <a class="ref" href="#frost-serialization">[frost-serialization]</a>. Implementations <span class="kw" data-bcp14="MAY" tabindex="0">can</span> select a different encoding if all values are unambiguously encoded. The values are:</p>
+<ul>
+<li>the message</li>
+<li>the identifier for each participant</li>
+<li>the binding nonce for each participant</li>
+<li>the hiding nonce for each participant</li>
+</ul>
+<p>The function <code>random_bytes(n)</code> is defined in <a class="ref" href="#FROST">[FROST]</a>. Its output is a buffer with <code>n</code> bytes that are sampled uniformly at random. The constant <code>Ns</code> is also specified in <a class="ref" href="#FROST">[FROST]</a>. Its value is the size of a serialized scalar.</p>
+<pre>randomizer_generate():
+
+Inputs:
+- msg, the message being signed in the current FROST signing run
+- commitment_list = [(i, hiding_nonce_commitment_i,
+  binding_nonce_commitment_i), ...], a list of commitments issued by
+  each participant, where each element in the list indicates a
+  NonZeroScalar identifier i and two commitment Element values
+  (hiding_nonce_commitment_i, binding_nonce_commitment_i). This list
+  MUST be sorted in ascending order by identifier.
+
+Outputs: randomizer, a Scalar
+
+def randomizer_generate(msg, commitment_list):
+  # Generate a random byte buffer with the size of a serialized scalar
+  rng_randomizer = random_bytes(Ns)
+  signing_package_enc = encode_signing_package(commitment_list, msg)
+  randomizer_input = rng_randomizer || signing_package_enc
+  return HR(randomizer_input)</pre>
+</section>
+
+<section id="round-one-commitment">
+<h4>Round One - Commitment</h4>
+<p>Round One is exactly the same as specified in <a class="ref" href="#FROST">[FROST]</a>. But for context, it includes these steps:</p>
+<ul>
+<li>Each signer generates nonces and the related public commitments. A nonce is a pair of Scalar values, and a commitment is a pair of Element values.</li>
+<li>The signer stores the nonces locally and keeps them private for use in the second round.</li>
+<li>The commitments are sent to the Coordinator.</li>
+</ul>
+</section>
+
+<section id="round-two-signature-share-generation">
+<h4>Round Two - Signature Share Generation</h4>
+<p>In Round Two, the Coordinator calls <code>randomizer_generate</code> to generate a random scalar <code>randomizer</code>. The Coordinator sends this scalar to each signer through a confidential and authenticated channel. The Coordinator sends the message and the set of signing commitments together with it. (Note that this is different from regular FROST, where only an authenticated channel is necessary.)</p>
+<p>In Zcash, the message to be signed is actually the SIGHASH transaction hash. This hash does not contain sufficient information for the signers to decide if they want to authorize the transaction or not. Thus, in practice, it is necessary to send more data from the Coordinator to the signers (through the same encrypted, authenticated channel). This data possibly includes:</p>
+<ul>
+<li>the transaction itself</li>
+<li>openings of value commitments</li>
+<li>decryption of note ciphertexts</li>
+<li>other items</li>
+</ul>
+<p>The signers <span class="kw" data-bcp14="MUST" tabindex="0">must</span> make sure that the given SIGHASH agrees with the data that the Coordinator sent, or calculate the SIGHASH themselves from that data. But the specific mechanism for that process is not in the scope of this ZIP.</p>
+<p>The randomized <code>sign</code> function is defined as the regular FROST <code>sign</code> function, but with its inputs changed in relation to the <code>randomizer</code> as follows:</p>
+<ul>
+<li><code>sk_i = sk_i + randomizer</code></li>
+<li><code>group_public_key = group_public_key + G.ScalarBaseMult(randomizer)</code></li>
+</ul>
+</section>
+
+<section id="signature-share-verification-and-aggregation">
+<h4>Signature Share Verification and Aggregation</h4>
+<p>The randomized <code>aggregate</code> function is defined as the regular FROST <code>aggregate</code> function, but with its inputs changed in relation to the <code>randomizer</code> as follows:</p>
+<ul>
+<li><code>group_public_key = group_public_key + G.ScalarBaseMult(randomizer)</code></li>
+</ul>
+<p>The randomized <code>verify_signature_share</code> function is defined as the regular FROST <code>verify_signature_share</code> function, but with its inputs changed in relation to the <code>randomizer</code> as follows:</p>
+<ul>
+<li><code>PK_i = PK_i + G.ScalarBaseMult(randomizer)</code></li>
+<li><code>group_public_key = group_public_key + G.ScalarBaseMult(randomizer)</code></li>
+</ul>
+</section>
+</section>
+
+<section id="ciphersuites">
+<h3>Ciphersuites</h3>
+
+<section id="frost-jubjub-blake2b-512">
+<h4>FROST(Jubjub, BLAKE2b-512)</h4>
+<p>In this ciphersuite, Jubjub is used for the Group and BLAKE2b-512 is used for the Hash function <code>H</code>. The purpose of the ciphersuite is to produce signatures that are indistinguishable from RedJubjub Sapling Spend Authorization Signatures as specified in <a class="ref" href="#protocol-concretespendauthsig">[protocol-concretespendauthsig]</a>.</p>
+<dl>
+<dt>Group</dt>
+<dd>
+<p>Jubjub <a class="ref" href="#protocol-jubjub">[protocol-jubjub]</a> with base point \(\mathcal{G}^{\mathsf{Sapling}}\) as defined in <a class="ref" href="#protocol-concretespendauthsig">[protocol-concretespendauthsig]</a>.</p>
+<dl>
+<dt>Order</dt>
+<dd>\(r_\mathbb{J}\) as defined in <a class="ref" href="#protocol-jubjub">[protocol-jubjub]</a>.</dd>
+<dt>Identity</dt>
+<dd>As defined in <a class="ref" href="#protocol-jubjub">[protocol-jubjub]</a>.</dd>
+<dt>RandomScalar()</dt>
+<dd>To implement this function, return a uniformly random Scalar in the range [0, <code>G.Order()</code> - 1]. Refer to <a class="ref" href="#frost-randomscalar">[frost-randomscalar]</a> for implementation guidance.</dd>
+<dt>SerializeElement(P)</dt>
+<dd>The implementation is \(\mathsf{repr}_\mathbb{J}(P)\) as defined in <a class="ref" href="#protocol-jubjub">[protocol-jubjub]</a>.</dd>
+<dt>DeserializeElement(P)</dt>
+<dd>The implementation is \(\mathsf{abst}_\mathbb{J}(P)\) as defined in <a class="ref" href="#protocol-jubjub">[protocol-jubjub]</a>. If \(\bot\) is returned, the output of this function is an error. Also, this function includes a validation that the element that results is not the group identity element. If this check fails, the output of this function is an error.</dd>
+<dt>SerializeScalar</dt>
+<dd>The output of the implementation is the little-endian 32-byte encoding of the Scalar value.</dd>
+<dt>DeserializeScalar</dt>
+<dd>To implement this function, try to deserialize a Scalar from a little-endian 32-byte string. This function can fail if the input is not a representation of a Scalar in the range [0, <code>G.Order()</code> - 1].</dd>
+</dl>
+</dd>
+<dt>Hash (<code>H</code>)</dt>
+<dd>
+<p>BLAKE2b-512 <a class="ref" href="#BLAKE">[BLAKE]</a> (BLAKE2b with 512-bit output and 16-byte personalization string), and Nh = 64.</p>
+<dl>
+<dt>H1(m)</dt>
+<dd>
+<p>To implement this function, do these steps:</p>
+<ol class="procedure">
+<li>Calculate <code>BLAKE2b-512("FROST_RedJubjubR", m)</code>.</li>
+<li>Interpret the 64 bytes as a little-endian integer.</li>
+<li>Reduce this integer modulo <code>G.Order()</code>.</li>
+</ol>
+</dd>
+<dt>H2(m)</dt>
+<dd>
+<p>To implement this function, do these steps:</p>
+<ol class="procedure">
+<li>Calculate <code>BLAKE2b-512("Zcash_RedJubjubH", m)</code>.</li>
+<li>Interpret the 64 bytes as a little-endian integer.</li>
+<li>Reduce this integer modulo <code>G.Order()</code>.</li>
+</ol>
+<p>(This is equivalent to \(\mathsf{H}^\circledast(m)\), as defined by the \(\mathsf{RedJubjub}\) scheme instantiated in <a class="ref" href="#protocol-concretereddsa">[protocol-concretereddsa]</a>.)</p>
+</dd>
+<dt>H3(m)</dt>
+<dd>
+<p>To implement this function, do these steps:</p>
+<ol class="procedure">
+<li>Calculate <code>BLAKE2b-512("FROST_RedJubjubN", m)</code>.</li>
+<li>Interpret the 64 bytes as a little-endian integer.</li>
+<li>Reduce this integer modulo <code>G.Order()</code>.</li>
+</ol>
+</dd>
+<dt>H4(m)</dt>
+<dd>To implement this function, calculate <code>BLAKE2b-512("FROST_RedJubjubM", m)</code>.</dd>
+<dt>H5(m)</dt>
+<dd>To implement this function, calculate <code>BLAKE2b-512("FROST_RedJubjubC", m)</code>.</dd>
+<dt>HR(m)</dt>
+<dd>
+<p>To implement this function, do these steps:</p>
+<ol class="procedure">
+<li>Calculate <code>BLAKE2b-512("FROST_RedJubjubA", m)</code>.</li>
+<li>Interpret the 64 bytes as a little-endian integer.</li>
+<li>Reduce this integer modulo <code>G.Order()</code>.</li>
+</ol>
+</dd>
+</dl>
+</dd>
+</dl>
+<p>Signature verification is as specified in <a class="ref" href="#protocol-concretespendauthsig">[protocol-concretespendauthsig]</a> for RedJubjub.</p>
+</section>
+
+<section id="frost-pallas-blake2b-512">
+<h4>FROST(Pallas, BLAKE2b-512)</h4>
+<p>In this ciphersuite, Pallas is used for the Group and BLAKE2b-512 is used for the Hash function <code>H</code>. The purpose of the ciphersuite is to produce signatures that are indistinguishable from RedPallas Orchard Spend Authorization Signatures as specified in <a class="ref" href="#protocol-concretespendauthsig">[protocol-concretespendauthsig]</a>.</p>
+<dl>
+<dt>Group</dt>
+<dd>
+<p>Pallas <a class="ref" href="#protocol-pallasandvesta">[protocol-pallasandvesta]</a> with base point \(\mathcal{G}^{\mathsf{Orchard}}\) as defined in <a class="ref" href="#protocol-concretespendauthsig">[protocol-concretespendauthsig]</a>.</p>
+<dl>
+<dt>Order</dt>
+<dd>\(r_\mathbb{P}\) as defined in <a class="ref" href="#protocol-pallasandvesta">[protocol-pallasandvesta]</a>.</dd>
+<dt>Identity</dt>
+<dd>As defined in <a class="ref" href="#protocol-pallasandvesta">[protocol-pallasandvesta]</a>.</dd>
+<dt>RandomScalar()</dt>
+<dd>To implement this function, return a uniformly random Scalar in the range [0, <code>G.Order()</code> - 1]. Refer to <a class="ref" href="#frost-randomscalar">[frost-randomscalar]</a> for implementation guidance.</dd>
+<dt>SerializeElement(P)</dt>
+<dd>The implementation is \(\mathsf{repr}_\mathbb{P}(P)\) as defined in <a class="ref" href="#protocol-pallasandvesta">[protocol-pallasandvesta]</a>.</dd>
+<dt>DeserializeElement(P)</dt>
+<dd>The implementation is \(\mathsf{abst}_\mathbb{P}(P)\) as defined in <a class="ref" href="#protocol-pallasandvesta">[protocol-pallasandvesta]</a>. If \(\bot\) is returned, this function fails. Also, this function includes a validation that the element that results is not the group identity element. If this check fails, the output of this function is an error.</dd>
+<dt>SerializeScalar</dt>
+<dd>The output of the implementation is the little-endian 32-byte encoding of the Scalar value.</dd>
+<dt>DeserializeScalar</dt>
+<dd>To implement this function, try to deserialize a Scalar from a little-endian 32-byte string. This function can fail if the input is not a representation of a Scalar in the range [0, <code>G.Order()</code> - 1].</dd>
+</dl>
+</dd>
+<dt>Hash (<code>H</code>)</dt>
+<dd>
+<p>BLAKE2b-512 <a class="ref" href="#BLAKE">[BLAKE]</a> (BLAKE2b with 512-bit output and 16-byte personalization string), and Nh = 64.</p>
+<dl>
+<dt>H1(m)</dt>
+<dd>
+<p>To implement this function, do these steps:</p>
+<ol class="procedure">
+<li>Calculate <code>BLAKE2b-512("FROST_RedPallasR", m)</code>.</li>
+<li>Interpret the 64 bytes as a little-endian integer.</li>
+<li>Reduce this integer modulo <code>G.Order()</code>.</li>
+</ol>
+</dd>
+<dt>H2(m)</dt>
+<dd>
+<p>To implement this function, do these steps:</p>
+<ol class="procedure">
+<li>Calculate <code>BLAKE2b-512("Zcash_RedPallasH", m)</code>.</li>
+<li>Interpret the 64 bytes as a little-endian integer.</li>
+<li>Reduce this integer modulo <code>G.Order()</code>.</li>
+</ol>
+<p>(This is equivalent to \(\mathsf{H}^\circledast(m)\), as defined by the \(\mathsf{RedPallas}\) scheme instantiated in <a class="ref" href="#protocol-concretereddsa">[protocol-concretereddsa]</a>.)</p>
+</dd>
+<dt>H3(m)</dt>
+<dd>
+<p>To implement this function, do these steps:</p>
+<ol class="procedure">
+<li>Calculate <code>BLAKE2b-512("FROST_RedPallasN", m)</code>.</li>
+<li>Interpret the 64 bytes as a little-endian integer.</li>
+<li>Reduce this integer modulo <code>G.Order()</code>.</li>
+</ol>
+</dd>
+<dt>H4(m)</dt>
+<dd>To implement this function, calculate <code>BLAKE2b-512("FROST_RedPallasM", m)</code>.</dd>
+<dt>H5(m)</dt>
+<dd>To implement this function, calculate <code>BLAKE2b-512("FROST_RedPallasC", m)</code>.</dd>
+<dt>HR(m)</dt>
+<dd>
+<p>To implement this function, do these steps:</p>
+<ol class="procedure">
+<li>Calculate <code>BLAKE2b-512("FROST_RedPallasA", m)</code>.</li>
+<li>Interpret the 64 bytes as a little-endian integer.</li>
+<li>Reduce this integer modulo <code>G.Order()</code>.</li>
+</ol>
+</dd>
+</dl>
+</dd>
+</dl>
+<p>Signature verification is as specified in <a class="ref" href="#protocol-concretespendauthsig">[protocol-concretespendauthsig]</a> for RedPallas.</p>
+</section>
+</section>
+</section>
+
+<section id="rationale">
+<h2>Rationale</h2>
+<p>FROST is a threshold Schnorr signature scheme. Zcash Spend Authorization Signatures are also Schnorr signatures. Thus FROST can be used with Zcash. But there is no widespread standard for Schnorr signatures. Thus we <span class="kw" data-bcp14="must" tabindex="0">must</span> make sure of this: a Zcash implementation that follows its specification can successfully verify the signatures generated by the FROST variant specified in this ZIP.</p>
+<p>In practice, to do this, it is necessary to make sure that the generated signature can be verified by the \(\mathsf{RedDSA.Validate}\) function specified in <a class="ref" href="#protocol-concretereddsa">[protocol-concretereddsa]</a>:</p>
+<ul>
+<li>In the first step of \(\mathsf{RedDSA.Validate}\), the FROST signature is split into R and S. The results of this split <span class="kw" data-bcp14="must" tabindex="0">must</span> be the values expected by the function. To make sure of this, SerializeElement and SerializeScalar are defined in each ciphersuite to give those values.</li>
+<li>
+<p>The challenge c used during FROST signing <span class="kw" data-bcp14="must" tabindex="0">must</span> be equal to the challenge c calculated during \(\mathsf{RedDSA.Validate}\). For this, it is necessary to define the ciphersuite H2 function as the \(\mathsf{H}^\circledast(m)\) Zcash function in the ciphersuites. It is also necessary to make sure that its input is the same.</p>
+<p>Fortunately, FROST and Zcash have the same input order (R, public key, message). Thus it is sufficient that we make sure that SerializeElement agrees with what is expected by \(\mathsf{RedDSA.Validate}\). (SerializeElement is used to calculate the encoded public key before the key is passed to the hash function.) This agreement is possible because both <code>R</code> and <code>vk</code> (the public key) are encoded in the same way as in Zcash.</p>
+</li>
+<li>Note that <code>r</code> (and thus <code>R</code>) is not generated as specified in RedDSA.Sign. But this is not a problem. With Schnorr signatures, the method of selection of the <code>r</code> value is not important for the verifier. It is only necessary that the <code>r</code> value is generated uniformly at random, and this is true for FROST.</li>
+<li>With the items above, it is certain that the verification equation in \(\mathsf{RedDSA.Validate}\) passes. The cause is that, with FROST, it is certain that the exact same equation is valid, as described in <a class="ref" href="#frost-primeorderverify">[frost-primeorderverify]</a>.</li>
+</ul>
+<p>The second step is to add the re-randomization functionality, so that the result of each FROST signing is a re-randomized signature:</p>
+<ul>
+<li>In each place where the public key is used, the randomized public key <span class="kw" data-bcp14="must" tabindex="0">must</span> be used in its place. This is exactly what is done in the functions defined above.</li>
+<li>
+<p>The re-randomization <span class="kw" data-bcp14="must" tabindex="0">must</span> be done in each signature share generation, such that the aggregated signature <span class="kw" data-bcp14="must" tabindex="0">must</span> be valid under verification with the randomized public key. The randomizer has no effect on the <code>R</code> value from the signature. Thus it is sufficient that we examine the <code>z</code> value (in FROST notation).</p>
+<p>Remember that <code>z</code> <span class="kw" data-bcp14="must" tabindex="0">must</span> be equal to <code>r + (c * sk)</code>. Remember also that each signature share is <code>z_i = (hiding_nonce + (binding_nonce * binding_factor)) + (lambda_i * c * sk_i)</code>. The randomizer has no effect on the first terms. Thus we can examine only the second term of each top-level addition. That is, <code>c * sk</code> <span class="kw" data-bcp14="must" tabindex="0">must</span> be equal to <code>sum(lambda_i * c * sk_i)</code> for each participant <code>i</code>.</p>
+<p>Under re-randomization, these become <code>c * (sk + randomizer)</code> (refer to \(\mathsf{RedDSA.RandomizedPrivate}\), where the name of the randomizer is \(\alpha\)) and <code>sum(lambda_i * c * (sk_i + randomizer))</code>. The second of these can be written as <code>c * (sum(lambda_i * sk_i) + randomizer * sum(lambda_i))</code>.</p>
+<p>The equation <code>sum(lambda_i * sk_i) == sk</code> is true as a result of the Shamir secret sharing mechanism used by FROST. The equation <code>sum(lambda_i) == 1</code> is also true <a class="ref" href="#sum-lambda-proof">[sum-lambda-proof]</a>. Thus the result is <code>c * (sk + randomizer)</code>, as is necessary.</p>
+</li>
+<li>The re-randomization procedure <span class="kw" data-bcp14="must" tabindex="0">must</span> be exactly the same as in <a class="ref" href="#protocol-concretereddsa">[protocol-concretereddsa]</a>. The purpose is to make sure that re-randomized keys are uniformly distributed and that signatures are unlinkable. This is also true. Note that the randomizer from <code>randomizer_generate</code> is generated uniformly at random, as is necessary for \(\mathsf{RedDSA.GenRandom}\). Also, as explained in the previous item, signature generation is compatible with:
+<ul>
+<li>\(\mathsf{RedDSA.RandomizedPrivate}\)</li>
+<li>\(\mathsf{RedDSA.RandomizedPublic}\)</li>
+<li>\(\mathsf{RedDSA.Sign}\)</li>
+<li>\(\mathsf{RedDSA.Validate}\)</li>
+</ul>
+</li>
+</ul>
+<p>The security of Re-Randomized FROST in relation to the security assumptions of regular FROST is shown in <a class="ref" href="#frost-rerandomized">[frost-rerandomized]</a>.</p>
+</section>
+
+<section id="reference-implementation">
+<h2>Reference implementation</h2>
+<p>The <code>reddsa</code> crate <a class="ref" href="#crate-reddsa">[crate-reddsa]</a> contains a re-randomized FROST implementation of both ciphersuites.</p>
+</section>
+
+<section id="source-errata">
+<h2>Source errata</h2>
+<p>The source has one typo in code and one typo in the markup of a citation. This page has the repaired forms:</p>
+<ul>
+<li>In the Rationale, the expression <code class="erratum">c * (sum(lambda_i * sk_i) + randomizer * sum(lambda_i)</code> (source lines 408 to 409) has no last closing parenthesis. On this page, the expression has the closing parenthesis at its end.</li>
+<li>In the two <code>RandomScalar()</code> items, the text <code class="erratum">{{frost-randomscalar}}</code> (source lines 272 and 321) is not a citation in the source document. On this page, the text is a citation of the reference with that name.</li>
+</ul>
+</section>
+
+<section id="references" class="verbatim">
+<h2>References</h2>
+<dl class="refs">
+<dt id="BLAKE">[BLAKE]</dt>
+<dd><a href="https://blake2.net/#sp">BLAKE2: simpler, smaller, fast as MD5</a></dd>
+<dt id="RFC2119">[RFC2119]</dt>
+<dd><a href="https://www.rfc-editor.org/rfc/rfc2119.html">RFC 2119: Key words for use in RFCs to Indicate Requirement Levels</a></dd>
+<dt id="FROST">[FROST]</dt>
+<dd><a href="https://www.rfc-editor.org/rfc/rfc9591.html">RFC 9591: The Flexible Round-Optimized Schnorr Threshold (FROST) Protocol for Two-Round Schnorr Signatures</a></dd>
+<dt id="frost-rerandomized">[frost-rerandomized]</dt>
+<dd><a href="https://eprint.iacr.org/2024/436">Re-Randomized FROST</a></dd>
+<dt id="frost-protocol">[frost-protocol]</dt>
+<dd><a href="https://www.rfc-editor.org/rfc/rfc9591.html#name-two-round-frost-signing-pro">RFC 9591: The Flexible Round-Optimized Schnorr Threshold (FROST) Protocol for Two-Round Schnorr Signatures. Section 5: Two-Round FROST Signing Protocol</a></dd>
+<dt id="frost-removingcoordinator">[frost-removingcoordinator]</dt>
+<dd><a href="https://www.rfc-editor.org/rfc/rfc9591.html#name-removing-the-coordinator-ro">RFC 9591: The Flexible Round-Optimized Schnorr Threshold (FROST) Protocol for Two-Round Schnorr Signatures. Section 7.3: Removing the Coordinator Role</a></dd>
+<dt id="frost-primeordergroup">[frost-primeordergroup]</dt>
+<dd><a href="https://www.rfc-editor.org/rfc/rfc9591.html#name-prime-order-group">RFC 9591: The Flexible Round-Optimized Schnorr Threshold (FROST) Protocol for Two-Round Schnorr Signatures. Section 3.1: Prime-Order Group</a></dd>
+<dt id="frost-primeorderverify">[frost-primeorderverify]</dt>
+<dd><a href="https://www.ietf.org/archive/id/draft-irtf-cfrg-frost-11.html#name-schnorr-signature-generatio">RFC 9591: The Flexible Round-Optimized Schnorr Threshold (FROST) Protocol for Two-Round Schnorr Signatures. Appendix B: Schnorr Signature Generation and Verification for Prime-Order Groups</a></dd>
+<dt id="frost-tdkg">[frost-tdkg]</dt>
+<dd><a href="https://www.rfc-editor.org/rfc/rfc9591.html#name-trusted-dealer-key-generati">RFC 9591: The Flexible Round-Optimized Schnorr Threshold (FROST) Protocol for Two-Round Schnorr Signatures. Appendix B: Trusted Dealer Key Generation</a></dd>
+<dt id="frost-randomscalar">[frost-randomscalar]</dt>
+<dd><a href="https://www.rfc-editor.org/rfc/rfc9591.html#name-random-scalar-generation">RFC 9591: The Flexible Round-Optimized Schnorr Threshold (FROST) Protocol for Two-Round Schnorr Signatures. Appendix C: Random Scalar Generation</a></dd>
+<dt id="frost-serialization">[frost-serialization]</dt>
+<dd><a href="https://frost.zfnd.org/user/serialization.html">The ZF FROST Book, Serialization Format</a></dd>
+<dt id="protocol-concretereddsa">[protocol-concretereddsa]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#concretereddsa">Zcash Protocol Specification, Version 2022.3.4 [NU5]. Section 5.4.7: RedDSA, RedJubjub, and RedPallas</a></dd>
+<dt id="protocol-concretespendauthsig">[protocol-concretespendauthsig]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#concretespendauthsig">Zcash Protocol Specification, Version 2022.3.4 [NU5]. Section 5.4.7.1: Spend Authorization Signature (Sapling and Orchard)</a></dd>
+<dt id="protocol-spendauthsig">[protocol-spendauthsig]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#spendauthsig">Zcash Protocol Specification, Version 2022.3.4 [NU5]. Section 4.15: Spend Authorization Signature (Sapling and Orchard)</a></dd>
+<dt id="protocol-jubjub">[protocol-jubjub]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#jubjub">Zcash Protocol Specification, Version 2022.3.4 [NU5]. Section 5.4.9.3: Jubjub</a></dd>
+<dt id="protocol-pallasandvesta">[protocol-pallasandvesta]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#pallasandvesta">Zcash Protocol Specification, Version 2022.3.4 [NU5]. Section 5.4.9.6: Pallas and Vesta</a></dd>
+<dt id="crate-reddsa">[crate-reddsa]</dt>
+<dd><a href="https://github.com/ZcashFoundation/reddsa">reddsa</a></dd>
+<dt id="sum-lambda-proof">[sum-lambda-proof]</dt>
+<dd><a href="https://math.stackexchange.com/questions/1325292/prove-that-the-sum-of-the-lagrange-interpolation-coefficients-is-equal-to-1/1325342#1325342">Prove that the sum of the Lagrange (interpolation) coefficients is equal to 1</a></dd>
+</dl>
+</section>
+</main>
+<footer>
+<p>Applied Zcash is a community site. Anyone can propose a change. The <a href="https://github.com/appliedzcash/appliedzcash.com">source</a> is on GitHub.</p>
+<p class="licenses">This page is unofficial. It has the license of its source document: <a href="LICENSES.txt">licenses</a>. Code: <a href="https://github.com/appliedzcash/appliedzcash.com/blob/main/LICENSE">0BSD</a>.</p>
+</footer>
+</body>
+</html>

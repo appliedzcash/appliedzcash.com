@@ -1,0 +1,1425 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="ste-source" content="zips/draft-arya-jvff-p2p-quic-transport.md@c41951cc43">
+<title>Version 2 Zcash P2P Network Protocol (STE) | Applied Zcash</title>
+<meta name="description" content="Version 2 Zcash P2P Network Protocol, in Simplified Technical English. This page is an unofficial version. The source document is the normative text.">
+<link rel="canonical" href="https://appliedzcash.com/zips/draft-arya-jvff-p2p-quic-transport.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Applied Zcash">
+<meta property="og:title" content="Version 2 Zcash P2P Network Protocol (STE)">
+<meta property="og:description" content="Version 2 Zcash P2P Network Protocol, in Simplified Technical English. This page is an unofficial version. The source document is the normative text.">
+<meta property="og:url" content="https://appliedzcash.com/zips/draft-arya-jvff-p2p-quic-transport.html">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:image" content="https://appliedzcash.com/images/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Applied Zcash: build apps on Zcash">
+<meta name="twitter:image:alt" content="Applied Zcash: build apps on Zcash">
+<meta name="theme-color" content="#f6f4ee" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0f1011" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="../images/mark.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../images/apple-touch-icon.png">
+<link rel="stylesheet" href="katex/katex.min.css">
+<script defer src="katex/katex.min.js"></script>
+<script defer src="katex/auto-render.min.js" onload="renderMathInElement(document.body);"></script>
+<link rel="preload" href="../fonts/source-serif-4.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../styles/main.css">
+<script type="module" src="../scripts/site.js"></script>
+</head>
+<body class="ste">
+<a class="skip" href="#main">Go to the content</a>
+<header>
+<a class="site-name" href="../"><svg class="mark" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="1.75" /><circle cx="15.25" cy="15.25" r="2.75" /></svg>Applied Zcash</a>
+<nav><a href="../basics/">Basics</a> <a href="../patterns/">Patterns</a> <a href="../wishlist/">Wishlist</a> <a href="https://github.com/appliedzcash/appliedzcash.com">GitHub</a></nav>
+</header>
+<main id="main">
+<nav aria-label="Breadcrumb">
+<a href="../reference/">Reference</a> / <a href="index.html">ZIPs in Simplified Technical English</a>
+</nav>
+<p class="ste-note">This page is an unofficial Simplified Technical English version of the ZIP draft "Version 2 Zcash P2P Network Protocol". The <a href="https://zips.z.cash/draft-arya-jvff-p2p-quic-transport">source ZIP</a> is the normative text. Read the <a href="rules.html">writing rules</a> to understand the marked words.</p>
+
+<h1>Version 2 Zcash P2P Network Protocol</h1>
+
+<pre>ZIP: XXX
+Title: Version 2 Zcash P2P Network Protocol
+Owners: Arya &lt;arya@zfnd.org&gt;
+        Janito &lt;janito@zfnd.org&gt;
+Status: Draft
+Category: Network
+Created: 2026-07-31
+License: MIT
+Discussions-To: &lt;https://github.com/zcash/zips/issues/352&gt;</pre>
+
+<section id="terminology">
+<h2>Terminology</h2>
+<p>On this page, STE words are in the place of the BCP 14 key words of the source. Refer to the <a href="rules.html#keywords">key word table</a>.</p>
+<p>The terms "Mainnet" and "Testnet" have the definitions that are in section 3.12 of the Zcash Protocol Specification <a class="ref" href="#protocol-networks">[protocol-networks]</a>.</p>
+<p>The term "network upgrade" has the definition that is in ZIP 200 <a class="ref" href="#zip-0200">[zip-0200]</a>.</p>
+<p>In this document, the term "block chain" has the definition that is in section 3.3 of the Zcash Protocol Specification <a class="ref" href="#protocol-blockchain">[protocol-blockchain]</a>.</p>
+<p>In this document, the term "legacy protocol" refers to the Zcash P2P network protocol that has its specification in ZIP 204 <a class="ref" href="#zip-0204">[zip-0204]</a>.</p>
+<dl>
+<dt>peer</dt>
+<dd>A network node that participates in the Zcash P2P protocol. To participate, the node keeps connections to other peers over one or more supported transports. The node also exchanges protocol data over streams.</dd>
+<dt>transport</dt>
+<dd>A concrete mechanism that carries connections between peers and supplies the stream layer of this protocol. Examples are QUIC <a class="ref" href="#rfc9000">[rfc9000]</a> and Tor onion services <a class="ref" href="#tor-rend-spec">[tor-rend-spec]</a>. Refer to <a href="#streamlayer">Stream Layer</a> and <a href="#transports">Transports</a>.</dd>
+<dt>connection</dt>
+<dd>A session between two peers over a supported transport. The peers exchange P2P streams over this session.</dd>
+<dt>initiator</dt>
+<dd>The peer that initiated a connection (the transport-level client).</dd>
+<dt>responder</dt>
+<dd>The peer that accepted a connection (the transport-level server). In the context of a single request stream, <em>responder</em> has a different meaning: the peer that serves the request. This meaning does not depend on the peer that accepted the connection (refer to <a href="#requeststreams">Request Streams</a>). The applicable meaning is clear from the context.</dd>
+<dt>requester</dt>
+<dd>The peer that opened a request stream and sends the request on it. The initiator or the responder of a connection <span class="kw" data-bcp14="may" tabindex="0">can</span> be the requester on a given request stream.</dd>
+<dt>stream</dt>
+<dd>An ordered, reliable byte stream in a connection. The transport supplies the stream. The first byte of a stream is the type of the stream (refer to <a href="#streamlayer">Stream Layer</a>).</dd>
+<dt>request stream</dt>
+<dd>A bidirectional stream that contains a single request and its response.</dd>
+<dt>announcement stream</dt>
+<dd>A long-lived unidirectional stream that contains unsolicited announcements (blocks, transactions, or peer addresses).</dd>
+<dt>record</dt>
+<dd>A length-delimited unit of data on an announcement or handshake stream.</dd>
+<dt>protocol version</dt>
+<dd>A 32-bit integer that is the identifier of the set of protocol features that a node supports. A higher value is a sign of support for more recent features.</dd>
+</dl>
+</section>
+
+<section id="abstract">
+<h2>Abstract</h2>
+<p>This ZIP contains the specification of version 2 of the Zcash peer-to-peer network protocol. Version 2 is a successor to the protocol that has its specification in ZIP 204 <a class="ref" href="#zip-0204">[zip-0204]</a>. This ZIP contains the specification of these items:</p>
+<ul>
+<li>the transport-neutral stream layer of the protocol</li>
+<li>the QUIC and Tor transports that realize the stream layer</li>
+<li>the connection handshake</li>
+<li>the stream and record types</li>
+<li>the relay behavior</li>
+</ul>
+<p>The intent is that this ZIP is sufficient for an implementor to build a conformant Zcash network peer.</p>
+</section>
+
+<section id="motivation">
+<h2>Motivation</h2>
+<p>The specification of the current Zcash P2P network protocol is in ZIP 204 <a class="ref" href="#zip-0204">[zip-0204]</a>. The message-passing architecture of that protocol is inherited from Bitcoin. That architecture is a single unencrypted TCP bytestream that contains framed messages. The correlation between requests and responses is implicit.</p>
+<p>This ZIP is a proposal for a successor protocol. In the successor protocol, multiplexed streams are in the place of that architecture. The streams are carried over an arbitrary transport. That transport supplies a secure channel between peers, and a means to identify the network and to address peers. The specification of the protocol is written against that abstract transport interface.</p>
+<p>This ZIP contains the definitions of two concrete transports. One transport is based on QUIC <a class="ref" href="#rfc9000">[rfc9000]</a>. The other transport is carried over Tor onion services <a class="ref" href="#tor-rend-spec">[tor-rend-spec]</a>. The motivations for this change are:</p>
+<ul>
+<li><p><strong>Transport security.</strong> The legacy transport was unencrypted and unauthenticated. Thus all P2P traffic was exposed to passive network observers. Each transport of this protocol supplies an encrypted channel. The QUIC transport integrates TLS 1.3 <a class="ref" href="#rfc8446">[rfc8446]</a> <a class="ref" href="#rfc9001">[rfc9001]</a>. The Tor transport inherits the encryption of onion service connections.</p>
+<p>(For the same gap, Bitcoin has a bespoke encrypted transport, BIP 324 <a class="ref" href="#bip-0324">[bip-0324]</a>. The protection of this protocol is equivalent and comes from standardized protocols.)</p></li>
+<li><p><strong>Multiplexing without head-of-line blocking.</strong> On the legacy transport, a single 2 MiB <code>block</code> message stalled all other traffic on the connection. With streams, these items continue independently:</p>
+<ul>
+<li>concurrent block downloads</li>
+<li>transaction relay</li>
+<li>control traffic</li>
+</ul>
+<p>On the QUIC transport, this independence is at the application level and at the packet-loss level.</p></li>
+<li><p><strong>Explicit request correlation.</strong> Legacy responses (<code>block</code>, <code>tx</code>, <code>headers</code>, <code>notfound</code>) contained no request identifiers. Thus it was necessary for implementations to correlate them heuristically. In this protocol, each request occupies its own stream. Thus correlation, cancellation, and per-request timeouts are structural.</p></li>
+<li><p><strong>Simplification.</strong> The legacy protocol contained some transport-level mechanisms in the application layer: payload checksums, network magic, keep-alives and latency measurement, flow control. The transport supplies these mechanisms. They are deleted from the application protocol.</p></li>
+</ul>
+<p>There is no backwards compatibility with the legacy protocol. This ZIP is a full replacement for the legacy protocol. Refer to <a href="#deployment">Deployment</a>.</p>
+<p>This ZIP does not contain the specification of the encoding of transactions and block headers. For those encodings, refer to the Zcash Protocol Specification <a class="ref" href="#protocol-txnencoding">[protocol-txnencoding]</a> <a class="ref" href="#protocol-blockheader">[protocol-blockheader]</a>. The encoding of a whole block in terms of its header and transactions is part of the peer-to-peer protocol. It is not part of the consensus protocol <a class="ref" href="#protocol-blockheader">[protocol-blockheader]</a>. The specification of that encoding is in <a href="#serializedblocks">Serialized Blocks</a>.</p>
+</section>
+
+<section id="changesfromthelegacyprotocol">
+<h2>Changes from the Legacy Protocol</h2>
+<p>This section is non-normative. These are the changes in this ZIP relative to the legacy protocol that has its specification in ZIP 204 <a class="ref" href="#zip-0204">[zip-0204]</a>:</p>
+<ul>
+<li>Transport-level network identification is in the place of the network magic bytes. For the QUIC transport, the identification is ALPN protocol identifiers. For the Tor transport, the identification is an in-band network identifier. Refer to <a href="#quictransport">QUIC Transport</a> and <a href="#tortransport">Tor Transport</a>.</li>
+<li>Per-message headers are fully removed. A 1-byte stream type is in the place of the 12-byte command string. The length and <code>SHA-256d</code> checksum fields are subsumed by QUIC framing and authenticated encryption.</li>
+<li>A single <code>init</code> record exchange on a dedicated handshake stream is in the place of the <code>version</code>/<code>verack</code> handshake (refer to <a href="#connectionhandshake">Connection Handshake</a>). The <code>timestamp</code>, <code>addr_recv</code>, and <code>addr_from</code> fields are removed.</li>
+<li><code>ping</code> and <code>pong</code> are removed. QUIC supplies keep-alives and RTT measurement.</li>
+<li><code>reject</code> is removed. QUIC application error codes are used instead (refer to <a href="#applicationerrorcodes">Application Error Codes</a>).</li>
+<li><code>inv</code>, <code>getdata</code>, and <code>notfound</code> are removed. Announcements are carried on dedicated unidirectional streams, and object requests carry per-item results.</li>
+<li><p>The inventory-walk <code>getblocks</code> message is removed. Headers-first synchronization is the baseline synchronization method. New request streams support checkpoint-based bulk synchronization:</p>
+<ul>
+<li><code>get-hashes</code> (known hashes and sync-cost metadata)</li>
+<li><code>get-block-range</code> (anchored block streaming)</li>
+<li><code>get-tree-roots</code> (note commitment tree roots, verified against header commitments)</li>
+<li><code>get-object</code> (content-addressed synchronization artifacts)</li>
+</ul>
+<p>Refer to <a href="#synchronization">Synchronization</a> and <a class="ref" href="#draft-sync">[draft-sync]</a>.</p></li>
+<li>The deprecated <code>alert</code> message is removed.</li>
+<li>BIP 37 Bloom filtering (<code>filterload</code>, <code>filteradd</code>, <code>filterclear</code>) and the <code>NODE_BLOOM</code> service flag are removed.</li>
+<li>The legacy <code>addr</code> message and the <code>CAddress</code>/<code>CService</code> encodings are removed. The <code>addrv2</code> address encoding of ZIP 155 <a class="ref" href="#zip-0155">[zip-0155]</a> is the only address format.</li>
+<li>Divided block relay stays: header-based block announcement and compact block relay. It is recast onto announcement streams and request streams. In addition, the coinbase transaction and the transaction IDs of a block are available in <code>get-headers</code> responses (refer to <a href="#blockrelay">Block Relay</a>).</li>
+</ul>
+</section>
+
+<section id="specification">
+<h2>Specification</h2>
+<p>This specification is organized bottom-up:</p>
+<ul>
+<li><a href="#transports">Transports</a> contains the definition of how connections are established and secured (QUIC and Tor).</li>
+<li><a href="#streamlayer">Stream Layer</a> contains the definition of the typed streams that carry all application data.</li>
+<li><a href="#datatypesandencoding">Data Types and Encoding</a> contains the definition of the shared encodings.</li>
+<li><a href="#connectionhandshake">Connection Handshake</a> and <a href="#protocolversioning">Protocol Versioning</a> are about connection setup.</li>
+<li><a href="#requeststreamtypes">Request Stream Types</a> and <a href="#announcementstreamtypes">Announcement Stream Types</a> contain the specification of the individual request and announcement formats.</li>
+<li><a href="#blockrelay">Block Relay</a>, <a href="#synchronization">Synchronization</a>, <a href="#transactionrelay">Transaction Relay</a>, and <a href="#addressrelay">Address Relay</a> contain the specification of the behaviors that are built on those formats.</li>
+</ul>
+
+<section id="networkparameters">
+<h3>Network Parameters</h3>
+
+<section id="networks">
+<h4>Networks</h4>
+<p>There are three Zcash networks: Mainnet, Testnet, and Regtest. Each connection is bound to exactly one network. That network is determined during connection establishment, as defined for each transport (refer to <a href="#transports">Transports</a>). This binding is in the place of the network magic bytes of the legacy protocol.</p>
+</section>
+
+<section id="dnsseeds">
+<h4>DNS Seeds</h4>
+<p>The DNS seed hostnames that are used for initial peer discovery on each network are those in the list in ZIP 204 <a class="ref" href="#zip-0204-dnsseeds">[zip-0204-dnsseeds]</a>. DNS seeds and hardcoded seed nodes are not used on Regtest.</p>
+</section>
+</section>
+
+<section id="peerdiscovery">
+<h3>Peer Discovery</h3>
+<p>A node discovers peers through these mechanisms:</p>
+<ol>
+<li><strong>Persisted addresses.</strong> <span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> a node persists the peer addresses that it learns (refer to <a href="#addressrelay">Address Relay</a>) across restarts. On startup, <span class="kw" data-bcp14="SHOULD" tabindex="0">we recommend that</span> a node tries connections to previously learned addresses before it consults seeds.</li>
+<li><strong>DNS seeding.</strong> This mechanism applies when the node has no usable persisted addresses. That is on first start, or when too few persisted addresses result in successful connections. The node queries the DNS seed hostnames listed above for A and AAAA records. Then the node tries connections to the resulting addresses on the default port of the QUIC transport.</li>
+<li><strong>Hardcoded seed nodes.</strong> If DNS seeding fails or is insufficient, the node <span class="kw" data-bcp14="MAY" tabindex="0">can</span> fall back to a compiled-in list of seed node addresses. DNS seeding is preferred to hardcoded seed nodes.</li>
+<li><strong>Address relay.</strong> Connected peers exchange address information with <code>get-addr</code> request streams and address announcement streams (refer to <a href="#get-addr"><code>get-addr</code></a> and <a href="#addressannouncements">Address Announcements</a>). This mechanism operates independently of the mechanisms above.</li>
+</ol>
+<p>The result of DNS seeding is IP addresses only. Thus DNS seeding bootstraps only IP-based transports such as QUIC. Some peers are reachable over overlay transports. An example of their addresses is the <code>TORV3</code> addresses of the Tor transport (refer to <a href="#tortransport">Tor Transport</a>). The addresses of these peers are learned through address relay, or they come from local configuration.</p>
+</section>
+
+<section id="transports">
+<h3>Transports</h3>
+<p>The protocol semantics in this document are defined against the abstract stream layer of <a href="#streamlayer">Stream Layer</a>. A <em>transport</em> is a concrete mechanism that carries connections between peers and realizes that stream layer.</p>
+<p>This ZIP contains the definitions of two transports. One transport is based on QUIC (refer to <a href="#quictransport">QUIC Transport</a>). The other transport is carried over Tor onion services (refer to <a href="#tortransport">Tor Transport</a>).</p>
+<p>Future revisions <span class="kw" data-bcp14="may" tabindex="0">can</span> contain definitions of more transports. A transport that carries the stream layer over the Nym mixnet is anticipated (refer to <a href="#deployment">Deployment</a>). A node <span class="kw" data-bcp14="MAY" tabindex="0">can</span> support several transports at the same time. The protocol semantics on a connection are identical for each transport.</p>
+<p>Each transport <span class="kw" data-bcp14="MUST" tabindex="0">must</span> supply:</p>
+<ul>
+<li>a secure channel between the two peers: confidentiality and integrity for all application data;</li>
+<li>identification of the network (refer to <a href="#networks">Networks</a>) during connection establishment, such that a connection between peers on different networks fails before the exchange of application data;</li>
+<li>a form of address that identifies the peers that are reachable over the transport, and that is encodable as a network address record (refer to <a href="#networkaddressrecord">Network Address Record</a>);</li>
+<li>the stream operations and guarantees of <a href="#transportrequirements">Transport Requirements</a>.</li>
+</ul>
+
+<section id="connectionmanagement">
+<h4>Connection Management</h4>
+<p>The transport supplies keep-alives and round-trip time measurement. The legacy <code>ping</code>/<code>pong</code> messages have no equivalent in this protocol.</p>
+<ul>
+<li><span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> a node uses an idle timeout of a minimum of 120 seconds. <span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> a node also uses the keep-alive mechanism of the transport. The purpose is that the connections that it wants to keep do not idle out. The specific values are implementation-defined.</li>
+<li>A node <span class="kw" data-bcp14="MUST" tabindex="0">must</span> close a connection if the application handshake (refer to <a href="#connectionhandshake">Connection Handshake</a>) is not completed in a bounded time. This time is measured from the establishment of the transport connection. Thus the time includes all that a peer sends before the handshake. This includes the connection preamble of the Tor transport (refer to <a href="#tortransport">Tor Transport</a>). The specific timeout is implementation-defined. Legacy implementations used values between 3 and 60 seconds. Without such a timeout, a peer that connects and then sends nothing holds a connection slot indefinitely. The transport stack, and not the application, answers the keep-alive mechanism of the transport. Thus the report from that mechanism is that the connection is healthy.</li>
+<li><span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> a node bounds the number of concurrent inbound connections that it accepts. <span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> a node also bounds the share of those connections that originates from any one transport. Then inbound slots on a transport that has addresses that are free to generate cannot displace the rest.</li>
+<li>Per-request timeouts are implementation-defined and are applied per stream (refer to <a href="#requeststreams">Request Streams</a>).</li>
+</ul>
+<p>The specific connection limits are implementation-defined. The legacy reference values in ZIP 204 <a class="ref" href="#zip-0204">[zip-0204]</a> stay reasonable defaults.</p>
+<p><span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> a node keeps a maximum of one connection to a given remote address. The specification of self-connection detection through the handshake nonce is in <a href="#initrecord">Init Record</a>.</p>
+</section>
+
+<section id="quictransport">
+<h4>QUIC Transport</h4>
+<p>The QUIC transport uses QUIC version 1 <a class="ref" href="#rfc9000">[rfc9000]</a> over UDP. It is secured with TLS 1.3 <a class="ref" href="#rfc8446">[rfc8446]</a> as specified by RFC 9001 <a class="ref" href="#rfc9001">[rfc9001]</a>.</p>
+<ul>
+<li>A node <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> use 0-RTT (early data). Note: The connection of a peer that tries to use 0-RTT <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be closed. A responder <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> activate the acceptance of early data. If the peer of a node tries to use 0-RTT nevertheless, the node <span class="kw" data-bcp14="MUST" tabindex="0">must</span> close the connection with the <code>PROTOCOL_ERROR</code> error code. (An adversary can replay 0-RTT data.)</li>
+<li>QUIC datagrams <a class="ref" href="#rfc9221">[rfc9221]</a> are not used by this protocol. A node <span class="kw" data-bcp14="MUST" tabindex="0">must</span> ignore the <code>max_datagram_frame_size</code> transport parameter of the peer. A node <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> send DATAGRAM frames.</li>
+<li>A node <span class="kw" data-bcp14="MAY" tabindex="0">can</span> support connection migration as specified in RFC 9000. With migration, the traffic of the node is linked across the old and new network paths. If that linkage is a privacy concern for a node, <span class="kw" data-bcp14="SHOULD" tabindex="0">we recommend that</span> the node establishes a fresh connection and does not migrate.</li>
+<li>The address validation and amplification limits of RFC 9000 (including Retry packets) apply. <span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> a responder under load uses Retry to validate client addresses before it commits state.</li>
+<li>Round-trip time measurement comes from the loss recovery of QUIC, and keep-alives come from QUIC PING frames. <span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> a node that uses the QUIC transport advertises a <code>max_idle_timeout</code> transport parameter that is consistent with the idle timeout of <a href="#connectionmanagement">Connection Management</a>.</li>
+</ul>
+
+<section id="networkidentification">
+<h5>Network Identification</h5>
+<p>The network of a QUIC connection is identified by an Application-Layer Protocol Negotiation (ALPN) <a class="ref" href="#rfc7301">[rfc7301]</a> protocol identifier. This identifier is negotiated in the QUIC-TLS handshake:</p>
+<table class="verbatim">
+<tr><th>Network</th><th>ALPN Identifier</th></tr>
+<tr><td>Mainnet</td><td><code>zcash/main</code></td></tr>
+<tr><td>Testnet</td><td><code>zcash/test</code></td></tr>
+<tr><td>Regtest</td><td><code>zcash/regtest</code></td></tr>
+</table>
+<p>A node <span class="kw" data-bcp14="MUST" tabindex="0">must</span> offer exactly the ALPN identifier of the network that it operates on. A node <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> complete a connection if ALPN negotiation did not select that identifier on that connection.</p>
+<p>New ALPN identifiers will be assigned to incompatible future revisions of this transport.</p>
+</section>
+
+<section id="defaultports">
+<h5>Default Ports</h5>
+<p>The QUIC transport uses the default port numbers of the legacy protocol as UDP port numbers. Those default port numbers are specified in ZIP 204 <a class="ref" href="#zip-0204-ports">[zip-0204-ports]</a>.</p>
+</section>
+
+<section id="certificates">
+<h5>Certificates</h5>
+<p>Connections are encrypted but endpoints are not authenticated. The goal is protection against passive network observers, and not endpoint identity.</p>
+<ul>
+<li>A node presents a self-signed X.509 certificate, or a raw public key <a class="ref" href="#rfc7250">[rfc7250]</a>, for an Ed25519 or ECDSA P-256 key. The key <span class="kw" data-bcp14="MAY" tabindex="0">can</span> be ephemeral or persistent, at the option of the node. If cross-connection linkability is a concern for a node, <span class="kw" data-bcp14="SHOULD" tabindex="0">we recommend that</span> the node uses per-connection ephemeral keys.</li>
+<li>A node <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be prepared to accept the two certificate encodings (X.509 and raw public key) and the two key types from its peer.</li>
+<li>A node <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> make it necessary for the certificate of the peer to chain to any certification authority. A node <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> reject a connection on the basis of certificate contents (subject names, expiry, or extensions).</li>
+<li>Client certificates are not requested: the responder <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> make TLS client authentication necessary.</li>
+</ul>
+</section>
+
+<section id="bulktransferperformance">
+<h5>Bulk Transfer Performance</h5>
+<p>In bulk synchronization, hundreds of gigabytes move over the request streams of this protocol. The throughput of bulk synchronization is governed by transport configuration, and not by the protocol itself. The items that follow apply to nodes that serve or do bulk synchronization (refer to <a class="ref" href="#draft-sync">[draft-sync]</a>):</p>
+<ul>
+<li><span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> a node sizes its flow control windows to the bandwidth-delay product that it intends to sustain. <span class="kw" data-bcp14="RECOMMENDED" tabindex="0">We recommend that</span> a node has a minimum of 16 MiB of per-stream receive window and 64 MiB of connection receive window. When round-trip time is non-negligible, bulk throughput with default windows is limited to a small fraction of link capacity. (Those windows are tuned for interactive traffic.)</li>
+<li><span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> a node that serves bulk streams uses a paced, model-based congestion controller that is suited to high bandwidth-delay paths. Loss-triggered controllers collapse under modest jitter at these transfer sizes.</li>
+<li><span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> implementations use platform UDP batching and segmentation offloads where they are available. Per-packet processing, and not cryptography, is the dominant CPU cost of QUIC bulk transfer.</li>
+<li>One QUIC connection is usually processed by one core, and this bounds per-connection throughput. Nodes that synchronize get aggregate throughput when they download from several peers concurrently. They do not get it from the tuning of a single connection (refer to <a class="ref" href="#draft-sync">[draft-sync]</a>).</li>
+</ul>
+</section>
+
+<section id="streamlayermapping">
+<h5>Stream Layer Mapping</h5>
+<p>The abstract stream layer of <a href="#transportrequirements">Transport Requirements</a> maps onto QUIC as follows:</p>
+<table class="verbatim">
+<tr><th>Stream layer concept</th><th>QUIC realization</th></tr>
+<tr><td>Bidirectional / unidirectional stream</td><td>QUIC bidirectional / unidirectional streams.</td></tr>
+<tr><td>Finishing a stream direction</td><td>A STREAM frame with the FIN bit.</td></tr>
+<tr><td>Resetting a stream with an error code</td><td><code>RESET_STREAM</code> carrying the application error code.</td></tr>
+<tr><td>Cancelling a peer's sending with an error code</td><td><code>STOP_SENDING</code> carrying the application error code.</td></tr>
+<tr><td>Closing the connection with an error code</td><td><code>CONNECTION_CLOSE</code> (application variant) carrying the application error code.</td></tr>
+<tr><td>Per-stream backpressure</td><td>QUIC stream and connection flow control.</td></tr>
+<tr><td>Stream concurrency limits</td><td><code>initial_max_streams_bidi</code>, <code>initial_max_streams_uni</code>, and <code>MAX_STREAMS</code> frames.</td></tr>
+<tr><td>Keep-alive</td><td>QUIC PING frames.</td></tr>
+</table>
+</section>
+</section>
+
+<section id="tortransport">
+<h4>Tor Transport</h4>
+<p>The Tor transport carries connections over the Tor network <a class="ref" href="#tor">[tor]</a> as connections to version 3 onion services <a class="ref" href="#tor-rend-spec">[tor-rend-spec]</a>. It serves traffic where the metadata protection of onion routing outweighs its latency cost. Refer to <a href="#deployment">Deployment</a> and <a href="#securityandprivacyconsiderations">Security and Privacy Considerations</a>. With this transport, a node can participate in the network and not expose an IP address.</p>
+<ul>
+<li>A node that accepts inbound connections over this transport runs a version 3 onion service. The node advertises its address as a <code>TORV3</code> network address record (refer to <a href="#networkaddressrecord">Network Address Record</a>). The <code>port</code> field of the record is the onion service virtual port. <span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> this port is the default port of the network (refer to <a href="#defaultports">Default Ports</a>).</li>
+<li>The initiator connects to the onion service of the responder through the Tor network. An onion service of its own is not necessary for the initiator. The initiator is anonymous to the responder.</li>
+<li>Tor itself supplies the secure channel. Onion service connections are end-to-end encrypted. The connection is authenticated to the onion address of the responder (the Ed25519 key that the <code>TORV3</code> address encodes). TLS is not used inside the connection, and the initiator is deliberately not authenticated (compare <a href="#certificates">Certificates</a>).</li>
+<li>The transport supplies a single ordered bytestream per connection. The stream layer is realized on top of that bytestream by the framing layer of <a href="#streamframing">Stream Framing</a>.</li>
+</ul>
+<p class="note"><em>Note:</em> The underlying Tor connection is a single TCP-like bytestream. Thus loss or congestion on it stalls all streams of the connection. With the framing layer, head-of-line blocking between streams is removed at the application level only. Refer to <a href="#deployment">Deployment</a> for transport selection.</p>
+
+<section id="connectionpreamble">
+<h5>Connection Preamble</h5>
+<p>Immediately after the connection is established, each peer sends a <em>preamble</em>, before any frames:</p>
+<table class="verbatim">
+<tr><th>Size</th><th>Field</th><th>Description</th></tr>
+<tr><td>varies</td><td><code>network</code></td><td>Network identifier string (CompactSize-prefixed; see below).</td></tr>
+<tr><td>varies</td><td><code>initial_max_data</code></td><td>Initial connection-level flow control credit in bytes (CompactSize).</td></tr>
+<tr><td>varies</td><td><code>initial_max_stream_data</code></td><td>Initial per-stream flow control credit in bytes (CompactSize).</td></tr>
+<tr><td>varies</td><td><code>initial_max_streams_bidi</code></td><td>Initial limit on the peer's concurrent bidirectional streams (CompactSize).</td></tr>
+<tr><td>varies</td><td><code>initial_max_streams_uni</code></td><td>Initial limit on the peer's concurrent unidirectional streams (CompactSize).</td></tr>
+</table>
+<p>The <code>network</code> string is the identifier of the network of the node. It uses the same values as the ALPN identifiers of the QUIC transport (refer to <a href="#networkidentification">Network Identification</a>): <code>zcash/main</code>, <code>zcash/test</code>, or <code>zcash/regtest</code>. A node <span class="kw" data-bcp14="MUST" tabindex="0">must</span> close the connection if the <code>network</code> string of the peer is different from its own.</p>
+<p>This rule is in the place of ALPN-based network identification. That identification is unavailable without TLS.</p>
+<p>The flow control fields have the role of the corresponding QUIC transport parameters. They are the initial credit that is available to the <em>peer</em> for the corresponding limit (refer to <a href="#streamframing">Stream Framing</a>). A node <span class="kw" data-bcp14="MUST" tabindex="0">must</span> let the peer have an <code>initial_max_stream_data</code> of a minimum of 2,228,224 bytes (the maximum record payload length plus framing headroom). <span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> a node lets the peer have the stream concurrency minimums of <a href="#transportrequirements">Transport Requirements</a>.</p>
+<p>The preamble precedes each frame. Thus it precedes the record payload limit of <a href="#records">Records</a> and the malformed-frame rule of <a href="#streamframing">Stream Framing</a>. Neither of these two bounds the preamble. The fields of the preamble are bounded here instead. A node <span class="kw" data-bcp14="MUST" tabindex="0">must</span> enforce these bounds while it parses the preamble, before it allocates storage for a field:</p>
+<ul>
+<li>The <code>network</code> string <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> be greater than 16 bytes.</li>
+<li>Each of the four flow control fields <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> be greater than 2^62 − 1, the corresponding limit in QUIC <a class="ref" href="#rfc9000">[rfc9000]</a>.</li>
+<li><p>A node <span class="kw" data-bcp14="MUST" tabindex="0">must</span> close the connection immediately, and send no frames, in each of these conditions:</p>
+<ul>
+<li>a preamble field is greater than its bound</li>
+<li>the preamble is not complete within the handshake timeout below</li>
+<li>a CompactSize in the preamble is not canonically encoded (refer to <a href="#datatypesandencoding">Data Types and Encoding</a>)</li>
+</ul></li>
+</ul>
+<p>The handshake timeout of <a href="#connectionmanagement">Connection Management</a> runs from the establishment of the transport connection. Thus it includes the preamble and also the <code>init</code> record. If an initiator opens a connection and stalls mid-preamble, its connection is closed by this timeout.</p>
+<p>This is most important for this transport. Onion service addresses are free to generate and effectively unbannable (refer to <a href="#misbehaviorandbanning">Misbehavior and Banning</a>). Thus a connection slot that is held open at no cost is the resource that an adversary actually consumes.</p>
+<p>New network identifier strings will be assigned to incompatible future revisions of this transport.</p>
+</section>
+
+<section id="streamframing">
+<h5>Stream Framing</h5>
+<p>The stream layer is realized over the ordered bytestream of the connection by a framing layer. The stream semantics of this framing layer are stream states, flow control, and error signalling. These semantics are modeled on those of QUIC <a class="ref" href="#rfc9000">[rfc9000]</a>.</p>
+<p>Stream IDs are integers. As in QUIC, the two least significant bits of a stream ID encode the kind of the stream:</p>
+<ul>
+<li><code>0x0</code> initiator-opened bidirectional</li>
+<li><code>0x1</code> responder-opened bidirectional</li>
+<li><code>0x2</code> initiator-opened unidirectional</li>
+<li><code>0x3</code> responder-opened unidirectional</li>
+</ul>
+<p>Successive streams of each kind are opened with sequentially increasing stream IDs. A stream is opened implicitly by the first frame that its opener sends with a reference to its ID.</p>
+<p>Each frame is a 1-byte frame type followed by type-dependent fields. Integer fields, including stream IDs, are CompactSize-encoded.</p>
+<table class="verbatim">
+<tr><th>Type</th><th>Frame</th><th>Fields</th><th>Semantics</th></tr>
+<tr><td><code>0x00</code></td><td><code>PING</code></td><td>8-byte opaque value</td><td>Keep-alive and RTT measurement; the receiver MUST respond with <code>PONG</code>.</td></tr>
+<tr><td><code>0x01</code></td><td><code>PONG</code></td><td>8-byte echoed value</td><td>Response to <code>PING</code>.</td></tr>
+<tr><td><code>0x02</code></td><td><code>STREAM</code></td><td>stream ID, flags (1 byte), length, data</td><td>Appends <code>data</code> to the stream. Flag bit 0 (<code>FIN</code>) finishes the sender's direction of the stream.</td></tr>
+<tr><td><code>0x03</code></td><td><code>RESET_STREAM</code></td><td>stream ID, error code</td><td>Resets the sender's direction of the stream (see <a href="#transportrequirements">Transport Requirements</a>).</td></tr>
+<tr><td><code>0x04</code></td><td><code>STOP_SENDING</code></td><td>stream ID, error code</td><td>Requests that the peer stop sending on the stream.</td></tr>
+<tr><td><code>0x05</code></td><td><code>MAX_DATA</code></td><td>maximum</td><td>Raises the connection-level flow control limit (cumulative bytes of stream data).</td></tr>
+<tr><td><code>0x06</code></td><td><code>MAX_STREAM_DATA</code></td><td>stream ID, maximum</td><td>Raises the flow control limit of one stream (cumulative bytes).</td></tr>
+<tr><td><code>0x07</code></td><td><code>MAX_STREAMS_BIDI</code></td><td>count</td><td>Raises the limit on the peer's cumulative count of opened bidirectional streams.</td></tr>
+<tr><td><code>0x08</code></td><td><code>MAX_STREAMS_UNI</code></td><td>count</td><td>Raises the limit on the peer's cumulative count of opened unidirectional streams.</td></tr>
+<tr><td><code>0x09</code></td><td><code>CLOSE</code></td><td>error code</td><td>Closes the connection with an application error code; the sender then closes the underlying connection.</td></tr>
+</table>
+<p>Flow control limits are cumulative, as in QUIC. A limit is a count of the total bytes sent on a stream from the start of the connection. (Respectively, a limit is a count of the total bytes sent on all streams, or of the total streams opened.) Each <code>MAX_*</code> frame communicates a new absolute limit.</p>
+<p>Limits never decrease. A <code>MAX_*</code> frame that has a lower value than a previously communicated limit is ignored. A node <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> go above a limit that its peer communicated. If a peer does so, that is a connection error of type <code>PROTOCOL_ERROR</code>. (Equally, a frame that is malformed or has an unrecognized frame type is such an error.)</p>
+<p>The <code>length</code> of a <code>STREAM</code> frame <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> be greater than 65,536 bytes. Larger application writes are split across multiple <code>STREAM</code> frames. Thus frames of other streams can be interleaved between them.</p>
+<p>The abstract stream layer maps onto this framing as follows:</p>
+<table class="verbatim">
+<tr><th>Stream layer concept</th><th>Framing realization</th></tr>
+<tr><td>Bidirectional / unidirectional stream</td><td>Stream ID kinds <code>0x0</code>/<code>0x1</code> and <code>0x2</code>/<code>0x3</code>.</td></tr>
+<tr><td>Finishing a stream direction</td><td>A <code>STREAM</code> frame with the <code>FIN</code> flag.</td></tr>
+<tr><td>Resetting a stream with an error code</td><td><code>RESET_STREAM</code> carrying the application error code.</td></tr>
+<tr><td>Cancelling a peer's sending with an error code</td><td><code>STOP_SENDING</code> carrying the application error code.</td></tr>
+<tr><td>Closing the connection with an error code</td><td><code>CLOSE</code> carrying the application error code.</td></tr>
+<tr><td>Per-stream backpressure</td><td><code>MAX_DATA</code> and <code>MAX_STREAM_DATA</code> credit.</td></tr>
+<tr><td>Stream concurrency limits</td><td>Preamble initial limits and <code>MAX_STREAMS_*</code> frames.</td></tr>
+<tr><td>Keep-alive</td><td><code>PING</code> frames.</td></tr>
+</table>
+</section>
+</section>
+</section>
+
+<section id="streamlayer">
+<h3>Stream Layer</h3>
+<p>All application data is carried on streams that the transport supplies. The first byte of each stream is a <em>stream type</em>. The format and semantics of the remaining stream data depend on the stream type.</p>
+
+<section id="transportrequirements">
+<h4>Transport Requirements</h4>
+<p>The stream layer that each transport supplies consists of <em>bidirectional</em> streams (the two peers can send) and <em>unidirectional</em> streams (only the opener can send). The stream layer has these operations and guarantees:</p>
+<ul>
+<li>Each of the two peers can <strong>open</strong> streams of each kind at any time. The receiver of a stream can identify the peer that opened the stream and the kind of the stream.</li>
+<li>Data that is written to a stream is delivered reliably and in order within that stream. Streams are mutually independent: delay or loss on one stream <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> prevent delivery of data on other streams.</li>
+<li>A sender can <strong>finish</strong> its sending direction of a stream. This is a signal that no more data will be sent on that direction.</li>
+<li>A peer can <strong>reset</strong> a stream that it sends on. With a reset, the peer abandons the stream with an application error code (refer to <a href="#applicationerrorcodes">Application Error Codes</a>). A peer can also <strong>cancel</strong> the sending direction of the other peer on a stream. With a cancellation, the peer requests, with an application error code, that the other peer stops sending.</li>
+<li>Each of the two peers can <strong>close</strong> the connection with an application error code.</li>
+<li>The receiver of a stream can apply per-stream backpressure to bound the quantity of data that it <span class="kw" data-bcp14="must" tabindex="0">must</span> buffer.</li>
+<li>Each peer can bound the number of streams of each kind that the other peer <span class="kw" data-bcp14="may" tabindex="0">can</span> have open concurrently. <span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> a node lets the other peer have a minimum of 32 concurrent bidirectional streams. <span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> a node lets the other peer have a minimum of 8 concurrent unidirectional streams. (This number is sufficient for the announcement streams plus headroom for future types.)</li>
+</ul>
+<p>The corresponding transport section contains the specification of how each transport realizes these operations. For QUIC, refer to <a href="#streamlayermapping">Stream Layer Mapping</a>.</p>
+</section>
+
+<section id="streamtypes">
+<h4>Stream Types</h4>
+<table class="verbatim">
+<tr><th>Code</th><th>Name</th><th>Kind</th><th>Description</th></tr>
+<tr><td><code>0x00</code></td><td>Handshake</td><td>Bidirectional, initiator only</td><td>Connection handshake and control (see <a href="#connectionhandshake">Connection Handshake</a>).</td></tr>
+<tr><td><code>0x01</code></td><td><a href="#get-headers"><code>get-headers</code></a></td><td>Bidirectional</td><td>Request block headers, optionally with transaction IDs.</td></tr>
+<tr><td><code>0x02</code></td><td><a href="#get-blocks"><code>get-blocks</code></a></td><td>Bidirectional</td><td>Request full blocks.</td></tr>
+<tr><td><code>0x03</code></td><td><a href="#get-tx"><code>get-tx</code></a></td><td>Bidirectional</td><td>Request transactions.</td></tr>
+<tr><td><code>0x04</code></td><td><a href="#get-addr"><code>get-addr</code></a></td><td>Bidirectional</td><td>Request peer addresses.</td></tr>
+<tr><td><code>0x05</code></td><td><a href="#get-mempool"><code>get-mempool</code></a></td><td>Bidirectional</td><td>Subscribe to mempool contents.</td></tr>
+<tr><td><code>0x06</code></td><td><a href="#get-hashes"><code>get-hashes</code></a></td><td>Bidirectional</td><td>Request best-chain block hashes and per-block sync-cost metadata.</td></tr>
+<tr><td><code>0x07</code></td><td><a href="#get-block-range"><code>get-block-range</code></a></td><td>Bidirectional</td><td>Stream a contiguous range of blocks, verified against an anchor hash.</td></tr>
+<tr><td><code>0x08</code></td><td><a href="#get-tree-roots"><code>get-tree-roots</code></a></td><td>Bidirectional</td><td>Request per-block note commitment tree roots for a height range.</td></tr>
+<tr><td><code>0x09</code></td><td><a href="#get-object"><code>get-object</code></a></td><td>Bidirectional</td><td>Request a range of a content-addressed synchronization artifact.</td></tr>
+<tr><td><code>0x10</code></td><td>Block announcements</td><td>Unidirectional</td><td>Announce new blocks (see <a href="#blockannouncements">Block Announcements</a>).</td></tr>
+<tr><td><code>0x11</code></td><td>Transaction announcements</td><td>Unidirectional</td><td>Announce new transactions (see <a href="#transactionannouncements">Transaction Announcements</a>).</td></tr>
+<tr><td><code>0x12</code></td><td>Address announcements</td><td>Unidirectional</td><td>Gossip peer addresses (see <a href="#addressannouncements">Address Announcements</a>).</td></tr>
+</table>
+<p>Stream type <code>0x00</code> is reserved for the handshake. The range <code>0x01</code>–<code>0x0F</code> is reserved for request stream types. The range <code>0x10</code>–<code>0x1F</code> is reserved for announcement stream types. The expectation is that new stream types in future revisions are assigned from the matching range.</p>
+<p>To <em>refuse</em> a stream that its peer opened, a node cancels the sending direction of the peer on that stream with the applicable error code. If the stream is bidirectional, the node also resets its own sending direction with the same code. To refuse a unidirectional stream, the node does only the cancellation.</p>
+<p>When a node does not recognize the type byte of a received stream, it <span class="kw" data-bcp14="MUST" tabindex="0">must</span> refuse that stream with the <code>UNSUPPORTED_STREAM_TYPE</code> error code (refer to <a href="#applicationerrorcodes">Application Error Codes</a>). The node <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> treat it as a connection error or assign a misbehavior penalty. As a result, future stream types can be deployed without version gating.</p>
+<p>If the opener of a stream finishes the stream before a complete type byte is received, that is a connection error of type <code>PROTOCOL_ERROR</code>.</p>
+</section>
+
+<section id="requeststreams">
+<h4>Request Streams</h4>
+<p>A request stream is a bidirectional stream that contains exactly one request and its response:</p>
+<ol>
+<li>The requester opens a bidirectional stream. The requester writes the stream type byte, followed by the request in the format that is defined for that type. Then the requester finishes its sending direction.</li>
+<li>The responder writes the response in the format that is defined for that type and finishes its sending direction. (For a stream type that has an open-ended response, the responder instead keeps its sending direction open. Refer to <a href="#get-mempool"><code>get-mempool</code></a>.)</li>
+</ol>
+<p>Each of the two peers <span class="kw" data-bcp14="may" tabindex="0">can</span> open request streams. There is no client/server asymmetry other than the rules that are stated for individual stream types.</p>
+<ul>
+<li>A responder <span class="kw" data-bcp14="MAY" tabindex="0">can</span> start to serve a request as soon as the request is syntactically complete. It is not necessary to wait until the requester finishes its sending direction.</li>
+<li>If a responder cannot or will not serve a request, it <span class="kw" data-bcp14="MAY" tabindex="0">can</span> reset its sending direction of the stream with the <code>REFUSED</code> error code. This reset is instead of a response.</li>
+<li>When a response is no longer necessary, <span class="kw" data-bcp14="SHOULD" tabindex="0">we recommend that</span> the requester cancels the sending direction of the responder with the <code>CANCELLED</code> error code. <span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> the responder then resets the stream and abandons work on the request.</li>
+<li>A reset or refused request stream is never resumed or reused. To retry a request after a reset, a requester opens a new stream. The next byte that the requesting side sends is the first byte of that new stream. That byte <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be the stream type byte, as for any other stream.</li>
+<li><span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> a node applies an implementation-defined timeout to each outstanding request, and cancels the stream if the response does not complete in time.</li>
+<li>A node <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> send more than one request on a stream. Data that follows a complete request or response on a stream is a connection error of type <code>PROTOCOL_ERROR</code>. The exception is a stream type that has an open-ended response.</li>
+<li>A request or response that does not conform to the format defined for its stream type is a connection error of type <code>PROTOCOL_ERROR</code>. This includes an unrecognized <code>result</code> value in a response. The exception is when other handling is specified for the stream type.</li>
+</ul>
+<p>A node uses the stream concurrency limits of the transport to bound the number of concurrent requests that a peer <span class="kw" data-bcp14="may" tabindex="0">can</span> have outstanding. Refer to <a href="#transportrequirements">Transport Requirements</a>.</p>
+</section>
+
+<section id="announcementstreams">
+<h4>Announcement Streams</h4>
+<p>An announcement stream is a long-lived unidirectional stream that contains a sequence of records for one announcement topic.</p>
+<ul>
+<li>After the connection handshake completes, <span class="kw" data-bcp14="SHOULD" tabindex="0">we recommend that</span> each peer opens one announcement stream of each type that it intends to send announcements on. <span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> the peer keeps each stream open for the life of the connection.</li>
+<li>A node <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> open more than one announcement stream of a given type in the same direction at a time. A second concurrent stream of the same type is a connection error of type <code>PROTOCOL_ERROR</code>. If an announcement stream is reset or finished, the sender <span class="kw" data-bcp14="MAY" tabindex="0">can</span> open a replacement.</li>
+<li>Announcements are best-effort. If transport backpressure prevents the prompt writing of a record, the sender <span class="kw" data-bcp14="MAY" tabindex="0">can</span> drop the announcement and not queue it indefinitely.</li>
+<li>A <em>nonconforming record</em> is a record on an announcement stream that does not conform to the format defined for its stream type. A nonconforming record is a connection error of type <code>PROTOCOL_ERROR</code>, unless other handling is specified for the stream type. (New record formats are introduced under new protocol versions. Thus an unrecognized format is a violation, and not a sign of a newer peer.)</li>
+</ul>
+</section>
+
+<section id="records">
+<h4>Records</h4>
+<p>Each record on an announcement or handshake stream is encoded as a fixed-size 4-byte length prefix followed by that number of bytes of payload:</p>
+<table class="verbatim">
+<tr><th>Size</th><th>Field</th><th>Description</th></tr>
+<tr><td>4</td><td><code>length</code></td><td>Payload length in bytes (<code>uint32</code>, little-endian).</td></tr>
+<tr><td>varies</td><td><code>payload</code></td><td>Record payload; format depends on the stream type.</td></tr>
+</table>
+<p>The maximum length of a record payload is 2,097,152 bytes (2 MiB). This is also the maximum length of any individually length-prefixed element in a request or response, such as a serialized block. A node <span class="kw" data-bcp14="MUST" tabindex="0">must</span> treat a length prefix that is greater than this limit as a connection error of type <code>FLOOD</code>.</p>
+<p>A record <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> be processed until it is complete. A stream that is finished in the middle of a record is a connection error of type <code>PROTOCOL_ERROR</code>.</p>
+</section>
+
+<section id="applicationerrorcodes">
+<h4>Application Error Codes</h4>
+<p>These application error codes are used to close a connection, to reset a stream, or to cancel the sending direction of a peer (refer to <a href="#transportrequirements">Transport Requirements</a>):</p>
+<table class="verbatim">
+<tr><th>Code</th><th>Constant</th><th>Usage</th></tr>
+<tr><td><code>0x00</code></td><td><code>NO_ERROR</code></td><td>Graceful connection close.</td></tr>
+<tr><td><code>0x01</code></td><td><code>PROTOCOL_ERROR</code></td><td>The peer violated this specification.</td></tr>
+<tr><td><code>0x02</code></td><td><code>UNSUPPORTED_STREAM_TYPE</code></td><td>Stream refusal: unrecognized stream type.</td></tr>
+<tr><td><code>0x03</code></td><td><code>OBSOLETE</code></td><td>The peer's protocol version is below the minimum for the current network epoch (see <a href="#networkupgradeepochenforcement">Network Upgrade Epoch Enforcement</a>).</td></tr>
+<tr><td><code>0x04</code></td><td><code>SELF_CONNECTION</code></td><td>The connection is to the node itself (see <a href="#initrecord">Init Record</a>).</td></tr>
+<tr><td><code>0x05</code></td><td><code>FLOOD</code></td><td>The peer exceeded a size or rate limit.</td></tr>
+<tr><td><code>0x06</code></td><td><code>MISBEHAVIOR</code></td><td>The peer's misbehavior score reached the ban threshold (see <a href="#misbehaviorandbanning">Misbehavior and Banning</a>).</td></tr>
+<tr><td><code>0x07</code></td><td><code>CANCELLED</code></td><td>Stop-sending/reset: the request is no longer wanted.</td></tr>
+<tr><td><code>0x08</code></td><td><code>REFUSED</code></td><td>Stream reset: the responder declines to serve this request.</td></tr>
+<tr><td><code>0x09</code></td><td><code>INTERNAL_ERROR</code></td><td>The sender encountered an internal error.</td></tr>
+</table>
+<p>In some statements of this document, an event is a <em>connection error</em> of a given type. A node that detects such an event <span class="kw" data-bcp14="MUST" tabindex="0">must</span> close the connection with the corresponding error code.</p>
+<p>A node that receives an error code that it does not recognize <span class="kw" data-bcp14="MUST" tabindex="0">must</span> treat it as <code>INTERNAL_ERROR</code>.</p>
+</section>
+</section>
+
+<section id="datatypesandencoding">
+<h3>Data Types and Encoding</h3>
+<p>These items are as specified in ZIP 204 <a class="ref" href="#zip-0204-datatypes">[zip-0204-datatypes]</a>:</p>
+<ul>
+<li>the integer types and byte order</li>
+<li>the CompactSize variable-length integer encoding (including its canonicity requirement)</li>
+<li>the string encoding</li>
+</ul>
+<p>As in ZIP 204, a node <span class="kw" data-bcp14="MUST" tabindex="0">must</span> reject non-canonical CompactSize encodings.</p>
+<p>Each CompactSize count and length in this protocol is peer-supplied. On the wire, it <span class="kw" data-bcp14="may" tabindex="0">can</span> be as large as 2^64 − 1, whatever bound is in this document for its legitimate values. A node <span class="kw" data-bcp14="MUST" tabindex="0">must</span> check a count or length against its specified bound <em>before</em> the node uses it. A node <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> allocate storage in proportion to a declared count before the corresponding data is received.</p>
+<p>Where this document has a bound on a sum of two counts, the node <span class="kw" data-bcp14="MUST" tabindex="0">must</span> also bound each addend. The reason is that a sum of two unbounded values can wrap and satisfy the bound on the sum. Likewise, a node that calculates an offset or a remaining length from peer-supplied values <span class="kw" data-bcp14="MUST" tabindex="0">must</span> do the arithmetic such that overflow or underflow cannot occur.</p>
+
+<section id="serializedblocks">
+<h4>Serialized Blocks</h4>
+<p>The Zcash Protocol Specification contains the definition of the encodings of block headers and transactions. But the encoding of a whole block is left to the peer-to-peer protocol <a class="ref" href="#protocol-blockheader">[protocol-blockheader]</a>. A serialized block is encoded as follows. This encoding is unchanged from the payload of the legacy <code>block</code> message:</p>
+<table class="verbatim">
+<tr><th>Size</th><th>Field</th><th>Description</th></tr>
+<tr><td>varies</td><td><code>header</code></td><td>The serialized block header <a class="ref" href="#protocol-blockheader">[protocol-blockheader]</a> (including the Equihash solution).</td></tr>
+<tr><td>varies</td><td><code>tx_count</code></td><td>Number of transactions in the block (CompactSize).</td></tr>
+<tr><td>varies</td><td><code>txns</code></td><td><code>tx_count</code> serialized transactions <a class="ref" href="#protocol-txnencoding">[protocol-txnencoding]</a>, in block order.</td></tr>
+</table>
+</section>
+
+<section id="networkaddressrecord">
+<h4>Network Address Record</h4>
+<p>The encoding of peer addresses is the <code>addrv2</code> address record that is specified in ZIP 155 <a class="ref" href="#zip-0155">[zip-0155]</a>. It is the only address encoding in this protocol. These items are all as specified in ZIP 155:</p>
+<ul>
+<li>the record fields (<code>time</code>, <code>services</code>, <code>networkID</code>, <code>sizeAddr</code>, <code>addr</code>, <code>port</code>)</li>
+<li>the network IDs (<code>IPV4</code>, <code>IPV6</code>, <code>TORV3</code>, <code>I2P</code>, <code>CJDNS</code>)</li>
+<li>the 512-byte <code>addr</code> limit</li>
+<li>the per-network-ID length and encoding rules</li>
+<li>the prohibition on gossiping addresses with unrecognized network IDs</li>
+</ul>
+<p>The <code>port</code> field is interpreted per transport. For QUIC endpoints, it is the UDP port. For <code>TORV3</code> addresses, it is the onion service virtual port (refer to <a href="#tortransport">Tor Transport</a>). It <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be 0 if it is not applicable for the network.</p>
+<p>An adversary can supply the <code>time</code> field of a relayed record, and the field is unauthenticated. It is the claim of the relaying peer about when the address was last seen, and nothing binds it to reality. An address manager ranks on this field as the freshness signal. Thus, if an unvalidated <code>time</code> is set far in the future, the addresses of an adversary are permanently the freshest entries of their buckets. Then those addresses are a preferred choice at each outbound peer selection.</p>
+<p>This is an eclipse vector <a class="ref" href="#eclipse">[eclipse]</a> that operates from inside the buckets. The bucketing of <a href="#addressbookmanagement">Address Book Management</a> gives no protection there. Thus these rules apply to a node:</p>
+<ul>
+<li>A node <span class="kw" data-bcp14="MUST" tabindex="0">must</span> clamp the <code>time</code> of a relayed record before the node stores the record: a <code>time</code> that is more than 10 minutes in the future, or equal to 0, is replaced by the current time less 5 days.</li>
+<li><span class="kw" data-bcp14="SHOULD NOT" tabindex="0">We recommend that</span> a node does not relay a record that has a clamped <code>time</code> more than 30 days in the past. <span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> a node eventually evicts such a record.</li>
+<li><span class="kw" data-bcp14="SHOULD NOT" tabindex="0">We recommend that</span> a node does not make the relayed <code>time</code> the primary key of outbound peer selection. <span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> a node prefers its own record of successful connections to an address over the claim of any peer about that address.</li>
+</ul>
+<p>Legacy implementations applied these protections in code. They are stated here because the field is load-bearing for peer selection.</p>
+<p class="note"><em>Note:</em> Each network ID implies the transport that is used to reach the address. <code>IPV4</code>, <code>IPV6</code>, and <code>CJDNS</code> addresses are the addresses of QUIC endpoints. <code>TORV3</code> addresses are the addresses of onion services of the Tor transport. <code>I2P</code> addresses are not reachable through the transports that are defined in this ZIP. They stay defined for gossip, so that nodes can learn them ahead of a future revision that has the definition of an I2P-capable transport.</p>
+</section>
+
+<section id="transactionreferences">
+<h4>Transaction References</h4>
+<p>Transactions are identified in announcements and requests by <em>transaction references</em>. As specified in ZIP 239 <a class="ref" href="#zip-0239">[zip-0239]</a>, transactions with version ≥ 5 are relayed by wtxid. (The wtxid is the txid followed by the authorizing data commitment <code>auth_digest</code>.) Transactions with version ≤ 4 are relayed by txid. A transaction reference is encoded as a 1-byte type followed by a type-dependent identifier:</p>
+<table class="verbatim">
+<tr><th>Type</th><th>Name</th><th>Total Size</th><th>Description</th></tr>
+<tr><td><code>0x01</code></td><td><code>TXID</code></td><td>33 bytes</td><td>Transaction with version ≤ 4, identified by its 32-byte txid.</td></tr>
+<tr><td><code>0x02</code></td><td><code>WTXID</code></td><td>65 bytes</td><td>Transaction with version ≥ 5, identified by its 64-byte wtxid (txid followed by <code>auth_digest</code>). See ZIP 239 <a class="ref" href="#zip-0239">[zip-0239]</a>.</td></tr>
+<tr><td><code>0x03</code></td><td><code>SHORTID</code></td><td>39 bytes</td><td>Transaction within a specific block, identified by a 32-byte block hash followed by a 6-byte short transaction ID (see <a href="#shorttransactionids">Short Transaction IDs</a>). Only valid in <code>get-tx</code> requests.</td></tr>
+</table>
+<p>A transaction reference with an unrecognized type is a connection error of type <code>PROTOCOL_ERROR</code>. The use of the wrong reference type for the version of a transaction is subject to a misbehavior penalty only in some records. These are the records where the sender of the reference necessarily holds the transaction and thus knows its version: announcement stream records and <code>get-mempool</code> response records. Refer to <a href="#misbehaviorandbanning">Misbehavior and Banning</a>.</p>
+<p>By contrast, it is <span class="kw" data-bcp14="may" tabindex="0">possible</span> that a <code>get-tx</code> requester does not hold the transaction that it requests. It is also possible that the requester derived the reference type from data that a different peer supplied (refer to <a href="#requestingmissingtransactions">Requesting Missing Transactions</a>). If the type of a received <code>get-tx</code> reference does not match the version of the referenced transaction, the responder:</p>
+<ul>
+<li><span class="kw" data-bcp14="MUST" tabindex="0">must</span> answer that reference with a not-found result, and</li>
+<li><span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> assign a misbehavior penalty for it.</li>
+</ul>
+</section>
+</section>
+
+<section id="serviceflags">
+<h3>Service Flags</h3>
+<p>Service flags are advertised in the <code>services</code> field of <code>init</code> records and network address records. Bit numbering is as in ZIP 204 <a class="ref" href="#zip-0204-serviceflags">[zip-0204-serviceflags]</a>: bit \(k\) is the bit with numeric weight \(2^k\).</p>
+<table class="verbatim">
+<tr><th>Name</th><th>Bit</th><th>Description</th></tr>
+<tr><td><code>NODE_NETWORK</code></td><td>0</td><td>The node is capable of serving the complete block chain.</td></tr>
+<tr><td><code>NODE_TREE_ROOTS</code></td><td>3</td><td>The node maintains a per-block note commitment tree root index and serves <a href="#get-tree-roots"><code>get-tree-roots</code></a> requests.</td></tr>
+<tr><td><code>NODE_SYNC_ARTIFACTS</code></td><td>4</td><td>The node serves content-addressed synchronization artifacts via <a href="#get-object"><code>get-object</code></a> requests.</td></tr>
+<tr><td><code>NODE_NETWORK_LIMITED</code></td><td>10</td><td>The node is capable of serving at least the most recent 2,304 blocks (approximately two days).</td></tr>
+</table>
+<p>A node that does not hold the complete block chain <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> advertise <code>NODE_NETWORK</code>. This applies when the node synchronized from a state snapshot and did not finish backfilling, or when the node prunes historical blocks. <span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> such a node advertises <code>NODE_NETWORK_LIMITED</code> if it can serve a minimum of the most recent 2,304 blocks of its best chain. A node uses these flags when it selects the peers to request historical blocks from (refer to <a class="ref" href="#draft-sync">[draft-sync]</a>).</p>
+<p>Bits 24–31 stay reserved for temporary experiments, as in ZIP 204 <a class="ref" href="#zip-0204-serviceflags">[zip-0204-serviceflags]</a>.</p>
+<p>A node <span class="kw" data-bcp14="MUST" tabindex="0">must</span> ignore service bits that it does not recognize. <span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> a node preserves them when it relays address records (refer to <a href="#addressrelay">Address Relay</a>).</p>
+<p>The legacy <code>NODE_BLOOM</code> flag (bit 2) is retired together with BIP 37 Bloom filtering, and <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> be advertised.</p>
+</section>
+
+<section id="connectionhandshake">
+<h3>Connection Handshake</h3>
+<p>Peers do an application handshake immediately after the transport connection is established.</p>
+
+<section id="handshakesequence">
+<h4>Handshake Sequence</h4>
+<ol>
+<li>The initiator opens a bidirectional stream with stream type <code>0x00</code> (the <em>handshake stream</em>) and sends an <code>init</code> record.</li>
+<li>The responder sends its own <code>init</code> record on the same stream.</li>
+<li>The handshake is complete for a peer when the peer sent an <code>init</code> record and also received an <code>init</code> record. The negotiated protocol version is <code>min(local_version, remote_version)</code>.</li>
+</ol>
+<p>The two <code>init</code> records are independent. The responder <span class="kw" data-bcp14="MAY" tabindex="0">can</span> send its <code>init</code> record as soon as it observes the type byte of the handshake stream. It is not necessary for the responder to wait for the arrival of the <code>init</code> record of the initiator.</p>
+<p>Only the initiator <span class="kw" data-bcp14="may" tabindex="0">can</span> open the handshake stream, and a connection has exactly one handshake stream. A handshake stream that the responder opened, or a second handshake stream, is a connection error of type <code>PROTOCOL_ERROR</code>.</p>
+<p>A node <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> open any other stream before it sends its <code>init</code> record. A node <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> send announcement records or requests before the handshake is complete. A node <span class="kw" data-bcp14="MAY" tabindex="0">can</span> buffer streams that it receives from a peer before the handshake completes, or <span class="kw" data-bcp14="MAY" tabindex="0">can</span> refuse them with <code>REFUSED</code> (refer to <a href="#streamtypes">Stream Types</a>). The node <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> process them before the handshake completes.</p>
+<p>The handshake stream stays open for the life of the connection. Future record kinds on the handshake stream <span class="kw" data-bcp14="may" tabindex="0">can</span> be defined by later revisions. A node <span class="kw" data-bcp14="MUST" tabindex="0">must</span> ignore handshake-stream records that have a kind that it does not recognize. When a peer finishes or resets the handshake stream, that is a signal of intent to disconnect. <span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> a node that observes this closes the connection with <code>NO_ERROR</code>.</p>
+<p>Records on the handshake stream have the encoding of <a href="#records">Records</a>. The record payload starts with a 1-byte record kind. Kind <code>0x00</code> is the <code>init</code> record.</p>
+</section>
+
+<section id="initrecord">
+<h4>Init Record</h4>
+<p>The <code>init</code> record payload (after the kind byte) has this format:</p>
+<table class="verbatim">
+<tr><th>Size</th><th>Field</th><th>Description</th></tr>
+<tr><td>4</td><td><code>version</code></td><td>The sender's advertised protocol version (<code>uint32</code>).</td></tr>
+<tr><td>varies</td><td><code>services</code></td><td>Service flags (CompactSize-encoded <code>uint64</code>).</td></tr>
+<tr><td>8</td><td><code>nonce</code></td><td>Random nonce for self-connection detection (<code>uint64</code>).</td></tr>
+<tr><td>varies</td><td><code>user_agent</code></td><td>User agent string (CompactSize-prefixed, max 256 bytes).</td></tr>
+<tr><td>4</td><td><code>start_height</code></td><td>Best block height known to the sender (<code>uint32</code>).</td></tr>
+<tr><td>1</td><td><code>relay</code></td><td>Whether the sender wants transaction relay (<code>uint8</code>; 0 or 1).</td></tr>
+<tr><td>1</td><td><code>announce</code></td><td>Whether the sender requests high-bandwidth compact block announcements (<code>uint8</code>; 0 or 1). See <a href="#compactblockrelay">Compact Block Relay</a>.</td></tr>
+<tr><td>1</td><td><code>full_ids</code></td><td>Whether the sender requests full transaction IDs in compact block announcements (<code>uint8</code>; 0 or 1). See <a href="#fulltransactionids">Full Transaction IDs</a>.</td></tr>
+</table>
+<p>All fields are mandatory. The legacy <code>timestamp</code>, <code>addr_recv</code>, and <code>addr_from</code> fields are removed.</p>
+<p>The <code>nonce</code> field is used for self-connection detection. This rule applies when a node receives an <code>init</code> record that contains a nonce that it recently sent in its own <code>init</code> records: the node <span class="kw" data-bcp14="MUST" tabindex="0">must</span> close the connection with the <code>SELF_CONNECTION</code> error code.</p>
+<p>If <code>relay</code> is 0, the peer <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> open a transaction announcement stream to the sender. In that case, <span class="kw" data-bcp14="SHOULD NOT" tabindex="0">we recommend that</span> the peer does not announce transactions to the sender by any other means.</p>
+<p>There is no mechanism to change the value of the <code>relay</code>, <code>announce</code>, or <code>full_ids</code> fields during the life of a connection. A node that wants to change them disconnects and does a new handshake.</p>
+</section>
+
+<section id="handshakevalidation">
+<h4>Handshake Validation</h4>
+<p>A receiving node <span class="kw" data-bcp14="MUST" tabindex="0">must</span> validate the <code>init</code> record as follows:</p>
+<ul>
+<li>The <code>version</code> field <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be greater than or equal to the minimum protocol version of this ZIP (refer to <a href="#protocolversioning">Protocol Versioning</a>). It <span class="kw" data-bcp14="MUST" tabindex="0">must</span> also be greater than or equal to the protocol version that is associated with the current network epoch (refer to <a href="#networkupgradeepochenforcement">Network Upgrade Epoch Enforcement</a>). On failure, the node <span class="kw" data-bcp14="MUST" tabindex="0">must</span> close the connection with the <code>OBSOLETE</code> error code.</li>
+<li>The <code>nonce</code> is checked for self-connection as specified in <a href="#initrecord">Init Record</a>.</li>
+<li>The <code>user_agent</code> string <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> be greater than 256 bytes.</li>
+<li>The <code>relay</code>, <code>announce</code>, and <code>full_ids</code> fields <span class="kw" data-bcp14="MUST" tabindex="0">must</span> each be 0 or 1.</li>
+<li>A peer <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> send more than one <code>init</code> record per connection.</li>
+</ul>
+<p>If any of these checks fail, a node <span class="kw" data-bcp14="MUST" tabindex="0">must</span> close the connection with the <code>PROTOCOL_ERROR</code> error code. The exception is where a different error code is specified above.</p>
+</section>
+
+<section id="handshakeexamplenon-normative">
+<h4>Handshake Example (non-normative)</h4>
+<p>Connection establishment over the QUIC transport:</p>
+<pre>Initiator                                     Responder
+   ═══ QUIC handshake (ALPN "zcash/main") ═══
+   ── open stream 0x00: type byte, init ────▶
+   ◀──────── same stream: init ──────────────
+        (handshake is complete for each peer once it
+         has both sent and received an init record)
+   ── open announcement streams 0x10..0x12 ─▶
+   ◀─ open announcement streams 0x10..0x12 ──
+   ...requests and announcements flow in both directions...</pre>
+</section>
+</section>
+
+<section id="protocolversioning">
+<h3>Protocol Versioning</h3>
+<p>Protocol versions are 32-bit integers. They are advertised in the <code>version</code> field of the <code>init</code> record. The <em>negotiated protocol version</em> of a connection is the minimum of the advertised versions of the two peers.</p>
+<p>The negotiated protocol version is the basis for the check that the peer meets the minimum version requirements for the current network epoch (refer to <a href="#networkupgradeepochenforcement">Network Upgrade Epoch Enforcement</a>). The negotiated protocol version is also the gate for any features that are introduced under new protocol versions in later revisions of this protocol.</p>
+<p>Protocol versions are in a single numbering space that is shared with the legacy protocol. A protocol version is assigned to a (network, network upgrade) pair, and not to a P2P protocol revision. It is the same version when it is advertised in a legacy <code>version</code> message and when it is advertised in an <code>init</code> record.</p>
+<p>These two items are specified in ZIP 204 <a class="ref" href="#zip-0204-assignment">[zip-0204-assignment]</a> and are not duplicated here:</p>
+<ul>
+<li>the association of protocol versions with network upgrades</li>
+<li>the procedure for the assignment of protocol versions to future network upgrades</li>
+</ul>
+<p>At the time of writing, the current protocol version is 170160 (<code>PROTOCOL_VERSION</code>). Nodes that implement the legacy protocol advertise this version. The protocol that is specified by this ZIP is deployed from a protocol version that is not yet assigned. It will be the protocol version that the assignment procedure of ZIP 204 <a class="ref" href="#zip-0204-assignment">[zip-0204-assignment]</a> assigns to the network upgrade that deploys this protocol. Refer to <a href="#deployment">Deployment</a>.</p>
+<p>That version is the minimum peer protocol version of this protocol. Each node that implements this ZIP necessarily advertises that version or a higher version. Version-gated features of the legacy protocol (such as <code>MSG_WTX</code> relay and <code>addrv2</code> support) are unconditionally in effect.</p>
+
+<section id="networkupgradeepochenforcement">
+<h4>Network Upgrade Epoch Enforcement</h4>
+<p>For each network upgrade, there is a definition of a minimum protocol version. When a network upgrade activates (as defined in ZIP 200 <a class="ref" href="#zip-0200">[zip-0200]</a>), a node <span class="kw" data-bcp14="MUST" tabindex="0">must</span> disconnect some peers with the <code>OBSOLETE</code> error code. These are the peers that have a negotiated protocol version less than the protocol version that is associated with the current epoch.</p>
+<p>A table of the protocol versions that are associated with network upgrades on each network is in ZIP 204 <a class="ref" href="#zip-0204-epochs">[zip-0204-epochs]</a>.</p>
+<p><span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> a node connects preferentially to some peers in the preference window before the activation of a network upgrade. These are the peers that advertise the protocol version of the upcoming epoch, as specified in ZIP 201 <a class="ref" href="#zip-0201">[zip-0201]</a>.</p>
+</section>
+</section>
+
+<section id="requeststreamtypes">
+<h3>Request Stream Types</h3>
+<p>This section contains the definition of each request stream type. For each type, the request and response formats and their semantics are specified. All requests and responses follow the lifecycle of <a href="#requeststreams">Request Streams</a>.</p>
+
+<section id="get-headers">
+<h4><code>get-headers</code></h4>
+<p>Stream type: <code>0x01</code></p>
+<p><strong>Request:</strong></p>
+<table class="verbatim">
+<tr><th>Size</th><th>Field</th><th>Description</th></tr>
+<tr><td>varies</td><td><code>locator_count</code></td><td>Number of block locator hashes (CompactSize).</td></tr>
+<tr><td>varies</td><td><code>locator_hashes</code></td><td>Block locator hashes (each 32 bytes), from highest to lowest height.</td></tr>
+<tr><td>32</td><td><code>hash_stop</code></td><td>Hash of the last desired header, or all zeros to request as many as possible.</td></tr>
+<tr><td>1</td><td><code>tx_ids</code></td><td>Whether each returned header should be accompanied by the block's coinbase transaction and transaction IDs (<code>uint8</code>; 0 or 1).</td></tr>
+</table>
+<p><strong>Response:</strong></p>
+<table class="verbatim">
+<tr><th>Size</th><th>Field</th><th>Description</th></tr>
+<tr><td>varies</td><td><code>count</code></td><td>Number of entries (CompactSize).</td></tr>
+<tr><td>varies</td><td><code>entries</code></td><td><code>count</code> entries, each encoded as follows.</td></tr>
+</table>
+<p>Each entry:</p>
+<table class="verbatim">
+<tr><th>Size</th><th>Field</th><th>Description</th></tr>
+<tr><td>varies</td><td><code>header</code></td><td>The block header, encoded as a CompactSize length prefix followed by the serialized header <a class="ref" href="#protocol-blockheader">[protocol-blockheader]</a> (including the Equihash solution).</td></tr>
+<tr><td>1</td><td><code>has_txs</code></td><td>Present only if the request had <code>tx_ids = 1</code>. <code>0x01</code>: the coinbase transaction and transaction IDs follow. <code>0x00</code>: nothing further follows for this entry.</td></tr>
+<tr><td>varies</td><td><code>coinbase</code></td><td>Present only if <code>has_txs</code> is <code>0x01</code>: the block's coinbase transaction, encoded as a CompactSize length prefix followed by the serialized transaction <a class="ref" href="#protocol-txnencoding">[protocol-txnencoding]</a>.</td></tr>
+<tr><td>varies</td><td><code>ids_count</code></td><td>Present only if <code>has_txs</code> is <code>0x01</code>: the number of transaction IDs (CompactSize).</td></tr>
+<tr><td>varies</td><td><code>ids</code></td><td>Present only if <code>has_txs</code> is <code>0x01</code>: the full transaction IDs (64 bytes each; see <a href="#fulltransactionids">Full Transaction IDs</a>) of the block's transactions other than the coinbase transaction, in block order.</td></tr>
+</table>
+<p>This is a request for block headers. The headers start after the first block locator hash that is found in the best chain of the responder. They continue up to and including <code>hash_stop</code> or 160 headers (<code>MAX_HEADERS_RESULTS</code>), whichever comes first. The <code>locator_count</code> <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> be greater than 101, and <code>tx_ids</code> <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be 0 or 1.</p>
+<p>If none of the locator hashes are found in the best chain of the responder, headers start at height 1 (the block after the genesis block). If <code>locator_count</code> is 0, the response consists only of the entry for the header that has the hash <code>hash_stop</code>, if the responder has it. A response with <code>count = 0</code> is valid. Such a response means that the responder has no headers to return.</p>
+<p>If <code>tx_ids</code> is 1, each entry also contains the identification of the transactions of the block. The coinbase transaction is given in full (it is never relayed otherwise). Each other transaction is identified by its full transaction ID. Thus the requester can fetch only the transactions that it does not have, through <code>get-tx</code> (refer to <a href="#relayprotocol">Relay Protocol</a>).</p>
+<p>A responder that cannot supply the transactions of a returned header sets <code>has_txs</code> to <code>0x00</code> for that entry, and the requester falls back to <code>get-blocks</code>.</p>
+<p><span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> a node that does bulk synchronization sets <code>tx_ids</code> to 0. The transaction-ID form is of benefit only near the chain tip, where the requester already holds most of the transactions of a block. The <code>ids</code> array is not individually length-prefixed. Thus the record payload limit of <a href="#records">Records</a> does not bound it. Without other bounds, a <code>tx_ids = 1</code> request over large historical blocks compels a response of hundreds of megabytes from a request of a few dozen bytes. Thus the two directions are bounded:</p>
+<ul>
+<li>The <code>ids_count</code> of an entry <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> be greater than 65,536, the largest number of transactions that a block can contain (refer to <a href="#compactblockencoding">Compact Block Encoding</a>). A larger value is a connection error of type <code>FLOOD</code>.</li>
+<li><span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> a responder bounds the total serialized size of its response. To stay within that bound, a responder <span class="kw" data-bcp14="MAY" tabindex="0">can</span> set <code>has_txs</code> to <code>0x00</code> for any entry, or return fewer entries. The requester falls back to <code>get-blocks</code> for those entries.</li>
+</ul>
+<p>The response <code>count</code> <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> be greater than 160. It also <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> be greater than the number of headers that it was possible for the request to select. The headers <span class="kw" data-bcp14="MUST" tabindex="0">must</span> form a contiguous chain (the <code>hashPrevBlock</code> of each header <span class="kw" data-bcp14="must" tabindex="0">must</span> match the hash of the previous header).</p>
+<p><span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> a node discards a response that has more than 160 headers or non-contiguous headers, and assigns a misbehavior penalty (refer to <a href="#misbehaviorandbanning">Misbehavior and Banning</a>). This is the handling of such responses. It is in the place of the connection error that <a href="#requeststreams">Request Streams</a> prescribes in other cases.</p>
+<p>The legacy always-zero transaction count that followed each header in <code>headers</code> messages is removed.</p>
+</section>
+
+<section id="get-blocks">
+<h4><code>get-blocks</code></h4>
+<p>Stream type: <code>0x02</code></p>
+<p><strong>Request:</strong></p>
+<table class="verbatim">
+<tr><th>Size</th><th>Field</th><th>Description</th></tr>
+<tr><td>varies</td><td><code>count</code></td><td>Number of block hashes (CompactSize).</td></tr>
+<tr><td>varies</td><td><code>hashes</code></td><td><code>count</code> block hashes (each 32 bytes).</td></tr>
+</table>
+<p><strong>Response:</strong> For each requested hash, in request order:</p>
+<table class="verbatim">
+<tr><th>Size</th><th>Field</th><th>Description</th></tr>
+<tr><td>1</td><td><code>result</code></td><td><code>0x00</code>: a full block follows. <code>0x02</code>: not found (nothing follows for this entry).</td></tr>
+<tr><td>varies</td><td><code>object</code></td><td>If <code>result</code> is <code>0x00</code>: a CompactSize length prefix followed by the serialized block (see <a href="#serializedblocks">Serialized Blocks</a>).</td></tr>
+</table>
+<p>This is a request for full blocks by hash. The hashes to request are learned from headers, announcements, or <code>get-hashes</code> responses. The <code>count</code> <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> be greater than 128. Compact blocks cannot be requested (refer to <a href="#compactblockrelay">Compact Block Relay</a>).</p>
+<p>Each delivered block <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be the block that was requested: the header of the block that is delivered for an entry <span class="kw" data-bcp14="MUST" tabindex="0">must</span> hash to the requested hash of that entry. A delivered block with a header that does not hash to that hash is a connection error of type <code>PROTOCOL_ERROR</code>. The check is by hashing only. Thus a violation is never attributable to a different chain view.</p>
+<p>Without this rule, it is possible for a peer to answer each entry with some other valid block. In this way, the peer selects the block, from two competing blocks, that the requester sees. The peer stays syntactically conformant.</p>
+<p>A <code>count</code> of 128 is a bound on the number of blocks but not on their size. Blocks differ in size by three orders of magnitude across the history of the chain. Thus <span class="kw" data-bcp14="SHOULD" tabindex="0">we recommend that</span> a responder also applies a byte budget. A responder <span class="kw" data-bcp14="MAY" tabindex="0">can</span> finish its sending direction after any complete entry, and thus answer fewer entries than were requested. The requester requests the remainder again from any peer.</p>
+<p>For bulk synchronization, <code>get-block-range</code> is the applicable primitive. It is byte-bounded by construction. Refer to <a class="ref" href="#draft-sync">[draft-sync]</a>.</p>
+</section>
+
+<section id="get-tx">
+<h4><code>get-tx</code></h4>
+<p>Stream type: <code>0x03</code></p>
+<p><strong>Request:</strong></p>
+<table class="verbatim">
+<tr><th>Size</th><th>Field</th><th>Description</th></tr>
+<tr><td>varies</td><td><code>count</code></td><td>Number of transaction references (CompactSize).</td></tr>
+<tr><td>varies</td><td><code>txrefs</code></td><td><code>count</code> transaction references (see <a href="#transactionreferences">Transaction References</a>). All three reference types are permitted.</td></tr>
+</table>
+<p><strong>Response:</strong> For each requested reference, in request order:</p>
+<table class="verbatim">
+<tr><th>Size</th><th>Field</th><th>Description</th></tr>
+<tr><td>1</td><td><code>result</code></td><td><code>0x00</code>: a transaction follows. <code>0x02</code>: not found (nothing follows for this entry).</td></tr>
+<tr><td>varies</td><td><code>tx</code></td><td>If <code>result</code> is <code>0x00</code>: a CompactSize length prefix followed by the serialized transaction <a class="ref" href="#protocol-txnencoding">[protocol-txnencoding]</a>.</td></tr>
+</table>
+<p>This is a request for transactions by reference. The <code>count</code> <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> be greater than 50,000.</p>
+<p>Each delivered transaction <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be the transaction that was requested: it <span class="kw" data-bcp14="MUST" tabindex="0">must</span> match the reference of the corresponding entry, under the identifier that the reference names (txid, wtxid, or the short transaction ID relative to the named block). A delivered transaction that does not match is a connection error of type <code>PROTOCOL_ERROR</code>.</p>
+<p>As with <code>get-blocks</code>, the <code>count</code> bound is not a bound on the response in bytes. 50,000 references occupy a request of a few megabytes, but it is possible that they name transactions with a much larger total size. The count limit alone does not address this amplification.</p>
+<p><span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> a responder applies a byte budget to the response. A responder <span class="kw" data-bcp14="MAY" tabindex="0">can</span> finish its sending direction after any complete entry. The requester then requests again the entries that are still necessary to it. <span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> a requester sizes a request to the bytes that it is prepared to receive, and not to the count limit.</p>
+<p>A <code>SHORTID</code> reference identifies a transaction within a block that is relayed by a compact block. The handling of these references is specified in <a href="#requestingmissingtransactions">Requesting Missing Transactions</a>.</p>
+</section>
+
+<section id="get-addr">
+<h4><code>get-addr</code></h4>
+<p>Stream type: <code>0x04</code></p>
+<p><strong>Request:</strong> Empty (the stream is finished immediately after the stream type byte).</p>
+<p><strong>Response:</strong></p>
+<table class="verbatim">
+<tr><th>Size</th><th>Field</th><th>Description</th></tr>
+<tr><td>varies</td><td><code>count</code></td><td>Number of address records (CompactSize).</td></tr>
+<tr><td>varies</td><td><code>addresses</code></td><td><code>count</code> network address records (see <a href="#networkaddressrecord">Network Address Record</a>).</td></tr>
+</table>
+<p>This is a request for peer addresses from the remote node. The response <code>count</code> <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> be greater than 1000. <span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> a node that receives a larger response discards the response and assigns a misbehavior penalty (refer to <a href="#misbehaviorandbanning">Misbehavior and Banning</a>). This is the handling of such responses. It is in the place of the connection error that <a href="#requeststreams">Request Streams</a> prescribes in other cases.</p>
+<p>Each returned record contains the last-known service flags of the address in its <code>services</code> field. Refer to <a href="#serviceflags">Service Flags</a> and <a href="#networkaddressrecord">Network Address Record</a>. <span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> a responder sets that field to one of these values:</p>
+<ul>
+<li>the services that it last observed the address advertise in an <code>init</code> record, or</li>
+<li>if it never connected to the address, the services that were in the record when the record was relayed to it.</li>
+</ul>
+<p>The requester <span class="kw" data-bcp14="MAY" tabindex="0">can</span> use the field to select candidate peers that offer the services that are necessary to it (for example, <code>NODE_SYNC_ARTIFACTS</code> or <code>NODE_TREE_ROOTS</code>). But relayed service flags are an unauthenticated claim. The actual services of the peer are established only by the <code>services</code> field of its own <code>init</code> record at connection. A node <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> treat the flags of an address book entry as more than a selection hint.</p>
+<p>To impede address-based fingerprinting attacks, <span class="kw" data-bcp14="SHOULD" tabindex="0">we recommend that</span> a node sends <code>get-addr</code> only on outbound connections, a maximum of one time per connection. Also, <span class="kw" data-bcp14="SHOULD" tabindex="0">we recommend that</span> a node answers <code>get-addr</code> requests only on inbound connections (and resets its sending direction of the stream with <code>REFUSED</code> in other cases).</p>
+</section>
+
+<section id="get-mempool">
+<h4><code>get-mempool</code></h4>
+<p>Stream type: <code>0x05</code></p>
+<p><strong>Request:</strong> Empty (the stream is finished immediately after the stream type byte).</p>
+<p><strong>Response:</strong> Open-ended.</p>
+<p>The response is a sequence of records (refer to <a href="#records">Records</a>). Each record is a single transaction reference (refer to <a href="#transactionreferences">Transaction References</a>) of type <code>TXID</code> or <code>WTXID</code>. Each field of a reference is fixed in size for its type. <code>SHORTID</code> references <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> be used.</p>
+<p>This is a subscription to the contents of the transaction memory pool of the peer. The responder first sends a record for each transaction that is in its mempool at this time. (This is the snapshot. If there are no snapshot records, the mempool is empty.)</p>
+<p>The responder then keeps its sending direction open. It sends more records that refer to transactions as they are accepted into its mempool, until the stream or connection ends. The requester fetches transactions of interest with <code>get-tx</code>.</p>
+<p>This is the one stream type that has an open-ended response (refer to <a href="#requeststreams">Request Streams</a>). The subscription ends when the responder finishes its sending direction (for example, on shutdown). A requester that no longer wants the subscription cancels the sending direction of the responder with <code>CANCELLED</code>.</p>
+<p>A node <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> open more than one concurrent <code>get-mempool</code> stream to the same peer. A second concurrent subscription is a connection error of type <code>PROTOCOL_ERROR</code>.</p>
+<p><span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> records after the snapshot are subject to the same trickling delay as transaction announcements (refer to <a href="#trickling">Trickling</a>). The responder <span class="kw" data-bcp14="MAY" tabindex="0">can</span> omit references that it already sent to the same peer: in the snapshot, in an earlier record, or on a transaction announcement stream. The requester <span class="kw" data-bcp14="MUST" tabindex="0">must</span> tolerate duplicate references.</p>
+<p>The cost to the responder to serve the snapshot is a full serialization of its mempool, for a request of one byte. Thus <span class="kw" data-bcp14="SHOULD" tabindex="0">we recommend that</span> a node rate-limits <code>get-mempool</code> per peer. A peer that repeatedly cancels and opens the stream again requests that work again each time. <span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> a node also declines the request from a peer when the node set <code>relay = 0</code> for that peer in its <code>init</code> record. The reason is that such a peer declined transaction relay in the other direction.</p>
+<p><span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> a node with a concern about topology inference applies the trickling delay of <a href="#trickling">Trickling</a> to the post-snapshot records, as above. Without that delay, the arrival of each transaction at the responder is reported by the subscription without delay. This is exactly what trickling exists to obscure.</p>
+</section>
+
+<section id="get-hashes">
+<h4><code>get-hashes</code></h4>
+<p>Stream type: <code>0x06</code></p>
+<p><strong>Request:</strong></p>
+<table class="verbatim">
+<tr><th>Size</th><th>Field</th><th>Description</th></tr>
+<tr><td>4</td><td><code>start_height</code></td><td>Height of the first requested block hash (<code>uint32</code>, little-endian).</td></tr>
+<tr><td>4</td><td><code>count</code></td><td>Maximum number of block hashes requested (<code>uint32</code>, little-endian).</td></tr>
+</table>
+<p><strong>Response:</strong></p>
+<table class="verbatim">
+<tr><th>Size</th><th>Field</th><th>Description</th></tr>
+<tr><td>varies</td><td><code>count</code></td><td>Number of entries (CompactSize).</td></tr>
+<tr><td>varies</td><td><code>entries</code></td><td><code>count</code> entries, each encoded as follows.</td></tr>
+</table>
+<p>Entry <code>k</code>, for <code>k</code> from 0 to <code>count − 1</code>, is a description of the block at height <code>start_height + k</code> of the best chain of the responder:</p>
+<table class="verbatim">
+<tr><th>Size</th><th>Field</th><th>Description</th></tr>
+<tr><td>32</td><td><code>hash</code></td><td>Hash of the block at height <code>start_height + k</code>.</td></tr>
+<tr><td>varies</td><td><code>size</code></td><td>The block's serialized size in bytes (see <a href="#serializedblocks">Serialized Blocks</a>) (CompactSize).</td></tr>
+<tr><td>varies</td><td><code>txs</code></td><td>Number of transactions in the block, including the coinbase transaction (CompactSize).</td></tr>
+<tr><td>varies</td><td><code>txouts</code></td><td>Number of transparent outputs created by the block's transactions, including coinbase outputs (CompactSize).</td></tr>
+<tr><td>varies</td><td><code>notes</code></td><td>Number of note commitments added by the block: two per JoinSplit description, plus one per Sapling Output description, plus one per Orchard-protocol Action description (in the Orchard or, from NU6.3, the Ironwood pool) (CompactSize).</td></tr>
+</table>
+<p>This is a request for the hashes of <code>count</code> consecutive blocks of the best chain of the responder, from <code>start_height</code>, together with per-block sync-cost metadata. If coarser granularity is necessary for a requester, the requester aggregates the per-block values itself. (An example is the spacing of its checkpoints. Refer to <a class="ref" href="#draft-sync">[draft-sync]</a>.)</p>
+<p>Each of the <code>size</code>, <code>txs</code>, <code>txouts</code>, and <code>notes</code> fields is a <em>scheduling hint</em>. Before it downloads, a synchronizing node can use these hints to estimate two quantities in each range of the chain: the download volume, and the validation and note-commitment-tree work. Thus the node can divide download work across peers and interleave transfer with calculation, to get to the tip in the minimum time (refer to <a class="ref" href="#draft-sync">[draft-sync]</a>).</p>
+<p>The bits of each block within the spentness-hint bitmap of <a class="ref" href="#draft-sync">[draft-sync]</a> are also located by cumulative <code>txouts</code> values. The hints are deterministic functions of the block: for a given <code>hash</code>, each honest responder returns identical values. A node <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> rely on them for any consensus or validity purpose.</p>
+<p>The requested <code>count</code> <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> be greater than 50,000. The largest requested height (<code>start_height + count − 1</code>) <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> be greater than <code>0xFFFFFFFF</code>.</p>
+<p>The response <code>count</code> <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> be greater than the requested <code>count</code>. It <span class="kw" data-bcp14="MAY" tabindex="0">can</span> be less, and it <span class="kw" data-bcp14="MAY" tabindex="0">can</span> be 0. A node omits requested heights above its chain tip. <span class="kw" data-bcp14="SHOULD NOT" tabindex="0">We recommend that</span> a node does not include entries for blocks within 100 blocks of its chain tip. (It is possible that a chain reorganization still has an effect on those blocks. This is the same margin as the reorganization rule of <a href="#checkpointedsynchronization">Checkpointed Synchronization</a>.)</p>
+<p>Truncation <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be a prefix: if fewer entries are returned than were requested, the returned entries <span class="kw" data-bcp14="MUST" tabindex="0">must</span> correspond to the lowest requested heights. Then the requester can request the missing tail again.</p>
+<p>Responses are not self-authenticating. A node <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> rely on the returned hashes for any security-relevant purpose until they are verified. This is as specified by the untrusted-inputs rule of <a href="#checkpointedsynchronization">Checkpointed Synchronization</a>.</p>
+<p>By contrast, the metadata is checkable after the fact. After a node downloads the block of an entry, <span class="kw" data-bcp14="SHOULD" tabindex="0">we recommend that</span> the node verifies any hints that it relied on. <span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> the node assigns a misbehavior penalty (refer to <a href="#misbehaviorandbanning">Misbehavior and Banning</a>) if <code>txs</code> or <code>notes</code> do not match the downloaded block. Those two fields are determined by the block hash alone. Thus a mismatch is not attributable to a different chain view.</p>
+<p><code>size</code> is not determined by the block hash alone. The serialized size of a block depends on its authorizing data, notably <code>scriptSig</code> lengths. The txid, and thus the block hash, does not commit to the authorizing data. Refer to <a href="#get-block-range"><code>get-block-range</code></a> and ZIP 244 <a class="ref" href="#zip-0244">[zip-0244]</a>.</p>
+<p>Thus this rule applies to a node that got the hints from one peer and the blocks from a different peer: the node <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> penalize a <code>size</code> mismatch unless it verified the authorizing data commitment of the delivered blocks. Otherwise, a peer that pads the blocks that it serves causes the penalty to fall on the honest peer that served the hints. That is an eviction primitive and not a defense. A <code>size</code> mismatch on unverified blocks is instead grounds to fetch the blocks again.</p>
+</section>
+
+<section id="get-block-range">
+<h4><code>get-block-range</code></h4>
+<p>Stream type: <code>0x07</code></p>
+<p><strong>Request:</strong></p>
+<table class="verbatim">
+<tr><th>Size</th><th>Field</th><th>Description</th></tr>
+<tr><td>32</td><td><code>final_hash</code></td><td>Hash of the highest block in the requested range.</td></tr>
+<tr><td>4</td><td><code>count</code></td><td>Maximum number of blocks requested (<code>uint32</code>, little-endian). MUST NOT exceed 65,536.</td></tr>
+<tr><td>4</td><td><code>max_bytes</code></td><td>Maximum total serialized size of the delivered blocks, in bytes (<code>uint32</code>, little-endian). MUST NOT exceed 67,108,864 (64 MiB).</td></tr>
+</table>
+<p><strong>Response:</strong></p>
+<table class="verbatim">
+<tr><th>Size</th><th>Field</th><th>Description</th></tr>
+<tr><td>1</td><td><code>result</code></td><td><code>0x00</code>: blocks follow. <code>0x02</code>: not found (the responder does not have the block with hash <code>final_hash</code>; nothing follows).</td></tr>
+<tr><td>varies</td><td><code>blocks</code></td><td>A sequence of serialized blocks, each encoded as a CompactSize length prefix followed by the serialized block (see <a href="#serializedblocks">Serialized Blocks</a>), in <em>descending</em> height order: the first block is the block whose hash is <code>final_hash</code>, and each subsequent block is the parent of the previous one.</td></tr>
+</table>
+<p><code>get-block-range</code> is the bulk block download primitive. <code>get-blocks</code> is a request for individual blocks by hash. By contrast, with <code>get-block-range</code>, the responder streams a contiguous chain of blocks that is identified by a single <em>anchor</em>. The anchor is usually a hash that the requester verified against one of these items (refer to <a class="ref" href="#draft-sync">[draft-sync]</a>):</p>
+<ul>
+<li>a trusted commitment</li>
+<li>a validated header</li>
+<li>an already-verified block</li>
+</ul>
+<p>The responder streams blocks until one of these conditions occurs, whichever comes first:</p>
+<ul>
+<li>the responder delivered <code>count</code> blocks</li>
+<li>the next block, if delivered, brings the total serialized size of the delivered blocks above <code>max_bytes</code></li>
+</ul>
+<p>There is an exception: the responder <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be prepared to deliver the first block regardless of <code>max_bytes</code>. Thus a maximum-size block is always retrievable.</p>
+<p>A response that goes above one of the two bounds is a connection error of type <code>FLOOD</code>. A response goes above a bound in these cases:</p>
+<ul>
+<li>the response contains more than <code>count</code> blocks</li>
+<li>the delivery of any block after the first block brings the total serialized size above <code>max_bytes</code></li>
+</ul>
+<p>The two bounds are exact. Thus an honest responder never goes above them. Block sizes vary by three orders of magnitude across the history of the chain. Thus <code>max_bytes</code>, and not <code>count</code>, is the bound on the work that a stream commits one peer to. Scheduling recommendations are given in <a class="ref" href="#draft-sync">[draft-sync]</a>.</p>
+<p>Delivery is in descending height order so that each block is verifiable <em>on arrival</em>:</p>
+<ul>
+<li>The header of the first delivered block <span class="kw" data-bcp14="MUST" tabindex="0">must</span> hash to <code>final_hash</code>.</li>
+<li>The header of each later delivered block <span class="kw" data-bcp14="MUST" tabindex="0">must</span> hash to the <code>hashPrevBlock</code> of the previously delivered block.</li>
+<li>The transactions of each delivered block <span class="kw" data-bcp14="MUST" tabindex="0">must</span> match the transaction merkle root of its header.</li>
+<li>The serialized size of each delivered block <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> be greater than the maximum block size under the consensus rules.</li>
+</ul>
+<p>A delivered block that violates these rules is a connection error of type <code>PROTOCOL_ERROR</code>. The rules are checkable by hashing alone. Thus a violation is never attributable to a different chain view. Thus download handles for the interior blocks of the range are not necessary for a requester with a trusted anchor. Such a requester can assign blame exactly.</p>
+<p>These checks bind each delivered block to the committed chain, but they do not bind all of its bytes. The transaction merkle root commits to txids. From NU5, the txid of a v5 transaction excludes its <em>authorizing data</em>: <code>scriptSig</code>s, proofs, and signatures. The authorizing data is committed separately by <code>hashAuthDataRoot</code> within the <code>hashBlockCommitments</code> of the header (refer to ZIP 244 <a class="ref" href="#zip-0244">[zip-0244]</a>).</p>
+<p>To recover the authorizing data commitment from the header, the chain history root at the parent block is necessary. Arrival-time checking does not have that root. Thus this check is necessarily deferred to validation time. Thus a responder can deliver blocks that satisfy each rule above and that contain arbitrary authorizing data, padded up to the element size limit.</p>
+<p>Thus, until the authorizing data commitment of a delivered block is checked against its header, a requester <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> do these operations:</p>
+<ul>
+<li>store the block</li>
+<li>serve the block to another peer</li>
+<li>use the block to regenerate a synchronization artifact</li>
+</ul>
+<p><span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> a block that fails that check incurs a misbehavior penalty of 100 points against the peer that delivered it. The delivered block matches the committed chain by txid. Thus the discrepancy is attributable to that peer and not to a different chain view.</p>
+<p><span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> a requester also bounds the bytes that it accepts on a stream by <code>max_bytes</code>, independently of the block count. The reason is that a block <span class="kw" data-bcp14="may" tabindex="0">can</span> be padded well beyond the size that its hints predicted.</p>
+<p>The responder serves the ancestor chain of the block with hash <code>final_hash</code>. This is true if that block is in its best chain, and also if it is not. The responder <span class="kw" data-bcp14="MAY" tabindex="0">can</span> also finish its sending direction early, before one of the two request bounds is reached (for example, to bound the resources that are committed to one stream).</p>
+<p>Truncation for any reason is resumable, because the requester knows the next expected hash (the <code>hashPrevBlock</code> of the last delivered block). The requester <span class="kw" data-bcp14="MAY" tabindex="0">can</span> request the remainder again, from the same peer or a different peer, with that hash as <code>final_hash</code>. In this way, when streams are truncated by <code>max_bytes</code>, a long span is divided into byte-bounded, individually verified units. This is true even when the requester has no per-block size information.</p>
+<p>A requester that no longer wants the remainder cancels the sending direction of the responder with <code>CANCELLED</code>. Delivered blocks stay verified and usable. Transport flow control bounds the buffering on the two sides.</p>
+</section>
+
+<section id="get-tree-roots">
+<h4><code>get-tree-roots</code></h4>
+<p>Stream type: <code>0x08</code></p>
+<p><strong>Request:</strong></p>
+<table class="verbatim">
+<tr><th>Size</th><th>Field</th><th>Description</th></tr>
+<tr><td>4</td><td><code>start_height</code></td><td>Height of the first requested entry (<code>uint32</code>, little-endian).</td></tr>
+<tr><td>32</td><td><code>final_hash</code></td><td>Hash of the block at the highest requested height, <code>start_height + count − 1</code> (see below).</td></tr>
+<tr><td>4</td><td><code>count</code></td><td>Maximum number of entries requested (<code>uint32</code>, little-endian). MUST NOT exceed 4,000.</td></tr>
+</table>
+<p><strong>Response:</strong></p>
+<table class="verbatim">
+<tr><th>Size</th><th>Field</th><th>Description</th></tr>
+<tr><td>varies</td><td><code>count</code></td><td>Number of entries (CompactSize).</td></tr>
+<tr><td>varies</td><td><code>entries</code></td><td><code>count</code> entries, each encoded as follows.</td></tr>
+</table>
+<p>Entry <code>k</code>, for <code>k</code> from 0 to <code>count − 1</code>, is a description of the block at height <code>start_height + k</code> of the chain that is identified by <code>final_hash</code>. That chain is the block with hash <code>final_hash</code> and its ancestors:</p>
+<table class="verbatim">
+<tr><th>Size</th><th>Field</th><th>Description</th></tr>
+<tr><td>32</td><td><code>sapling_root</code></td><td>Root of the Sapling note commitment tree after this block.</td></tr>
+<tr><td>32</td><td><code>orchard_root</code></td><td>Root of the Orchard note commitment tree after this block.</td></tr>
+<tr><td>32</td><td><code>ironwood_root</code></td><td>Root of the Ironwood note commitment tree after this block.</td></tr>
+<tr><td>varies</td><td><code>sapling_txs</code></td><td>Number of transactions in this block with Sapling components, as counted by the block's chain history tree leaf (CompactSize; see ZIP 221 <a class="ref" href="#zip-0221">[zip-0221]</a>).</td></tr>
+<tr><td>varies</td><td><code>orchard_txs</code></td><td>Number of transactions in this block with Orchard-pool components (CompactSize).</td></tr>
+<tr><td>varies</td><td><code>ironwood_txs</code></td><td>Number of transactions in this block with Ironwood-pool components (CompactSize).</td></tr>
+<tr><td>32</td><td><code>auth_data_root</code></td><td>The block's authorizing data commitment <code>hashAuthDataRoot</code> (see ZIP 244 <a class="ref" href="#zip-0244">[zip-0244]</a>).</td></tr>
+</table>
+<p>For a pool that is not active at the height of the entry, the corresponding root field is 32 zero bytes. The corresponding count is 0.</p>
+<p>This is a request for per-block data. From this data, a synchronizing node can reproduce the note commitment tree roots and the chain history tree of each block. Then it is not necessary to calculate the trees again from the note commitments of the blocks. That calculation is the dominant CPU cost of the validation of historical blocks under checkpoint-based synchronization.</p>
+<p>The <code>final_hash</code> field is the anchor of the request to a specific chain. The requester sets it to the hash of the block at the highest requested height. The requester takes this hash from headers that it already authenticated (refer to <a class="ref" href="#draft-sync">[draft-sync]</a>). The requested entries are descriptions of that block and its ancestors. <code>final_hash</code> identifies that block and its ancestors uniquely.</p>
+<p>This rule applies to a responder that has a best chain that does not contain the block with hash <code>final_hash</code> at height <code>start_height + count − 1</code>: the responder <span class="kw" data-bcp14="MUST" tabindex="0">must</span> refuse the stream with <code>REFUSED</code>, and not serve entries for different blocks. Thus an honest peer with a divergent chain view refuses, and does not serve mismatching entries. Thus an entry that fails verification is never attributable to a different chain view. (Compare the tolerance rule of <a href="#checkpointedsynchronization">Checkpointed Synchronization</a>. That rule is unnecessary here because of this anchoring.)</p>
+<p>The entries are not self-authenticating. A node <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> rely on any part of an entry for any purpose before it verifies that part. The verification is against the header commitments of the chain, as specified in <a class="ref" href="#draft-sync">[draft-sync]</a>. The applicable commitment depends on the height, and changes at Heartwood and not at NU5:</p>
+<ul>
+<li>Between Sapling activation and Heartwood activation, the header field <code>hashFinalSaplingRoot</code> is the Sapling root of the block and is compared directly.</li>
+<li>From Heartwood activation, that field is repurposed by ZIP 221 <a class="ref" href="#zip-0221">[zip-0221]</a> to carry the chain history root. (The field is <code>hashChainHistoryRoot</code>, and from NU5 it is <code>hashBlockCommitments</code>. <code>hashBlockCommitments</code> binds the chain history root together with the authorizing data commitment of ZIP 244 <a class="ref" href="#zip-0244">[zip-0244]</a>.) Entries are verified by reconstruction of the chain history tree.</li>
+</ul>
+<p>Not every field of an entry is authenticated at every height. The chain history tree leaf has no definition of an Ironwood field. Thus no header commits to an <code>ironwood_root</code>. Also, an entry is verified by reconstruction only after the header of the <em>following</em> block is checked against it. Thus the highest entry of a response is not yet verified when the response completes. A node <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> rely on an unverified root, and calculates the corresponding tree again instead.</p>
+<p><span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> an entry that fails verification against an authenticated header incurs a misbehavior penalty (refer to <a href="#misbehaviorandbanning">Misbehavior and Banning</a>). A node <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> assign that penalty on the basis of a check that does not apply at the height of the entry. In particular, a comparison of a supplied Sapling root with <code>hashFinalSaplingRoot</code> above Heartwood activation is a comparison with an unrelated commitment. A penalty from such a comparison is a penalty on each honest responder.</p>
+<p>To serve <code>get-tree-roots</code>, a per-block root index is necessary. Not every node keeps this index. (In particular, it is <span class="kw" data-bcp14="may" tabindex="0">possible</span> that a node that itself synchronized without the calculation of historical trees does not have one.) A node that keeps the index advertises the <code>NODE_TREE_ROOTS</code> service flag (refer to <a href="#serviceflags">Service Flags</a>).</p>
+<p>The response <span class="kw" data-bcp14="MAY" tabindex="0">can</span> contain fewer entries than requested, and <span class="kw" data-bcp14="MAY" tabindex="0">can</span> be empty. Truncation <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be a prefix (the returned entries <span class="kw" data-bcp14="MUST" tabindex="0">must</span> correspond to the lowest requested heights). A node without the index refuses the stream with <code>REFUSED</code>. The response <code>count</code> <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> be greater than the requested <code>count</code>.</p>
+</section>
+
+<section id="get-object">
+<h4><code>get-object</code></h4>
+<p>Stream type: <code>0x09</code></p>
+<p><strong>Request:</strong></p>
+<table class="verbatim">
+<tr><th>Size</th><th>Field</th><th>Description</th></tr>
+<tr><td>32</td><td><code>hash</code></td><td>SHA-256 hash of the requested object.</td></tr>
+<tr><td>8</td><td><code>offset</code></td><td>Byte offset into the object at which to start (<code>uint64</code>, little-endian). MUST NOT exceed 2^48 − 1.</td></tr>
+<tr><td>4</td><td><code>length</code></td><td>Maximum number of bytes requested (<code>uint32</code>, little-endian). MUST NOT exceed 33,554,432 (32 MiB).</td></tr>
+</table>
+<p><strong>Response:</strong></p>
+<table class="verbatim">
+<tr><th>Size</th><th>Field</th><th>Description</th></tr>
+<tr><td>1</td><td><code>result</code></td><td><code>0x00</code>: the object is available; its size and data follow. <code>0x02</code>: not found (nothing follows).</td></tr>
+<tr><td>varies</td><td><code>size</code></td><td>Total size of the object in bytes (CompactSize).</td></tr>
+<tr><td>varies</td><td><code>data</code></td><td>The object's bytes from <code>offset</code>, up to <code>length</code> bytes or the end of the object, whichever comes first.</td></tr>
+</table>
+<p>This is a request for a byte range of a <em>synchronization artifact</em>: an immutable, content-addressed object that is identified by the SHA-256 hash of its contents. Artifact contents are not interpreted by the protocol. Artifacts are named by trusted commitments and synchronization metadata. (Examples are known-hash chunk files and state snapshot pieces. Refer to <a class="ref" href="#draft-sync">[draft-sync]</a>.)</p>
+<p>A node serves the artifacts that it holds or can reproduce deterministically from its chain state. A node that serves artifacts advertises the <code>NODE_SYNC_ARTIFACTS</code> service flag (refer to <a href="#serviceflags">Service Flags</a>).</p>
+<p>The responder <span class="kw" data-bcp14="MAY" tabindex="0">can</span> finish its sending direction early, and thus deliver fewer than the requested bytes. The requester detects the shortfall from <code>size</code> and <span class="kw" data-bcp14="MAY" tabindex="0">can</span> request the remainder again from any peer. This is possible because object bytes are position-addressed and identical everywhere. An object is verified by hashing its complete contents. Piece sizing conventions that keep each piece independently fetchable and verifiable are specified in <a class="ref" href="#draft-sync">[draft-sync]</a>.</p>
+<p>The number of returned bytes is determined as follows. A responder <span class="kw" data-bcp14="MUST" tabindex="0">must</span> evaluate the two cases in this order:</p>
+<ol>
+<li>If <code>offset</code> is greater than or equal to the <code>size</code> of the object, the response is <code>result = 0x00</code>, the <code>size</code> of the object, and no data.</li>
+<li>Otherwise, the responder returns a maximum of <code>min(length, size − offset)</code> bytes, from <code>offset</code>.</li>
+</ol>
+<p>It is not equivalent to evaluate the bound as <code>min(offset + length, size)</code>. The sum can wrap. The result is then an end position below <code>offset</code> and a byte count that underflows to an enormous value. <code>offset</code> is bounded above for the same reason. A responder <span class="kw" data-bcp14="MUST" tabindex="0">must</span> reject a request that has an <code>offset</code> greater than that bound as a connection error of type <code>PROTOCOL_ERROR</code>.</p>
+<p>A response is a connection error of type <code>FLOOD</code> if it contains more than <code>length</code> bytes of data. It is also such an error if it contains data that extends beyond the end of the object as given by its own <code>size</code> field.</p>
+<p>The same discipline applies to the requester. The <code>size</code> of a response is peer-supplied and unauthenticated until the assembled object is hashed. A requester <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> calculate a remaining length as <code>size − received</code> unless it first checks that <code>size</code> is greater than or equal to <code>received</code>.</p>
+<p>It is a connection error of type <code>PROTOCOL_ERROR</code> when a peer reports a <code>size</code> that is inconsistent with a previous response for the same <code>hash</code>. It is also such an error when a peer reports a <code>size</code> below the bytes that it already delivered.</p>
+<p>Object data is verified only by hashing the complete object. Thus misdelivery is attributable only when a single peer delivered every byte. This recommendation applies when a node fetched all the bytes of an object from one peer, and they do not hash to the requested <code>hash</code>: <span class="kw" data-bcp14="SHOULD" tabindex="0">we recommend that</span> the node assigns that peer a misbehavior penalty (refer to <a href="#misbehaviorandbanning">Misbehavior and Banning</a>). Then a peer that answers with well-formed garbage is deselected, and the same work is not assigned to it again indefinitely.</p>
+<p>A node that assembled an object from ranges from more than one peer <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> assign a misbehavior penalty when the assembled object fails verification. It is possible that any of the contributing peers is at fault. Instead, <span class="kw" data-bcp14="SHOULD" tabindex="0">we recommend that</span> the node discards the data and fetches the object again, such that each candidate peer serves the whole object. This isolates a misbehaving peer. Disagreement between peers about the <code>size</code> of an object is resolved by the hash check, and is not penalized.</p>
+</section>
+</section>
+
+<section id="announcementstreamtypes">
+<h3>Announcement Stream Types</h3>
+
+<section id="blockannouncements">
+<h4>Block Announcements</h4>
+<p>Stream type: <code>0x10</code></p>
+<p>Each record payload on a block announcement stream has this format:</p>
+<table class="verbatim">
+<tr><th>Size</th><th>Field</th><th>Description</th></tr>
+<tr><td>1</td><td><code>kind</code></td><td><code>0x00</code>: header announcement. <code>0x01</code>: compact block announcement.</td></tr>
+<tr><td>varies</td><td><code>payload</code></td><td>For <code>kind = 0x00</code>: a serialized block header <a class="ref" href="#protocol-blockheader">[protocol-blockheader]</a>. For <code>kind = 0x01</code>: a compact block (see <a href="#compactblockencoding">Compact Block Encoding</a>).</td></tr>
+</table>
+<p>Blocks are announced immediately. They are not subject to the trickling delay that is applied to transactions.</p>
+<p>A node announces a new block to a given peer in one of two ways:</p>
+<ol>
+<li>If the peer requested high-bandwidth compact block announcements (the <code>announce</code> field of its <code>init</code> record was 1), the node sends a compact block announcement (<code>kind = 0x01</code>).</li>
+<li>Otherwise, the node sends header announcements (<code>kind = 0x00</code>) for the new block. It also sends them for any intermediate blocks that were not yet sent to the peer, up to a small implementation-defined limit. This follows the design of BIP 130 <a class="ref" href="#bip-0130">[bip-0130]</a>.</li>
+</ol>
+<p>A node <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> send compact block announcements to a peer that had <code>announce = 0</code> in its <code>init</code> record. Header announcements <span class="kw" data-bcp14="MAY" tabindex="0">can</span> be sent to any peer, regardless of its <code>announce</code> preference. In particular, this applies when the compact block encoding of a block is greater than the maximum record payload length (refer to <a href="#records">Records</a>): the sender announces that block with a header announcement instead.</p>
+<p><span class="kw" data-bcp14="SHOULD NOT" tabindex="0">We recommend that</span> a node does not send a header announcement for a block that it did not fully validate. The exception is the oversize substitute above for a compact block announcement to a peer that requested high-bandwidth announcements.</p>
+<p>Correspondingly, the pre-validation penalty exemption of <a href="#relayprotocol">Relay Protocol</a> applies to announcements of the two kinds, if the receiving node requested high-bandwidth announcements on the connection (its <code>init</code> record had <code>announce = 1</code>). A header announcement that is received where the <code>announce</code> of the receiver was 0 has no such exemption. An announced block that fails full validation is then subject to the rules of <a href="#misbehaviorandbanning">Misbehavior and Banning</a>.</p>
+<p><span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> an announcing node announces a block only with this expectation: the peer can connect the announced header to the known chain of the peer. (An example is when the parent block was previously announced to that peer or by that peer.) <span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> a node sends a <code>get-headers</code> request to recover from an announcement with a header that does not connect to its known chain. The node <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> assign a misbehavior penalty only because a header does not connect.</p>
+</section>
+
+<section id="transactionannouncements">
+<h4>Transaction Announcements</h4>
+<p>Stream type: <code>0x11</code></p>
+<p>Each record payload on a transaction announcement stream is a single transaction reference (refer to <a href="#transactionreferences">Transaction References</a>) of type <code>TXID</code> or <code>WTXID</code>. <code>SHORTID</code> references <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> be used in announcements.</p>
+<p>A node <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> open a transaction announcement stream to a peer that had <code>relay = 0</code> in its <code>init</code> record.</p>
+<p>Announcements are subject to the trickling delay of <a href="#trickling">Trickling</a>. Interested peers fetch announced transactions with <code>get-tx</code> requests.</p>
+</section>
+
+<section id="addressannouncements">
+<h4>Address Announcements</h4>
+<p>Stream type: <code>0x12</code></p>
+<p>Each record payload on an address announcement stream is a single network address record (refer to <a href="#networkaddressrecord">Network Address Record</a>).</p>
+<p>Address announcements are subject to the rate limits and address book management practices of <a href="#addressrelay">Address Relay</a>.</p>
+</section>
+</section>
+
+<section id="blockrelay">
+<h3>Block Relay</h3>
+
+<section id="dividedblockrelay">
+<h4>Divided Block Relay</h4>
+<p>In this protocol, block headers and block transactions are divided. Monolithic <code>block</code> messages are not transferred as they were in the legacy protocol:</p>
+<ul>
+<li>Block headers are gossiped directly on block announcement streams, as in BIP 130 <a class="ref" href="#bip-0130">[bip-0130]</a>.</li>
+<li>Block transactions are relayed separately from headers with compact block relay (adapted from BIP 152 <a class="ref" href="#bip-0152">[bip-0152]</a>). A block is transferred as its header plus identifiers of its transactions. Only the transactions that the receiver does not have are requested and transferred, with <code>get-tx</code> requests.</li>
+</ul>
+<p>The two mechanisms are unconditional. The per-connection preferences are carried in the <code>announce</code> and <code>full_ids</code> fields of the <code>init</code> record (refer to <a href="#initrecord">Init Record</a>).</p>
+</section>
+
+<section id="compactblockrelay">
+<h4>Compact Block Relay</h4>
+<p>Compact block relay is adapted from BIP 152 <a class="ref" href="#bip-0152">[bip-0152]</a>. This section contains the specification of the protocol flows and of the Zcash-specific differences from BIP 152. The design rationale is in BIP 152.</p>
+<p>The differences from BIP 152 are:</p>
+<ul>
+<li>There is no <code>sendcmpct</code> message. Compact block relay is unconditional, and the high-bandwidth announcement preference is carried in the <code>announce</code> field of the <code>init</code> record (refer to <a href="#initrecord">Init Record</a>). (If there is a future change to the compact block encoding, it will be deployed under a new protocol version.)</li>
+<li>A compact block cannot be requested. The <code>getdata</code> with <code>MSG_CMPCT_BLOCK</code> of BIP 152 has no equivalent, and compact blocks occur only as high-bandwidth announcements. A peer that receives announcements in low-bandwidth mode instead requests the coinbase transaction and transaction IDs of the block through <code>get-headers</code> with <code>tx_ids = 1</code> (refer to <a href="#relayprotocol">Relay Protocol</a>).</li>
+<li>In a compact block, short transaction IDs or full transaction IDs identify the transactions of the block, at the option of the receiver. (The option is the <code>full_ids</code> field of the <code>init</code> record. Refer to <a href="#fulltransactionids">Full Transaction IDs</a>.) BIP 152 supports only short transaction IDs.</li>
+<li>There are no <code>getblocktxn</code> and <code>blocktxn</code> messages. Missing transactions are requested with <code>get-tx</code> requests (with <code>SHORTID</code>, <code>TXID</code>, or <code>WTXID</code> references) and delivered in the corresponding responses. Refer to <a href="#requestingmissingtransactions">Requesting Missing Transactions</a>.</li>
+<li>The <code>header</code> field of a compact block has the Zcash block header encoding <a class="ref" href="#protocol-blockheader">[protocol-blockheader]</a>, including the Equihash solution, and not the 80-byte Bitcoin header.</li>
+<li>The input to the short transaction ID calculation is based on the wtxid as defined in ZIP 239 <a class="ref" href="#zip-0239">[zip-0239]</a> for version 5 transactions. It is not based on the txid (BIP 152 version 1) or on the BIP 141 wtxid (BIP 152 version 2). Refer to <a href="#shorttransactionids">Short Transaction IDs</a>.</li>
+</ul>
+
+<section id="compactblockencoding">
+<h5>Compact Block Encoding</h5>
+<p>In a compact block, a block is relayed as its header plus a compact representation of its transactions:</p>
+<table class="verbatim">
+<tr><th>Size</th><th>Field</th><th>Description</th></tr>
+<tr><td>varies</td><td><code>header</code></td><td>The block header, encoded as a CompactSize length prefix followed by the serialized header <a class="ref" href="#protocol-blockheader">[protocol-blockheader]</a> (including the Equihash solution).</td></tr>
+<tr><td>8</td><td><code>nonce</code></td><td>Nonce for short transaction ID computation (<code>uint64</code>, little-endian). If <code>ids_kind</code> is 1, this field SHOULD be 0 and MUST be ignored.</td></tr>
+<tr><td>1</td><td><code>ids_kind</code></td><td>0 if <code>ids</code> contains short transaction IDs; 1 if it contains full transaction IDs (<code>uint8</code>).</td></tr>
+<tr><td>varies</td><td><code>ids_count</code></td><td>Number of transaction IDs (CompactSize).</td></tr>
+<tr><td>varies</td><td><code>ids</code></td><td>If <code>ids_kind</code> is 0: short transaction IDs, 6 bytes each, little-endian (see <a href="#shorttransactionids">Short Transaction IDs</a>). If <code>ids_kind</code> is 1: full transaction IDs, 64 bytes each (see <a href="#fulltransactionids">Full Transaction IDs</a>).</td></tr>
+<tr><td>varies</td><td><code>prefilled_count</code></td><td>Number of prefilled transactions (CompactSize).</td></tr>
+<tr><td>varies</td><td><code>prefilled_txns</code></td><td>Prefilled transactions (see below).</td></tr>
+</table>
+<p>Each transaction in the block, in block order, is represented by a transaction ID in <code>ids</code> (short or full, according to <code>ids_kind</code>) or by a full serialized transaction in <code>prefilled_txns</code>. The total number of transactions in the block is <code>ids_count + prefilled_count</code>. Each of <code>ids_count</code> and <code>prefilled_count</code> <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> be greater than 65,536, and their sum <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> be greater than 65,536. A compact block that violates any of these bounds is a connection error of type <code>FLOOD</code>.</p>
+<p>It is necessary to bound the two counts individually and also to bound the sum. Each count is an independent CompactSize that <span class="kw" data-bcp14="may" tabindex="0">can</span> be as large as 2^64 − 1 on the wire. A sum of two such values can wrap to a small number that satisfies a bound that the addends do not satisfy.</p>
+<p>A node <span class="kw" data-bcp14="MUST" tabindex="0">must</span> set <code>ids_kind</code> to 1 in compact blocks that it sends to a peer that set <code>full_ids = 1</code> in its <code>init</code> record. In other cases, <span class="kw" data-bcp14="SHOULD" tabindex="0">we recommend that</span> a node sets <code>ids_kind</code> to 0. A compact block with an <code>ids_kind</code> value other than 0 or 1 is a nonconforming record (refer to <a href="#announcementstreams">Announcement Streams</a>).</p>
+<p>Each entry of <code>prefilled_txns</code> has this format:</p>
+<table class="verbatim">
+<tr><th>Size</th><th>Field</th><th>Description</th></tr>
+<tr><td>varies</td><td><code>index</code></td><td>Differentially encoded index of this transaction within the block (CompactSize; see below).</td></tr>
+<tr><td>varies</td><td><code>tx</code></td><td>A full serialized transaction, encoded as a CompactSize length prefix followed by the serialized transaction <a class="ref" href="#protocol-txnencoding">[protocol-txnencoding]</a>.</td></tr>
+</table>
+<p>Prefilled transaction indexes are differentially encoded as in BIP 152 <a class="ref" href="#bip-0152">[bip-0152]</a>. A compact block is a nonconforming record (refer to <a href="#announcementstreams">Announcement Streams</a>) in these cases:</p>
+<ul>
+<li>an absolute index is greater than or equal to <code>ids_count + prefilled_count</code></li>
+<li>indexes overflow or are not strictly increasing</li>
+</ul>
+<p>The bound is the transaction count of the block itself, and not the protocol maximum. An index below 65,536 can still be outside a small block. Then a reconstructor that is sized to the actual transaction count of the block writes out of bounds.</p>
+<p>The coinbase transaction <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be prefilled. <span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> a sender also prefills any transaction that it predicts the receiver does not have.</p>
+</section>
+
+<section id="shorttransactionids">
+<h5>Short Transaction IDs</h5>
+<p>The short transaction ID of a transaction, relative to a given compact block, is calculated as specified in BIP 152 <a class="ref" href="#bip-0152">[bip-0152]</a>, with two substitutions:</p>
+<ol>
+<li>The input to SipHash-2-4 is the transaction identifier that is used for relay of the transaction. For a transaction with version ≥ 5, this is its 64-byte wtxid as defined in ZIP 239 <a class="ref" href="#zip-0239">[zip-0239]</a> (the txid followed by the <code>auth_digest</code>). For a transaction with version ≤ 4, this is its 32-byte txid.</li>
+<li>The header that is hashed together with the <code>nonce</code> field to derive the SipHash keys is the serialized Zcash block header <a class="ref" href="#protocol-blockheader">[protocol-blockheader]</a>. (This is the header as it is in the <code>header</code> field, without the length prefix.)</li>
+</ol>
+<p><span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> the sender of a compact block selects the <code>nonce</code> uniformly at random. Then short ID collisions between blocks and senders are independent.</p>
+</section>
+
+<section id="fulltransactionids">
+<h5>Full Transaction IDs</h5>
+<p>The full transaction ID of a transaction is a 64-byte value: the txid of the transaction followed by its <code>auth_digest</code>. For a transaction with version ≥ 5, this is the wtxid that is used for relay, as defined in ZIP 239 <a class="ref" href="#zip-0239">[zip-0239]</a>. For a transaction with version ≤ 4, the <code>auth_digest</code> is the placeholder value of 32 bytes of <code>0xFF</code> that is defined in ZIP 244 <a class="ref" href="#zip-0244">[zip-0244]</a>.</p>
+<p>Matching against full transaction IDs is exact. They are not subject to collisions and involve no <code>nonce</code>. A node that cannot do short-ID matching (for example, a pruned node) sets <code>full_ids = 1</code> in its <code>init</code> record to request full transaction IDs. The cost is larger compact blocks.</p>
+</section>
+
+<section id="requestingmissingtransactions">
+<h5>Requesting Missing Transactions</h5>
+<p>Transactions that were not matched during the reconstruction of a block from a compact block are requested with <code>get-tx</code> requests. Dedicated messages as in BIP 152 are not used. (The BIP 152 messages are <code>getblocktxn</code> and <code>blocktxn</code>. They identify transactions by index within the block.) These rules apply:</p>
+<ul>
+<li><p>If the compact block had <code>ids_kind = 0</code>, each unmatched short transaction ID is requested as a <code>SHORTID</code> transaction reference. This reference contains the block hash and the short transaction ID copied from the compact block. Short transaction IDs depend on the <code>nonce</code> of the compact block that they were in. Thus the responding node interprets them with a specific <code>nonce</code>: that of the compact block that it most recently sent to the requesting peer for the identified block. <span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> a node that receives a <code>SHORTID</code> reference answers that reference with a not-found result in each of these cases:</p>
+<ul>
+<li>the node did not recently send that peer a compact block for the referenced block</li>
+<li>the short transaction ID of the reference matches no transaction, or more than one transaction, in the identified block</li>
+</ul></li>
+<li>If the compact block had <code>ids_kind = 1</code>, each unmatched full transaction ID is requested as an ordinary transaction reference. This applies likewise to each unmatched full transaction ID from a <code>get-headers</code> response with <code>tx_ids = 1</code> (refer to <a href="#get-headers"><code>get-headers</code></a>). If the <code>auth_digest</code> half of the full transaction ID is the 32-byte <code>0xFF</code> placeholder (the sign of a pre-v5 transaction), the reference is a <code>TXID</code> reference that contains the txid. Otherwise, the reference is a <code>WTXID</code> reference that contains the full transaction ID.</li>
+</ul>
+<p>This rule applies to a node that sent a peer a compact block, or a <code>get-headers</code> entry that contains transaction IDs: for a reasonable implementation-defined time after that, the node <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be able to serve the transactions of that block to the same peer through <code>get-tx</code>. In the compact block case, this includes service by <code>SHORTID</code> references. This rule applies if those transactions stay in its mempool and also if they do not.</p>
+</section>
+
+<section id="relayprotocol">
+<h5>Relay Protocol</h5>
+<p>A node follows the BIP 152 <a class="ref" href="#bip-0152">[bip-0152]</a> protocol flows:</p>
+<ul>
+<li><p><strong>High-bandwidth mode</strong> (the <code>init</code> record of the receiver had <code>announce = 1</code>): the sender sends a compact block announcement directly to announce a new block. To minimize propagation latency, the sender <span class="kw" data-bcp14="MAY" tabindex="0">can</span> do so as soon as it validates the block header (a check of proof of work and difficulty), before it fully validates the block.</p>
+<p>A high-bandwidth announcement <span class="kw" data-bcp14="may" tabindex="0">can</span> legitimately precede full validation by the announcing peer. Thus this rule applies if the header of the block is valid (including its proof of work): a node <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> assign a misbehavior penalty for a high-bandwidth announcement of a block that fails full validation. A high-bandwidth announcement is a compact block announcement, or a header announcement that is substituted for one (refer to <a href="#blockannouncements">Block Announcements</a>).</p>
+<p>The same exemption applies to the transactions of the block that are served under <a href="#requestingmissingtransactions">Requesting Missing Transactions</a>.</p>
+<p><span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> a node requests high-bandwidth announcements from a maximum of 3 peers. <span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> the node prefers first the peers that most recently announced blocks to it. A new connection is necessary to change the selection (refer to <a href="#initrecord">Init Record</a>).</p></li>
+<li><p><strong>Low-bandwidth mode</strong> (the <code>init</code> record of the receiver had <code>announce = 0</code>): blocks are announced to the receiver with header announcements (refer to <a href="#blockannouncements">Block Announcements</a>). The receiver <span class="kw" data-bcp14="MAY" tabindex="0">can</span> then request the coinbase transaction and transaction IDs of the block, and reconstruct the block.</p>
+<p>This request is a <code>get-headers</code> request with <code>tx_ids = 1</code> and with the announced block hash as <code>hash_stop</code>. To reconstruct the block, the receiver fetches the transactions that it does not have with <code>get-tx</code>.</p>
+<p>As an alternative, the receiver <span class="kw" data-bcp14="MAY" tabindex="0">can</span> request the full block through <code>get-blocks</code>. <span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> the receiver uses the transaction-ID form only for blocks close to its chain tip, and requests full blocks in other cases. (The recommendation of BIP 152 <a class="ref" href="#bip-0152">[bip-0152]</a> is within 5 blocks.)</p></li>
+</ul>
+<p>A node tries to reconstruct the block when it receives a compact block. It also does so when it receives the equivalent header, coinbase transaction, and transaction IDs from a <code>get-headers</code> response with <code>tx_ids = 1</code>. To reconstruct the block, the node matches each transaction ID against the transactions that it already holds (in its mempool or otherwise).</p>
+<p>If the IDs are short (<code>ids_kind = 0</code>), the node calculates short transaction IDs for the held transactions. Otherwise, the node compares full transaction IDs directly. Then:</p>
+<ul>
+<li>If all transactions are available, the node reconstructs and validates the block as if the node received it as a full block.</li>
+<li><p>The node requests the unresolved transactions with a <code>get-tx</code> request (refer to <a href="#requestingmissingtransactions">Requesting Missing Transactions</a>) in each of these cases:</p>
+<ul>
+<li>the node does not have one or more transactions</li>
+<li>for short transaction IDs, two or more held transactions collide on the same short ID</li>
+</ul>
+<p>The node completes reconstruction as the response arrives.</p></li>
+<li><p><span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> the node falls back to a request for the full block through <code>get-blocks</code> in each of these cases:</p>
+<ul>
+<li>a requested transaction is answered with a not-found result</li>
+<li>reconstruction fails after the responses arrive (for example, because a short ID collision caused a wrong match and the reconstructed block is invalid)</li>
+</ul>
+<p>The node <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> assign a misbehavior penalty only because reconstruction failed.</p></li>
+</ul>
+<p>An incorrectly reconstructed block fails validation of the merkle root and the authorizing data commitment of the block. Thus short ID matching does not weaken consensus enforcement.</p>
+</section>
+
+<section id="compactblockrelayexamplenon-normative">
+<h5>Compact Block Relay Example (non-normative)</h5>
+<p>A new block arrives at peer B (high-bandwidth mode) and peer C (low-bandwidth mode) from peer A:</p>
+<pre>A ── block announcements ────▶ B : compact block (header, short
+                                   IDs, prefilled coinbase)
+     B matches the short IDs against transactions it
+     holds; two are unknown
+B ── get-tx ─────────────────▶ A : [SHORTID, SHORTID]
+A ── response ───────────────▶ B : the two transactions
+     B reconstructs the block and validates it
+
+A ── block announcements ────▶ C : header announcement
+C ── get-headers ────────────▶ A : locator, hash_stop = block
+                                   hash, tx_ids = 1
+A ── response ───────────────▶ C : header, coinbase, full
+                                   transaction IDs
+     C matches the IDs, fetches missing transactions
+     via get-tx, reconstructs, and validates</pre>
+</section>
+</section>
+</section>
+
+<section id="synchronization">
+<h3>Synchronization</h3>
+
+<section id="headers-firstsynchronization">
+<h4>Headers-First Synchronization</h4>
+<p>Nodes synchronize the block chain with a headers-first approach. It is the baseline synchronization method of this protocol, and each node supports it. It is the <em>full-validation</em> method: with this method, no trusted data other than the consensus rules and the genesis block is assumed. (An alternative method for nodes with trusted checkpoint data is specified in <a href="#checkpointedsynchronization">Checkpointed Synchronization</a>. Recommended concrete synchronization strategies are specified in <a class="ref" href="#draft-sync">[draft-sync]</a>.)</p>
+<ol>
+<li>The synchronizing node sends a <code>get-headers</code> request with a block locator (usually with <code>tx_ids = 0</code>; refer to <a href="#get-headers"><code>get-headers</code></a>).</li>
+<li>The remote peer responds with a maximum of 160 headers.</li>
+<li>The synchronizing node validates the headers and requests full blocks through <code>get-blocks</code> requests.</li>
+<li>Steps 1–3 repeat until the node is synchronized with the network.</li>
+</ol>
+<p>These rules apply to headers-first synchronization:</p>
+<ul>
+<li>A node <span class="kw" data-bcp14="MUST" tabindex="0">must</span> validate each received header before it requests the corresponding block. The node <span class="kw" data-bcp14="MUST" tabindex="0">must</span> also validate the header before it extends its header chain with that header. The validation includes the proof of work and the difficulty adjustment of the header.</li>
+<li>Received headers, even with valid proof of work, establish only that work was expended. A node <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> treat a block as part of its best chain until the block itself is validated under the consensus rules. Until then, headers are used to select and schedule block downloads.</li>
+<li>A node <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> assign a misbehavior penalty only for this reason: the headers of a peer do not connect to its known chain or reflect a different best chain (refer to <a href="#blockannouncements">Block Announcements</a>). Penalties apply to provably invalid headers and blocks, as specified in <a href="#misbehaviorandbanning">Misbehavior and Banning</a>.</li>
+</ul>
+</section>
+
+<section id="checkpointedsynchronization">
+<h4>Checkpointed Synchronization</h4>
+<p>A node <span class="kw" data-bcp14="MAY" tabindex="0">can</span> synchronize spans of the historical chain against <em>trusted commitments</em>. Trusted commitments are checkpoint data (bindings of block heights to block hashes) that the node gets through a channel that it already trusts. Examples of such a channel are its own binary or local configuration.</p>
+<p>The bulk primitives of this protocol exist to serve such procedures:</p>
+<ul>
+<li><code>get-hashes</code></li>
+<li><code>get-block-range</code> (with its descending delivery, each block is authenticated against a committed anchor on arrival)</li>
+<li><code>get-tree-roots</code></li>
+<li><code>get-object</code></li>
+</ul>
+<p>A recommended concrete strategy is specified in <a class="ref" href="#draft-sync">[draft-sync]</a>. Each checkpoint-based synchronization procedure <span class="kw" data-bcp14="MUST" tabindex="0">must</span> obey the rules that follow.</p>
+<ul>
+<li><p><strong>Validated advancement.</strong> A node <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> advance its validated chain except through blocks that agree with one of these conditions:</p>
+<ul>
+<li>the node validated the block under the consensus rules</li>
+<li>the node authenticated the block by an unbroken hash chain that terminates in a checkpoint bound by a trusted commitment</li>
+</ul>
+<p>It is a matter of local policy how much the consensus checks <span class="kw" data-bcp14="may" tabindex="0">can</span> be abbreviated for checkpoint-authenticated blocks.</p></li>
+<li><strong>Untrusted inputs.</strong> Peer-supplied data (hashes, headers, blocks) <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> be relied on for any security-relevant purpose until it is verified under the previous rule. Until then, it <span class="kw" data-bcp14="MAY" tabindex="0">can</span> be used only to select and schedule downloads. Data that is received from peers <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> be incorporated into the trusted commitments of a node.</li>
+<li><strong>Tolerance of divergent views.</strong> A node <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> assign a misbehavior penalty to a peer only for this reason: the <code>get-hashes</code> responses of the peer fail verification against the commitments of the node, or reflect a different best chain. Such responses are discarded and <span class="kw" data-bcp14="MAY" tabindex="0">can</span> be retried with other peers.</li>
+<li><strong>Reorganization margin.</strong> Commitment-based authentication <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> be applied within 100 blocks of the view that the node has of the network chain tip. The chain near the tip is synchronized headers-first. The responder-side margin of <a href="#get-hashes"><code>get-hashes</code></a> is the same depth, measured the same way. Thus responder hints and requester authentication agree about the blocks that are near enough to the tip to be unsettled.</li>
+<li><strong>Headers-first fallback.</strong> A node <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be able to complete synchronization with headers-first synchronization alone. A node <span class="kw" data-bcp14="MUST" tabindex="0">must</span> fall back to it where its commitments end or where too few peers serve <code>get-hashes</code>.</li>
+</ul>
+<p>The commitment scheme itself is local to the node and out of scope for this protocol. The commitment scheme is checkpoint spacing, any chunking, and the hash or signature scheme that binds it.</p>
+</section>
+
+<section id="blockdownloadparameters">
+<h4>Block Download Parameters</h4>
+<p>For headers-first synchronization and near-tip block fetching through <code>get-blocks</code>, the block download parameters of ZIP 204 <a class="ref" href="#zip-0204-blockdownload">[zip-0204-blockdownload]</a> apply unchanged. These parameters are the download window, the per-peer in-transit limit, and the stalling timeout. On a stall, the node <span class="kw" data-bcp14="MAY" tabindex="0">can</span> request the block again from an alternative peer, and cancel the original request stream with <code>CANCELLED</code>.</p>
+<p>Bulk transfer through <code>get-block-range</code> and <code>get-object</code> is not governed by those parameters. In-flight volume is bounded in bytes by transport flow control and by the scheduling policy of the synchronizing node. Recommendations for that policy are in <a class="ref" href="#draft-sync">[draft-sync]</a> (work unit sizing, per-peer budgets, and stall detection).</p>
+</section>
+</section>
+
+<section id="transactionrelay">
+<h3>Transaction Relay</h3>
+
+<section id="announcement-basedrelay">
+<h4>Announcement-Based Relay</h4>
+<p>Transaction relay follows an announcement-based protocol:</p>
+<ol>
+<li>A node with a new transaction sends a transaction reference on its transaction announcement stream to each peer (subject to trickling).</li>
+<li>Peers that want the transaction request it with a <code>get-tx</code> request.</li>
+<li>The originating node serves the transaction in the <code>get-tx</code> response.</li>
+</ol>
+<p>Announcements contain <code>TXID</code> and <code>WTXID</code> references according to transaction version, as specified in <a href="#transactionreferences">Transaction References</a>.</p>
+</section>
+
+<section id="trickling">
+<h4>Trickling</h4>
+<p>To impede network topology inference, <span class="kw" data-bcp14="SHOULD NOT" tabindex="0">we recommend that</span> transaction announcements are not sent immediately. Instead, <span class="kw" data-bcp14="SHOULD" tabindex="0">we recommend that</span> they are "trickled" at random intervals. The specific parameters are implementation-defined. For the reference values that legacy implementations used, refer to ZIP 204 <a class="ref" href="#zip-0204-txrelay">[zip-0204-txrelay]</a>.</p>
+</section>
+
+<section id="transactionexpiry">
+<h4>Transaction Expiry</h4>
+<p>The avoidance of the relay of transactions that are about to expire (<code>TX_EXPIRING_SOON_THRESHOLD</code>) is unchanged from the legacy protocol. Refer to ZIP 204 <a class="ref" href="#zip-0204-txrelay">[zip-0204-txrelay]</a>.</p>
+</section>
+
+<section id="mempoolpolicy">
+<h4>Mempool Policy</h4>
+<p>Orphan transaction handling and the minimum relay fee are local mempool policy. They are unchanged from the legacy protocol. Refer to ZIP 204 <a class="ref" href="#zip-0204-txrelay">[zip-0204-txrelay]</a>.</p>
+</section>
+</section>
+
+<section id="addressrelay">
+<h3>Address Relay</h3>
+<p>With address relay, nodes can discover peers. Network address records are propagated through the network by address announcement streams and <code>get-addr</code> requests.</p>
+
+<section id="ratelimiting">
+<h4>Rate Limiting</h4>
+<p><span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> address records are subject to rate limiting to prevent address flooding. The specific mechanism is implementation-defined. For the token-bucket reference values that zcashd uses, refer to ZIP 204 <a class="ref" href="#zip-0204-addressrelay">[zip-0204-addressrelay]</a>.</p>
+<p>A node <span class="kw" data-bcp14="MAY" tabindex="0">can</span> also apply backpressure on the address announcement stream of the peer, to bound the rate of the address records that it receives.</p>
+</section>
+
+<section id="addressbookmanagement">
+<h4>Address Book Management</h4>
+<p>Relayed addresses are unauthenticated data that an adversary can supply. An address book that one source can fill leads to eclipse <a class="ref" href="#eclipse">[eclipse]</a>. <span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> a node segments its address book by IP range, in the manner of the Bitcoin Core address manager design:</p>
+<ul>
+<li>Define the <em>group</em> of an address as an IP-range prefix of the address. (For reference, Bitcoin Core and zcashd use the /16 prefix for IPv4 and the /32 prefix for IPv6.) For a relayed address, define its <em>source group</em> as the group of the peer that relayed it.</li>
+<li>Partition the address book into a bounded number of bounded-size buckets. Assign each address to a bucket that is determined by its group and its source group (keyed with a node-local secret). Thus addresses from any one source group can occupy only a bounded fraction of the buckets. When a bucket is full, evict within the bucket. Do not let insertions grow the book or displace addresses in other buckets.</li>
+<li>Keep addresses that are learned from independently trusted mechanisms (DNS seeding, local configuration) distinguishable from relayed addresses. Do not let relayed addresses evict them.</li>
+</ul>
+<p><span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> a node also diversifies its outbound connections across groups. For reference, Bitcoin Core and zcashd make a maximum of one outbound connection per group. <span class="kw" data-bcp14="SHOULD NOT" tabindex="0">We recommend that</span> outbound peer selection is not biased toward the most recently received addresses. The reason is that those addresses are the easiest for an adversary to plant.</p>
+<p>Addresses of overlay networks (<code>TORV3</code>, <code>I2P</code>) have no IP-range structure and are free to generate. Thus bucketing cannot bound the share of them that an adversary has. <span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> a node treats each overlay network as a separate bounded segment of its address book. <span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> a node that supports IP-based transports and also overlay transports keeps a minimum number of outbound connections on IP-based transports.</p>
+</section>
+
+<section id="addressbroadcasting">
+<h4>Address Broadcasting</h4>
+<p>The specific broadcast intervals are implementation-defined. For the reference values that zcashd uses, refer to ZIP 204 <a class="ref" href="#zip-0204-addressrelay">[zip-0204-addressrelay]</a>.</p>
+<p>How a node determines its own externally reachable addresses is out of scope for this ZIP. The legacy <code>addr_recv</code>-based self-discovery is removed (refer to <a href="#initrecord">Init Record</a>).</p>
+</section>
+</section>
+
+<section id="misbehaviorandbanning">
+<h3>Misbehavior and Banning</h3>
+<p>Peer misbehavior is handled by two mechanisms, split by severity. Unambiguous violations of <span class="verbatim">"MUST"-level</span> requirements are <em>connection errors</em>. These violations are malformed records, invalid stream usage, and exceeded hard limits. For a connection error, the node closes the connection immediately with the indicated error code (<code>PROTOCOL_ERROR</code> or <code>FLOOD</code> unless otherwise specified), and keeps no score.</p>
+<p>Some violations instead accumulate a per-peer <em>misbehavior score</em>. These are the violations where immediate disconnection is disproportionate, or that an honest-but-buggy peer or a peer on a different chain can commit. The score leads to disconnection and banning only when it crosses a threshold.</p>
+<p>Each misbehavior penalty is constrained by the principle that follows. This includes any implementation-defined penalty that is assigned under the final row of the table below. A node <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> assign a misbehavior penalty unless all of these conditions are true for the violation:</p>
+<ul>
+<li>the violation is provable from the received data together with data that the node independently authenticated</li>
+<li>the violation does not depend on the chain view, mempool contents, clock, or local policy of the node</li>
+<li>a conformant peer that acts on honest but divergent state cannot commit the violation</li>
+</ul>
+<p>Behavior that fails this test, no matter how suspicious, is instead handled by one of these means:</p>
+<ul>
+<li>discarding the data</li>
+<li>refusing or cancelling streams</li>
+<li>rate limits and backpressure</li>
+<li>disconnection without a ban</li>
+</ul>
+<p>Penalties that are assigned on weaker evidence are worse than none. With such penalties, an adversary who can arrange the appearance of misbehavior can induce honest nodes to ban one another. This narrows the peer set of each victim toward the nodes of the adversary.</p>
+<p>The misbehavior score operates as follows:</p>
+<ul>
+<li><span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> a node keeps a misbehavior score for each peer. <span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> scores are keyed by network address and persist across connections for a period on the order of the ban duration. Several penalties in this protocol are detected only after a delay. (Sync-cost metadata is checked after the corresponding block is downloaded. Tree-root entries verify one block behind.) Thus, with a purely per-connection score, a peer can shed its score, or escape a deferred penalty fully, if it reconnects. <span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> a penalty that is detected after the offending connection closed is applied to the score of the address.</li>
+<li>When the node detects one of the violations in the list below, it adds the listed number of points to the score of the peer:</li>
+</ul>
+<table class="verbatim">
+<tr><th>Points</th><th>Violation</th></tr>
+<tr><td>20</td><td><code>get-headers</code> response with more than 160 headers.</td></tr>
+<tr><td>20</td><td>Non-contiguous headers in a <code>get-headers</code> response.</td></tr>
+<tr><td>20</td><td><code>get-addr</code> response with more than 1000 address records.</td></tr>
+<tr><td>20</td><td><code>get-hashes</code> metadata (<code>txs</code> or <code>notes</code>) that does not match the downloaded block (see <a href="#get-hashes"><code>get-hashes</code></a>).</td></tr>
+<tr><td>100</td><td>A <code>get-tree-roots</code> entry that fails verification against authenticated header commitments (see <a href="#get-tree-roots"><code>get-tree-roots</code></a>).</td></tr>
+<tr><td>100</td><td>A block delivered by <code>get-block-range</code> whose authorizing data commitment fails verification against its header (see <a href="#get-block-range"><code>get-block-range</code></a>).</td></tr>
+<tr><td>100</td><td>A <code>get-object</code> object, delivered entirely by the peer, that fails verification against the requested content hash (see <a href="#get-object"><code>get-object</code></a>).</td></tr>
+<tr><td>100</td><td>Announcing a v5 transaction with a <code>TXID</code> reference, or a v4-or-earlier transaction with a <code>WTXID</code> reference, in an announcement stream record or a <code>get-mempool</code> response record (see <a href="#transactionreferences">Transaction References</a> and ZIP 239 <a class="ref" href="#zip-0239">[zip-0239]</a>). Wrong-typed references in <code>get-tx</code> requests are exempt.</td></tr>
+<tr><td>varies</td><td>Transaction, block, or header validation failure that is provable under the principle above: an invalid signature or proof, malformed structure, invalid proof of work, or a commitment mismatch, established with full context. The penalty is determined by the severity of the validation error, subject to the exemptions below.</td></tr>
+</table>
+<p>Validation-failure penalties apply only where the invalidity is proof that <em>this</em> peer misbehaved. In particular, a node <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> assign a misbehavior penalty for:</p>
+<ul>
+<li><strong>Expiry.</strong> A transaction that is expired, or expires too soon, relative to the chain tip of the receiver. Because of relay and trickling delays, expiry races are possible between honest peers (refer to <a href="#transactionexpiry">Transaction Expiry</a>).</li>
+<li><strong>Local policy.</strong> Rejection under local mempool policy: fee requirements, orphan handling, conflicts with mempool contents, or resource limits (refer to <a href="#mempoolpolicy">Mempool Policy</a>).</li>
+<li><strong>Missing or moved state.</strong> A transaction that has inputs that are unknown to the receiver or already spent in its current view. Also, any object that the receiver does not have the context to validate.</li>
+<li><strong>Content of requested objects.</strong> Consensus invalidity of a block, transaction, or artifact that the node itself requested by hash or reference (<code>get-blocks</code>, <code>get-block-range</code>, <code>get-tx</code>, <code>get-object</code>). The responder served exactly the bytes that the identifier names. Blame for the existence of the object lies with the peer that announced it, under the rules above. (Delivered data that does <em>not</em> match the requested identifier is covered by the rules of each stream type.)</li>
+<li><strong>Block reconstruction service.</strong> Transactions that are served in fulfilment of the serving obligation of <a href="#requestingmissingtransactions">Requesting Missing Transactions</a> (refer to the exemption in <a href="#relayprotocol">Relay Protocol</a>).</li>
+</ul>
+<p>Score thresholds and banning operate as follows:</p>
+<ul>
+<li>This recommendation applies when the score of a peer is equal to or greater than the ban threshold of the node: <span class="kw" data-bcp14="SHOULD" tabindex="0">we recommend that</span> the node closes the connection with the <code>MISBEHAVIOR</code> error code and bans the network address of the peer.</li>
+<li><p>While an address is banned:</p>
+<ul>
+<li><span class="kw" data-bcp14="SHOULD NOT" tabindex="0">we recommend that</span> the node does not initiate connections to it,</li>
+<li><span class="kw" data-bcp14="SHOULD" tabindex="0">we recommend that</span> the node refuses inbound connections from it, and</li>
+<li><span class="kw" data-bcp14="SHOULD NOT" tabindex="0">we recommend that</span> the node does not include it in <code>get-addr</code> responses or address announcements.</li>
+</ul></li>
+<li>The ban threshold and ban duration are implementation-defined. For the reference values that legacy implementations used, refer to ZIP 204 <a class="ref" href="#zip-0204-misbehavior">[zip-0204-misbehavior]</a>.</li>
+<li>Whitelisted peers accumulate misbehavior scores but are exempt from banning and from the threshold-triggered disconnection.</li>
+</ul>
+<p>Bans are keyed by network address, and are only as strong as the cost to get a new address. Banning is a meaningful deterrent for IP-based transports. For overlay networks that have addresses that are free to generate (such as Tor onion services), banning excludes only the banned address. There, inbound connection limits, and not ban lists, bound the exposure of the node (refer to <a href="#addressbookmanagement">Address Book Management</a>).</p>
+<p>Address granularity cuts both ways even on IP transports. A single IPv6 operator usually controls a minimum of a /64. Thus per-address IPv6 bans are nearly free to evade. A node <span class="kw" data-bcp14="MAY" tabindex="0">can</span> key IPv6 bans and scores by prefix (a /64 is a reasonable default).</p>
+<p>Conversely, a single IPv4 address behind carrier-grade NAT <span class="kw" data-bcp14="may" tabindex="0">can</span> be shared by many independent users. Thus a ban can exclude bystanders. This is a reason to keep ban durations bounded, and not to widen their scope.</p>
+</section>
+</section>
+
+<section id="securityandprivacyconsiderations">
+<h2>Security and Privacy Considerations</h2>
+<p><strong>Scope of transport encryption.</strong> Transport encryption protects the confidentiality and integrity of each connection against passive network observers. Peers are deliberately not authenticated (refer to <a href="#certificates">Certificates</a>).</p>
+<p>Thus an active adversary in a position to intercept a connection can terminate the encryption with its own certificate. Then the adversary can read or change the traffic of that connection. The structural defense against an active adversary that tries to control the view that a node has of the network is redundancy: connections to multiple, independently discovered peers.</p>
+<p><strong>Denial of service.</strong> The address validation and amplification limits of QUIC, including Retry packets, bound the cost that spoofed-source floods can impose (refer to <a href="#quictransport">QUIC Transport</a>). At the application layer, resource consumption is bounded by:</p>
+<ul>
+<li>the record payload limit (refer to <a href="#records">Records</a>)</li>
+<li>the stream concurrency limits (refer to <a href="#transportrequirements">Transport Requirements</a>)</li>
+<li>the per-request count limits of each request stream type</li>
+<li>address rate limiting (refer to <a href="#addressrelay">Address Relay</a>)</li>
+</ul>
+<p>It is a connection error of type <code>FLOOD</code> to go above a hard size or rate limit.</p>
+<p>A count limit is not by itself a bound on work, because the per-item size varies by orders of magnitude. Thus <code>get-block-range</code> and <code>get-object</code> are also bounded in bytes (<code>max_bytes</code> and <code>length</code>). For <code>get-blocks</code>, <code>get-tx</code>, and <code>get-headers</code>, the responder applies its own byte budget and <span class="kw" data-bcp14="may" tabindex="0">can</span> finish early. The requester then requests the remainder again.</p>
+<p>The general shape of the defense has two parts. A responder is never obliged to spend unbounded bandwidth, disk reads, or memory on one cheap request. Each peer-supplied count or length is checked against its bound before it is used to size an allocation (refer to <a href="#datatypesandencoding">Data Types and Encoding</a>).</p>
+<p><strong>Fingerprinting and linkability.</strong> With a persistent TLS key, it is possible to recognize a node across connections and network locations. A node with a concern about this uses per-connection ephemeral keys (refer to <a href="#certificates">Certificates</a>). With connection migration, the traffic of a node is linked across network paths (refer to <a href="#quictransport">QUIC Transport</a>).</p>
+<p>The <code>user_agent</code> field of the <code>init</code> record is a fingerprinting vector. A node <span class="kw" data-bcp14="MAY" tabindex="0">can</span> advertise a generic user agent string. The <code>get-addr</code> policy (refer to <a href="#get-addr"><code>get-addr</code></a>) impedes fingerprinting of the address book of a node. Trickling (refer to <a href="#trickling">Trickling</a>) impedes inference of the network topology and of the origin of a transaction from announcement timing.</p>
+<p><strong>Traffic analysis.</strong> QUIC encrypts payloads. But it does not conceal packet timing and volume, or the IP addresses of the communicating peers. In particular, an adversary that observes the traffic of a node <span class="kw" data-bcp14="may" tabindex="0">can</span> possibly still identify the node as the originator of a transaction.</p>
+<p>The Tor transport (refer to <a href="#tortransport">Tor Transport</a>) defends against this adversary when the adversary is local. An observer of the network of the node, or the remote peer itself, does not learn the IP address of the node. That observer or peer also does not learn the peers that the node communicates with. But the Tor transport does not defend against a global adversary that correlates traffic timing across the Tor network.</p>
+<p>The anticipated Nym mixnet transport (refer to <a href="#deployment">Deployment</a>) is directed at that stronger adversary.</p>
+<p><strong>Length leakage.</strong> Encryption conceals the content of application data but not its length. By default, QUIC does not pad application data. TLS over TCP also does not pad it by default. Thus encrypted packet sizes leak plaintext lengths. (QUIC has a definition of PADDING frames <a class="ref" href="#rfc9000">[rfc9000]</a>, but an implementation <span class="kw" data-bcp14="must" tabindex="0">must</span> use them explicitly.)</p>
+<p>The Tor transport is coarser, because Tor pads relay cells to a 509-byte body. Thus leakage there is granular and not byte-exact.</p>
+<p>To remove the sharpest instance of this channel, fixed-length integer encodings are used in each request format in this protocol that has position-fixed fields. These formats are <code>get-hashes</code>, <code>get-block-range</code>, <code>get-tree-roots</code>, <code>get-object</code>, and the empty <code>get-addr</code> and <code>get-mempool</code> requests. Each request of a given type has a single wire length, smaller than a Tor cell body. Thus its encrypted size reveals the stream type at most, and never the field values. Also, it is not possible to implement the encoding incorrectly such that it leaks lengths but still interoperates.</p>
+<p>Requests that carry variable-length lists (<code>get-headers</code>, <code>get-blocks</code>, <code>get-tx</code>) and responses necessarily reveal their gross size. A node <span class="kw" data-bcp14="MAY" tabindex="0">can</span> also use QUIC PADDING frames to obscure those lengths. This has a bandwidth cost that is not mandated by this specification.</p>
+<p><strong>Tor.</strong> On a Tor transport connection, the initiator is anonymous: it reveals no network address to the responder or to network observers. Thus <span class="kw" data-bcp14="SHOULD" tabindex="0">we recommend that</span> a node prefers the Tor transport (where available) for the traffic that is most sensitive to linkage. Above all, this is the announcement of transactions that the node originated.</p>
+<p>The onion address of the responder is a stable, linkable identifier. Onion addresses are free to generate, and this weakens address-based banning and address book protections for <code>TORV3</code> addresses. Refer to <a href="#misbehaviorandbanning">Misbehavior and Banning</a> and <a href="#addressbookmanagement">Address Book Management</a>.</p>
+<p><strong>Mixnets.</strong> The two kinds of traffic that are most sensitive to linkage are mempool transaction propagation and address book queries. For mempool transaction propagation, the announcement of a transaction links the announcing node to the transaction. Also, a <code>get-mempool</code> subscription reveals interest in the contents of the mempool. For address book queries, the <code>get-addr</code> request/response pattern is a fingerprinting and mapping primitive.</p>
+<p><span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> a node implementer carries the two kinds over a mixnet transport when one is available (the anticipated Nym transport; refer to <a href="#deployment">Deployment</a>). In the interim, <span class="kw" data-bcp14="SHOULD" tabindex="0">we recommend that</span> a node implementer carries them over the Tor transport where available, as given by the preference above. Mixnet delay and cover traffic address the timing correlation that onion routing alone does not address.</p>
+<p><strong>Synchronization.</strong> In headers-first synchronization, the trust is in proof of work. To forge a history, it is necessary to outspend the accumulated work of the honest chain over the forged span. An eclipsing adversary with sufficient hash power can in principle do this.</p>
+<p>In checkpointed synchronization, the trust is in the commitment of the node. That commitment shares a trust base with the binary of the node. Below its checkpoints, an adversary who cannot break the block hash function cannot cause acceptance of a false history.</p>
+<p>Under each of the two methods, an adversary that controls the connections of a node can withhold data and stall synchronization. The mitigations are redundancy and new requests to alternative peers (refer to <a href="#blockdownloadparameters">Block Download Parameters</a>).</p>
+<p><strong>Eclipse attacks.</strong> An adversary that controls all of the connections of a node controls the view that the node has of the block chain and mempool. The structural defenses are:</p>
+<ul>
+<li>segmentation of the address book by IP range and diversity in outbound peer selection (refer to <a href="#addressbookmanagement">Address Book Management</a> and <a class="ref" href="#eclipse">[eclipse]</a>)</li>
+<li>persisted addresses (refer to <a href="#peerdiscovery">Peer Discovery</a>)</li>
+<li>rate-limited, validated address relay (refer to <a href="#addressrelay">Address Relay</a>)</li>
+</ul>
+<p>Particular caution is necessary here for overlay addresses such as onion services, because an adversary can generate them without limit (refer to <a href="#addressbookmanagement">Address Book Management</a>).</p>
+</section>
+
+<section id="deployment">
+<h2>Deployment</h2>
+<p>This ZIP is a replacement for the legacy protocol without a compatibility bridge. Nodes that implement this protocol do not interoperate with nodes that implement the legacy protocol. Deployment is coordinated through the network upgrade mechanism <a class="ref" href="#zip-0200">[zip-0200]</a>. This protocol is in effect from a protocol version that will be assigned to a network upgrade. Legacy-protocol peers are retired at activation by the epoch enforcement of ZIP 201 <a class="ref" href="#zip-0201">[zip-0201]</a>, as with any other network upgrade.</p>
+<p>There is no compatibility bridge. Thus an implementation that deploys this protocol is expected to implement the legacy protocol also during the transition. Before activation, a node participates in the network over the legacy protocol and also listens on the QUIC transport. Thus DNS seeders and upgraded peers can discover and exercise QUIC endpoints ahead of activation.</p>
+<p>The QUIC transport uses UDP where the legacy transport uses TCP. Thus the two can be served concurrently on the same port number and address. At activation, legacy-protocol connections are retired by epoch enforcement, and the node continues on this protocol alone.</p>
+<p>The expectation is that DNS seeders probe and serve the QUIC endpoints of nodes that implement this ZIP.</p>
+<p>The protocol semantics are specified against the abstract stream layer of <a href="#streamlayer">Stream Layer</a>. QUIC and Tor are the transports that are defined by this ZIP. The expectation is that future revisions contain definitions of more transports for use at the same time as these two.</p>
+<p>In particular, a transport that carries the stream layer over the Nym mixnet <a class="ref" href="#nym">[nym]</a> is anticipated. That transport supplies network-level metadata protection that is stronger than the protection of onion routing. (This protection is resistance to traffic analysis of the peers that communicate.)</p>
+<p class="note"><em>Note:</em> The transports are complementary, and are not alternatives. The expectation is that a node uses QUIC for latency-critical bulk relay and synchronization. The expectation is also that a node uses Tor (eventually Nym) where anonymity is more important than latency. The transport is selected per connection according to the traffic that the connection will carry.</p>
+</section>
+
+<section id="formalmodel">
+<h2>Formal Model</h2>
+<p>A TLA+ formal specification of the connection lifecycle of the legacy protocol is available at <a class="ref" href="#formal-model">[formal-model]</a>. It is not yet updated for the protocol that is specified here.</p>
+</section>
+
+<section id="references" class="verbatim">
+<h2>References</h2>
+<dl class="refs">
+<dt id="BCP14">[BCP14]</dt>
+<dd><a href="https://www.rfc-editor.org/info/bcp14">Information on BCP 14 — "RFC 2119: Key words for use in RFCs to Indicate Requirement Levels" and "RFC 8174: Ambiguity of Uppercase vs Lowercase in RFC 2119 Key Words"</a></dd>
+<dt id="protocol-networks">[protocol-networks]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#networks">Zcash Protocol Specification, Version 2026.8.0 [NU6.3]. Section 3.12: Mainnet and Testnet</a></dd>
+<dt id="protocol-blockchain">[protocol-blockchain]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#blockchain">Zcash Protocol Specification, Version 2026.8.0 [NU6.3]. Section 3.3: The Block Chain</a></dd>
+<dt id="protocol-txnencoding">[protocol-txnencoding]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#txnencoding">Zcash Protocol Specification, Version 2026.8.0 [NU6.3]. Section 7.1: Transaction Encoding and Consensus</a></dd>
+<dt id="protocol-blockheader">[protocol-blockheader]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#blockheader">Zcash Protocol Specification, Version 2026.8.0 [NU6.3]. Section 7.6: Block Header Encoding and Consensus</a></dd>
+<dt id="zip-0155">[zip-0155]</dt>
+<dd><a href="zip-0155.html">ZIP 155: addrv2 message</a></dd>
+<dt id="zip-0200">[zip-0200]</dt>
+<dd><a href="zip-0200.html">ZIP 200: Network Upgrade Mechanism</a></dd>
+<dt id="zip-0201">[zip-0201]</dt>
+<dd><a href="zip-0201.html">ZIP 201: Network Peer Management for Overwinter</a></dd>
+<dt id="zip-0221">[zip-0221]</dt>
+<dd><a href="zip-0221.html">ZIP 221: FlyClient - Consensus-Layer Changes</a></dd>
+<dt id="zip-0204">[zip-0204]</dt>
+<dd><a href="zip-0204.html">ZIP 204: Zcash P2P Network Protocol</a></dd>
+<dt id="zip-0204-epochs">[zip-0204-epochs]</dt>
+<dd><a href="zip-0204.html#network-upgrade-epoch-enforcement">ZIP 204: Zcash P2P Network Protocol — Network Upgrade Epoch Enforcement</a></dd>
+<dt id="zip-0204-dnsseeds">[zip-0204-dnsseeds]</dt>
+<dd><a href="zip-0204.html#dns-seeds">ZIP 204: Zcash P2P Network Protocol — DNS Seeds</a></dd>
+<dt id="zip-0204-ports">[zip-0204-ports]</dt>
+<dd><a href="zip-0204.html#default-ports">ZIP 204: Zcash P2P Network Protocol — Default Ports</a></dd>
+<dt id="zip-0204-datatypes">[zip-0204-datatypes]</dt>
+<dd><a href="zip-0204.html#data-types-and-encoding">ZIP 204: Zcash P2P Network Protocol — Data Types and Encoding</a></dd>
+<dt id="zip-0204-serviceflags">[zip-0204-serviceflags]</dt>
+<dd><a href="zip-0204.html#service-flags">ZIP 204: Zcash P2P Network Protocol — Service Flags</a></dd>
+<dt id="zip-0204-blockdownload">[zip-0204-blockdownload]</dt>
+<dd><a href="zip-0204.html#block-download-parameters">ZIP 204: Zcash P2P Network Protocol — Block Download Parameters</a></dd>
+<dt id="zip-0204-txrelay">[zip-0204-txrelay]</dt>
+<dd><a href="zip-0204.html#transaction-relay">ZIP 204: Zcash P2P Network Protocol — Transaction Relay</a></dd>
+<dt id="zip-0204-addressrelay">[zip-0204-addressrelay]</dt>
+<dd><a href="zip-0204.html#address-relay">ZIP 204: Zcash P2P Network Protocol — Address Relay</a></dd>
+<dt id="zip-0204-misbehavior">[zip-0204-misbehavior]</dt>
+<dd><a href="zip-0204.html#misbehavior-and-banning">ZIP 204: Zcash P2P Network Protocol — Misbehavior and Banning</a></dd>
+<dt id="zip-0204-assignment">[zip-0204-assignment]</dt>
+<dd><a href="zip-0204.html#assigning-protocol-versions-to-network-upgrades">ZIP 204: Zcash P2P Network Protocol — Assigning Protocol Versions to Network Upgrades</a></dd>
+<dt id="zip-0239">[zip-0239]</dt>
+<dd><a href="zip-0239.html">ZIP 239: Relay of Version 5 Transactions</a></dd>
+<dt id="draft-sync">[draft-sync]</dt>
+<dd><a href="https://zips.z.cash/draft-arya-block-chain-sync">Draft ZIP: Block Chain Synchronization</a></dd>
+<dt id="zip-0244">[zip-0244]</dt>
+<dd><a href="zip-0244.html">ZIP 244: Transaction Identifier Non-Malleability</a></dd>
+<dt id="bip-0130">[bip-0130]</dt>
+<dd><a href="https://github.com/bitcoin/bips/blob/master/bip-0130.mediawiki">BIP 130: sendheaders message</a></dd>
+<dt id="bip-0152">[bip-0152]</dt>
+<dd><a href="https://github.com/bitcoin/bips/blob/master/bip-0152.mediawiki">BIP 152: Compact Block Relay</a></dd>
+<dt id="bip-0324">[bip-0324]</dt>
+<dd><a href="https://github.com/bitcoin/bips/blob/master/bip-0324.mediawiki">BIP 324: Version 2 P2P Encrypted Transport Protocol</a></dd>
+<dt id="rfc7250">[rfc7250]</dt>
+<dd><a href="https://www.rfc-editor.org/rfc/rfc7250.html">RFC 7250: Using Raw Public Keys in Transport Layer Security (TLS) and Datagram Transport Layer Security (DTLS)</a></dd>
+<dt id="rfc7301">[rfc7301]</dt>
+<dd><a href="https://www.rfc-editor.org/rfc/rfc7301.html">RFC 7301: Transport Layer Security (TLS) Application-Layer Protocol Negotiation Extension</a></dd>
+<dt id="rfc8446">[rfc8446]</dt>
+<dd><a href="https://www.rfc-editor.org/rfc/rfc8446.html">RFC 8446: The Transport Layer Security (TLS) Protocol Version 1.3</a></dd>
+<dt id="rfc9000">[rfc9000]</dt>
+<dd><a href="https://www.rfc-editor.org/rfc/rfc9000.html">RFC 9000: QUIC: A UDP-Based Multiplexed and Secure Transport</a></dd>
+<dt id="rfc9001">[rfc9001]</dt>
+<dd><a href="https://www.rfc-editor.org/rfc/rfc9001.html">RFC 9001: Using TLS to Secure QUIC</a></dd>
+<dt id="rfc9221">[rfc9221]</dt>
+<dd><a href="https://www.rfc-editor.org/rfc/rfc9221.html">RFC 9221: An Unreliable Datagram Extension to QUIC</a></dd>
+<dt id="tor">[tor]</dt>
+<dd><a href="https://www.torproject.org/">The Tor Project</a></dd>
+<dt id="tor-rend-spec">[tor-rend-spec]</dt>
+<dd><a href="https://spec.torproject.org/rend-spec/index.html">Tor Rendezvous Specification — Version 3 Onion Services</a></dd>
+<dt id="nym">[nym]</dt>
+<dd><a href="https://nymtech.net/">The Nym Mixnet</a></dd>
+<dt id="eclipse">[eclipse]</dt>
+<dd><a href="https://eprint.iacr.org/2015/263">Ethan Heilman, Alison Kendler, Aviv Zohar, Sharon Goldberg. Eclipse Attacks on Bitcoin's Peer-to-Peer Network. 24th USENIX Security Symposium, 2015.</a></dd>
+<dt id="formal-model">[formal-model]</dt>
+<dd><a href="https://github.com/oxarbitrage/zcash-p2p-spec">Zcash P2P Protocol TLA+ Specification</a></dd>
+</dl>
+</section>
+</main>
+<footer>
+<p>Applied Zcash is a community site. Anyone can propose a change. The <a href="https://github.com/appliedzcash/appliedzcash.com">source</a> is on GitHub.</p>
+<p class="licenses">This page is unofficial. It has the license of its source document: <a href="LICENSES.txt">licenses</a>. Code: <a href="https://github.com/appliedzcash/appliedzcash.com/blob/main/LICENSE">0BSD</a>.</p>
+</footer>
+</body>
+</html>

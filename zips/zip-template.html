@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="ste-source" content="zips/zip-template.md@c41951cc43">
+<title>ZIP template: {Template for new ZIPs} (STE) | Applied Zcash</title>
+<meta name="description" content="ZIP template: {Template for new ZIPs}, in Simplified Technical English. This page is an unofficial version. The source document is the normative text.">
+<link rel="canonical" href="https://appliedzcash.com/zips/zip-template.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Applied Zcash">
+<meta property="og:title" content="ZIP template: {Template for new ZIPs} (STE)">
+<meta property="og:description" content="ZIP template: {Template for new ZIPs}, in Simplified Technical English. This page is an unofficial version. The source document is the normative text.">
+<meta property="og:url" content="https://appliedzcash.com/zips/zip-template.html">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:image" content="https://appliedzcash.com/images/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Applied Zcash: build apps on Zcash">
+<meta name="twitter:image:alt" content="Applied Zcash: build apps on Zcash">
+<meta name="theme-color" content="#f6f4ee" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0f1011" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="../images/mark.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../images/apple-touch-icon.png">
+<link rel="preload" href="../fonts/source-serif-4.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../styles/main.css">
+<script type="module" src="../scripts/site.js"></script>
+</head>
+<body class="ste">
+<a class="skip" href="#main">Go to the content</a>
+<header>
+<a class="site-name" href="../"><svg class="mark" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="1.75" /><circle cx="15.25" cy="15.25" r="2.75" /></svg>Applied Zcash</a>
+<nav><a href="../basics/">Basics</a> <a href="../patterns/">Patterns</a> <a href="../wishlist/">Wishlist</a> <a href="https://github.com/appliedzcash/appliedzcash.com">GitHub</a></nav>
+</header>
+<main id="main">
+<nav aria-label="Breadcrumb">
+<a href="../reference/">Reference</a> / <a href="index.html">ZIPs in Simplified Technical English</a>
+</nav>
+<p class="ste-note">This page is an unofficial Simplified Technical English version of the template for new ZIPs. The <a href="https://zips.z.cash/zip-template">source template</a> is the normative text. Read the <a href="rules.html">writing rules</a> to understand the marked words.</p>
+
+<h1>ZIP template: {Template for new ZIPs}</h1>
+
+<pre>ZIP: Unassigned {numbers are assigned by ZIP editors}
+Title: {Template for new ZIPs}
+Owners: First Owner &lt;email&gt;
+        ...
+Credits: First Credited
+         ...
+Status: Draft
+Category: {Consensus | Standards Track | Network | RPC | Wallet | Informational | Process}
+Created: yyyy-mm-dd
+License: {usually MIT}
+Pull-Request: &lt;https://github.com/zcash/zips/pull/???&gt;</pre>
+
+<section id="terminology">
+<h2>Terminology</h2>
+<p>{Change the paragraph that follows to agree with the key words that are in the ZIP.}</p>
+<blockquote class="verbatim">
+<p>The key words "MUST", "REQUIRED", "MUST NOT", "SHOULD", and "MAY" in this document are to be interpreted as described in BCP 14 <a class="ref" href="#BCP14">[BCP14]</a> when, and only when, they appear in all capitals.</p>
+</blockquote>
+<p>The character § is the mark for a reference to a section of the Zcash Protocol Specification <a class="ref" href="#protocol">[protocol]</a>.</p>
+<p>The terms "Mainnet" and "Testnet" have the same meanings as in § 3.12 ‘Mainnet and Testnet’ <a class="ref" href="#protocol-networks">[protocol-networks]</a>.</p>
+<p>The term "full validator" in this document has the definition that is in § 3.3 ‘The Block Chain’ <a class="ref" href="#protocol-blockchain">[protocol-blockchain]</a>.</p>
+<p>The terms below have these meanings:</p>
+<dl class="verbatim">
+<dt>{Term to be defined}</dt>
+<dd>{Definition.}</dd>
+<dt>{Another term}</dt>
+<dd>{Definition.}</dd>
+</dl>
+</section>
+
+<section id="abstract">
+<h2>Abstract</h2>
+</section>
+
+<section id="motivation">
+<h2>Motivation</h2>
+</section>
+
+<section id="privacyimplications">
+<h2>Privacy Implications</h2>
+</section>
+
+<section id="requirements">
+<h2>Requirements</h2>
+</section>
+
+<section id="non-requirements">
+<h2>Non-requirements</h2>
+</section>
+
+<section id="specification">
+<h2>Specification</h2>
+<details>
+<summary class="verbatim">{details heading}</summary>
+<p class="verbatim">{ details body }</p>
+</details>
+<br>
+</section>
+
+<section id="rationale">
+<h2>Rationale</h2>
+</section>
+
+<section id="deployment">
+<h2>Deployment</h2>
+</section>
+
+<section id="referenceimplementation">
+<h2>Reference implementation</h2>
+</section>
+
+<section id="openissues">
+<h2>Open issues</h2>
+</section>
+
+<section id="source-errata">
+<h2>Source errata</h2>
+<p>The source has one typo in the label of a reference. This page has the repaired form.</p>
+<ul>
+<li>Line 84: <code class="erratum">[^protocol]:</code> is the label of the reference to Section 3.12. The reference on line 80 has the same label. The citation on line 23 is <code>[^protocol-networks]</code>, and no reference in the source has that label. On this page, the label of the reference to Section 3.12 is <code>[protocol-networks]</code>.</li>
+</ul>
+</section>
+
+<section id="references" class="verbatim">
+<h2>References</h2>
+<dl class="refs">
+<dt id="BCP14">[BCP14]</dt>
+<dd><a href="https://www.rfc-editor.org/info/bcp14">Information on BCP 14 — "RFC 2119: Key words for use in RFCs to Indicate Requirement Levels" and "RFC 8174: Ambiguity of Uppercase vs Lowercase in RFC 2119 Key Words"</a></dd>
+<dt id="protocol">[protocol]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf">Zcash Protocol Specification, Version 2025.6.3 [NU6.1] or later</a></dd>
+<dt id="protocol-blockchain">[protocol-blockchain]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#blockchain">Zcash Protocol Specification, Version 2025.6.3 [NU6.1]. Section 3.3: The Block Chain</a></dd>
+<dt id="protocol-networks">[protocol-networks]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#networks">Zcash Protocol Specification, Version 2025.6.3 [NU6.1]. Section 3.12: Mainnet and Testnet</a></dd>
+</dl>
+</section>
+</main>
+<footer>
+<p>Applied Zcash is a community site. Anyone can propose a change. The <a href="https://github.com/appliedzcash/appliedzcash.com">source</a> is on GitHub.</p>
+<p class="licenses">This page is unofficial. It has the license of its source document: <a href="LICENSES.txt">licenses</a>. Code: <a href="https://github.com/appliedzcash/appliedzcash.com/blob/main/LICENSE">0BSD</a>.</p>
+</footer>
+</body>
+</html>

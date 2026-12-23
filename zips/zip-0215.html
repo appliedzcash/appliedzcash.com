@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="ste-source" content="zips/zip-0215.rst@c41951cc43">
+<title>ZIP 215: Explicitly Defining and Modifying Ed25519 Validation Rules (STE) | Applied Zcash</title>
+<meta name="description" content="ZIP 215: Explicitly Defining and Modifying Ed25519 Validation Rules, in Simplified Technical English. This page is an unofficial version. The source document is the normative text.">
+<link rel="canonical" href="https://appliedzcash.com/zips/zip-0215.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Applied Zcash">
+<meta property="og:title" content="ZIP 215: Explicitly Defining and Modifying Ed25519 Validation Rules (STE)">
+<meta property="og:description" content="ZIP 215: Explicitly Defining and Modifying Ed25519 Validation Rules, in Simplified Technical English. This page is an unofficial version. The source document is the normative text.">
+<meta property="og:url" content="https://appliedzcash.com/zips/zip-0215.html">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:image" content="https://appliedzcash.com/images/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Applied Zcash: build apps on Zcash">
+<meta name="twitter:image:alt" content="Applied Zcash: build apps on Zcash">
+<meta name="theme-color" content="#f6f4ee" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0f1011" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="../images/mark.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../images/apple-touch-icon.png">
+<link rel="stylesheet" href="katex/katex.min.css">
+<script defer src="katex/katex.min.js"></script>
+<script defer src="katex/auto-render.min.js" onload="renderMathInElement(document.body);"></script>
+<link rel="preload" href="../fonts/source-serif-4.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../styles/main.css">
+<script type="module" src="../scripts/site.js"></script>
+</head>
+<body class="ste">
+<a class="skip" href="#main">Go to the content</a>
+<header>
+<a class="site-name" href="../"><svg class="mark" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="1.75" /><circle cx="15.25" cy="15.25" r="2.75" /></svg>Applied Zcash</a>
+<nav><a href="../basics/">Basics</a> <a href="../patterns/">Patterns</a> <a href="../wishlist/">Wishlist</a> <a href="https://github.com/appliedzcash/appliedzcash.com">GitHub</a></nav>
+</header>
+<main id="main">
+<nav aria-label="Breadcrumb">
+<a href="../reference/">Reference</a> / <a href="index.html">ZIPs in Simplified Technical English</a>
+</nav>
+<p class="ste-note">This page is an unofficial Simplified Technical English version of ZIP 215. The <a href="https://zips.z.cash/zip-0215">source ZIP</a> is the normative text. Read the <a href="rules.html">writing rules</a> to understand the marked words.</p>
+
+<h1>ZIP 215: Explicitly Defining and Modifying Ed25519 Validation Rules</h1>
+
+<pre>ZIP: 215
+Title: Explicitly Defining and Modifying Ed25519 Validation Rules
+Owners: Henry de Valence &lt;hdevalence@zfnd.org&gt;
+Status: Final
+Category: Consensus
+Created: 2020-04-27
+License: BSD-2-Clause</pre>
+
+<section id="terminology">
+<h2>Terminology</h2>
+<p>On this page, STE words are in the place of the BCP 14 key words of the source. Refer to the <a href="rules.html#keywords">key word table</a>.</p>
+</section>
+
+<section id="abstract">
+<h2>Abstract</h2>
+<p>In Zcash, Ed25519 signatures are a part of Sprout transactions. But Ed25519 has no clear definition of the validity criteria for a signature. It is not necessary for implementations that conform to RFC 8032 <a class="ref" href="#RFC8032">[RFC8032]</a> to agree on the validity of a signature. This is unacceptable for a consensus-critical application like Zcash.</p>
+<p>At this time, the validity criteria for a signature in Zcash are inherited from an obsolete version of <code>libsodium</code>. Instead, the situation is settled in this ZIP. This ZIP has an explicit definition of the Ed25519 validity criteria. In this ZIP, the criteria are also changed to be compatible with batch validation.</p>
+</section>
+
+<section id="motivation">
+<h2>Motivation</h2>
+<p>The lack of clear validity criteria for Ed25519 signatures is a maintenance burden. The initial implementation of Zcash consensus in <code>zcashd</code> inherited the validity criteria from a then-current version of <code>libsodium</code> (1.0.15).</p>
+<p>Because of <a href="https://github.com/zcash/zcash/issues/2872#issuecomment-576911471">a bug in libsodium</a>, these criteria were different from the intended criteria that were documented in the Zcash protocol specification <a class="ref" href="#protocol-2020.1.1">[protocol-2020.1.1]</a>. (Later, in specification version 2020.1.2, the specification was changed to match <code>libsodium</code> 1.0.15.)</p>
+<p>Also, <code>libsodium</code> never had a guarantee of stable validity criteria. Its behavior changed in a later point release. Thus <code>zcashd</code> had to use an older version of the library. Eventually, <code>zcashd</code> patched a newer version to have consistent validity criteria.</p>
+<p>To be compatible, Zebra had to implement a special library, <code>ed25519-zebra</code>, to give Zcash-flavored Ed25519. This library was an attempt to match <code>libsodium</code> 1.0.15 exactly. The initial attempt to implement <code>ed25519-zebra</code> was also incompatible, because it matched the wrong compile-time configuration of <code>libsodium</code> exactly.</p>
+<p>In addition, batch validation of Ed25519 signatures is not possible with the validity criteria of Zcash. Signature validation is not the primary bottleneck for Zcash. But batch validation of signatures is desirable. Batch validation is possible for RedJubjub.</p>
+</section>
+
+<section id="specification">
+<h2>Specification</h2>
+<p>After activation of this ZIP, the validation rules of \(\mathsf{JoinSplitSig}\) in <a class="ref" href="#protocol-concreteed25519">[protocol-concreteed25519]</a> change to these rules:</p>
+<ul>
+<li>\(\underline{A}\) and \(\underline{R}\) <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be encodings of points \(A\) and \(R\) respectively on the complete twisted Edwards curve Ed25519.</li>
+<li>\(\underline{S}\) <span class="kw" data-bcp14="MUST" tabindex="0">must</span> represent an integer \(S\) less than \(\ell\).</li>
+<li>The group equation \([8][S]B = [8]R + [8][k]A\) <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be satisfied. \(k\) and \(B\) are defined as in RFC 8032 sections §5.1.7 and §5.1 respectively <a class="ref" href="#RFC8032">[RFC8032]</a>.</li>
+</ul>
+<p>The language about \(\mathsf{ExcludedPointEncodings}\) in §5.4.5 of the Zcash specification <a class="ref" href="#protocol-concreteed25519">[protocol-concreteed25519]</a> no longer applies.</p>
+<p>It is <em>not</em> necessary that \(\underline{A}\) and \(\underline{R}\) are canonical encodings. That is, the integer that encodes the \(y\)-coordinate of the points <span class="kw" data-bcp14="may" tabindex="0">can</span> be unreduced modulo \(2^{255}-19\).</p>
+<p class="note">Note: In RFC 8032, the alternate validation equation \([S]B = R + [k]A\) is an option. This equation <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> be used.</p>
+</section>
+
+<section id="rationale">
+<h2>Rationale</h2>
+<p>With this change, the Ed25519 validation logic is simpler and the future maintenance burden is smaller. With multiplication by the cofactor, the validation equation has more solutions, not fewer. Thus this change is compatible with all existing Ed25519 signatures on the chain.</p>
+<p>With this change, the use of batch validation is also possible. For batch validation, multiplication by the cofactor is necessary in the validation equation.</p>
+</section>
+
+<section id="security-and-privacy-considerations">
+<h2>Security and Privacy Considerations</h2>
+<p>This change has no effect on honestly-generated signatures. Unlike the current validation rules, this change has this result: a user can generate weak signing keys, or generate signing keys with a nonzero torsion component and send them to the block chain.</p>
+<p>But the user gets no advantage from these actions. The only result is a compromise of the security of that user. Also, these cases are not a failure mode of any deployed implementation.</p>
+</section>
+
+<section id="deployment">
+<h2>Deployment</h2>
+<p>This ZIP is intended for deployment with the Canopy network upgrade <a class="ref" href="#zip-0251">[zip-0251]</a>. Canopy is scheduled to activate on Mainnet <a class="ref" href="#protocol-networks">[protocol-networks]</a> at block height 1046400.</p>
+</section>
+
+<section id="references" class="verbatim">
+<h2>References</h2>
+<dl class="refs">
+<dt id="BCP14">[BCP14]</dt>
+<dd><a href="https://www.rfc-editor.org/info/bcp14">Information on BCP 14 — "RFC 2119: Key words for use in RFCs to Indicate Requirement Levels" and "RFC 8174: Ambiguity of Uppercase vs Lowercase in RFC 2119 Key Words"</a></dd>
+<dt id="RFC8032">[RFC8032]</dt>
+<dd><a href="https://www.rfc-editor.org/rfc/rfc8032.html">RFC 8032: Edwards-Curve Digital Signature Algorithm (EdDSA)</a></dd>
+<dt id="protocol-2020.1.1">[protocol-2020.1.1]</dt>
+<dd><a href="https://github.com/zcash/zips/blob/v2020.1.1/protocol/protocol.pdf">Zcash Protocol Specification, Version 2020.1.1</a></dd>
+<dt id="protocol-networks">[protocol-networks]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#networks">Zcash Protocol Specification, Version 2021.2.16. Section 3.12: Mainnet and Testnet</a></dd>
+<dt id="protocol-concreteed25519">[protocol-concreteed25519]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#concreteed25519">Zcash Protocol Specification, Version 2021.2.16. Section 5.4.6: Ed25519</a></dd>
+<dt id="zip-0251">[zip-0251]</dt>
+<dd><a href="zip-0251.html">ZIP 251: Deployment of the Canopy Network Upgrade</a></dd>
+</dl>
+</section>
+</main>
+<footer>
+<p>Applied Zcash is a community site. Anyone can propose a change. The <a href="https://github.com/appliedzcash/appliedzcash.com">source</a> is on GitHub.</p>
+<p class="licenses">This page is unofficial. It has the license of its source document: <a href="LICENSES.txt">licenses</a>. Code: <a href="https://github.com/appliedzcash/appliedzcash.com/blob/main/LICENSE">0BSD</a>.</p>
+</footer>
+</body>
+</html>

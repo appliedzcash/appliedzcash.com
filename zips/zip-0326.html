@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="ste-source" content="zips/zip-0326.md@c41951cc43">
+<title>ZIP 326: NU6.3 Consequences for Wallets (STE) | Applied Zcash</title>
+<meta name="description" content="ZIP 326: NU6.3 Consequences for Wallets, in Simplified Technical English. This page is an unofficial version. The source document is the normative text.">
+<link rel="canonical" href="https://appliedzcash.com/zips/zip-0326.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Applied Zcash">
+<meta property="og:title" content="ZIP 326: NU6.3 Consequences for Wallets (STE)">
+<meta property="og:description" content="ZIP 326: NU6.3 Consequences for Wallets, in Simplified Technical English. This page is an unofficial version. The source document is the normative text.">
+<meta property="og:url" content="https://appliedzcash.com/zips/zip-0326.html">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:image" content="https://appliedzcash.com/images/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Applied Zcash: build apps on Zcash">
+<meta name="twitter:image:alt" content="Applied Zcash: build apps on Zcash">
+<meta name="theme-color" content="#f6f4ee" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0f1011" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="../images/mark.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../images/apple-touch-icon.png">
+<link rel="stylesheet" href="katex/katex.min.css">
+<script defer src="katex/katex.min.js"></script>
+<script defer src="katex/auto-render.min.js" onload="renderMathInElement(document.body);"></script>
+<link rel="preload" href="../fonts/source-serif-4.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../styles/main.css">
+<script type="module" src="../scripts/site.js"></script>
+</head>
+<body class="ste">
+<a class="skip" href="#main">Go to the content</a>
+<header>
+<a class="site-name" href="../"><svg class="mark" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="1.75" /><circle cx="15.25" cy="15.25" r="2.75" /></svg>Applied Zcash</a>
+<nav><a href="../basics/">Basics</a> <a href="../patterns/">Patterns</a> <a href="../wishlist/">Wishlist</a> <a href="https://github.com/appliedzcash/appliedzcash.com">GitHub</a></nav>
+</header>
+<main id="main">
+<nav aria-label="Breadcrumb">
+<a href="../reference/">Reference</a> / <a href="index.html">ZIPs in Simplified Technical English</a>
+</nav>
+<p class="ste-note">This page is an unofficial Simplified Technical English version of ZIP 326. The <a href="https://zips.z.cash/zip-0326">source ZIP</a> is the normative text. Read the <a href="rules.html">writing rules</a> to understand the marked words.</p>
+
+<h1>ZIP 326: NU6.3 Consequences for Wallets</h1>
+
+<pre>ZIP: 326
+Title: NU6.3 Consequences for Wallets
+Owners: Daira-Emma Hopwood &lt;daira@jacaranda.org&gt;
+Status: Draft
+Category: Wallet
+Created: 2026-06-30
+License: MIT
+Discussions-To: &lt;https://github.com/zcash/zips/issues/1318&gt;</pre>
+
+<section id="terminology">
+<h2>Terminology</h2>
+<p>On this page, STE words are in the place of the BCP 14 key words of the source. Refer to the <a href="rules.html#keywords">key word table</a>.</p>
+<p>In this document, the term "network upgrade" has the definition in ZIP 200 <a class="ref" href="#zip-0200">[zip-0200]</a>.</p>
+<p>The character § is used for references to sections of the Zcash Protocol Specification <a class="ref" href="#protocol">[protocol]</a>.</p>
+<p>The terms "Mainnet" and "Testnet" have the definitions in § 3.12 <span class="verbatim">‘Mainnet and Testnet’</span> <a class="ref" href="#protocol-networks">[protocol-networks]</a>.</p>
+<p>These terms have the definitions in <a class="ref" href="#zip-0229">[zip-0229]</a>:</p>
+<ul>
+<li>"Orchard protocol"</li>
+<li>"<em>Orchard pool</em>"</li>
+<li>"<em>Ironwood pool</em>"</li>
+<li>"<em>Orchard-pool</em> Action"</li>
+<li>"version 6 transaction"</li>
+</ul>
+<p>NU6.3 and its activation height have the definitions in <a class="ref" href="#zip-0258">[zip-0258]</a>.</p>
+<p>The terms "expanded receiver" and "cross-address restriction" have the definitions in ZIP 2006 <a class="ref" href="#zip-2006">[zip-2006]</a>.</p>
+<p>These items have the definitions in ZIP 2005 <a class="ref" href="#zip-2005">[zip-2005]</a>:</p>
+<ul>
+<li>The term "quantum spending key" (\(\mathsf{qsk}\)).</li>
+<li>The flag \(\mathsf{use\_qsk}\). This flag has an effect on the derivation of viewing keys and addresses.</li>
+<li>The term "recoverable note".</li>
+</ul>
+<p>(As stated in that ZIP, the quantum recoverability of a note does <em>not</em> depend on \(\mathsf{use\_qsk}\). Each <em>Ironwood-pool</em> note is recoverable and no <em>Orchard-pool</em> note is recoverable. This is true for the two values of \(\mathsf{use\_qsk}\).)</p>
+<p>An "incoming viewing key" (\(\mathsf{ivk}\)) has the description in § 3.1 <span class="verbatim">‘Payment Addresses and Keys’</span> <a class="ref" href="#protocol-addressesandkeys">[protocol-addressesandkeys]</a>. We make a distinction between the <em>external</em> and <em>internal</em> incoming viewing keys of an account. These keys are derived as described in ZIP 32 <a class="ref" href="#zip-0032">[zip-0032]</a>.</p>
+<p>The "birthday height" of an account is a lower bound that the wallet knows. This bound is on the height of the first block where it was possible for the account to receive funds. A birthday height that is recorded correctly is at or below the height where the keys of the account were first usable. By tradition, it is safe for a wallet to use a conservatively <em>early</em> birthday height.</p>
+<p>A "light wallet" is a wallet that does not validate the consensus rules itself. The aid of a light wallet server is necessary for a light wallet to learn of the applicable transactions. The light wallet learns of these transactions when it trial-decrypts (scans) "compact ciphertexts" <a class="ref" href="#zip-0307">[zip-0307]</a>.</p>
+</section>
+
+<section id="abstract">
+<h2>Abstract</h2>
+<p>The <em>Ironwood pool</em> is a new pool in the NU6.3 network upgrade <a class="ref" href="#zip-0258">[zip-0258]</a>. This pool is an Orchard-protocol successor to the <em>Orchard pool</em>. In the <em>Ironwood pool</em>, quantum recoverability is certain (ZIP 2005 <a class="ref" href="#zip-2005">[zip-2005]</a>). The supply integrity of this pool is supported from the start by formal verification work <a class="ref" href="#Ironwood-book">[Ironwood-book]</a>.</p>
+<p>Because of the new pool, it is necessary for wallets to take into account the Orchard-to-Ironwood migration strategy. The specification of this strategy is in <a class="ref" href="#zip-0318">[zip-0318]</a>.</p>
+<p>This ZIP contains the specification of the consequences for wallets of some other changes that are made in NU6.3:</p>
+<ul>
+<li>ZIP 2005 contains a new \(\mathsf{use\_qsk}\) key distinction. This distinction has an effect on how viewing keys and addresses are derived <a class="ref" href="#zip-2005-usagewithfrost">[zip-2005-usagewithfrost]</a>. We put constraints on how \(\mathsf{use\_qsk}\) is selected, and we describe optimizations to the scanning algorithm. The purpose is more efficient support of scanning for incoming <em>Ironwood-pool</em> funds.</li>
+<li>We also explain how to <span class="kw" data-bcp14="should" tabindex="0">handle</span> scanning for <em>Orchard-pool</em> funds across the network upgrade.</li>
+<li>We specify how wallets spend from the <em>Orchard pool</em> under the restrictions of ZIP 2006 <a class="ref" href="#zip-2006">[zip-2006]</a>. We also specify how wallets rebalance notes in that pool under these restrictions. This includes how wallets randomize note ciphertexts. The purpose of the randomization is to keep privacy against quantum adversaries and discrete-log-breaking adversaries.</li>
+<li>We specify that wallets send payments to Orchard-protocol receivers in the <em>Ironwood pool</em>.</li>
+</ul>
+</section>
+
+<section id="motivation">
+<h2>Motivation</h2>
+<p>For interoperability with existing addresses, \(\mathsf{use\_qsk} = \textsf{false}\) keys can be used for <em>Ironwood-pool</em> notes. \(\mathsf{use\_qsk} = \textsf{true}\) keys can also be used for these notes.</p>
+<p>In ZIP 2005, these keys are derived through \(\mathsf{rivk}\):</p>
+<ul>
+<li>the incoming viewing key</li>
+<li>the diversifier key</li>
+<li>the outgoing viewing key</li>
+</ul>
+<p>\(\mathsf{rivk}\) depends on \(\mathsf{use\_qsk}\). Thus the addresses that an account exposes <em>also depend on</em> \(\mathsf{use\_qsk}\). The \(\mathsf{ivk}\) that is necessary to trial-decrypt notes sent to those addresses <em>also depends on</em> \(\mathsf{use\_qsk}\).</p>
+<p>If a wallet does not know the applicable value (for example, after it restores from seed), it is thus necessary to trial-decrypt each <em>Ironwood-pool</em> note ciphertext against <em>four</em> incoming viewing keys. These are the external key and the internal key, each for \(\mathsf{use\_qsk} \in \{\textsf{false}, \textsf{true}\}\).</p>
+<p>A wallet that did its own key derivation always knows the \(\mathsf{use\_qsk}\) value that is used. But by tradition, that value is not stored with wallet recovery information. If it is necessary for the user to record this value, the recovery user experience becomes worse.</p>
+<p>This ZIP contains the specification of restrictions on these operations:</p>
+<ul>
+<li>key generation</li>
+<li>key exposure</li>
+<li>the sending of <em>Orchard-pool</em> funds</li>
+</ul>
+<p>This ZIP also contains the specification of the scanning rules that are possible because of these restrictions. With these restrictions and rules, the scanning cost stays near its pre-NU6.3 level in the common cases. Scanning also stays correct in the restore-from-seed case.</p>
+<p>The recommendations in this ZIP have two assumptions. The first assumption is that pools and activations are those of Mainnet. The second assumption is about a secure wallet. Such a wallet does not support Testnet, or it strictly isolates key material between Testnet and Mainnet.</p>
+<p>This ZIP also contains the specification of how wallets spend from the <em>Orchard pool</em> under the NU6.3 restrictions on that pool <a class="ref" href="#zip-2006">[zip-2006]</a>. It also contains the specification of how wallets rebalance notes in that pool under these restrictions.</p>
+</section>
+
+<section id="specification">
+<h2>Specification</h2>
+
+<section id="scanningforironwood-poolandorchard-poolnotes">
+<h3>Scanning for Ironwood-pool and Orchard-pool notes</h3>
+<p>The scope of a receiver, and of its related incoming viewing key, is the Orchard <em>protocol</em>. The scope is not a pool. That is, the same \(\mathsf{ivk}\) is used to trial-decrypt <em>Orchard-pool</em> note ciphertexts and <em>Ironwood-pool</em> note ciphertexts.</p>
+<p>We make an assumption about secure wallets. They do not expose <em>internal</em> receivers or viewing keys to any party that is not under the same restrictions as the wallet itself. A wallet knows the internal addresses of all of its accounts. The wallet <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> use this fact to send funds from one account to an <em>internal</em> address of a different account.</p>
+</section>
+
+<section id="restrictionsonkeygenerationandexposure">
+<h3>Restrictions on key generation and exposure</h3>
+<p>The scanning optimizations below are sound because of the restrictions that follow, together with the <a href="#restrictionsonsending">restrictions on sending</a>. The restrictions that follow are only about how a wallet generates keys and exposes receivers and viewing keys. They are not consensus rules.</p>
+<ul>
+<li>For each ZIP 32 account, a wallet <span class="kw" data-bcp14="MUST" tabindex="0">must</span> generate keys with the same value of \(\mathsf{use\_qsk}\). The keys are all \(\mathsf{use\_qsk} = \textsf{true}\) or all \(\mathsf{use\_qsk} = \textsf{false}\), and never a mixture.</li>
+<li>Any wallet that generates \(\mathsf{use\_qsk} = \textsf{true}\) keys <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> expose the related Orchard-protocol receivers or viewing keys before NU6.3 activation. If a wallet does not obey this restriction, <em>Orchard-pool</em> funds can be sent to a \(\mathsf{use\_qsk} = \textsf{true}\) account. The result of that is additional scanning cost or a risk of loss of funds.</li>
+</ul>
+<p>To make these restrictions easier to obey, a production wallet <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> generate \(\mathsf{use\_qsk} = \textsf{true}\) keys at all before NU6.3 is active on Mainnet. As a result:</p>
+<ul>
+<li>The exposure of the related receivers or viewing keys before NU6.3 Mainnet activation is a mistake that cannot occur.</li>
+<li>Any account that creates \(\mathsf{use\_qsk} = \textsf{true}\) keys has a birthday height after NU6.3 Mainnet activation.</li>
+</ul>
+
+<section id="rationaleforrestrictionsonkeygenerationandexposure">
+<h4>Rationale for restrictions on key generation and exposure</h4>
+<details>
+<summary class="verbatim">Rationale</summary>
+<p>There is no benefit of any type to <em>Orchard-pool</em> notes from \(\mathsf{use\_qsk} = \textsf{true}\). These notes are never recoverable in any case.</p>
+<p>If a \(\mathsf{use\_qsk} = \textsf{true}\) account can hold <em>Orchard-pool</em> funds, a scan of the <em>Orchard pool</em> with \(\mathsf{use\_qsk} = \textsf{true}\) is necessary for that case. Without that scan, the funds are lost. The additional scanning cost is not desirable at all. The possibility of loss of funds is also not desirable at all.</p>
+<blockquote>
+<p><em>After</em> NU6.3 activation, exposure of the address or viewing key is not sufficient to send <em>Orchard-pool</em> funds to a \(\mathsf{use\_qsk} = \textsf{true}\) account. At that time, the spending key is necessary for a sender. The cause is the cross-address restriction of the <em>Orchard pool</em> <a class="ref" href="#zip-2006">[zip-2006]</a>. Under this restriction, it is necessary that the spend side of an action is at the same expanded receiver as its output side.</p>
+<p>Consensus is not sufficient to make sure that a \(\mathsf{use\_qsk} = \textsf{true}\) account receives no <em>Orchard-pool</em> funds. If a party knows the spending key of the account, that party can send funds to the account. The cross-address restriction is not an obstacle to this. The reason is that the spend side of the action can be a dummy. But wallets can enforce control of the spending key.</p>
+</blockquote>
+</details>
+</section>
+
+<section id="scanranges">
+<h4>Scan ranges</h4>
+<p>Under the restrictions above and the <a href="#restrictionsonsending">restrictions on sending</a>, a wallet can decrease its scanning load and scanning complexity:</p>
+<ul>
+<li><p><span class="kw" data-bcp14="SHOULD NOT" tabindex="0">We recommend that</span> wallets do not scan <em>Orchard-pool</em> note ciphertexts with \(\mathsf{use\_qsk} = \textsf{true}\) incoming viewing keys.</p></li>
+<li><p>An account with a birthday height after NU6.3 activation did not receive <em>Orchard-pool</em> funds. Thus, for such an account, <span class="kw" data-bcp14="SHOULD NOT" tabindex="0">we recommend that</span> wallets do not scan <em>Orchard-pool</em> note ciphertexts at all. This applies to the internal \(\mathsf{ivk}\) and to the external \(\mathsf{ivk}\).</p></li>
+<li><p>Some accounts have a birthday height before NU6.3 activation. For such an account, <span class="kw" data-bcp14="SHOULD NOT" tabindex="0">we recommend that</span> wallets do not scan <em>Orchard-pool</em> note ciphertexts with the <em>external</em> \(\mathsf{use\_qsk} = \textsf{false}\) \(\mathsf{ivk}\) after NU6.3 activation. (Only a non-conformant wallet can be the creator of a transaction that contains such an output. Such a wallet sent funds to an external <em>Orchard-pool</em> receiver after NU6.3.)</p></li>
+<li><p>This recommendation applies when the <em>Orchard-pool</em> balance of an account is known to be zero at a block at or after NU6.3 activation. In that case, <span class="kw" data-bcp14="SHOULD NOT" tabindex="0">we recommend that</span> wallets do not scan <em>Orchard-pool</em> note ciphertexts in any descendant of that block in the block tree.</p><p>(After NU6.3, no new value <span class="kw" data-bcp14="may" tabindex="0">can</span> go into the <em>Orchard pool</em> <a class="ref" href="#zip-0258">[zip-0258]</a>. Also, only a holder of the spending key of the account can move value in that pool to the receivers of the account <a class="ref" href="#zip-2006">[zip-2006]</a>. With a zero balance, that value can come only from a different account. This is forbidden by the <a href="#restrictionsonsending">restrictions on sending</a> and by the rule against sending funds to an internal address of a different account. Thus a zero balance there cannot become non-zero later.)</p></li>
+</ul>
+<p class="note">Note: For an account with a birthday height before NU6.3, it can seem that a further scanning optimization is possible. That optimization is not to scan the <em>Ironwood pool</em> with \(\mathsf{use\_qsk} = \textsf{true}\) incoming viewing keys. But, because a conservatively early birthday height is safe by tradition, such an optimization is <em>not</em> safe. If the recorded birthday height of a \(\mathsf{use\_qsk} = \textsf{true}\) account was set too early, the \(\mathsf{use\_qsk} = \textsf{true}\) <em>Ironwood-pool</em> notes of that account are skipped. Thus the optimization is not specified.</p>
+<p>The table that follows is a summary of these rules. <code>NU6_3ActivationHeight</code> is the NU6.3 activation height <a class="ref" href="#zip-0258">[zip-0258]</a>. <code>later_of</code> is the maximum of two heights.</p>
+<table>
+<thead>
+<tr><th>Pool</th><th>\(\mathsf{use\_qsk}\)</th><th>\(\mathsf{ivk}\) scope</th><th>Block range to scan</th></tr>
+</thead>
+<tbody>
+<tr><td>Orchard</td><td>\(\textsf{false}\)</td><td>internal</td><td class="verbatim">birthday to (<em>Orchard-pool</em> balance known-zero after NU6.3)</td></tr>
+<tr><td>Orchard</td><td>\(\textsf{false}\)</td><td>external</td><td class="verbatim">birthday to NU6_3ActivationHeight − 1</td></tr>
+<tr><td>Orchard</td><td>\(\textsf{true}\)</td><td>either</td><td class="verbatim">nothing</td></tr>
+<tr><td>Ironwood</td><td>either*</td><td>either*</td><td class="verbatim">later_of(birthday, NU6_3ActivationHeight) to tip</td></tr>
+</tbody>
+</table>
+<p>The first-funds optimization below applies to "either*".</p>
+<p>It is not easy to put the additional rule that follows into the table:</p>
+<ul>
+<li>During a scan, a wallet can see that it received funds in the <em>Orchard pool</em> or in the <em>Ironwood pool</em> with a given \(\mathsf{use\_qsk}\) value. From that time, <span class="kw" data-bcp14="SHOULD" tabindex="0">we recommend that</span> the wallet stops scanning with the other \(\mathsf{use\_qsk}\) value. (\(\mathsf{use\_qsk}\) is uniform for each account. Thus, when a wallet sees funds under one value, this is reliable evidence of the \(\mathsf{use\_qsk}\) selection of the account. This stays true even if the transaction that was the source of the evidence is later removed by a reorg. The reason is that this transaction was consensus-valid on some chain.)</li>
+</ul>
+</section>
+
+<section id="first-fundsscanningintheironwoodpool">
+<h4>First-funds scanning in the Ironwood pool</h4>
+<p>It is possible that a wallet does not yet know its \(\mathsf{use\_qsk}\) value. Under the rules above, it is necessary for such a wallet to scan the <em>Ironwood pool</em> with a maximum of four incoming viewing keys. This is necessary until the wallet first receives funds in that pool. We describe an optimization for the <em>Ironwood pool</em> below. (It is possible to apply the optimization independently to the <em>Orchard pool</em>. But that is less helpful, because almost all of the benefit comes from the other rules.)</p>
+<p>While the wallet knows that the account received no <em>Ironwood-pool</em> funds before the scanned block, only the <em>external</em> incoming viewing keys are necessary. There is one exception. The exception applies if the <code>valueBalanceIronwood</code> of the transaction is negative (value goes into the <em>Ironwood pool</em>). In that case, the transaction has an input to the pool through the value balance. That input can go to an <em>Ironwood-pool</em> note at an <em>internal</em> receiver of this wallet.</p>
+<p>(No other party can address an internal receiver. Thus, before the account receives <em>Ironwood-pool</em> funds, an internal note for the account can come only from a transaction of the account itself. That transaction <span class="kw" data-bcp14="must" tabindex="0">must</span> be funded by the spending of existing <em>Ironwood-pool</em> funds or by such an inflow. But there are no existing <em>Ironwood-pool</em> funds at that time.)</p>
+<p>Let <code>initial_use_qsk_set</code> be the set of \(\mathsf{use\_qsk}\) values that the account possibly used. When the wallet knows its \(\mathsf{use\_qsk}\) value, this set is a singleton set. When the wallet does not know its value, this set is \(\{\textsf{false}, \textsf{true}\}\) (for example, when the wallet restores from seed). The resulting scanning algorithm follows. It is applied to each account:</p>
+<pre>let mut use_qsk_set : Set&lt;bool&gt; := initial_use_qsk_set
+
+// Incoming shielded funds cannot be spent in the same block in which they are
+// received. The optimization can therefore be applied up to *and including* this
+// block (or the NU6.3 activation block, if later).
+let mut no_ironwood_until_after : Height = later_of(birthday, NU6_3ActivationHeight)
+
+for height in arbitrary order {
+    // Account for reorgs: retain the conclusion that no Ironwood funds have been
+    // received only up to the fork height (the highest block still on the
+    // canonical chain), floored at the NU6.3 activation block.
+    if (a reorg has occurred whose last unchanged block is at fork_height)
+       and fork_height &lt; no_ironwood_until_after {
+        no_ironwood_until_after := later_of(fork_height, NU6_3ActivationHeight)
+    }
+
+    let received_ironwood_in_block : bool := false
+    for each Ironwood output in each transaction at height {
+        let scope_set :=
+            if valueBalanceIronwood &lt; 0 or height &gt; no_ironwood_until_after {
+                {internal, external}
+            } else {
+                {external}
+            }
+        for (scope in scope_set, use_qsk in use_qsk_set) {
+            if the output decrypts using ivk(scope, use_qsk) {
+                record the funds
+                use_qsk_set := {use_qsk}
+                received_ironwood_in_block := true
+            }
+        }
+    }
+    if !received_ironwood_in_block and height == no_ironwood_until_after {
+        // No Ironwood funds were received in this or any prior block, so the
+        // optimization can be applied to the next block.
+        no_ironwood_until_after := height + 1
+    }
+}</pre>
+<p>A wallet <span class="kw" data-bcp14="MAY" tabindex="0">can</span> scan in any order. The full advantage of the optimization is available only for a forward scan from the birthday height. But it is possible to scan forward and backward in parallel.</p>
+<p>These are further optimizations (they are not shown in the pseudocode):</p>
+<ul>
+<li><p>A wallet can also track if the account received any funds at all. Then it is not necessary to conservatively scan the migration transactions of other users with <code>scope_set</code> set to \(\{\textsf{internal}, \textsf{external}\}\).</p></li>
+<li><p>If the wallet scans for <em>Orchard-pool</em> funds in parallel, it can narrow <code>use_qsk_set</code> to \(\{\textsf{false}\}\) each time it sees any such funds. As specified above, only \(\mathsf{use\_qsk} = \textsf{false}\) is used in the scan for <em>Orchard-pool</em> funds.</p></li>
+</ul>
+</section>
+
+<section id="scanningwhenrestoringfromseed">
+<h4>Scanning when restoring from seed</h4>
+<p>Restoration from seed is the only situation where a wallet does not know the \(\mathsf{use\_qsk}\) value of an account. The cause is that \(\mathsf{use\_qsk}\) is not stored with wallet recovery information. In that situation, the wallet <span class="kw" data-bcp14="MUST" tabindex="0">must</span> use \(\{\textsf{false}, \textsf{true}\}\) as <code>initial_use_qsk_set</code>. The wallet <span class="kw" data-bcp14="MUST" tabindex="0">must</span> also scan with the two values until the set is narrowed by the locking rule.</p>
+<p>The wallet <span class="kw" data-bcp14="must" tabindex="0">must</span> do this even if the wallet implementation always makes a fixed \(\mathsf{use\_qsk}\) selection itself. The reason is that restoration <span class="kw" data-bcp14="must" tabindex="0">must</span> work across wallet implementations: a seed that one wallet created <span class="kw" data-bcp14="may" tabindex="0">can</span> be restored into a different wallet.</p>
+</section>
+
+<section id="outgoing-notedetection">
+<h4>Outgoing-note detection</h4>
+<p>The outgoing viewing key \(\mathsf{ovk}\) (and its internal equivalent) is also derived through \(\mathsf{rivk}\). Thus it also depends on \(\mathsf{use\_qsk}\). A wallet that detects its own outgoing notes through \(\mathsf{ovk}\) uses the \(\mathsf{ovk}\) for the same per-account \(\mathsf{use\_qsk}\) value. Thus the considerations above apply with no changes. There is no additional \(\mathsf{use\_qsk}\) dimension other than the \(\mathsf{ivk}\) scanning that is described here.</p>
+</section>
+</section>
+
+<section id="receivingfundsintotheironwoodpool">
+<h3>Receiving funds into the Ironwood pool</h3>
+<p>The scope of a receiver is the Orchard <em>protocol</em> and not a pool (refer to the text above). Thus an Orchard-protocol receiver that was exposed before NU6.3 can receive <em>Ironwood-pool</em> funds after NU6.3. A wallet that supports NU6.3 will scan for these funds as specified above. After an Orchard-protocol receiver is exposed, no party can be prevented from sending funds to that receiver in either pool, subject to the consensus rules.</p>
+</section>
+
+<section id="restrictionsonsending">
+<h3>Restrictions on sending</h3>
+<p>The restrictions that follow are about where a wallet sends funds:</p>
+<ul>
+<li>After NU6.3 activation, a wallet <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> send funds to any external receiver in the <em>Orchard pool</em> (this includes its own external receivers).</li>
+<li>If a wallet generates \(\mathsf{use\_qsk} = \textsf{true}\) keys, the wallet <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> send <em>Orchard-pool</em> funds to those keys at any time.</li>
+<li>After NU6.3 activation, a wallet that sends funds to an external Orchard-protocol receiver <span class="kw" data-bcp14="MUST" tabindex="0">must</span> send them to the <em>Ironwood pool</em>. An example of such a receiver is the Orchard receiver of a unified address <a class="ref" href="#zip-0316">[zip-0316]</a>.</li>
+</ul>
+<p>The scan ranges above are sound because of the first two restrictions and one more rule. That rule is the rule above against sending funds to an internal address of a different account.</p>
+<p>The first restriction is also a protection for privacy. A note that contains value at an external receiver has a real note ciphertext. Any party that holds the \(\mathsf{ivk}\) of that receiver can decrypt this ciphertext. This includes a quantum adversary that recovered the \(\mathsf{ivk}\) from a published address. But internal receivers are never published.</p>
+<p>For the external receivers of the wallet itself, the third restriction is a result of the first restriction. For a receiver of a different party, the third restriction is necessary to obey the consensus rules. After NU6.3 activation, an <em>Orchard-pool</em> output with funds for that receiver is invalid because of the cross-address restriction <a class="ref" href="#zip-2006">[zip-2006]</a>.</p>
+<p>ZIP 318 <a class="ref" href="#zip-0318">[zip-0318]</a> contains the specification of how a wallet migrates its own <em>Orchard-pool</em> funds to the <em>Ironwood pool</em>.</p>
+</section>
+
+<section id="spendingfromandrebalancingwithintheorchardpool">
+<h3>Spending from and rebalancing within the Orchard pool</h3>
+<p>After NU6.3 activation, the cross-address restriction applies to each <em>Orchard-pool</em> Action: the expanded receiver of its output note <span class="kw" data-bcp14="must" tabindex="0">must</span> be equal to the expanded receiver of its spent note <a class="ref" href="#zip-2006">[zip-2006]</a>. Thus a wallet builds <em>Orchard-pool</em> Actions of two types:</p>
+<ul>
+<li>In a <em>spend Action</em>, a wallet spends a real note. The wallet pairs this note with a dummy output note to the expanded receiver of the spent note.</li>
+<li>In an <em>output Action</em>, a wallet creates an output note that contains value, at one of its own internal receivers. The wallet pairs this note with a dummy spent note at the same receiver.</li>
+</ul>
+<p>If a wallet spends from the <em>Orchard pool</em> in a transaction, that transaction has spend Actions. If a wallet keeps change in the <em>Orchard pool</em> in a transaction, that transaction also has output Actions. This also applies if the wallet rebalances notes in that pool (for example, as note preparation for migration <a class="ref" href="#zip-0318">[zip-0318]</a>).</p>
+<p><span class="kw" data-bcp14="SHOULD NOT" tabindex="0">We recommend that</span> a wallet does not spend a real note and create an output note that contains value in the same Action. Such an output note has a real note ciphertext. With that ciphertext, a party that holds the \(\mathsf{ivk}\) of the receiver can link the spend to the receiver. This is described below for dummy output notes.</p>
+
+<section id="dummyspentnotes">
+<h4>Dummy spent notes</h4>
+<p>The dummy spent note of an output Action is created as in § 4.8.3 <span class="verbatim">‘Dummy Notes (Orchard)’</span> <a class="ref" href="#protocol-orcharddummynotes">[protocol-orcharddummynotes]</a>, but its key and address are different. The key and address are not a full viewing key and address that are generated from a random spending key. Instead, the note has the full viewing key of the account itself and the diversifier of the receiver of the output. Its value is zero, thus its Merkle path is not checked. Its spend authorization signature is made with the spend authorizing key of the account. Thus a wallet can create an output Action only at a receiver of its own.</p>
+</section>
+
+<section id="dummyoutputnotes">
+<h4>Dummy output notes</h4>
+<p>For the dummy output note of a spend Action, the wallet <span class="kw" data-bcp14="MUST" tabindex="0">must</span> fill the note ciphertext <code>enc_ciphertext</code> with random bytes. These random bytes are in the place of a real encryption of the note plaintext to the receiver of the spent note.</p>
+<p>If <code>enc_ciphertext</code> is a real encryption instead, trial decryption of it with the \(\mathsf{ivk}\) of the receiver of the spent note is successful. This occurs in the same Action that contains the nullifier of the spend. Then any party that holds that \(\mathsf{ivk}\) can link the nullifier to the address, and thus detect the spend. This includes a quantum adversary, who can recover the \(\mathsf{ivk}\) from the published (diversified) address. But it is not feasible for a quantum adversary to recover the nullifier key.</p>
+<p>When <code>enc_ciphertext</code> is random, this link is not possible. The note and its commitment do not change.</p>
+<p>An output note that contains value has a real encryption. The purpose is to let the wallet recover the note from the chain, for example after it restores from seed.</p>
+<p>In a Partially Created Zcash Transaction (PCZT) <a class="ref" href="#pczt">[pczt]</a>, the dummy output continues to have these explicit items:</p>
+<ul>
+<li>its recipient</li>
+<li>its value</li>
+<li>its <code>rseed</code></li>
+</ul>
+<p>But the dummy output has no user-supplied address. Thus a signer recovers nothing from the ciphertext, and reads a value of zero. Thus the signer classifies the output as a tolerable dummy output. The signer does not reconstruct an expected ciphertext and reject the mismatch.</p>
+</section>
+
+<section id="valuebalanceandfees">
+<h4>Value balance and fees</h4>
+<p>After NU6.3 activation, <code>valueBalanceOrchard</code> <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be nonnegative <a class="ref" href="#zip-2006">[zip-2006]</a>. Thus there is a limit on the total value of the <em>Orchard-pool</em> output notes of a transaction. This total cannot be greater than the total value of the <em>Orchard-pool</em> notes that are spent in the transaction. If a wallet rebalances notes in the <em>Orchard pool</em> in a transaction, the wallet cannot add value to those notes from a different pool. The fee of such a transaction can be paid from the value of the notes that are spent in it.</p>
+</section>
+</section>
+</section>
+
+<section id="rationale">
+<h2>Rationale</h2>
+<p>This ZIP has restrictions on these operations:</p>
+<ul>
+<li>key generation</li>
+<li>key exposure</li>
+<li>the sending of <em>Orchard-pool</em> funds</li>
+</ul>
+<p>These restrictions are selected for two purposes:</p>
+<ul>
+<li>Restoration from seed is the only situation where it is necessary to scan with the two \(\mathsf{use\_qsk}\) values.</li>
+<li>No scanning rule depends on the accuracy of the recorded birthday height as an <em>upper</em> bound.</li>
+</ul>
+<p>The second purpose is essential. It was always safe to set a conservatively early birthday height. Also, the restore-from-seed case is the one case where \(\mathsf{use\_qsk}\) is unknown. This case is also the case where the birthday height is least reliable. Thus it is unsafe to prune \(\mathsf{use\_qsk} = \textsf{true}\) <em>Ironwood-pool</em> scanning by birthday height in exactly the case where this pruning applies. Thus such pruning is not specified.</p>
+<p>This ZIP has a requirement, and not only a recommendation, that \(\mathsf{use\_qsk} = \textsf{true}\) keys are not generated before NU6.3 Mainnet activation. As a result of the requirement, the <em>Orchard pool</em> stays free of \(\mathsf{use\_qsk} = \textsf{true}\) funds, and this does not depend on the behaviour of senders. Also as a result, the birthday height of each \(\mathsf{use\_qsk} = \textsf{true}\) account has a bound.</p>
+<p>The base of the first-funds optimization is an observation about the time before an account receives any <em>Ironwood-pool</em> funds. During that time, an <em>internal</em> <em>Ironwood-pool</em> note for the account can be created only by a transaction of the account itself. Such a note can be created only when value goes into the pool through the value balance. The "up to and including this block" treatment is sound because incoming shielded funds cannot be spent in the block where they are received.</p>
+<p>In the reorg handling, the "no funds received" conclusion is kept only up to the fork height, and not up to the chain tip. In a shallow reorg at the scanning frontier, blocks below the watermark can be replaced, and the chain stays the same length or becomes longer. Thus, if the rollback is keyed on the tip height, a stale watermark stays. As a result, it is possible to miss an internal <em>Ironwood-pool</em> note on the new branch.</p>
+</section>
+
+<section id="deployment">
+<h2>Deployment</h2>
+<p>This ZIP contains the description of wallet behaviour that is a consequence of the deployment of NU6.3 <a class="ref" href="#zip-0258">[zip-0258]</a>. The restrictions on the generation and use of \(\mathsf{use\_qsk} = \textsf{true}\) keys apply immediately. The scanning rules apply from NU6.3 activation.</p>
+</section>
+
+<section id="references" class="verbatim">
+<h2>References</h2>
+<dl class="refs">
+<dt id="BCP14">[BCP14]</dt>
+<dd><a href="https://www.rfc-editor.org/info/bcp14">Information on BCP 14 — "RFC 2119: Key words for use in RFCs to Indicate Requirement Levels" and "RFC 8174: Ambiguity of Uppercase vs Lowercase in RFC 2119 Key Words"</a></dd>
+<dt id="protocol">[protocol]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf">Zcash Protocol Specification, Version 2026.8.0 [NU6.3] or later</a></dd>
+<dt id="protocol-networks">[protocol-networks]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#networks">Zcash Protocol Specification, Version 2026.8.0 [NU6.3]. Section 3.12: Mainnet and Testnet</a></dd>
+<dt id="protocol-addressesandkeys">[protocol-addressesandkeys]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#addressesandkeys">Zcash Protocol Specification, Version 2026.8.0 [NU6.3] or later. Section 3.1: Payment Addresses and Keys</a></dd>
+<dt id="protocol-orcharddummynotes">[protocol-orcharddummynotes]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#orcharddummynotes">Zcash Protocol Specification, Version 2026.8.0 [NU6.3] or later. Section 4.8.3: Dummy Notes (Orchard)</a></dd>
+<dt id="zip-0032">[zip-0032]</dt>
+<dd><a href="zip-0032.html">ZIP 32: Shielded Hierarchical Deterministic Wallets</a></dd>
+<dt id="zip-0200">[zip-0200]</dt>
+<dd><a href="zip-0200.html">ZIP 200: Network Upgrade Mechanism</a></dd>
+<dt id="zip-0229">[zip-0229]</dt>
+<dd><a href="zip-0229.html">ZIP 229: Version 6 Transaction Format</a></dd>
+<dt id="zip-0258">[zip-0258]</dt>
+<dd><a href="zip-0258.html">ZIP 258: Deployment of the NU6.3 Network Upgrade</a></dd>
+<dt id="zip-0307">[zip-0307]</dt>
+<dd><a href="zip-0307.html">ZIP 307: Light Client Protocol for Payment Detection</a></dd>
+<dt id="zip-0316">[zip-0316]</dt>
+<dd><a href="zip-0316.html">ZIP 316: Unified Addresses and Unified Viewing Keys</a></dd>
+<dt id="zip-2005">[zip-2005]</dt>
+<dd><a href="zip-2005.html">ZIP 2005: Ironwood Quantum Recoverability</a></dd>
+<dt id="zip-2005-usagewithfrost">[zip-2005-usagewithfrost]</dt>
+<dd><a href="zip-2005.html#usagewithfrost">ZIP 2005: Ironwood Quantum Recoverability, section "Usage with FROST"</a></dd>
+<dt id="zip-2006">[zip-2006]</dt>
+<dd><a href="zip-2006.html">ZIP 2006: Restricting Transfers into the Orchard Pool</a></dd>
+<dt id="pczt">[pczt]</dt>
+<dd><a href="https://github.com/zcash/zips/issues/693">zcash/zips issue #693: Standardize a protocol for creating shielded transactions offline</a></dd>
+<dt id="zip-0318">[zip-0318]</dt>
+<dd><a href="zip-0318.html">ZIP 318: Orchard to Ironwood Migration</a></dd>
+<dt id="Ironwood-book">[Ironwood-book]</dt>
+<dd><a href="https://zcash.github.io/ironwood/">The Ironwood Book</a></dd>
+</dl>
+</section>
+</main>
+<footer>
+<p>Applied Zcash is a community site. Anyone can propose a change. The <a href="https://github.com/appliedzcash/appliedzcash.com">source</a> is on GitHub.</p>
+<p class="licenses">This page is unofficial. It has the license of its source document: <a href="LICENSES.txt">licenses</a>. Code: <a href="https://github.com/appliedzcash/appliedzcash.com/blob/main/LICENSE">0BSD</a>.</p>
+</footer>
+</body>
+</html>

@@ -2193,3 +2193,557 @@ nav[aria-label="Breadcrumb"] [aria-current="page"] {
   color: inherit;
   background: var(--accent-soft);
 }
+
+/* ZIPs and protocol specification in Simplified Technical English (zips/). Each page has <body class="ste">. */
+.ste h1 {
+  font-size: clamp(1.875rem, 1.4rem + 2vw, 2.75rem);
+  overflow-wrap: break-word;
+}
+
+.ste h2 {
+  margin-top: 3rem;
+}
+
+.ste h3 {
+  font-size: 1.1875rem;
+}
+
+.ste h4 {
+  margin: var(--space-4) 0 var(--space-2);
+  font-size: 1.0625rem;
+  font-weight: 650;
+}
+
+.ste dt {
+  font-weight: 600;
+}
+
+.ste dd {
+  margin: 0 0 0.8em var(--space-4);
+}
+
+.ste dfn {
+  font-style: italic;
+}
+
+.ste table {
+  display: block;
+  overflow-x: auto;
+  margin: var(--space-4) 0;
+  border-collapse: collapse;
+  font-size: 0.9375rem;
+}
+
+.ste th,
+.ste td {
+  padding: 0.35em 0.7em;
+  border: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+}
+
+.ste th {
+  background: var(--surface-2);
+  font-weight: 600;
+}
+
+.ste main img {
+  max-width: 100%;
+  height: auto;
+}
+
+/* A long URL or a long name does not make the page wider than the screen. */
+.ste main :is(p, li, dd, dt, td) {
+  overflow-wrap: break-word;
+}
+
+.ste main a {
+  overflow-wrap: anywhere;
+}
+
+.ste blockquote {
+  margin: var(--space-4) 0;
+  padding-left: var(--space-3);
+  border-left: 2px solid var(--line-strong);
+}
+
+/* The notice at the top of each page: the page is unofficial, and the source is the normative text. */
+.ste-note {
+  margin: var(--space-3) 0 var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  background: var(--accent-soft);
+  border-left: 3px solid var(--accent);
+  border-radius: 0 var(--radius) var(--radius) 0;
+  font-size: 0.9375rem;
+}
+
+.ste-note > :first-child {
+  margin-top: 0;
+}
+
+.ste-note > :last-child {
+  margin-bottom: 0;
+}
+
+/* A word in the place of a BCP 14 key word. The key word of the source shows on hover or focus. */
+.kw {
+  position: relative;
+  border-bottom: 1px dotted var(--accent);
+  cursor: help;
+}
+
+.kw:hover::after,
+.kw:focus::after {
+  content: "Source: " attr(data-bcp14);
+  position: absolute;
+  bottom: 1.6em;
+  left: 0;
+  z-index: 1;
+  padding: 0.15em 0.5em;
+  color: var(--bg);
+  background: var(--text);
+  border-radius: 0.3rem;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  white-space: nowrap;
+}
+
+.ste a.ref {
+  font-family: var(--font-mono);
+  font-size: 0.8em;
+  text-decoration: none;
+}
+
+.ste .refs dt {
+  font-family: var(--font-mono);
+  font-size: 0.875rem;
+  font-weight: 400;
+}
+
+.ste .note {
+  padding-left: var(--space-3);
+  border-left: 3px solid var(--line-strong);
+}
+
+.ste .hashes code {
+  overflow-wrap: anywhere;
+}
+
+.ste .katex {
+  font-size: 1.05em;
+}
+
+/* scripts/site.js marks an inline formula that is wider than its line. The formula scrolls in its own box. */
+.ste .katex.wide {
+  position: relative; /* the hidden MathML copy stays inside the box */
+  display: inline-block;
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  vertical-align: middle;
+}
+
+.ste .katex-display {
+  position: relative;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
+/* A procedure has the numbered circles of the site. */
+.ste ol.procedure {
+  counter-reset: step;
+  padding-left: 0;
+  list-style: none;
+}
+
+.ste ol.procedure > li {
+  position: relative;
+  padding: 0 0 var(--space-2) 2.5rem;
+  counter-increment: step;
+}
+
+.ste ol.procedure > li::before {
+  content: counter(step);
+  position: absolute;
+  top: 0.1em;
+  left: 0;
+  display: grid;
+  place-items: center;
+  width: 1.6rem;
+  height: 1.6rem;
+  color: var(--accent);
+  border: 1.5px solid var(--accent);
+  border-radius: 50%;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+
+/* Added context: text from outside the source. With zips/context.js, each aside opens in a side panel. */
+.context {
+  margin: 0 0 var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--radius);
+  font-size: 0.9375rem;
+}
+
+.context p {
+  margin: 0 0 0.5em;
+}
+
+.context-label {
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.context .context-src,
+.context-panel-body .context-src {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+
+.context-js aside.context {
+  display: none;
+}
+
+.context-btn {
+  display: inline-flex;
+  margin: 0;
+  padding: 2px;
+  color: var(--accent);
+  background: none;
+  border: 0;
+  border-radius: 50%;
+  line-height: 0;
+  vertical-align: -0.2em;
+  cursor: pointer;
+}
+
+.context-btn:hover,
+.context-btn[aria-expanded="true"] {
+  background: var(--accent-soft);
+}
+
+.context-panel {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 10;
+  width: min(22rem, 100vw);
+  overflow-y: auto;
+  padding: var(--space-3) 1.25rem var(--space-4);
+  background: var(--surface);
+  border-left: 1px solid var(--line);
+  box-shadow: -6px 0 24px rgb(0 0 0 / 12%);
+  font-size: 0.9375rem;
+  transform: translateX(100%);
+  visibility: hidden;
+  transition: transform 200ms ease, visibility 0s 200ms;
+}
+
+.context-open .context-panel {
+  transform: none;
+  visibility: visible;
+  transition: transform 200ms ease;
+}
+
+.context-panel:focus {
+  outline: none;
+}
+
+.context-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 0.75rem;
+}
+
+.context-close {
+  padding: 2px 6px;
+  color: var(--muted);
+  background: none;
+  border: 0;
+  border-radius: 4px;
+  font-size: 1.5rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.context-close:hover {
+  color: var(--text);
+  background: var(--surface-2);
+}
+
+.context-panel-body p,
+.context-panel-body ul {
+  margin: 0 0 0.8em;
+}
+
+.context-panel-body .context-src {
+  margin-top: 1.2em;
+}
+
+/* On a wide screen, the text moves left to make room for the panel. */
+@media (min-width: 72rem) {
+  .context-open main,
+  .context-open footer {
+    margin-right: auto;
+    margin-left: max(0px, calc((100vw - 22rem - var(--measure)) / 2));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .context-panel,
+  .context-open .context-panel {
+    transition: none;
+  }
+}
+
+/* Protocol specification: text for one network upgrade has the color of that upgrade, as in the source PDF. */
+.ste {
+  --nu-sapling: #1b7a2f;
+  --nu-blossom: #b3261e;
+  --nu-heartwood: #b85c00;
+  --nu-canopy: #7b2fa8;
+  --nu-nu5: #4a5fc1;
+  --nu-nu6: #c2187a;
+  --nu-nu6-1: #7a1030;
+  --nu-nu6-2: #7a4a1e;
+  --nu-nu6-3: #0b6fd6;
+  --nu-nu7: #0b7a75;
+}
+
+@media (prefers-color-scheme: dark) {
+  .ste {
+    --nu-sapling: #6cc37e;
+    --nu-blossom: #f0766a;
+    --nu-heartwood: #f0a04b;
+    --nu-canopy: #c08be8;
+    --nu-nu5: #93a3f5;
+    --nu-nu6: #f07ab8;
+    --nu-nu6-1: #d9607a;
+    --nu-nu6-2: #c79a6b;
+    --nu-nu6-3: #5aa9ff;
+    --nu-nu7: #4fc9c0;
+  }
+}
+
+.nu-sapling { color: var(--nu-sapling); }
+.nu-blossom { color: var(--nu-blossom); }
+.nu-heartwood { color: var(--nu-heartwood); }
+.nu-canopy { color: var(--nu-canopy); }
+.nu-nu5 { color: var(--nu-nu5); }
+.nu-nu6 { color: var(--nu-nu6); }
+.nu-nu6-1 { color: var(--nu-nu6-1); }
+.nu-nu6-2 { color: var(--nu-nu6-2); }
+.nu-nu6-3 { color: var(--nu-nu6-3); }
+.nu-nu7 { color: var(--nu-nu7); }
+
+/* The list page of zips/. Each block has one label. The label is in the left column on a wide screen. */
+.ste [hidden] {
+  display: none !important;
+}
+
+.ste-toc ul,
+.ste .jump ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5em;
+  padding: 0;
+  list-style: none;
+}
+
+.ste-toc a,
+.ste .jump a {
+  display: inline-block;
+  padding: 0.3em 0.8em;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  font-size: 0.9375rem;
+  text-decoration: none;
+}
+
+.ste-toc a:hover,
+.ste .jump a:hover {
+  background: var(--surface-2);
+}
+
+.ste .map {
+  display: grid;
+  grid-template-columns: 9.5rem minmax(0, 1fr);
+  column-gap: var(--space-4);
+  margin-top: 1.25rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--line);
+}
+
+.ste .map > h2 {
+  margin: 0;
+  font-size: 1.3125rem;
+}
+
+.ste .map > div > :first-child {
+  margin-top: 0;
+}
+
+.ste .map > div > :last-child {
+  margin-bottom: 0;
+}
+
+.ste .map > .ste-note {
+  margin: 0;
+}
+
+@media (max-width: 40rem) {
+  .ste .map {
+    display: block;
+  }
+
+  .ste .map > h2 {
+    margin-bottom: 0.5em;
+  }
+}
+
+/* A ZIP status. The word has the meaning. The color is a second signal. */
+.st {
+  display: inline-block;
+  padding: 0.05em 0.5em;
+  color: var(--muted);
+  border: 1px solid var(--line-strong);
+  border-radius: 0.3rem;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.st-final,
+.st-active {
+  color: var(--text);
+  border-color: var(--muted);
+}
+
+.st-draft,
+.st-proposed {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
+.status-key {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 0.5em 1em;
+}
+
+.ste .status-key dd {
+  margin: 0;
+}
+
+/* A list of documents: number, title, status. */
+.doclist {
+  padding: 0;
+  border-top: 1px solid var(--line);
+  list-style: none;
+}
+
+.doclist li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: 0.75rem;
+  align-items: baseline;
+  padding: 0.45em 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.doclist a {
+  display: grid;
+  grid-template-columns: 5.5rem minmax(0, 1fr);
+  column-gap: 0.75rem;
+  align-items: baseline;
+  color: var(--text);
+  text-decoration: none;
+}
+
+.doclist .zn {
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 0.875rem;
+  white-space: nowrap;
+}
+
+.doclist .zt {
+  overflow-wrap: anywhere;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-decoration-color: var(--line-strong);
+  text-underline-offset: 0.2em;
+}
+
+.doclist a:hover .zt,
+.doclist a:focus-visible .zt {
+  color: var(--accent);
+  text-decoration-color: var(--accent);
+}
+
+@media (max-width: 40rem) {
+  .doclist a {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.ste .group {
+  margin-top: var(--space-5);
+  scroll-margin-top: 4.5rem;
+}
+
+.ste .group > p {
+  font-size: 0.9375rem;
+}
+
+.ste details.group > summary {
+  margin-bottom: 0.4em;
+  font-size: 1.0625rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.ste .filter {
+  margin: 0 0 1.25rem;
+  padding: var(--space-3);
+  background: var(--surface-2);
+  border-radius: var(--radius);
+}
+
+.ste .filter label {
+  display: block;
+  font-weight: 600;
+}
+
+.ste .filter input {
+  width: 100%;
+  margin: 0.4em 0;
+  padding: 0.55em 0.7em;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: 0.375rem;
+  font: inherit;
+}
+
+.ste .filter p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.ste .filter #filter-count {
+  color: var(--text);
+  font-weight: 600;
+}

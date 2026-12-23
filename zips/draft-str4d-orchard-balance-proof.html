@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="ste-source" content="zips/draft-str4d-orchard-balance-proof.md@c41951cc43">
+<title>Air drops, Proof-of-Balance, and Stake-weighted Polling (STE) | Applied Zcash</title>
+<meta name="description" content="Air drops, Proof-of-Balance, and Stake-weighted Polling, in Simplified Technical English. This page is an unofficial version. The source document is the normative text.">
+<link rel="canonical" href="https://appliedzcash.com/zips/draft-str4d-orchard-balance-proof.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Applied Zcash">
+<meta property="og:title" content="Air drops, Proof-of-Balance, and Stake-weighted Polling (STE)">
+<meta property="og:description" content="Air drops, Proof-of-Balance, and Stake-weighted Polling, in Simplified Technical English. This page is an unofficial version. The source document is the normative text.">
+<meta property="og:url" content="https://appliedzcash.com/zips/draft-str4d-orchard-balance-proof.html">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:image" content="https://appliedzcash.com/images/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Applied Zcash: build apps on Zcash">
+<meta name="twitter:image:alt" content="Applied Zcash: build apps on Zcash">
+<meta name="theme-color" content="#f6f4ee" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0f1011" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="../images/mark.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../images/apple-touch-icon.png">
+<link rel="stylesheet" href="katex/katex.min.css">
+<script defer src="katex/katex.min.js"></script>
+<script defer src="katex/auto-render.min.js" onload="renderMathInElement(document.body);"></script>
+<link rel="preload" href="../fonts/source-serif-4.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../styles/main.css">
+<script type="module" src="../scripts/site.js"></script>
+</head>
+<body class="ste">
+<a class="skip" href="#main">Go to the content</a>
+<header>
+<a class="site-name" href="../"><svg class="mark" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="1.75" /><circle cx="15.25" cy="15.25" r="2.75" /></svg>Applied Zcash</a>
+<nav><a href="../basics/">Basics</a> <a href="../patterns/">Patterns</a> <a href="../wishlist/">Wishlist</a> <a href="https://github.com/appliedzcash/appliedzcash.com">GitHub</a></nav>
+</header>
+<main id="main">
+<nav aria-label="Breadcrumb">
+<a href="../reference/">Reference</a> / <a href="index.html">ZIPs in Simplified Technical English</a>
+</nav>
+<p class="ste-note">This page is an unofficial Simplified Technical English version of the ZIP draft "Air drops, Proof-of-Balance, and Stake-weighted Polling". The <a href="https://zips.z.cash/draft-str4d-orchard-balance-proof">source ZIP</a> is the normative text. Read the <a href="rules.html">writing rules</a> to understand the marked words.</p>
+
+<h1>Air drops, Proof-of-Balance, and Stake-weighted Polling</h1>
+
+<pre>ZIP: unassigned
+Title: Air drops, Proof-of-Balance, and Stake-weighted Polling
+Owners: Daira-Emma Hopwood &lt;daira@jacaranda.org&gt;
+        Jack Grigg &lt;thestr4d@gmail.com&gt;
+Status: Draft
+Category: Informational
+Created: 2023-12-07
+License: MIT
+Discussions-To: &lt;https://github.com/zcash/zips/issues/1229&gt;</pre>
+
+<section id="terminology">
+<h2>Terminology</h2>
+<p>On this page, STE words are in the place of the BCP 14 key words of the source. Refer to the <a href="rules.html#keywords">key word table</a>.</p>
+<p>A "pool snapshot" is a snapshot of the state of the balances in a shielded pool at the end of a specified block.</p>
+<p>A "claim" is a proof by a ZEC holder (TODO: support ZSAs). The holder proves that the holder held a set of notes with a committed total value at the time of a given pool snapshot.</p>
+</section>
+
+<section id="abstract">
+<h2>Abstract</h2>
+<p>This ZIP contains the specification of a mechanism. In effect, the result of the mechanism is a snapshot of the state of the shielded balances in the Orchard pool. With the mechanism, holders can prove that they had a minimum of a given balance at the snapshot. But they cannot claim the same balance more than one time. The privacy of holders is kept, in this sense: claims cannot be linked to the past or future spends of the holders.</p>
+<p>Possible applications include:</p>
+<ul>
+<li>private air drops</li>
+<li>private proof-of-balance</li>
+<li>private stake-weighted polling.</li>
+</ul>
+</section>
+
+<section id="motivation">
+<h2>Motivation</h2>
+<p>TODO: Explain why this cannot be done more simply. Also explain how the problem is isomorphic to air drops and stake-weighted polling.</p>
+<blockquote>
+<p>Is it necessary that we can create a note in another token that corresponds to the claimed value? Is it possible to do that with only the existing ZSA specification and a public value commitment?</p>
+</blockquote>
+</section>
+
+<section id="requirements">
+<h2>Requirements</h2>
+<p>Who is eligible to vote or to claim an air drop?</p>
+<ul>
+<li>The most likely approach is a snapshot of the Zcash chain at some height. Eligible notes are in the commitment tree at that height, but are not in the nullifier set at that height.</li>
+</ul>
+<p>Is it necessary that the Zcash side proves spend authority?</p>
+<ul>
+<li>Yes, it is necessary. (Without this proof, if people give their viewing keys to other persons, those other persons can vote or claim the air drop in their place.)</li>
+<li>UX effect: a person can move funds to a different spend authority after the snapshot and then lose the old spending keys. That person then cannot vote or claim the air drop.</li>
+</ul>
+</section>
+
+<section id="specification">
+<h2>Specification</h2>
+<p>Sketch:</p>
+<p>A "nullifier non-membership tree" is a Merkle tree of sorted disjoint (start, end) pairs. These pairs are a representation of the gaps between the revealed nullifiers at a pool snapshot. That is, the union of the regions start..=end is exactly the complement of the set of revealed nullifiers at the snapshot.</p>
+<p>An "alternate nullifier" is a value that is derived from a note. Its cryptographic properties are similar to the properties of the standard nullifier of the note. But the derivation includes a "nullifier domain" as an input. The alternate nullifier is different from the standard nullifier and unlinkable with it. It is also different from, and unlinkable with, each of the other alternate nullifiers for that note in other nullifier domains. A note has exactly one alternate nullifier for each nullifier domain.</p>
+<p>An entity that wants to do an air drop, a stake-weighted poll or another such operation does as follows:</p>
+<ul>
+<li>Select a pool snapshot at a specified block height.</li>
+<li>Select a nullifier domain \(\mathsf{dom}\) that was not used before.
+<ul>
+<li><blockquote><p>TODO: how to make sure that it was not used before? What are the consequences if it was used before?</p></blockquote></li>
+<li>Possibly, the domain is derived from the pool snapshot and a string that is an identifier for the air drop or poll? Then a wallet that supports this protocol can show the string and the block height or date of the snapshot to the wallet user.</li>
+</ul>
+</li>
+<li>Deterministically create a nullifier non-membership tree for the state at the snapshot. The root of this tree is \(\mathsf{rt^{excl}}\). Anyone can use public information to make sure that this root is correct.</li>
+<li>Keep a record of the set of alternate nullifiers that are revealed by the statement below. Make sure that each of these alternate nullifiers occurs only one time.</li>
+</ul>
+<p>To participate, a holder proves the informal statement that follows:</p>
+<p>"Given:</p>
+<ul>
+<li>a value commitment \(\mathsf{cv}\);</li>
+<li>a nullifier domain \(\mathsf{dom}\);</li>
+<li>an alternate nullifier \(\mathsf{nf_{dom}}\);</li>
+<li>a pool snapshot \((\mathsf{rt^{cm}}, \mathsf{rt^{excl}})\);</li>
+</ul>
+<p>I am the holder of a note \(\mathbf{n}\) that is unspent at the pool snapshot \((\mathsf{rt^{cm}}, \mathsf{rt^{excl}})\). The note \(\mathbf{n}\) has the value commitment \(\mathsf{cv}\) and the alternate nullifier \(\mathsf{nf_{dom}}\) in the nullifier domain \(\mathsf{dom}\)."</p>
+
+<section id="anotherpossibleapproach">
+<h4>Another possible approach</h4>
+<p>In this approach, the holder <em>actually</em> spends the claimed notes (for example, to the same holder) with an anchor at the pool snapshot. The disadvantage of this approach is that the holder cannot participate in concurrent polls or air drops.</p>
+</section>
+
+<section id="alternatenullifierderivation">
+<h3>Alternate nullifier derivation</h3>
+<p>For a nullifier domain \(\mathsf{dom}\) and an Orchard note \(\mathbf{n} = (\mathsf{d^{old}}, \mathsf{pk_d^{old}}, \mathsf{v^{old}}, \text{ρ}^{\mathsf{old}}, \text{φ}^{\mathsf{old}}, \mathsf{rcm^{old}})\) with note commitment \(\mathsf{cm^{old}}\), the alternate nullifier \(\mathsf{nf_{dom}}\) for \(\mathbf{n}\) is calculated as follows:</p>
+<p>\[
+\begin{array}{rcl}
+\mathsf{nf_{dom}} &amp;\!\!\!=\!\!\!&amp; \mathsf{DeriveAlternateNullifier_{nk}}(\text{ρ}^{\mathsf{old}}, \text{φ}^{\mathsf{old}}, \mathsf{cm^{old}}, \mathsf{dom}) \\
+&amp;\!\!\!=\!\!\!&amp; \mathsf{Extract}_{\mathbb{P}}\big(\big[(\mathsf{PRF^{nfAlternate}_{nk}} (\text{ρ}^{\mathsf{old}}, \mathsf{dom}) + \text{φ}^{\mathsf{old}}) \bmod q_{\mathbb{P}}\big]\, \mathcal{K}^\mathsf{Orchard} + \mathsf{cm^{old}}\big)
+\end{array}
+\]</p>
+<p>Here \(\mathsf{PRF^{nfAlternate}}\) is another instantiation of Poseidon. For \(\mathsf{dom}\) to be an arbitrary field element with no loss of security, one condition is necessary. The condition is that \(\mathsf{PRF^{nfAlternate}}\) is an instantiation of Poseidon with a 4-element to 4-element permutation.</p>
+<blockquote>
+<p>TODO: security analysis, in particular for collision attacks and for linkability across domains.</p>
+</blockquote>
+
+<section id="rationalefornotusingasimilarnullifierderivationtozsasplitnotes">
+<details>
+<summary class="verbatim">Rationale for not using a similar nullifier derivation to ZSA split notes</summary>
+<p>The nullifier derivation in draft ZIP 226 for ZSA split notes is:</p>
+<p>\[
+\mathsf{nf} = \mathsf{Extract}_{\mathbb{P}}\big(\big[(\mathsf{PRF^{nfOrchard}_{nk}} (\text{ρ}^{\mathsf{old}}) + \text{φ}') \bmod q_{\mathbb{P}}\big]\, \mathcal{K}^\mathsf{Orchard} + \mathsf{cm^{old}} + \mathcal{L}^\mathsf{Orchard}\big)
+\]</p>
+<p>This derivation does not have the properties that we want, in two ways:</p>
+<ul>
+<li>It is nondeterministic, because of the random \(\text{φ}'\).</li>
+<li>If it is made necessary that \(\text{φ}'\) is \(\text{φ}^{\mathsf{old}}\) and \(\mathcal{L}^\mathsf{Orchard}\) is replaced by a hash-to-curve of \(\mathsf{dom}\), then nullifiers for different domains (including the original ZEC domain) are linkable. The reason is that they differ by a predictable point. (There are two possible points that correspond to a given nullifier, but this is only a trivial obstacle to an attempt to link them.)</li>
+</ul>
+</details>
+</section>
+</section>
+
+<section id="makingaclaim">
+<h3>Making a claim</h3>
+<p>For each note that the holder wants to claim, the holder proves an instance of the circuit below. The holder gives this proof together with a spend authorization signature. (The holder creates this signature in the same way as for a spend of the note.)</p>
+<blockquote>
+<p>It is easy to add value commitments together. After that, it is easy to open them if this is wanted, or to use them in another zk proof.</p>
+</blockquote>
+<blockquote>
+<p>Can we make it more efficient to claim that you hold more than one note?</p>
+</blockquote>
+</section>
+
+<section id="circuit">
+<h3>Circuit</h3>
+<p>A valid instance of a Claim statement, \(\pi\), is an assurance that, given a primary input:</p>
+<ul>
+<li>\(\mathsf{cv} ⦂ \mathsf{ValueCommit^{Orchard}.Output}\)</li>
+<li>\(\mathsf{dom} ⦂ \{ 0 .. q_{\mathbb{P}}-1 \}\)</li>
+<li>\(\mathsf{nf_{dom}} ⦂ \{0 .. q_{\mathbb{P}}-1 \}\)</li>
+<li>\(\mathsf{rk} ⦂ \mathsf{SpendAuthSig^{Orchard}.Public}\)</li>
+</ul>
+<p>the prover knows an auxiliary input:</p>
+<ul>
+<li>\(\mathsf{path} ⦂ \{ 0 .. q_{\mathbb{P}}-1 \}^{[\mathsf{MerkleDepth^{Orchard}}]}\)</li>
+<li>\(\mathsf{pos} ⦂ \{ 0 .. 2^{\mathsf{MerkleDepth^{Orchard}}}\!-1 \}\)</li>
+<li>\(\mathsf{g_d^{old}} ⦂ \mathbb{P}^*\)</li>
+<li>\(\mathsf{pk_d^{old}} ⦂ \mathbb{P}^*\)</li>
+<li>\(\mathsf{v^{old}} ⦂ \{ 0 .. 2^{\ell_{\mathsf{value}}}-1 \}\)</li>
+<li>\(\text{ρ}^{\mathsf{old}} ⦂ \mathbb{F}_{q_{\mathbb{P}}}\)</li>
+<li>\(\text{φ}^{\mathsf{old}} ⦂ \mathbb{F}_{q_{\mathbb{P}}}\)</li>
+<li>\(\mathsf{rcm^{old}} ⦂ \{ 0 .. 2^{\ell^{\mathsf{Orchard}}_{\mathsf{scalar}}}-1 \}\)</li>
+<li>\(\mathsf{cm^{old}} ⦂ \mathbb{P}\)</li>
+<li>\(\mathsf{nf^{old}} ⦂ \{ 0 .. q_{\mathbb{P}}-1 \}\)</li>
+<li>\(\alpha ⦂ \{ 0 .. 2^{\ell^{\mathsf{Orchard}}_{\mathsf{scalar}}}-1 \}\)</li>
+<li>\(\mathsf{ak}^{\mathbb{P}} ⦂ \mathbb{P}^*\)</li>
+<li>\(\mathsf{nk} ⦂ \mathbb{F}_{q_{\mathbb{P}}}\)</li>
+<li>\(\mathsf{rivk} ⦂ \mathsf{Commit^{ivk}.Trapdoor}\)</li>
+<li>\(\mathsf{rcv} ⦂ \{ 0 .. 2^{\ell^{\mathsf{Orchard}}_{\mathsf{scalar}}}-1 \}\)</li>
+<li>\(\mathsf{path^{excl}} ⦂ \{ 0 .. q_{\mathbb{P}}-1 \}^{[\mathsf{MerkleDepth^{excl}}]}\)</li>
+<li>\(\mathsf{pos^{excl}} ⦂ \{ 0 .. 2^{\mathsf{MerkleDepth^{excl}}}\!-1 \}\)</li>
+<li>\(\mathsf{start} ⦂ \{ 0 .. 2^{\mathsf{MerkleDepth^{Orchard}}}\!-1 \}\)</li>
+<li>\(\mathsf{end} ⦂ \{ 0 .. 2^{\mathsf{MerkleDepth^{Orchard}}}\!-1 \}\)</li>
+</ul>
+<p>such that these conditions are true:</p>
+<p><strong class="verbatim">Note commitment integrity</strong> \(\hspace{0.5em} \mathsf{NoteCommit^{Orchard}_{rcm^{old}}}(\mathsf{repr}_{\mathbb{P}}(\mathsf{g_d^{old}}), \mathsf{repr}_{\mathbb{P}}(\mathsf{pk_d^{old}}), \mathsf{v^{old}}, \text{ρ}^{\mathsf{old}}, \text{φ}^{\mathsf{old}}) \in \{ \mathsf{cm^{old}}, \bot \}\).</p>
+<p><strong class="verbatim">Merkle path validity for</strong> \(\mathsf{cm^{old}} \hspace{0.5em} (\mathsf{path^{cm}}, \mathsf{pos^{cm}})\) is a valid Merkle path of depth \(\mathsf{MerkleDepth^{Orchard}}\), as defined in <span class="verbatim">§ 4.9 'Merkle Path Validity'</span>, from \(\mathsf{cm^{old}}\) to the anchor \(\mathsf{rt^{cm}}\).</p>
+<p><strong class="verbatim">Value commitment integrity</strong> \(\hspace{0.5em} \mathsf{cv} = \mathsf{ValueCommit^{Orchard}_{rcv}}(\mathsf{v^{old}})\).</p>
+<p><strong class="verbatim">Nullifier integrity</strong> \(\hspace{0.5em} \mathsf{nf^{old}} = \mathsf{DeriveNullifier_{nk}}(\text{ρ}^{\mathsf{old}}, \text{φ}^{\mathsf{old}}, \mathsf{cm^{old}})\).</p>
+<p><strong class="verbatim">Spend authority</strong> \(\hspace{0.5em} \mathsf{rk} = \mathsf{SpendAuthSig^{Orchard}.RandomizePublic}(\alpha, \mathsf{ak}^{\mathbb{P}})\).</p>
+<p><strong class="verbatim">Diversified address integrity</strong> \(\hspace{0.5em} \mathsf{ivk} = \bot\) or \(\mathsf{pk_d^{old}} = [\mathsf{ivk}]\, \mathsf{g_d^{old}}\) where \(\mathsf{ivk} = \mathsf{Commit^{ivk}_{rivk}}(\mathsf{Extract}_{\mathbb{P}}(\mathsf{ak}^{\mathbb{P}}), \mathsf{nk})\).</p>
+<p><strong class="verbatim">Merkle path validity for</strong> \((\mathsf{start}, \mathsf{end}) \hspace{0.5em} (\mathsf{path^{excl}}, \mathsf{pos^{excl}})\) is a valid Merkle path of depth \(\mathsf{MerkleDepth^{excl}}\), as defined in <span class="verbatim">§ 4.9 'Merkle Path Validity'</span>, from \(\mathsf{excl}\) to the anchor \(\mathsf{rt^{excl}}\), where \(\mathsf{excl} = \mathsf{MerkleCRH^{Orchard}}(\mathsf{MerkleDepth^{excl}}, \mathsf{start}, \mathsf{end})\).</p>
+<p><strong class="verbatim">Nullifier in excluded range</strong> \(\hspace{0.5em} \mathsf{start} \leq \mathsf{nf^{old}} \leq \mathsf{end}\).</p>
+<p><strong class="verbatim">Alternate nullifier integrity</strong> \(\hspace{0.5em} \mathsf{nf_{dom}} = \mathsf{DeriveAlternateNullifier_{nk}}(\text{ρ}^{\mathsf{old}}, \text{φ}^{\mathsf{old}}, \mathsf{cm^{old}}, \mathsf{dom})\).</p>
+</section>
+
+<section id="circuitimplementation">
+<h3>Circuit implementation</h3>
+<p>All of these checks, with the exception of the last three, are identical to the corresponding parts of an Action statement.</p>
+<p><strong class="verbatim">Merkle path validity for</strong> \((\mathsf{start}, \mathsf{end})\) is almost identical to the other Merkle path validity check.</p>
+<p>Alternate nullifier integrity is probably very similar to <strong class="verbatim">Nullifier integrity</strong>.</p>
+<p><strong class="verbatim">Nullifier in excluded range</strong> is not very difficult. Nullifiers are arbitrary field elements. Thus, be careful about overflow. We can make sure outside the circuit that \(\mathsf{start} \leq \mathsf{end}\). Thus the check becomes equivalent to \(0 \leq \mathsf{nf^{old}} - \mathsf{start} \leq \mathsf{end} - \mathsf{start}\).</p>
+</section>
+
+<section id="rationale">
+<h3>Rationale</h3>
+<blockquote>
+<p>TODO</p>
+</blockquote>
+</section>
+</section>
+
+<section id="source-errata">
+<h2>Source errata</h2>
+<p>The source has one typo in math. This page has the repaired form.</p>
+<ul>
+<li>Line 121: <code class="erratum">+ \text{φ}) \bmod</code> does not have the superscript "old". The repaired form is <code>+ \text{φ}^{\mathsf{old}}) \bmod</code>, as in the arguments on line 120 of the source.</li>
+</ul>
+</section>
+
+<section id="references" class="verbatim">
+<h2>References</h2>
+<dl class="refs">
+<dt id="BCP14">[BCP14]</dt>
+<dd><a href="https://www.rfc-editor.org/info/bcp14">Information on BCP 14 — "RFC 2119: Key words for use in RFCs to Indicate Requirement Levels" and "RFC 8174: Ambiguity of Uppercase vs Lowercase in RFC 2119 Key Words"</a></dd>
+<dt id="protocol">[protocol]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf">Zcash Protocol Specification, Version 2023.4.0 or later</a></dd>
+</dl>
+</section>
+</main>
+<footer>
+<p>Applied Zcash is a community site. Anyone can propose a change. The <a href="https://github.com/appliedzcash/appliedzcash.com">source</a> is on GitHub.</p>
+<p class="licenses">This page is unofficial. It has the license of its source document: <a href="LICENSES.txt">licenses</a>. Code: <a href="https://github.com/appliedzcash/appliedzcash.com/blob/main/LICENSE">0BSD</a>.</p>
+</footer>
+</body>
+</html>

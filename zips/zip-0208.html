@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="ste-source" content="zips/zip-0208.rst@c41951cc43">
+<title>ZIP 208: Shorter Block Target Spacing (STE) | Applied Zcash</title>
+<meta name="description" content="ZIP 208: Shorter Block Target Spacing, in Simplified Technical English. This page is an unofficial version. The source document is the normative text.">
+<link rel="canonical" href="https://appliedzcash.com/zips/zip-0208.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Applied Zcash">
+<meta property="og:title" content="ZIP 208: Shorter Block Target Spacing (STE)">
+<meta property="og:description" content="ZIP 208: Shorter Block Target Spacing, in Simplified Technical English. This page is an unofficial version. The source document is the normative text.">
+<meta property="og:url" content="https://appliedzcash.com/zips/zip-0208.html">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:image" content="https://appliedzcash.com/images/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Applied Zcash: build apps on Zcash">
+<meta name="twitter:image:alt" content="Applied Zcash: build apps on Zcash">
+<meta name="theme-color" content="#f6f4ee" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0f1011" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="../images/mark.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../images/apple-touch-icon.png">
+<link rel="stylesheet" href="katex/katex.min.css">
+<script defer src="katex/katex.min.js"></script>
+<script defer src="katex/auto-render.min.js" onload="renderMathInElement(document.body);"></script>
+<script defer src="context.js"></script>
+<link rel="preload" href="../fonts/source-serif-4.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../styles/main.css">
+<script type="module" src="../scripts/site.js"></script>
+</head>
+<body class="ste">
+<a class="skip" href="#main">Go to the content</a>
+<header>
+<a class="site-name" href="../"><svg class="mark" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="1.75" /><circle cx="15.25" cy="15.25" r="2.75" /></svg>Applied Zcash</a>
+<nav><a href="../basics/">Basics</a> <a href="../patterns/">Patterns</a> <a href="../wishlist/">Wishlist</a> <a href="https://github.com/appliedzcash/appliedzcash.com">GitHub</a></nav>
+</header>
+<main id="main">
+<nav aria-label="Breadcrumb">
+<a href="../reference/">Reference</a> / <a href="index.html">ZIPs in Simplified Technical English</a>
+</nav>
+<p class="ste-note">This page is an unofficial Simplified Technical English version of ZIP 208. The <a href="https://zips.z.cash/zip-0208">source ZIP</a> is the normative text. Read the <a href="rules.html">writing rules</a> to understand the marked words.</p>
+
+<h1>ZIP 208: Shorter Block Target Spacing</h1>
+
+<pre>ZIP: 208
+Title: Shorter Block Target Spacing
+Owners: Daira-Emma Hopwood &lt;daira@jacaranda.org&gt;
+Original-Authors: Simon Liu
+Status: Final
+Category: Consensus
+Created: 2019-01-10
+License: MIT
+Pull-Request: &lt;https://github.com/zcash/zips/pull/237&gt;</pre>
+
+<section id="terminology">
+<h2>Terminology</h2>
+<p>On this page, STE words are in the place of the BCP 14 key words of the source. Refer to the <a href="rules.html#keywords">key word table</a>.</p>
+<p>In this document, these terms have the definitions in <a class="ref" href="#zip-0200">[zip-0200]</a>:</p>
+<ul>
+<li>"block chain"</li>
+<li>"consensus rule change"</li>
+<li>"consensus branch"</li>
+<li>"network upgrade"</li>
+</ul>
+<p>The "target block spacing" is the time interval between blocks that is the target of the difficulty adjustment algorithm in a given consensus branch. It is usually measured in seconds. (Sometimes this interval also has the name "target block time". But the term in the Zcash Protocol Specification <a class="ref" href="#protocol-diffadjustment">[protocol-diffadjustment]</a> is "block target spacing".)</p>
+<p>In this document, the terms "Testnet" and "Mainnet" have the definitions in section 3.12 of the Zcash Protocol Specification <a class="ref" href="#protocol-networks">[protocol-networks]</a>.</p>
+</section>
+
+<section id="abstract">
+<h2>Abstract</h2>
+<p>This ZIP contains the specification of a change in the target block spacing. The change applies from the Blossom network upgrade <a class="ref" href="#zip-0206">[zip-0206]</a>.</p>
+<p>In terms of time, the emission schedule of mined ZEC stays approximately the same. For this result, it is necessary to adjust the emission for each block for the new target block spacing.</p>
+</section>
+
+<section id="motivation">
+<h2>Motivation</h2>
+<p>A decrease in the target block spacing has these motivations:</p>
+<ul>
+<li>Less latency before a transaction is sufficiently confirmed.</li>
+<li>A larger throughput of transactions in unit time.</li>
+</ul>
+<p>A larger block size limit is a different method to increase the throughput. But with that method, the latency does not decrease.</p>
+<p>The number of necessary confirmations for a given security requirement increases more slowly than the block time decreases. (The measure of the security requirement is the expected cost distribution of a rollback attack.) Thus, up to a point, the trade-off between latency and security can be better with a smaller target block spacing. The assumption of this argument is that the validation and propagation time for a block stay small compared to the target block spacing. Refer to <a class="ref" href="#slowfastblocks">[slowfastblocks]</a> for more analysis in different attack models.</p>
+</section>
+
+<section id="specification">
+<h2>Specification</h2>
+<p>The changes in this section apply to the Zcash Protocol Specification <a class="ref" href="#protocol">[protocol]</a>. They are changes from the pre-Blossom specification in <a class="ref" href="#preblossom-protocol">[preblossom-protocol]</a>.</p>
+
+<section id="consensus-changes">
+<h3>Consensus changes</h3>
+<p>In all of the specification, rename \(\mathsf{HalvingInterval}\) to \(\mathsf{PreBlossomHalvingInterval}\). Also rename \(\mathsf{PoWTargetSpacing}\) to \(\mathsf{PreBlossomTargetSpacing}\). These constants have the same values as in <a class="ref" href="#preblossom-protocol">[preblossom-protocol]</a>. The values are \(840000\) (blocks) and \(150\) (seconds) respectively.</p>
+<p>In section 2 (Notation), add \(\mathsf{BlossomActivationHeight}\) and \(\mathsf{PostBlossomPoWTargetSpacing}\) to the list of integer constants.</p>
+<p>In section 5.3 (Constants), define \(\mathsf{PostBlossomPoWTargetSpacing} := 75\) seconds.</p>
+<p>For a given network (production or test), define \(\mathsf{BlossomActivationHeight}\) as the activation height of Blossom on that network. This height is specified in <a class="ref" href="#zip-0206">[zip-0206]</a>.</p>
+<p>Section 7.6.3 (Difficulty adjustment) was later moved to section 7.7.3. In that section, make the changes that follow.</p>
+<p>Define \(\mathsf{IsBlossomActivated}(\mathsf{height})\) to be true if \(\mathsf{height} \geq \mathsf{BlossomActivationHeight}\), and false if not.</p>
+<p>An assumption of this specification is that \(\mathsf{BlossomActivationHeight} \geq \mathsf{SlowStartInterval}\).</p>
+<p>Define:</p>
+<ul>
+<li>\(\mathsf{BlossomPoWTargetSpacingRatio} := \mathsf{PreBlossomPoWTargetSpacing} / \mathsf{PostBlossomPoWTargetSpacing}\)</li>
+<li>\(\mathsf{PostBlossomHalvingInterval} := \mathsf{floor}(\mathsf{PreBlossomHalvingInterval} \cdot \mathsf{BlossomPoWTargetSpacingRatio})\).</li>
+</ul>
+<p>In the same section, change the definition of \(\mathsf{PoWTargetSpacing}\) to a function that has a \(\mathsf{height}\) parameter, as follows:</p>
+<p>\[
+\mathsf{PoWTargetSpacing}(\mathsf{height}) :=
+  \begin{cases}
+    \mathsf{PreBlossomPoWTargetSpacing}, &amp;\!\!\textsf{if not } \mathsf{IsBlossomActivated}(\mathsf{height}) \\
+    \mathsf{PostBlossomPoWTargetSpacing} &amp;\!\!\textsf{otherwise}
+  \end{cases}
+\]</p>
+<p>Also change the definitions of these functions:</p>
+<ul>
+<li>\(\mathsf{AveragingWindowTimespan}\)</li>
+<li>\(\mathsf{MinActualTimespan}\)</li>
+<li>\(\mathsf{MaxActualTimespan}\)</li>
+<li>\(\mathsf{ActualTimespanDamped}\)</li>
+<li>\(\mathsf{ActualTimespanBounded}\)</li>
+<li>\(\mathsf{Threshold}\)</li>
+</ul>
+<p>Change them as follows:</p>
+<ul>
+<li>Add a \(\mathsf{height}\) parameter to each of these functions that does not already have one.</li>
+<li>Replace each reference to one of these values, or to \(\mathsf{PoWTargetSpacing}\), with a function call that includes the \(\mathsf{height}\) parameter.</li>
+</ul>
+<p>Section 7.7 (Calculation of Block Subsidy and Founders’ Reward) was later moved to section 7.8. In that section, change the definitions of the \(\mathsf{Halving}\) and \(\mathsf{BlockSubsidy}\) functions as follows:</p>
+<p>\[
+\mathsf{Halving}(\mathsf{height}) :=
+  \begin{cases}
+    \mathsf{floor}((\mathsf{height} - \mathsf{SlowStartShift}) / \mathsf{PreBlossomHalvingInterval}), &amp;\!\!\textsf{if not } \mathsf{IsBlossomActivated}(\mathsf{height}) \\
+    \mathsf{floor}((\mathsf{BlossomActivationHeight} - \mathsf{SlowStartShift}) / \mathsf{PreBlossomHalvingInterval} &amp; \\
+    \hspace{1em}+\; (\mathsf{height} - \mathsf{BlossomActivationHeight}) / \mathsf{PostBlossomHalvingInterval}) &amp;\!\!\textsf{otherwise}
+  \end{cases}
+\]</p>
+<p>\[
+\mathsf{BlockSubsidy}(\mathsf{height}) :=
+  \begin{cases}
+    \mathsf{SlowStartRate} \cdot \mathsf{height}, &amp;\!\!\textsf{if } \mathsf{height} &lt; \mathsf{SlowStartInterval} / 2 \\
+    \mathsf{SlowStartRate} \cdot (\mathsf{height} + 1), &amp;\!\!\textsf{if } \mathsf{SlowStartInterval} / 2 \leq \mathsf{height} \textsf{ and } \mathsf{height} &lt; \mathsf{SlowStartInterval} \\
+    \mathsf{floor}(\mathsf{MaxBlockSubsidy} / 2^{\mathsf{Halving}(\mathsf{height})}), &amp;\!\!\textsf{if } \mathsf{SlowStartInterval} \leq \mathsf{height} \textsf{ and not } \mathsf{IsBlossomActivated}(\mathsf{height}) \\
+    \mathsf{floor}(\mathsf{MaxBlockSubsidy} / &amp; \\
+    \hspace{1em}(\mathsf{BlossomPoWTargetSpacingRatio} \cdot 2^{\mathsf{Halving}(\mathsf{height})})) &amp;\!\!\textsf{otherwise}
+  \end{cases}
+\]</p>
+<p class="note">Note: The values of the three constants below are selected to give two properties:</p>
+<ul>
+<li>\(\mathsf{BlossomActivationHeight}\)</li>
+<li>\(\mathsf{PostBlossomHalvingInterval}\)</li>
+<li>\(\mathsf{PostBlossomTargetSpacing}\)</li>
+</ul>
+<p>The two properties are:</p>
+<ul>
+<li>\((\mathsf{BlossomActivationHeight} - \mathsf{SlowStartShift}) / \mathsf{PreBlossomHalvingInterval}\hspace{-3em}\)
+\(\hspace{3em}+\; (\mathsf{height} - \mathsf{BlossomActivationHeight}) / \mathsf{PostBlossomHalvingInterval}\)
+is exactly \(1\) for some integer \(\mathsf{height}\).</li>
+<li>\(\mathsf{MaxBlockSubsidy} / (\mathsf{BlossomPoWTargetSpacingRatio} \cdot 2^{\mathsf{Halving}(\mathsf{height})})\)
+is an integer for the next few periods.</li>
+</ul>
+<p>Section 7.8 (Payment of Founders’ Reward) was later moved to section 7.9. In that section, define:</p>
+<p>\[
+\mathsf{FounderAddressAdjustedHeight}(\mathsf{height}) :=
+  \begin{cases}
+    \mathsf{height}, &amp;\!\!\textsf{if not } \mathsf{IsBlossomActivated}(\mathsf{height}) \\
+    \mathsf{BlossomActivationHeight} + \mathsf{floor}((\mathsf{height} - \mathsf{BlossomActivationHeight}) / \\
+      \hspace{1em}\mathsf{BlossomPoWTargetSpacingRatio}) &amp;\!\!\textsf{otherwise}
+  \end{cases}
+\]</p>
+<p>In the definition of \(\mathsf{FounderAddressIndex}\), replace the use of \(\mathsf{height}\) with \(\mathsf{FounderAddressAdjustedHeight}(\mathsf{height})\).</p>
+<p>Also define:</p>
+<ul>
+<li>\(\mathsf{FoundersRewardLastBlockHeight} := \mathsf{max}(\{ \mathsf{height} \;{\small ⦂}\; \mathbb{N} | \mathsf{Halving}(\mathsf{height}) &lt; 1 \})\)</li>
+</ul>
+<p>Replace the first note in that section with the text below. The text applies to \(\mathsf{height} &gt; \mathsf{FoundersRewardLastBlockHeight}\) and to \(\mathsf{height} = 0\):</p>
+<blockquote class="verbatim">
+<ul>
+<li>No Founders’ Reward is required to be paid for \(\mathsf{height} &gt; \mathsf{FoundersRewardLastBlockHeight}\) (i.e. after the first halving), or for \(\mathsf{height} = 0\) (i.e. the genesis block).</li>
+</ul>
+</blockquote>
+<p>Also, in the second note, replace \(\mathsf{SlowStartShift} + \mathsf{PreBlossomHalvingInterval} - 1\) with \(\mathsf{FoundersRewardLastBlockHeight}\).</p>
+</section>
+
+<section id="effect-on-difficulty-adjustment">
+<h3>Effect on difficulty adjustment</h3>
+<p>The difficulty adjustment parameters \(\mathsf{PoWAveragingWindow}\) and \(\mathsf{PoWMedianBlockSpan}\) are numbers of blocks. But they do <em>not</em> change at Blossom activation. The reason is the necessary quantity of damping/averaging, in terms of the number of blocks. This quantity is expected to be approximately the same after the change in target block spacing.</p>
+<p>Because of the change in the effective value of \(\mathsf{PoWTargetSpacing}\), the block spacing adjusts to the new target. The adjustment occurs at the usual rate for a difficulty adjustment. The results of simulations agree with this expected behaviour.</p>
+<aside class="context">
+<p class="context-label">Context</p>
+<p>Proof-of-work block times have high variance. Thus the time between two consecutive blocks can be much shorter or much longer than the target block spacing. The target block spacing applies to the average time between blocks over many blocks.</p>
+<p class="context-src verbatim">From: <a href="https://www.youtube.com/watch?v=U7DUBYfh2Ws">Zcash Brasil, Protocol Study #10: What Zcash Changed from Bitcoin</a>; <a href="zip-0218.html">ZIP 218, Motivation</a></p>
+</aside>
+<p>The change in \(\mathsf{AveragingWindowTimespan}(\mathsf{height})\) applies immediately in the calculation of the target difficulty, from the block at the Blossom activation height. But the difficulty of the \(\mathsf{PoWAveragingWindow}\) blocks before that block was adjusted with the pre-Blossom target block spacing. Thus it is likely that the difficulty adjustment for the first few blocks after activation is limited by \(\mathsf{PoWMaxAdjustDown}\). This is not expected to cause a problem.</p>
+
+<section id="minimum-difficulty-blocks-on-testnet">
+<h4>Minimum difficulty blocks on Testnet</h4>
+<p>On Testnet from block height 299188, the difficulty adjustment algorithm <a class="ref" href="#protocol-diffadjustment">[protocol-diffadjustment]</a> has a rule for minimum-difficulty blocks, as described in <a class="ref" href="#zip-0205">[zip-0205]</a>. These blocks can occur when the block time is greater than a given threshold. With this specification, this threshold is proportional to the target block spacing.</p>
+<p>That is, this rule applies to a block at height \(\mathsf{height} \geq 299188\). Such a block is a minimum-difficulty block if its block time is greater than \(6 \cdot \mathsf{PoWTargetSpacing}(\mathsf{height})\) seconds after the block time of the previous block. In that case, the <code>nBits</code> field of the block <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be set to \(\mathsf{ToCompact}(\mathsf{PoWLimit})\). \(\mathsf{PoWLimit}\) is the value that is defined for Testnet in section 5.3 of the Zcash Protocol Specification <a class="ref" href="#protocol-constants">[protocol-constants]</a>. \(\mathsf{ToCompact}\) is as defined in section 7.7.4 of that specification <a class="ref" href="#protocol-nbits">[protocol-nbits]</a>.</p>
+<p class="note">Note: A previous revision of this ZIP (and <a class="ref" href="#zip-0205">[zip-0205]</a>) contained an incorrect statement. The statement was that there is an effect only on the target threshold of minimum-difficulty blocks. In fact, the <code>nBits</code> field also changes, and this has an effect on difficulty adjustment for later blocks.</p>
+<p>This change has no effect on Mainnet.</p>
+<p>At the Testnet NU7 activation height, the minimum-difficulty threshold changes to 18 times the target block spacing, as specified in ZIP 218 <a class="ref" href="#zip-0218">[zip-0218]</a>. Before NU7, the six-spacing threshold of this specification continues to apply.</p>
+</section>
+</section>
+
+<section id="non-consensus-node-behaviour">
+<h3>Non-consensus node behaviour</h3>
+
+<section id="end-of-service-halt">
+<h4>End-of-Service halt</h4>
+<p><code>zcashd</code> has an "End-of-Service halt" behaviour. For this behaviour, <code>zcashd</code> stops the node at a block height that is approximately equivalent to a given time after release. <span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> this interval is adjusted in releases where the End-of-Service halt time is after Blossom activation.</p>
+</section>
+
+<section id="default-expiry-delta">
+<h4>Default expiry delta</h4>
+<p>For RPC calls that create transactions, <code>zcashd</code> uses a default value for the number of blocks until a transaction expires. This default applies when the <code>-txexpirydelta</code> option is not set. In recent versions of <code>zcashd</code>, the default is 20 blocks. At the pre-Blossom target block spacing, this is approximately 50 minutes.</p>
+<p><span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> this default changes to BlossomPoWTargetSpacingRatio · 20 blocks after Blossom activation, to keep the approximate expiry time of 50 minutes.</p>
+<p>If the <code>-txexpirydelta</code> option is set, <span class="kw" data-bcp14="SHOULD" tabindex="0">we recommend that</span> the set value is used both before and after Blossom activation.</p>
+</section>
+
+<section id="sprout-to-sapling-migration">
+<h4>Sprout to Sapling migration</h4>
+<p>ZIP 308 <a class="ref" href="#zip-0308">[zip-0308]</a> contains a procedure to migrate funds from Sprout to Sapling z-addresses. In that procedure, migration transactions are sent every 500 blocks. Before Blossom, 500 blocks was approximately 20.83 hours.</p>
+<p>The 500-block constant was not changed. Thus, after Blossom activation, migration transactions are now sent approximately every 10.42 hours. This was noted in ZIP 308. A table with the expected time to complete migration was also updated for this change.</p>
+</section>
+
+<section id="fingerprinting-mitigation">
+<h4>Fingerprinting mitigation</h4>
+<p>A "fingerprinting attack" is a network analysis technique. With this technique, nodes are identified across network sessions. An example is the use of information about the blocks that the nodes request or send.</p>
+<p><code>zcashd</code> has a behaviour that it got from Bitcoin Core. This behaviour is intended as a fingerprinting mitigation. It is described in this comment in <code>main.cpp</code>:</p>
+<pre>// To prevent fingerprinting attacks, only send blocks outside of the active
+// chain if they are valid, and no more than a month older (both in time, and in
+// best equivalent proof of work) than the best header chain we know about.</pre>
+<p>We make no statement about the importance of fingerprinting for Zcash. The comment above has the word "prevent", but we also make no claim about the effectiveness of this mitigation.</p>
+<p>In any case, we use this procedure to estimate the "best equivalent proof of work" of a given block chain, in units of time:</p>
+<ol class="procedure">
+<li>Take the total work of the chain, as defined in section 7.7.5 of the Zcash Protocol Specification <a class="ref" href="#protocol-workdef">[protocol-workdef]</a>.</li>
+<li>Divide by the work of the block at the active tip.</li>
+<li>Multiply by the target block spacing of that block.</li>
+</ol>
+<p>It is not a requirement of the Zcash protocol that nodes use this fingerprinting mitigation. If a node uses the mitigation, <span class="kw" data-bcp14="SHOULD" tabindex="0">we recommend that</span> it uses the target block spacing at the same block height as the current work estimate.</p>
+</section>
+
+<section id="monitoring-for-quicker-or-slower-than-expected-blocks">
+<h4>Monitoring for quicker- or slower-than-expected blocks</h4>
+<p>Before, <code>zcashd</code> did this monitoring every 150 seconds. Now <code>zcashd</code> does it every 60 seconds.</p>
+</section>
+
+<section id="block-timeout">
+<h4>Block timeout</h4>
+<p>The timeout for a requested block is calculated as the target block spacing, multiplied by 2 + (the number of queued validated headers)/2.</p>
+</section>
+
+<section id="latency-optimization-when-requesting-blocks">
+<h4>Latency optimization when requesting blocks</h4>
+<p>When <code>zcashd</code> sees an announced block that chains from headers that it does not already have, it first asks for the headers. Then it asks for the block itself. <code>zcashd</code> does a latency optimization only if the chain is "nearly synced":</p>
+<pre>// First request the headers preceding the announced block. In the normal fully-synced
+// case where a new block is announced that succeeds the current tip (no reorganization),
+// there are no such headers.
+// Secondly, and only when we are close to being synced, we request the announced block directly,
+// to avoid an extra round-trip. Note that we must *first* ask for the headers, so by the
+// time the block arrives, the header chain leading up to it is already validated. Not
+// doing this will result in the received block being rejected as an orphan in case it is
+// not a direct successor.</pre>
+<p>The heuristic for "nearly synced" is this condition: the timestamp of the block at the active tip is a maximum of 20 block times before the current "adjusted time". For this calculation, <code>zcashd</code> uses the target block spacing as of the best known header. Near Blossom activation, the target block spacing changes. Thus the heuristic can be based on the pre-Blossom target block spacing until the node syncs headers past the activation block. But this is not expected to cause a problem.</p>
+</section>
+
+<section id="response-to-getblocks-message-when-pruning">
+<h4>Response to getblocks message when pruning</h4>
+<p>If pruning is on, <code>zcashd</code> includes only some blocks when it responds to a "getblocks" peer-to-peer message. It includes only blocks that it has on disk and is likely to still have on disk an hour after its response to the message:</p>
+<pre>// If pruning, don't inv blocks unless we have on disk and are likely to still have
+// for some reasonable time window (1 hour) that block relay might require.</pre>
+<p>For each block, we estimate if the block is still on disk after an hour. For this estimate, we take <code>MIN_BLOCKS_TO_KEEP</code> = \(288\) blocks, minus approximately the number of blocks expected in one hour. This expected number is for the target block spacing as of that block. Near Blossom activation, this number can be less than the number of blocks in the next hour. But because of the value of <code>MIN_BLOCKS_TO_KEEP</code>, this is not expected to cause a problem.</p>
+</section>
+
+<section id="estimation-of-fully-synced-chain-height">
+<h4>Estimation of fully synced chain height</h4>
+<p><code>zcashd</code> uses the <code>EstimateNetHeight</code> function to estimate the approximate height of the fully synced chain. With this estimate, <code>zcashd</code> can show the progress of block download to the node operator. This function was written again and made simpler. It was also changed to take account of cases where the time period to estimate includes Blossom activation.</p>
+</section>
+
+<section id="other-block-related-constants">
+<h4>Other block-related constants</h4>
+<p>The unit of the constants below is the number of blocks. These constants were reviewed, and the decision was not to change them:</p>
+<pre>/** The number of blocks within expiry height when a tx is considered to be expiring soon */
+TX_EXPIRING_SOON_THRESHOLD = 3
+
+/** Maximum reorg length we will accept before we shut down and alert the user. */
+MAX_REORG_LENGTH = COINBASE_MATURITY - 1;
+
+static const int COINBASE_MATURITY = 100;
+
+/** Number of blocks that can be requested at any given time from a single peer. */
+static const int MAX_BLOCKS_IN_TRANSIT_PER_PEER = 16;
+
+static const unsigned int BLOCK_DOWNLOAD_WINDOW = 1024;
+
+/** Block files containing a block-height within MIN_BLOCKS_TO_KEEP of chainActive.Tip() will not be pruned. */
+static const unsigned int MIN_BLOCKS_TO_KEEP = 288;
+
+/**
+ * The period before a network upgrade activates, where connections to upgrading peers are preferred (in blocks).
+ * This was three days for upgrades up to and including Blossom, and is 1.5 days from Heartwood onward.
+ */
+static const int NETWORK_UPGRADE_PEER_PREFERENCE_BLOCK_PERIOD = 1728;</pre>
+</section>
+</section>
+</section>
+
+<section id="deployment">
+<h2>Deployment</h2>
+<p>This ZIP is deployed with the Blossom network upgrade <a class="ref" href="#zip-0206">[zip-0206]</a>.</p>
+</section>
+
+<section id="backward-compatibility">
+<h2>Backward compatibility</h2>
+<p>The change in this ZIP is intentionally a "bilateral consensus rule change". For this mechanism, it is necessary that all network participants upgrade their implementations to a compatible version in the upgrade window. Older implementations treat post-upgrade blocks as invalid. They follow any pre-upgrade consensus branch that continues.</p>
+</section>
+
+<section id="reference-implementation">
+<h2>Reference Implementation</h2>
+<ul>
+<li><a href="https://github.com/zcash/zcash/pull/4025">https://github.com/zcash/zcash/pull/4025</a></li>
+</ul>
+</section>
+
+<section id="source-errata">
+<h2>Source errata</h2>
+<p>The source has these typos. This page has the repaired forms.</p>
+<ul>
+<li>Line 68: <code class="erratum">[#preblossom-protocol]</code> is a citation that has no underscore at its end.</li>
+<li>Line 98: <code class="erratum">$\mathsf{PoWTargetSpacing}</code> has no dollar sign at its end.</li>
+<li>Line 184: <code class="erratum">\mathsf{AveragingWindowTimespan(\mathsf{height})</code> has a brace in the incorrect position.</li>
+</ul>
+</section>
+
+<section id="references" class="verbatim">
+<h2>References</h2>
+<dl class="refs">
+<dt id="BCP14">[BCP14]</dt>
+<dd><a href="https://www.rfc-editor.org/info/bcp14">Information on BCP 14 — "RFC 2119: Key words for use in RFCs to Indicate Requirement Levels" and "RFC 8174: Ambiguity of Uppercase vs Lowercase in RFC 2119 Key Words"</a></dd>
+<dt id="preblossom-protocol">[preblossom-protocol]</dt>
+<dd><a href="https://github.com/zcash/zips/blob/9515d73aac0aea3494f77bcd634e1e4fbd744b97/protocol/protocol.pdf">Zcash Protocol Specification, Version 2018.0-beta-37 (exactly)</a></dd>
+<dt id="protocol">[protocol]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf">Zcash Protocol Specification, Version 2021.2.16 or later</a></dd>
+<dt id="protocol-networks">[protocol-networks]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#networks">Zcash Protocol Specification, Version 2021.2.16. Section 3.12: Mainnet and Testnet</a></dd>
+<dt id="protocol-constants">[protocol-constants]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#constants">Zcash Protocol Specification, Version 2021.2.16. Section 5.3: Constants</a></dd>
+<dt id="protocol-diffadjustment">[protocol-diffadjustment]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#diffadjustment">Zcash Protocol Specification, Version 2021.2.16. Section 7.7.3: Difficulty adjustment</a></dd>
+<dt id="protocol-nbits">[protocol-nbits]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#nbits">Zcash Protocol Specification, Version 2021.2.16. Section 7.7.4: nBits conversion</a></dd>
+<dt id="protocol-workdef">[protocol-workdef]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#workdef">Zcash Protocol Specification, Version 2021.2.16. Section 7.7.5: Definition of Work</a></dd>
+<dt id="zip-0200">[zip-0200]</dt>
+<dd><a href="zip-0200.html">ZIP 200: Network Upgrade Mechanism</a></dd>
+<dt id="zip-0205">[zip-0205]</dt>
+<dd><a href="zip-0205.html">ZIP 205: Deployment of the Sapling Network Upgrade</a></dd>
+<dt id="zip-0206">[zip-0206]</dt>
+<dd><a href="zip-0206.html">ZIP 206: Deployment of the Blossom Network Upgrade</a></dd>
+<dt id="zip-0218">[zip-0218]</dt>
+<dd><a href="zip-0218.html">ZIP 218: 25-second Block Target Spacing</a></dd>
+<dt id="zip-0308">[zip-0308]</dt>
+<dd><a href="zip-0308.html">ZIP 308: Sprout to Sapling Migration</a></dd>
+<dt id="slowfastblocks">[slowfastblocks]</dt>
+<dd><a href="https://blog.ethereum.org/2015/09/14/on-slow-and-fast-block-times/">On Slow and Fast Block Times</a></dd>
+</dl>
+</section>
+</main>
+<footer>
+<p>Applied Zcash is a community site. Anyone can propose a change. The <a href="https://github.com/appliedzcash/appliedzcash.com">source</a> is on GitHub.</p>
+<p class="licenses">This page is unofficial. It has the license of its source document: <a href="LICENSES.txt">licenses</a>. Code: <a href="https://github.com/appliedzcash/appliedzcash.com/blob/main/LICENSE">0BSD</a>.</p>
+</footer>
+</body>
+</html>

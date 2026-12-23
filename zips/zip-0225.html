@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="ste-source" content="zips/zip-0225.rst@c41951cc43">
+<title>ZIP 225: Version 5 Transaction Format (STE) | Applied Zcash</title>
+<meta name="description" content="ZIP 225: Version 5 Transaction Format, in Simplified Technical English. This page is an unofficial version. The source document is the normative text.">
+<link rel="canonical" href="https://appliedzcash.com/zips/zip-0225.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Applied Zcash">
+<meta property="og:title" content="ZIP 225: Version 5 Transaction Format (STE)">
+<meta property="og:description" content="ZIP 225: Version 5 Transaction Format, in Simplified Technical English. This page is an unofficial version. The source document is the normative text.">
+<meta property="og:url" content="https://appliedzcash.com/zips/zip-0225.html">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:image" content="https://appliedzcash.com/images/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Applied Zcash: build apps on Zcash">
+<meta name="twitter:image:alt" content="Applied Zcash: build apps on Zcash">
+<meta name="theme-color" content="#f6f4ee" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0f1011" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="../images/mark.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../images/apple-touch-icon.png">
+<link rel="stylesheet" href="katex/katex.min.css">
+<script defer src="katex/katex.min.js"></script>
+<script defer src="katex/auto-render.min.js" onload="renderMathInElement(document.body);"></script>
+<script defer src="context.js"></script>
+<link rel="preload" href="../fonts/source-serif-4.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../styles/main.css">
+<script type="module" src="../scripts/site.js"></script>
+</head>
+<body class="ste">
+<a class="skip" href="#main">Go to the content</a>
+<header>
+<a class="site-name" href="../"><svg class="mark" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="1.75" /><circle cx="15.25" cy="15.25" r="2.75" /></svg>Applied Zcash</a>
+<nav><a href="../basics/">Basics</a> <a href="../patterns/">Patterns</a> <a href="../wishlist/">Wishlist</a> <a href="https://github.com/appliedzcash/appliedzcash.com">GitHub</a></nav>
+</header>
+<main id="main">
+<nav aria-label="Breadcrumb">
+<a href="../reference/">Reference</a> / <a href="index.html">ZIPs in Simplified Technical English</a>
+</nav>
+<p class="ste-note">This page is an unofficial Simplified Technical English version of ZIP 225. The <a href="https://zips.z.cash/zip-0225">source ZIP</a> is the normative text. Read the <a href="rules.html">writing rules</a> to understand the marked words.</p>
+
+<h1>ZIP 225: Version 5 Transaction Format</h1>
+
+<pre>ZIP: 225
+Title: Version 5 Transaction Format
+Owners: Daira-Emma Hopwood &lt;daira@jacaranda.org&gt;
+        Jack Grigg &lt;thestr4d@gmail.com&gt;
+        Sean Bowe &lt;ewillbefull@gmail.com&gt;
+        Kris Nuttycombe &lt;kris@nutty.land&gt;
+Original-Authors: Ying Tong Lai
+Status: Final
+Category: Consensus
+Created: 2021-02-28
+License: MIT
+Discussions-To: &lt;https://github.com/zcash/zips/issues/440&gt;</pre>
+
+<section id="terminology">
+<h2>Terminology</h2>
+<p>On this page, STE words are in the place of the BCP 14 key words of the source. Refer to the <a href="rules.html#keywords">key word table</a>.</p>
+<p>The character § is used for references to sections of the Zcash Protocol Specification <a class="ref" href="#protocol">[protocol]</a>.</p>
+</section>
+
+<section id="abstract">
+<h2>Abstract</h2>
+<p>This ZIP contains an update to the Zcash peer-to-peer transaction format. The new format has the data elements that are necessary for the Orchard protocol <a class="ref" href="#protocol">[protocol]</a>.</p>
+<p>The new transaction format has well-bounded regions of the serialized form for each of the existing pools of funds. It also has a new region that contains Orchard-specific elements. This ZIP contains the description of that region.</p>
+<p>This ZIP also depends on, and contains, changes to the computation of these values that are defined in ZIP 244 <a class="ref" href="#zip-0244">[zip-0244]</a>:</p>
+<ul>
+<li><strong>TxId Digest</strong></li>
+<li><strong>Signature Digest</strong></li>
+<li><strong>Authorizing Data Commitment</strong></li>
+</ul>
+</section>
+
+<section id="motivation">
+<h2>Motivation</h2>
+<p>The serialized data elements that are necessary for the new Orchard shielded pool are different from the data elements of any previous Zcash transaction.</p>
+<p>In addition, from the activation of ZIP 244, the serialized transaction format is no longer consensus-critical. At this point, it is reasonable to define a format that is easy to extend in a systematic way in the future. In such a format, the elements that are necessary for the support of a given pool stay separate.</p>
+<aside class="context">
+<p class="context-label">Context</p>
+<p>A v5 transaction has a non-malleable transaction identifier, also when Orchard Actions are absent. Thus a sender can select v5 for this property alone.</p>
+<p class="context-src verbatim">From: <a href="https://www.youtube.com/watch?v=h2OGrjLxfZI">Zcash Brasil, Protocol Study #8: Signatures, Balance, and Binding</a></p>
+</aside>
+</section>
+
+<section id="requirements">
+<h2>Requirements</h2>
+<p>The new format <span class="kw" data-bcp14="must" tabindex="0">must</span> have full support for the Orchard protocol.</p>
+<p><span class="kw" data-bcp14="should" tabindex="0">We recommend that</span> the new format is easy to extend or to prune in the future, to add or to remove value pools.</p>
+<p>The computation of the non-malleable transaction identifier hash <span class="kw" data-bcp14="must" tabindex="0">must</span> include all the new elements except the elements that are evidence of transaction validity.</p>
+<p>The computation of the commitment to authorizing data for a transaction <span class="kw" data-bcp14="must" tabindex="0">must</span> include all the new elements that are evidence of transaction validity.</p>
+</section>
+
+<section id="non-requirements">
+<h2>Non-requirements</h2>
+<p>More general forms of extensibility are not necessary. An example is the definition of a key/value format. With such a format, a parser does not have to know all the components.</p>
+</section>
+
+<section id="specification">
+<h2>Specification</h2>
+<p>All fields in this specification are encoded as little-endian.</p>
+<p>The Zcash transaction format for transaction version 5 is as follows:</p>
+
+<section id="transaction-format">
+<h3>Transaction Format</h3>
+<table>
+<tr><th>Bytes</th><th>Name</th><th>Data Type</th><th>Description</th></tr>
+<tr class="verbatim"><td colspan="4"><strong>Common Transaction Fields</strong></td></tr>
+<tr><td><code>4</code></td><td><code>header</code></td><td><code>uint32</code></td><td>The field contains:<ul><li>The <code>fOverwintered</code> flag (bit 31, always set).</li><li><code>version</code> (bits 30 .. 0): the transaction version.</li></ul></td></tr>
+<tr><td><code>4</code></td><td><code>nVersionGroupId</code></td><td><code>uint32</code></td><td>The version group ID. The value is nonzero. It is specified in § 7.1.2.</td></tr>
+<tr><td><code>4</code></td><td><code>nConsensusBranchId</code></td><td><code>uint32</code></td><td>The consensus branch ID. The value is nonzero. It is constrained in § 7.1.2.</td></tr>
+<tr><td><code>4</code></td><td><code>lock_time</code></td><td><code>uint32</code></td><td>A Unix-epoch UTC time or a block height. It is encoded as in Bitcoin.</td></tr>
+<tr><td><code>4</code></td><td><code>nExpiryHeight</code></td><td><code>uint32</code></td><td>A block height in the range {1 .. 499999999}, or 0. After this block height, the transaction expires. If the value is 0, the transaction does not expire. Refer to <a href="zip-0203.html">ZIP 203</a>.</td></tr>
+<tr class="verbatim"><td colspan="4"><strong>Transparent Transaction Fields</strong></td></tr>
+<tr><td><code>varies</code></td><td><code>tx_in_count</code></td><td><code>compactSize</code></td><td>The number of transparent inputs in <code>tx_in</code>.</td></tr>
+<tr><td><code>varies</code></td><td><code>tx_in</code></td><td><code>tx_in</code></td><td>The transparent inputs. They are encoded as in Bitcoin.</td></tr>
+<tr><td><code>varies</code></td><td><code>tx_out_count</code></td><td><code>compactSize</code></td><td>The number of transparent outputs in <code>tx_out</code>.</td></tr>
+<tr><td><code>varies</code></td><td><code>tx_out</code></td><td><code>tx_out</code></td><td>The transparent outputs. They are encoded as in Bitcoin.</td></tr>
+<tr class="verbatim"><td colspan="4"><strong>Sapling Transaction Fields</strong></td></tr>
+<tr><td><code>varies</code></td><td><code>nSpendsSapling</code></td><td><code>compactSize</code></td><td>The number of Sapling Spend descriptions in <code>vSpendsSapling</code>.</td></tr>
+<tr><td><code>96 * nSpendsSapling</code></td><td><code>vSpendsSapling</code></td><td><code>SpendDescriptionV5[nSpendsSapling]</code></td><td>A sequence of Sapling Spend descriptions. They are encoded as specified in protocol <span class="verbatim">§7.3 ‘Spend Description Encoding and Consensus’</span>.</td></tr>
+<tr><td><code>varies</code></td><td><code>nOutputsSapling</code></td><td><code>compactSize</code></td><td>The number of Sapling Output descriptions in <code>vOutputsSapling</code>.</td></tr>
+<tr><td><code>756 * nOutputsSapling</code></td><td><code>vOutputsSapling</code></td><td><code>OutputDescriptionV5[nOutputsSapling]</code></td><td>A sequence of Sapling Output descriptions. They are encoded as specified in protocol <span class="verbatim">§7.4 ‘Output Description Encoding and Consensus’</span>.</td></tr>
+<tr><td><code>8</code></td><td><code>valueBalanceSapling</code></td><td><code>int64</code></td><td class="verbatim">The net value of Sapling Spends minus Outputs</td></tr>
+<tr><td><code>32</code></td><td><code>anchorSapling</code></td><td><code>byte[32]</code></td><td>A root of the Sapling note commitment tree at some block height in the past.</td></tr>
+<tr><td><code>192 * nSpendsSapling</code></td><td><code>vSpendProofsSapling</code></td><td><code>byte[192 * nSpendsSapling]</code></td><td>The encodings of the zk-SNARK proofs for each Sapling Spend.</td></tr>
+<tr><td><code>64 * nSpendsSapling</code></td><td><code>vSpendAuthSigsSapling</code></td><td><code>byte[64 * nSpendsSapling]</code></td><td>The authorizing signatures for each Sapling Spend.</td></tr>
+<tr><td><code>192 * nOutputsSapling</code></td><td><code>vOutputProofsSapling</code></td><td><code>byte[192 * nOutputsSapling]</code></td><td>The encodings of the zk-SNARK proofs for each Sapling Output.</td></tr>
+<tr><td><code>64</code></td><td><code>bindingSigSapling</code></td><td><code>byte[64]</code></td><td>A Sapling binding signature on the SIGHASH transaction hash.</td></tr>
+<tr class="verbatim"><td colspan="4"><strong>Orchard Transaction Fields</strong></td></tr>
+<tr><td><code>varies</code></td><td><code>nActionsOrchard</code></td><td><code>compactSize</code></td><td>The number of Orchard Action descriptions in <code>vActionsOrchard</code>.</td></tr>
+<tr><td><code>820 * nActionsOrchard</code></td><td><code>vActionsOrchard</code></td><td><code>OrchardAction[nActionsOrchard]</code></td><td>A sequence of Orchard Action descriptions. They are encoded as specified in <span class="verbatim">§7.5 ‘Action Description Encoding and Consensus’</span>.</td></tr>
+<tr><td><code>1</code></td><td><code>flagsOrchard</code></td><td><code>byte</code></td><td>An 8-bit value that contains a set of flags. The order of the flags is from LSB to MSB:<ul><li><code>enableSpendsOrchard</code></li><li><code>enableOutputsOrchard</code></li><li>The remaining bits are set to \(0\!\).</li></ul></td></tr>
+<tr><td><code>8</code></td><td><code>valueBalanceOrchard</code></td><td><code>int64</code></td><td class="verbatim">The net value of Orchard spends minus outputs.</td></tr>
+<tr><td><code>32</code></td><td><code>anchorOrchard</code></td><td><code>byte[32]</code></td><td>A root of the Orchard note commitment tree at some block height in the past.</td></tr>
+<tr><td><code>varies</code></td><td><code>sizeProofsOrchard</code></td><td><code>compactSize</code></td><td>The length in bytes of <code>proofsOrchard</code>. The value is \(2720 + 2272 \cdot \mathtt{nActionsOrchard}\!\).</td></tr>
+<tr><td><code>sizeProofsOrchard</code></td><td><code>proofsOrchard</code></td><td><code>byte[sizeProofsOrchard]</code></td><td>The encoding of the aggregated zk-SNARK proofs for Orchard Actions.</td></tr>
+<tr><td><code>64 * nActionsOrchard</code></td><td><code>vSpendAuthSigsOrchard</code></td><td><code>byte[64 * nActionsOrchard]</code></td><td>The authorizing signatures for each Orchard Action.</td></tr>
+<tr><td><code>64</code></td><td><code>bindingSigOrchard</code></td><td><code>byte[64]</code></td><td>An Orchard binding signature on the SIGHASH transaction hash.</td></tr>
+</table>
+<aside class="context">
+<p class="context-label">Context</p>
+<p>The Orchard proofs are encoded outside the Action descriptions, so the Halo 2 space and performance optimizations for aggregated proofs are easier to use. In a v4 transaction, each Spend description has its own anchor. In a v5 transaction, the anchor of each pool is encoded once, in <code>anchorSapling</code> or <code>anchorOrchard</code>. This anchor applies to all spends of that pool.</p>
+<p class="context-src verbatim">From: <a href="https://www.youtube.com/watch?v=ZmA57p318rI">Zcash Brasil, Protocol Study #4: Transactions Unpacked</a></p>
+</aside>
+<ul>
+<li>The fields <code>valueBalanceSapling</code> and <code>bindingSigSapling</code> are present if and only if \(\mathtt{nSpendsSapling} + \mathtt{nOutputsSapling} &gt; 0\). If <code>valueBalanceSapling</code> is not present, then \(\mathsf{v^{balanceSapling}}\) is defined to be \(0\).</li>
+<li>The field <code>anchorSapling</code> is present if and only if \(\mathtt{nSpendsSapling} &gt; 0\).</li>
+<li>These fields are present if and only if \(\mathtt{nActionsOrchard} &gt; 0\):<ul><li><code>flagsOrchard</code></li><li><code>valueBalanceOrchard</code></li><li><code>anchorOrchard</code></li><li><code>sizeProofsOrchard</code></li><li><code>proofsOrchard</code></li><li><code>bindingSigOrchard</code></li></ul>If <code>valueBalanceOrchard</code> is not present, then \(\mathsf{v^{balanceOrchard}}\) is defined to be \(0\).</li>
+<li>The elements of <code>vSpendProofsSapling</code> and <code>vSpendAuthSigsSapling</code> have a 1:1 correspondence to the elements of <code>vSpendsSapling</code>. These elements <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be in an order such that the proof or signature at a given index is for the <code>SpendDescriptionV5</code> at the same index.</li>
+<li>The elements of <code>vOutputProofsSapling</code> have a 1:1 correspondence to the elements of <code>vOutputsSapling</code>. These elements <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be in an order such that the proof at a given index is for the <code>OutputDescriptionV5</code> at the same index.</li>
+<li>The proofs that are aggregated in <code>proofsOrchard</code>, and the elements of <code>vSpendAuthSigsOrchard</code>, each have a 1:1 correspondence to the elements of <code>vActionsOrchard</code>. These items <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be in an order such that the proof or signature at a given index is for the <code>OrchardAction</code> at the same index.</li>
+<li>For coinbase transactions, the <code>enableSpendsOrchard</code> bit <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be set to \(0\).</li>
+</ul>
+<aside class="context">
+<p class="context-label">Context</p>
+<p>The field <code>valueBalanceSapling</code> and the value \(\mathsf{v^{balanceSapling}}\) have different names on purpose. The field is part of the encoding and can be absent. The value always exists, and it is 0 when the field is absent. The same distinction applies to <code>valueBalanceOrchard</code> and \(\mathsf{v^{balanceOrchard}}\).</p>
+<p class="context-src verbatim">From: <a href="https://www.youtube.com/watch?v=h2OGrjLxfZI">Zcash Brasil, Protocol Study #8: Signatures, Balance, and Binding</a></p>
+</aside>
+<aside class="context">
+<p class="context-label">Context</p>
+<p>In a coinbase transaction, spends of existing transparent, Sprout and Sapling funds are invalid. Through the <code>enableSpendsOrchard</code> rule, this restriction also applies to Orchard funds, because an Action contains both a spend and an output. A security vulnerability can be in only the input side or only the output side of the Action circuit. In that case, the matching flag can be set to 0 in a soft fork, to switch off nonzero-valued transfers on that side.</p>
+<p class="context-src verbatim">From: <a href="https://www.youtube.com/watch?v=U7DUBYfh2Ws">Zcash Brasil, Protocol Study #10: What Zcash Changed from Bitcoin</a></p>
+</aside>
+<p>The encodings of <code>tx_in</code> and <code>tx_out</code> are as in a version 4 transaction. That is, they are the same as in Canopy. The encodings of these items are in the sections that follow:</p>
+<ul>
+<li><code>SpendDescriptionV5</code></li>
+<li><code>OutputDescriptionV5</code></li>
+<li><code>OrchardAction</code></li>
+</ul>
+<p>For Sapling Spends and Outputs, the encoding is different from the encoding in previous versions. The change has two reasons. The first reason is a better separation of two kinds of data. One kind is the description of the effects of the transaction. The other kind is the proofs of those effects and the commitments to those effects. The second reason is symmetry with this separation in the Orchard-related parts of the transaction format.</p>
+</section>
+
+<section id="sapling-spend-description-spenddescriptionv5">
+<h3>Sapling Spend Description (<code>SpendDescriptionV5</code>)</h3>
+<table>
+<tr><th>Bytes</th><th>Name</th><th>Data Type</th><th>Description</th></tr>
+<tr><td><code>32</code></td><td><code>cv</code></td><td><code>byte[32]</code></td><td>A value commitment to the net value of the input note.</td></tr>
+<tr><td><code>32</code></td><td><code>nullifier</code></td><td><code>byte[32]</code></td><td>The nullifier of the input note.</td></tr>
+<tr><td><code>32</code></td><td><code>rk</code></td><td><code>byte[32]</code></td><td>The randomized validating key for the element of spendAuthSigsSapling that is for this Spend.</td></tr>
+</table>
+<p>The encodings of each of these elements are defined in <span class="verbatim">§7.3 ‘Spend Description Encoding and Consensus’</span> of the Zcash Protocol Specification <a class="ref" href="#protocol-spenddesc">[protocol-spenddesc]</a>.</p>
+</section>
+
+<section id="sapling-output-description-outputdescriptionv5">
+<h3>Sapling Output Description (<code>OutputDescriptionV5</code>)</h3>
+<table>
+<tr><th>Bytes</th><th>Name</th><th>Data Type</th><th>Description</th></tr>
+<tr><td><code>32</code></td><td><code>cv</code></td><td><code>byte[32]</code></td><td>A value commitment to the net value of the output note.</td></tr>
+<tr><td><code>32</code></td><td><code>cmu</code></td><td><code>byte[32]</code></td><td>The \(u\!\)-coordinate of the note commitment for the output note.</td></tr>
+<tr><td><code>32</code></td><td><code>ephemeralKey</code></td><td><code>byte[32]</code></td><td>An encoding of an ephemeral Jubjub public key.</td></tr>
+<tr><td><code>580</code></td><td><code>encCiphertext</code></td><td><code>byte[580]</code></td><td>The encrypted contents of the note plaintext.</td></tr>
+<tr><td><code>80</code></td><td><code>outCiphertext</code></td><td><code>byte[80]</code></td><td>The encrypted contents of the byte string that is the concatenation of the transmission key and the ephemeral secret key.</td></tr>
+</table>
+<p>The encodings of each of these elements are defined in <span class="verbatim">§7.4 ‘Output Description Encoding and Consensus’</span> of the Zcash Protocol Specification <a class="ref" href="#protocol-outputdesc">[protocol-outputdesc]</a>.</p>
+</section>
+
+<section id="orchard-action-description-orchardaction">
+<h3>Orchard Action Description (<code>OrchardAction</code>)</h3>
+<table>
+<tr><th>Bytes</th><th>Name</th><th>Data Type</th><th>Description</th></tr>
+<tr><td><code>32</code></td><td><code>cv</code></td><td><code>byte[32]</code></td><td>A value commitment to the net value of the input note minus the output note.</td></tr>
+<tr><td><code>32</code></td><td><code>nullifier</code></td><td><code>byte[32]</code></td><td>The nullifier of the input note.</td></tr>
+<tr><td><code>32</code></td><td><code>rk</code></td><td><code>byte[32]</code></td><td>The randomized validating key for the element of spendAuthSigsOrchard that is for this Action.</td></tr>
+<tr><td><code>32</code></td><td><code>cmx</code></td><td><code>byte[32]</code></td><td>The \(x\!\)-coordinate of the note commitment for the output note.</td></tr>
+<tr><td><code>32</code></td><td><code>ephemeralKey</code></td><td><code>byte[32]</code></td><td>An encoding of an ephemeral Pallas public key.</td></tr>
+<tr><td><code>580</code></td><td><code>encCiphertext</code></td><td><code>byte[580]</code></td><td>The encrypted contents of the note plaintext.</td></tr>
+<tr><td><code>80</code></td><td><code>outCiphertext</code></td><td><code>byte[80]</code></td><td>The encrypted contents of the byte string that is the concatenation of the transmission key and the ephemeral secret key.</td></tr>
+</table>
+<p>The encodings of each of these elements are defined in <span class="verbatim">§7.5 ‘Action Description Encoding and Consensus’</span> of the Zcash Protocol Specification <a class="ref" href="#protocol-actiondesc">[protocol-actiondesc]</a>.</p>
+</section>
+</section>
+
+<section id="alternatives">
+<h2>Alternatives</h2>
+<p>The original version of this ZIP included these Sprout-related fields in the V5 transaction format:</p>
+<ul>
+<li><code>nJoinSplit</code></li>
+<li><code>vJoinSplit</code></li>
+<li><code>joinSplitPubKey</code></li>
+<li><code>joinSplitSig</code></li>
+</ul>
+<p>The Electric Coin Company and Zcash Foundation teams decided to remove these fields from the V5 transaction format. This removal is part of the continuing process of deprecation of the Sprout shielded pool. The removal of these fields has this consequence:</p>
+<ul>
+<li>Migration transactions for the direct movement of funds from the Sprout pool to the Orchard pool are in effect prohibited. Migration transactions from Sprout to Transparent and from Sprout to Sapling are still supported with the V4 transaction format.</li>
+</ul>
+<p>Without these fields, the NU5 network upgrade is less complex in these ways:</p>
+<ul>
+<li>Code for V5 parsing and serialization does not have to take these fields into account.</li>
+<li>These computations of ZIP 244 <a class="ref" href="#zip-0244">[zip-0244]</a> are simpler, because they do not include these fields:<ul><li>The transaction identifier.</li><li>The signature hash.</li><li>The authorizing data commitment.</li></ul></li>
+</ul>
+<p>The removal of these fields has a consequence for the future. If the support for the V4 transaction format is removed, the support for Sprout transactions on the Zcash network also ends in effect. But limited support for migration can possibly be restored with a future ZIP 222 <a class="ref" href="#zip-0222">[zip-0222]</a> extension, or by other means that are not yet determined.</p>
+<aside class="context">
+<p class="context-label">Context</p>
+<p>In a v4 transaction, the anchor of a JoinSplit description can be the output tree state of an earlier JoinSplit in the same transaction. To validate such a chain, a node builds interstitial tree states for the transaction. This validation path applies only to v4 transactions, because JoinSplit descriptions are absent from the v5 format. The specification editor considers this v4 code an attack surface and wants the removal of v4 support.</p>
+<p class="context-src verbatim">From: <a href="https://www.youtube.com/watch?v=ZmA57p318rI">Zcash Brasil, Protocol Study #4: Transactions Unpacked</a></p>
+</aside>
+<p>The original definitions for the transaction fields that were removed are:</p>
+<table>
+<tr class="verbatim"><td colspan="4"><strong>Sprout Transaction Fields</strong></td></tr>
+<tr><td><code>varies</code></td><td><code>nJoinSplit</code></td><td><code>compactSize</code></td><td>The number of JoinSplit descriptions in <code>vJoinSplit</code>.</td></tr>
+<tr><td><code>1698 * nJoinSplit</code></td><td><code>vJoinSplit</code></td><td><code>JSDescriptionGroth16[nJoinSplit]</code></td><td>A sequence of JoinSplit descriptions that use Groth16 proofs. They are encoded as specified in <span class="verbatim">§7.2 ‘JoinSplit Description Encoding and Consensus’</span>.</td></tr>
+<tr><td><code>32</code></td><td><code>joinSplitPubKey</code></td><td><code>byte[32]</code></td><td>An encoding of a JoinSplitSig public validating key.</td></tr>
+<tr><td><code>64</code></td><td><code>joinSplitSig</code></td><td><code>byte[64]</code></td><td>A signature on a prefix of the transaction encoding. The signature is verified with joinSplitPubKey, as specified in <span class="verbatim">§4.11 ‘Non-malleability (Sprout)’</span>.</td></tr>
+</table>
+<ul>
+<li>The <code>joinSplitPubKey</code> and <code>joinSplitSig</code> fields were specified to be present if and only if \(\mathtt{nJoinSplit} &gt; 0\).</li>
+</ul>
+</section>
+
+<section id="reference-implementation">
+<h2>Reference implementation</h2>
+<ul>
+<li><a href="https://github.com/zcash/zcash/pull/5202">https://github.com/zcash/zcash/pull/5202</a> (in <code>zcashd</code>)</li>
+<li><a href="https://github.com/zcash/librustzcash/pull/375">https://github.com/zcash/librustzcash/pull/375</a> (in <code>librustzcash</code>)</li>
+</ul>
+</section>
+
+<section id="references" class="verbatim">
+<h2>References</h2>
+<dl class="refs">
+<dt id="BCP14">[BCP14]</dt>
+<dd><a href="https://www.rfc-editor.org/info/bcp14">Information on BCP 14 — "RFC 2119: Key words for use in RFCs to Indicate Requirement Levels" and "RFC 8174: Ambiguity of Uppercase vs Lowercase in RFC 2119 Key Words"</a></dd>
+<dt id="protocol">[protocol]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf">Zcash Protocol Specification, Version 2021.2.16 or later [NU5 proposal]</a></dd>
+<dt id="protocol-spenddesc">[protocol-spenddesc]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#spenddesc">Zcash Protocol Specification, Version 2021.2.16 [NU5 proposal]. Section 4.4: Spend Descriptions</a></dd>
+<dt id="protocol-outputdesc">[protocol-outputdesc]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#outputdesc">Zcash Protocol Specification, Version 2021.2.16 [NU5 proposal]. Section 4.5: Output Descriptions</a></dd>
+<dt id="protocol-actiondesc">[protocol-actiondesc]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#actiondesc">Zcash Protocol Specification, Version 2021.2.16 [NU5 proposal]. Section 4.6: Action Descriptions</a></dd>
+<dt id="zip-0222">[zip-0222]</dt>
+<dd><a href="zip-0222.html">ZIP 222: Transparent Zcash Extensions</a></dd>
+<dt id="zip-0244">[zip-0244]</dt>
+<dd><a href="zip-0244.html">ZIP 244: Transaction Identifier Non-Malleability</a></dd>
+<dt id="zip-0307">[zip-0307]</dt>
+<dd><a href="zip-0307.html">ZIP 307: Light Client Protocol for Payment Detection</a></dd>
+</dl>
+</section>
+</main>
+<footer>
+<p>Applied Zcash is a community site. Anyone can propose a change. The <a href="https://github.com/appliedzcash/appliedzcash.com">source</a> is on GitHub.</p>
+<p class="licenses">This page is unofficial. It has the license of its source document: <a href="LICENSES.txt">licenses</a>. Code: <a href="https://github.com/appliedzcash/appliedzcash.com/blob/main/LICENSE">0BSD</a>.</p>
+</footer>
+</body>
+</html>

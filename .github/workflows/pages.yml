@@ -24,6 +24,13 @@ jobs:
       - name: Check the shared chrome
         run: python3 tools/check_chrome.py
 
+      - name: Check the ZIPs in Simplified Technical English against their sources
+        run: |
+          git init -q "$RUNNER_TEMP/zips"
+          git -C "$RUNNER_TEMP/zips" fetch -q --depth 1 https://github.com/zcash/zips.git c41951cc43d1f5074fc6821b892692a7f0d85e54
+          git -C "$RUNNER_TEMP/zips" checkout -q FETCH_HEAD
+          python3 tools/ste/check.py --upstream "$RUNNER_TEMP/zips"
+
       - name: Add the wasm32 target
         run: rustup target add wasm32-unknown-unknown
 
@@ -53,7 +60,7 @@ jobs:
         run: |
           mkdir _site
           python3 tools/kind_hubs.py
-          cp -r index.html 404.html robots.txt basics patterns wishlist reference tutorials how-to explanation search plan styles scripts images fonts _site/
+          cp -r index.html 404.html robots.txt basics patterns wishlist reference tutorials how-to explanation search plan zips styles scripts images fonts _site/
           python3 tools/site_index.py _site
           python3 tools/contributors.py _site/index.html
           wasm-bindgen --target web --no-typescript --out-dir _site/wasm \

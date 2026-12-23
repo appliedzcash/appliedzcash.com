@@ -1,0 +1,647 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="ste-source" content="zips/zip-0000.rst@c41951cc43">
+<title>ZIP 0: ZIP Process (STE) | Applied Zcash</title>
+<meta name="description" content="ZIP 0: ZIP Process, in Simplified Technical English. This page is an unofficial version. The source document is the normative text.">
+<link rel="canonical" href="https://appliedzcash.com/zips/zip-0000.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Applied Zcash">
+<meta property="og:title" content="ZIP 0: ZIP Process (STE)">
+<meta property="og:description" content="ZIP 0: ZIP Process, in Simplified Technical English. This page is an unofficial version. The source document is the normative text.">
+<meta property="og:url" content="https://appliedzcash.com/zips/zip-0000.html">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:image" content="https://appliedzcash.com/images/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Applied Zcash: build apps on Zcash">
+<meta name="twitter:image:alt" content="Applied Zcash: build apps on Zcash">
+<meta name="theme-color" content="#f6f4ee" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0f1011" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="../images/mark.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../images/apple-touch-icon.png">
+<link rel="preload" href="../fonts/source-serif-4.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../styles/main.css">
+<script type="module" src="../scripts/site.js"></script>
+</head>
+<body class="ste">
+<a class="skip" href="#main">Go to the content</a>
+<header>
+<a class="site-name" href="../"><svg class="mark" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="1.75" /><circle cx="15.25" cy="15.25" r="2.75" /></svg>Applied Zcash</a>
+<nav><a href="../basics/">Basics</a> <a href="../patterns/">Patterns</a> <a href="../wishlist/">Wishlist</a> <a href="https://github.com/appliedzcash/appliedzcash.com">GitHub</a></nav>
+</header>
+<main id="main">
+<nav aria-label="Breadcrumb">
+<a href="../reference/">Reference</a> / <a href="index.html">ZIPs in Simplified Technical English</a>
+</nav>
+<p class="ste-note">This page is an unofficial Simplified Technical English version of ZIP 0. The <a href="https://zips.z.cash/zip-0000">source ZIP</a> is the normative text. Read the <a href="rules.html">writing rules</a> to understand the marked words.</p>
+
+<h1>ZIP 0: ZIP Process</h1>
+
+<pre>ZIP: 0
+Title: ZIP Process
+Owners: Jack Grigg &lt;thestr4d@gmail.com&gt;
+        Mark Henderson &lt;mark@shieldedlabs.net&gt;
+        Daira-Emma Hopwood &lt;daira@jacaranda.org&gt;
+        Arya &lt;arya@zfnd.org&gt;
+        Marek &lt;marek@zfnd.org&gt;
+        Kris Nuttycombe &lt;kris@nutty.land&gt;
+        Sam H. Smith &lt;sam@shieldedlabs.net&gt;
+        Sean Bowe &lt;sean@bowe.tech&gt;
+        Tal Derei &lt;tal@bowe.tech&gt;
+        Dev Ojha &lt;dev@valargroup.dev&gt;
+Original-Authors: Josh Cincinnati
+                  George Tankersley
+                  Deirdre Connolly
+                  Teor
+                  Aditya Bharadwaj
+                  Conrado Gouvêa
+Credits: Luke Dashjr
+Status: Active
+Category: Process
+Created: 2019-02-16
+License: BSD-2-Clause</pre>
+
+<section id="terminology">
+<h2>Terminology</h2>
+<p>On this page, STE words are in the place of the BCP 14 key words of the source. Refer to the <a href="rules.html#keywords">key word table</a>.</p>
+<p>In this document, the term "network upgrade" has the same meaning as in ZIP 200. <a class="ref" href="#zip-0200">[zip-0200]</a></p>
+</section>
+
+<section id="abstract">
+<h2>Abstract</h2>
+<p>A Zcash Improvement Proposal (ZIP) is a design document. A ZIP contains information for the Zcash community, or the description of a new feature for Zcash or its processes or environment. <span class="kw" data-bcp14="should" tabindex="0">We recommend that</span> the ZIP contains a short technical specification of the feature and a rationale for the feature.</p>
+<p>We intend ZIPs to be the primary mechanism for these functions:</p>
+<ul>
+<li>The proposal of new features.</li>
+<li>The collection of community input on an issue.</li>
+<li>The documentation of the design decisions in Zcash.</li>
+</ul>
+<p>The Owners of the ZIP (usually the authors) are responsible for two tasks: to build consensus in the community, and to document dissenting opinions.</p>
+<p>The ZIPs are text files in a versioned repository. Thus their revision history is the historical record of the feature proposal.</p>
+<p>A part of the basis of this document is the work that Luke Dashjr did with <a href="https://github.com/bitcoin/bips/blob/master/bip-0002.mediawiki">BIP 2</a>.</p>
+</section>
+
+<section id="specification">
+<h2>Specification</h2>
+
+<section id="zip-workflow">
+<h3>ZIP Workflow</h3>
+<p>The start of the ZIP process is a new idea for Zcash. Each potential ZIP <span class="kw" data-bcp14="MUST" tabindex="0">must</span> have Owners. The Owners are one or more persons who do these tasks:</p>
+<ul>
+<li>They write the ZIP in the style and format of the sections below.</li>
+<li>They shepherd the discussions in the applicable forums.</li>
+<li>They try to build community consensus for the idea.</li>
+</ul>
+<p><span class="kw" data-bcp14="should" tabindex="0">We recommend that</span> the Owners first try to find out if the idea is ZIP-able. For small enhancements or patches to one piece of software, standardisation between multiple projects is often not necessary. A ZIP is not necessary for these changes. <span class="kw" data-bcp14="should" tabindex="0">We recommend that</span> these changes are put into the development workflow of the applicable project, with a patch submission to the applicable issue tracker.</p>
+<p>Also, many ideas to change Zcash were proposed and then rejected for different reasons. <span class="kw" data-bcp14="should" tabindex="0">We recommend that</span> the first step is a search of past discussions. The purpose of the search is to see if the idea was considered before and, if so, the issues that occurred in its progression. After the search of past work, the best way to continue is usually to post about the new idea to the <a href="https://forum.zcashcommunity.com/">Zcash Community Forum</a>.</p>
+<p>The public vetting of an idea, before a person writes a ZIP, has a purpose: to save time for the potential Owners and the wider community. The potential Owners can first ask the Zcash community if an idea is original. Then it is less probable that they use too much time on an idea that is certain to be rejected because of earlier discussions. (A search of the internet is not always sufficient.)</p>
+<p>With this step, they can also make sure that the idea is applicable to the full community and not only to the Owners. An idea that seems good to the Owners is not necessarily satisfactory for most persons in most areas where persons use Zcash. But some Owners <span class="kw" data-bcp14="may" tabindex="0">can</span> already have the necessary experience and knowledge of the history of Zcash development. Those Owners can decide if the idea is applicable without this vetting step.</p>
+<p>When the Owners believe that an idea has some chance of acceptance, <span class="kw" data-bcp14="should" tabindex="0">we recommend that</span> they show a ZIP draft to the <a href="https://forum.zcashcommunity.com/">Zcash Community Forum</a>. Thus the Owners have an opportunity to make the ZIP draft complete, with correct formatting and high quality. This applies particularly to first-time submitters. Concerns about the ZIP draft can also be addressed at an early stage, and thus the quantity of rework can be smaller. But for a ZIP draft to be merged, it is <em>not</em> a requirement to address concerns at this stage.</p>
+<p>After a discussion, <span class="kw" data-bcp14="should" tabindex="0">we recommend that</span> the Owners send the ZIP draft to the ZIPs git repository <a class="ref" href="#zips-repo">[zips-repo]</a> as a pull request. This ZIP draft <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be in ZIP style, as in the description below. Its name <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be an alias such as <code>draft-zatoshizakamoto-42millionzec</code> until the ZIP Editors assign a ZIP number to it. (Owners <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> assign ZIP numbers to their own ZIP drafts.)</p>
+<p>Before the Owners send the ZIP draft for review, they have the responsibility to collect community feedback on the initial idea and the ZIP draft. But, where possible, <span class="kw" data-bcp14="should" tabindex="0">we recommend that</span> there are no long open-ended discussions on forums. In some cases, a ZIP becomes necessary for technical or process reasons that are not in doubt. In those cases, it is possible that a forum discussion is not necessary.</p>
+<p>We strongly recommend that one ZIP contains one key proposal or new idea. A ZIP with more focus is usually more successful. If you are not sure, divide your ZIP draft into several ZIP drafts that each have a clear focus.</p>
+<p>When the ZIP draft is complete, the ZIP Editors will do these tasks:</p>
+<ul>
+<li>Assign a number to the ZIP, if that is not already done.</li>
+<li>Assign one or more Categories to the ZIP.</li>
+<li>Merge the pull request into the ZIPs git repository.</li>
+</ul>
+<p>The ZIP Editors will not unreasonably reject a ZIP. Reasons to reject a ZIP include:</p>
+<ul>
+<li>The ZIP is a duplication of effort.</li>
+<li>The ZIP has disregard for formatting rules.</li>
+<li>The ZIP is too unfocused or too broad.</li>
+<li>The ZIP is technically unsound.</li>
+<li>The ZIP does not have satisfactory motivation.</li>
+<li>The ZIP is not in agreement with the Zcash philosophy.</li>
+</ul>
+<p>For a ZIP to be accepted, it <span class="kw" data-bcp14="must" tabindex="0">must</span> be in agreement with some minimum criteria. It <span class="kw" data-bcp14="must" tabindex="0">must</span> be a clear and complete description of the proposed enhancement. The enhancement <span class="kw" data-bcp14="must" tabindex="0">must</span> be a net improvement. The proposed implementation, if applicable, <span class="kw" data-bcp14="must" tabindex="0">must</span> be solid and <span class="kw" data-bcp14="must" tabindex="0">must not</span> add unnecessary complexity to the protocol.</p>
+<p>The Owners <span class="kw" data-bcp14="may" tabindex="0">can</span> update the ZIP draft as necessary in the ZIPs git repository. <span class="kw" data-bcp14="should" tabindex="0">We recommend that</span> the Owners also send updates to ZIP drafts as pull requests.</p>
+
+<section id="zip-numbering-conventions">
+<h4>ZIP Numbering Conventions</h4>
+<p>At this time, the ZIP Editors use these conventions when they assign numbers to ZIPs:</p>
+<ul>
+<li>If a ZIP directly corresponds to a BIP (Bitcoin Improvement Proposal), and there is no number conflict, assign the same number.</li>
+<li>If it has an effect on the consensus layer or the core protocol, assign a number in the range 200..299.</li>
+<li>If it has an effect only on higher layers, but is necessary for interoperability, assign a number in the range 300..399. The interoperability is between node implementations or other parts of the ecosystem.</li>
+<li>If it is specific to an implementation (for example <code>zebra</code> or <code>zcashd</code>), assign a number in the range 400..499.</li>
+<li>If it is about Consensus Process, assign a number in the range 0..9 or 1000..1199.</li>
+<li>If it only contains descriptions of updates to existing ZIPs or the Zcash Protocol Specification, or both, assign a number in the range 2000..2999. (After deployment, those documents will be a complete specification in themselves.)</li>
+<li>Try to assign consecutive numbers to ZIPs that will be deployed together, and to ZIPs that <span class="kw" data-bcp14="should" tabindex="0">we recommend</span> to deploy together. Use a coherent reading order. (The conventions above have priority.)</li>
+</ul>
+<p>The ZIP Editors can change these conventions by consensus.</p>
+</section>
+
+<section id="transferring-zip-ownership">
+<h4>Transferring ZIP Ownership</h4>
+<p>It is sometimes necessary to transfer ownership of ZIPs to a new Owner. In general, we prefer to keep the original Owner as a co-Owner of the transferred ZIP, but the original Owner makes that decision.</p>
+<p>A good reason to transfer ownership is one of these:</p>
+<ul>
+<li>The original Owner no longer has the time or the interest to update the ZIP or to follow through with the ZIP process.</li>
+<li>The original Owner disappeared from the internet (that is, the Owner is unreachable or does not reply to email).</li>
+</ul>
+<p>A bad reason to transfer ownership is that you do not agree with the direction of the ZIP. We try to build consensus for a ZIP. But if that is not possible, you can always send a competing ZIP.</p>
+<p>If you want to take ownership of a ZIP, send a message to ask to take over. Address the message to all of the current Owners and the ZIP Editors. If the Owners proposed for removal do not reply in a timely manner, the ZIP Editors and any remaining current Owners will make a decision. (Such decisions <span class="kw" data-bcp14="may" tabindex="0">can</span> be reversed.)</p>
+<p>If an author of a ZIP is no longer an Owner, <span class="kw" data-bcp14="SHOULD" tabindex="0">we recommend that</span> an Original-Authors: field is added to the ZIP metadata. This field contains the original authorship (without email addresses). This recommendation does not apply if the original authors request differently.</p>
+</section>
+
+<section id="zip-editors">
+<h4>ZIP Editors</h4>
+<p>The current ZIP Editors are:</p>
+<ul>
+<li>Jack Grigg, Daira-Emma Hopwood, and Kris Nuttycombe in their individual capacities.</li>
+<li>Arya and Marek, associated with the Zcash Foundation.</li>
+<li>Mark Henderson and Sam H. Smith, associated with Shielded Labs.</li>
+<li>Sean Bowe and Tal Derei, associated with Project Tachyon.</li>
+<li>Dev Ojha, associated with Valar Group.</li>
+</ul>
+<p>You can send email to all of them at <a href="mailto:zips@z.cash">zips@z.cash</a>. The current design of the ZIP Process has this condition: there are always a minimum of two ZIP Editors, and a minimum of one is from the Zcash Foundation.</p>
+<p>ZIP Editors <span class="kw" data-bcp14="MUST" tabindex="0">must</span> declare any potential or perceived conflict of interest that they have in relation to their responsibilities as ZIP Editors.</p>
+<p>Daira-Emma Hopwood declares a conflict of interest, because ze is a ZIP Editor and also Head of Research and Assurance at Zcash Open Development Lab. Ze will try to make the disadvantages of that combination of roles as small as possible. In particular, ze commits to resign from the ZIP Editor role after the deployment of Zcash Shielded Assets. This applies if ze is still, at that time, in a management role at a company with primary involvement in the development of Zcash.</p>
+<p>Sean Bowe declares a potential conflict of interest between the role of ZIP Editor and the role of maintainer of Zakura. Zakura is a Zcash consensus full node implementation.</p>
+<p>ZIP Editors <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be publicly transparent about any external influence or constraints on their actions as ZIP Editors. This applies to influence or constraints that a party placed on those actions, and to those that a party tried to place. (This includes influence or constraints from Zcash Foundation, Shielded Labs, or other organizations that the ZIP Editors are associated with.) This rule applies if the influence or constraint has an effect on those actions, and also if it has no effect. <span class="kw" data-bcp14="should" tabindex="0">Do not interpret</span> this as a requirement for ZIP Editors to reveal knowledge of undisclosed security vulnerabilities or mitigations.</p>
+<p>The current ZIP Editors <span class="kw" data-bcp14="may" tabindex="0">can</span> select additional ZIP Editors by consensus, with the consent of the selected persons.</p>
+<p>The current ZIP Editors <span class="kw" data-bcp14="may" tabindex="0">can</span> remove or replace a ZIP Editor by consensus. But if the other ZIP Editors have consensus, a ZIP Editor cannot prevent their own removal.</p>
+<p>Any ZIP Editor can resign. To resign, the ZIP Editor informs the other ZIP Editors in writing.</p>
+<p>Each time the ZIP Editors change, <span class="kw" data-bcp14="SHOULD" tabindex="0">we recommend that</span> the new ZIP Editors do these tasks:</p>
+<ul>
+<li>Do a review of this ZIP to make sure that it is in agreement with current practice.</li>
+<li>Update the Owners of this ZIP.</li>
+<li>Do a review of access to the <a href="https://github.com/zcash/zips">ZIPs git repository</a>.</li>
+<li>Update the &lt;<a href="mailto:zips@z.cash">zips@z.cash</a>&gt; email alias.</li>
+<li>Invite new ZIP Editors to the Zcash Community Forum, and the #zips channel on Discord.</li>
+</ul>
+<p>When the last review of this ZIP is 12 months old or more, <span class="kw" data-bcp14="SHOULD" tabindex="0">we recommend that</span> the ZIP Editors do a review of it again. The purpose is to make sure that it is in agreement with current practice. (This applies if the last review was a response to a ZIP Editor change, and also if it was not.)</p>
+</section>
+
+<section id="zip-editor-responsibilities">
+<h4>ZIP Editor Responsibilities</h4>
+<p>The ZIP Editors subscribe to the <a href="https://forum.zcashcommunity.com/">Zcash Community Forum</a>.</p>
+<p><span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> each new ZIP draft is sent as a "pull request" to the ZIPs git repository <a class="ref" href="#zips-repo">[zips-repo]</a>. <span class="kw" data-bcp14="SHOULD NOT" tabindex="0">We recommend that</span> it does not contain a ZIP number, unless the ZIP Editors assigned one before. <span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> the ZIP content is in reStructuredText <a class="ref" href="#rst">[rst]</a> or Markdown <a class="ref" href="#markdown">[markdown]</a> format. The initial value of the Status field <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be Draft. The pull request <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> include generated HTML.</p>
+<p>For each new ZIP draft that the ZIP Editors receive, <span class="kw" data-bcp14="SHOULD" tabindex="0">we recommend that</span> they do these tasks:</p>
+<ul>
+<li>Read the ZIP draft to see if it is ready: sound and complete. The ideas <span class="kw" data-bcp14="must" tabindex="0">must</span> be technically sensible, even if their acceptance does not seem probable. Refer to <a href="#reviewing-a-zip">Reviewing a ZIP</a> below for more detail.</li>
+<li>Make sure that the Title, Category, and other metadata fields are accurate for the content.</li>
+<li>Make sure that a pull request for the ZIP draft is in the ZIPs git repository <a class="ref" href="#zips-repo">[zips-repo]</a>.</li>
+<li>Make sure that an announcement of the ZIP draft is on the Zcash Community Forum and the <code>#zips</code> channel of the Zcash R&amp;D Discord.</li>
+<li>Make sure that the licensing terms are acceptable for ZIPs.</li>
+</ul>
+<p>For proposals to revise an existing ZIP, <span class="kw" data-bcp14="SHOULD" tabindex="0">we recommend that</span> the ZIP Editors do these tasks:</p>
+<ul>
+<li>Read the proposed change to see if it is ready: sound, complete, and non-disruptive to the existing deployments of the ZIP, if there are any. Refer to <a href="#reviewing-a-zip">Reviewing a ZIP</a> below for more detail.</li>
+<li>Some proposed changes primarily have an effect on already-deployed aspects of the Zcash consensus protocol. <span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> such changes are specified in an "Update ZIP" that contains a description of the changes to make. This is in the place of a pull request that contains direct changes to the existing ZIPs or the Zcash Protocol Specification. The ZIP Editors can decide that an Update ZIP is not necessary for compatible changes or clarifications.</li>
+<li>If an existing ZIP will change, make sure that the Title, Category, and other metadata fields are still accurate for the changed content.</li>
+<li>If the ZIP has a Change History section, make sure that its update is accurate. If it has none, consider if the ZIP is a "living ZIP", and if a Change History section is an advantage.</li>
+<li>Make sure that the update is in the ZIPs git repository <a class="ref" href="#zips-repo">[zips-repo]</a> as a pull request.</li>
+<li>A proposed update can be substantive and not only editorial. If so, make sure that an announcement of it is on the Zcash Community Forum and the <code>#zips</code> channel of the Zcash R&amp;D Discord.</li>
+<li>Make sure that the licensing terms are still acceptable for ZIPs.</li>
+</ul>
+<p>Announcements of new ZIP drafts and updated ZIPs are a help for transparency. They are also an encouragement for timely community engagement and feedback. <span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> such announcements clearly contain the ZIP number, the title, and a short summary.</p>
+<p>After acceptance of an Update ZIP, the ZIP Editors have the responsibility to apply its changes to any existing specifications. But the ZIP Editors <span class="kw" data-bcp14="MUST" tabindex="0">must</span> do this only after the Status of the Update ZIP is at least Proposed.</p>
+<p>When the ZIP Editors apply an Update ZIP, they also add these items to each updated document:</p>
+<ul>
+<li>The References entries for the citations in the applied text, if these entries are to the Zcash Protocol Specification or to ZIPs.</li>
+<li>A Change History entry, if the document has a Change History section.</li>
+</ul>
+<p>It is not necessary for the Update ZIP to contain a description of these items. The Update ZIP <span class="kw" data-bcp14="MUST" tabindex="0">must</span> contain any other reference that is necessary for the applied text, such as one to a third-party document.</p>
+<p>If a new Revision is added to a ZIP, then the name of its original deployment is Revision 0. In some cases, the Revisions of a ZIP <span class="kw" data-bcp14="may" tabindex="0">can</span> have different deployment Status. This is visible in the Status field. Refer to <a href="#zip-status-field">ZIP Status Field</a> below.</p>
+<p>The ZIP Editors are also generally responsible for administration and access control of the ZIPs git repository <a class="ref" href="#zips-repo">[zips-repo]</a>.</p>
+</section>
+
+<section id="reviewing-a-zip">
+<h4>Reviewing a ZIP</h4>
+<p>Any ZIP Editor can suggest changes to a ZIP. These suggestions are the opinion of the individual ZIP Editor. The expectation is that each technical or process review that ZIP Editors do is independent of their contractual or other relationships.</p>
+<p>The Owners are free to clarify, change, or refuse suggestions from ZIP Editors. If the ZIP Editors make a change to a ZIP and the Owners object to it, the ZIP Editors <span class="kw" data-bcp14="MUST" tabindex="0">must</span> do one of these: revert the change, or give a public rationale for the decision to override the objection.</p>
+<p>Examples of reasons to override an objection are that the change is necessary for one of these purposes:</p>
+<ul>
+<li>To document the deployment status of the ZIP accurately.</li>
+<li>To call attention to a security or privacy issue, or to significant community opposition.</li>
+<li>To enforce a process requirement of this ZIP or a different ZIP.</li>
+</ul>
+<p>If it is found later that a previous publication or update was made in violation of a process requirement, the ZIP Editors <span class="kw" data-bcp14="MAY" tabindex="0">can</span> revert it.</p>
+<p><span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> any changes to a ZIP by the ZIP Editors are communicated to the Owners.</p>
+<p>Usually, the ZIP Editors suggest changes in two phases:</p>
+<ul>
+<li><code>content review</code>: multiple ZIP Editors discuss the ZIP draft or update, and suggest changes to the overall content. This is a "big picture" review.</li>
+<li><code>format review</code>: two ZIP Editors do a detailed review of the structure and format of the ZIP draft. With this review, they make sure that the ZIP draft is consistent with other Zcash specifications.</li>
+</ul>
+<p><span class="kw" data-bcp14="should" tabindex="0">We recommend that</span> the ZIP Editors identify general weaknesses in the ZIP draft in the content review. These weaknesses can include:</p>
+<ul>
+<li>Insufficient or unclear motivation.</li>
+<li>Unclear, under-documented, or missing privacy implications.</li>
+<li>Significant objectives of the ZIP draft that are not clearly documented in the <code>Requirements</code> section.</li>
+<li>Missing trust assumptions.</li>
+<li>Security risks that are insufficiently addressed.</li>
+<li>Unaddressed backward compatibility issues.</li>
+</ul>
+<p>Also, ZIP Editors <span class="kw" data-bcp14="may" tabindex="0">can</span> ask community security or privacy experts for input on proposals that have significant implications.</p>
+<p>Note that a review of proposals for security, correctness, or implementability is not the primary responsibility of the ZIP Editors.</p>
+<p>If the ZIP draft is not ready, <span class="kw" data-bcp14="SHOULD" tabindex="0">we recommend that</span> the ZIP Editors make suggestions to the Owners for the revision of the ZIP draft.</p>
+<p>Some pull requests contain only updates to ZIP drafts that the creator of the pull request owns. If such a pull request is free from spam, abusive or malicious content, and other such items, <span class="kw" data-bcp14="SHOULD" tabindex="0">we recommend that</span> the ZIP Editors approve it. A substantive editorial review is not necessary for this approval. Thus the Owners can merge their changes into the <code>main</code> branch almost at will.</p>
+<p>If changes to a ZIP draft are merged into <code>main</code>, an issue to track the ZIP draft <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be opened, if none is open. In this situation, <span class="kw" data-bcp14="SHOULD" tabindex="0">we recommend that</span> the applicable unresolved suggestions or comments are moved to this issue. The applicable ones are those that it is necessary to address before the ZIP draft can become a numbered ZIP.</p>
+<p>If the ZIP draft is not ready, the ZIP Editors will send it back to the Owners for revision, with specific instructions. The current ZIP Editors make this decision by consensus.</p>
+<p><span class="kw" data-bcp14="should" tabindex="0">We recommend that</span> the format review generally occurs after the content review feedback is addressed. The purpose is to prevent unnecessary document churn or merge conflicts.</p>
+<p>When a ZIP draft is ready, the ZIP Editors will do these tasks:</p>
+<ul>
+<li>Make sure that the ZIP draft has a unique ZIP number in the pull request.</li>
+<li>Regenerate the related HTML documents, if this is necessary.</li>
+<li>Remove Draft status and merge the pull request.</li>
+</ul>
+<p>The ZIP Editors monitor ZIP changes and update ZIP headers as applicable.</p>
+</section>
+
+<section id="rejecting-a-zip-or-update">
+<h4>Rejecting a ZIP or update</h4>
+<p>The ZIP Editors <span class="kw" data-bcp14="MAY" tabindex="0">can</span> reject a new ZIP draft or an update to an existing ZIP, by consensus among the current ZIP Editors. A rejection can have any of these reasons as its basis:</p>
+<ul>
+<li>It is a violation of the Zcash Code of Conduct <a class="ref" href="#conduct">[conduct]</a>.</li>
+<li>It appears too unfocused or too broad.</li>
+<li>It is a duplication of effort in other ZIPs and does not have sufficient technical justification. (But alternative proposals to address similar or overlapping problems are not excluded for this reason.)</li>
+<li>It has manifest security flaws. (These include an unrealistic dependence on user vigilance to prevent security weaknesses.)</li>
+<li>It does not contain adequate consideration of privacy implications.</li>
+<li>It has disregard for compatibility with the existing Zcash block chain or ecosystem.</li>
+<li>It is manifestly unimplementable.</li>
+<li>It includes buggy code, pseudocode, or algorithms.</li>
+<li>It is a manifest violation of common expectations of a significant part of the Zcash community.</li>
+<li>Its update to a ZIP status, or its lack of a necessary status update, is inconsistent with the requirements in <a href="#specification-of-status-workflow">Specification of Status Workflow</a>.</li>
+<li>For a Proposed, Active, Implemented, or Final ZIP, the update contains a substantive change that has significant community opposition.</li>
+<li>It is dependent on a patent that can be an obstacle to adoption of the ZIP.</li>
+<li>It includes commercial advertising or spam.</li>
+<li>It has disregard for formatting rules.</li>
+<li>It contains non-editorial edits to previous entries in the Change History of a ZIP, if there is one.</li>
+<li>An update to an existing ZIP contains an extension or change of its scope that is better handled as a separate ZIP.</li>
+<li>A new ZIP draft has a category that is not in agreement with its content. Or an update contains a change of a ZIP to an inappropriate category.</li>
+<li>It is a violation of any specific "<span class="kw" data-bcp14="MUST" tabindex="0">must</span>" or "<span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span>" rule in this document.</li>
+<li>The expressed political views of an Owner of the document are hostile to the Zcash Code of Conduct <a class="ref" href="#conduct">[conduct]</a>. (The removal of that Owner by an update is an exception.)</li>
+<li>The stated Owners of the ZIP did not authorize it.</li>
+<li>It contains the removal of an Owner without the consent of that Owner. (An exception is a removal for a reason that is directly related to a breach of the Code of Conduct by that Owner.)</li>
+<li>It is a violation of a conformance requirement of any Active Process ZIP (including this ZIP).</li>
+</ul>
+<p>The ZIP Editors <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> unreasonably deny publication of a ZIP draft or update that is not in violation of any of these criteria. If they refuse a ZIP draft or update, they <span class="kw" data-bcp14="MUST" tabindex="0">must</span> give an explanation of the criteria that were violated. As an exception, spam <span class="kw" data-bcp14="may" tabindex="0">can</span> be deleted without an explanation.</p>
+</section>
+
+<section id="communicating-with-the-zip-editors">
+<h4>Communicating with the ZIP Editors</h4>
+<p>Send all ZIP-related communications by one of these methods:</p>
+<ul>
+<li>By email to &lt;<a href="mailto:zips@z.cash">zips@z.cash</a>&gt;.</li>
+<li>By an issue that you open on the <a href="https://github.com/zcash/zips/issues">ZIPs issue tracker</a>.</li>
+<li>By a message in the <a href="https://discord.com/channels/809218587167293450/809251050741170187">#zips channel on the Zcash R&amp;D Discord</a>.</li>
+</ul>
+<p><strong><span class="kw" data-bcp14="should" tabindex="0">Obey</span> the Zcash Code of Conduct in all communications</strong> <a class="ref" href="#conduct">[conduct]</a>.</p>
+</section>
+
+<section id="zip-editor-meeting-practices">
+<h4>ZIP Editor Meeting Practices</h4>
+<p><span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> the ZIP Editors meet at regular intervals to do a review of draft changes to ZIPs. The current ZIP Editors agree on meeting times by consensus. A ZIP Editor meeting can be held even if some ZIP Editors are not available. But <span class="kw" data-bcp14="SHOULD" tabindex="0">we recommend that</span> all ZIP Editors are informed of significant decisions that are likely to be made at future meetings.</p>
+<p>The ZIP Editors will appoint a ZIP Secretary. This can be a shared role or a rotating role. The ZIP Secretary will do these tasks:</p>
+<ul>
+<li>Share a draft agenda with the ZIP Editors a minimum of 24 hours before each ZIP Editor meeting.</li>
+<li>Share draft minutes of significant decisions with the ZIP Editors in the week after the ZIP Editor meeting.</li>
+<li>Share significant ZIP changes on the Zcash Community Forum. These include significant changes of status (in particular, progression of a ZIP to Proposed status).</li>
+</ul>
+<p>If the draft agenda is empty, any ZIP Editor <span class="kw" data-bcp14="MAY" tabindex="0">can</span> send agenda items, or suggest the cancellation of the meeting.</p>
+</section>
+</section>
+
+<section id="zip-format-and-structure">
+<h3>ZIP format and structure</h3>
+<p><span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> the format of ZIPs is reStructuredText <a class="ref" href="#rst">[rst]</a>, Markdown <a class="ref" href="#markdown">[markdown]</a>, or LaTeX <a class="ref" href="#latex">[latex]</a>. A ZIP in LaTeX <span class="kw" data-bcp14="MUST" tabindex="0">must</span> have a <code>Makefile</code> to build (at least) a PDF version of the document.</p>
+<p><span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> each ZIP has these parts:</p>
+<dl>
+<dt>Preamble</dt>
+<dd>Headers that contain metadata about the ZIP. (Refer to <a href="#zip-header-preamble">ZIP header preamble</a> below.) The licensing terms are in the License field of the preamble. These terms <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be acceptable in accordance with <a href="#zip-licensing">the ZIP licensing requirements</a>.</dd>
+<dt>Terminology</dt>
+<dd>Definitions of technical or non-obvious terms in the document.</dd>
+<dt>Abstract</dt>
+<dd>
+<p><span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> the abstract is a short summary (approximately 200 words) with a clear description of these items:</p>
+<ul>
+<li>The issue that is addressed in the ZIP.</li>
+<li>The proposed solution.</li>
+<li>The intended outcome.</li>
+</ul>
+<p>The ZIP <span class="kw" data-bcp14="MUST" tabindex="0">must</span> stay complete without the abstract.</p>
+<p><span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> the abstract, as far as practical, contains sufficient context for readers to understand these points quickly:</p>
+<ul>
+<li>What the ZIP is about.</li>
+<li>Why it is important.</li>
+<li>How it fits into the wider Zcash ecosystem.</li>
+</ul>
+<p>In addition to the summary of the technical content, <span class="kw" data-bcp14="SHOULD" tabindex="0">we recommend that</span> the abstract contains a short mention of any significant privacy implications. <span class="kw" data-bcp14="should" tabindex="0">We recommend that</span> the abstract is not vague or too generic. <span class="kw" data-bcp14="should" tabindex="0">We recommend that</span> it is an accurate, high-level summary of the ZIP. From such a summary, reviewers can understand the key ideas and potential implications although they do not read the full document.</p>
+</dd>
+<dt>Motivation</dt>
+<dd>The motivation is critical for ZIPs whose purpose is to change the Zcash protocol. <span class="kw" data-bcp14="should" tabindex="0">We recommend that</span> it contains a clear explanation of why the existing protocol is inadequate for the problem that is solved in the ZIP.</dd>
+<dt>Privacy Implications</dt>
+<dd>
+<p>Some ZIPs contain trade-offs or assumptions that can have an effect on the privacy of Zcash users or protocol participants. <span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> such a ZIP has this section. This section is not part of the Specification. Thus conformance requirements on implementations or processes <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> be directly included or duplicated in it. Instead, it contains a high-level overview of the privacy implications that <span class="kw" data-bcp14="may" tabindex="0">can</span> be necessary to consider for deployment of the ZIP.</p>
+<p>For example, the contents of this section can include:</p>
+<ul>
+<li>Trust assumptions with an effect on privacy that are introduced or changed by the ZIP.</li>
+<li>Privacy trade-offs or changes to anonymity guarantees.</li>
+<li>Potential data leakage (for example, from metadata, timing, or usage patterns).</li>
+<li>Exposure to known or novel privacy attack vectors.</li>
+</ul>
+<p><span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> any applicable threat models are considered in the ZIP. A ZIP can contain new privacy-relevant assumptions or risks that are not addressed at this time. For such a ZIP, <span class="kw" data-bcp14="SHOULD" tabindex="0">we recommend that</span> updates to those threat models are proposed.</p>
+<p>A change can have an effect on how wallets create, interpret, or expose transaction data, or can be a change to user-facing protocol behavior. For such a change, <span class="kw" data-bcp14="SHOULD" tabindex="0">we recommend that</span> the implications for user privacy in that context are assessed in the ZIP.</p>
+</dd>
+<dt>Requirements</dt>
+<dd>This section contains a description of the high-level goals that <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be achieved with the Specification. This section <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> itself include conformance requirements. Thus it is possible to do a consistency check that the specified content is in agreement with the Requirements.</dd>
+<dt>Specification</dt>
+<dd><span class="kw" data-bcp14="should" tabindex="0">We recommend that</span> the technical specification contains a description of the interface and semantics of any new feature. <span class="kw" data-bcp14="should" tabindex="0">We recommend that</span> the specification has sufficient detail for competing, interoperable implementations to be possible for any of the current Zcash platforms.</dd>
+<dt>Rationale</dt>
+<dd>
+<p>The rationale is an addition to the specification. It contains the motivation for the design and the reasons for particular design decisions. <span class="kw" data-bcp14="should" tabindex="0">We recommend that</span> it contains a description of the alternative designs that were considered and of related work. <span class="kw" data-bcp14="should" tabindex="0">We recommend that</span> the rationale contains evidence of consensus in the community and a discussion of important objections or concerns that were raised during discussion.</p>
+<p>For longer ZIPs, it can be easier to put inline Rationale subsections at different points in the Specification part. With this approach, <span class="kw" data-bcp14="should" tabindex="0">annotate</span> the content of these subsections with HTML tags to make it collapsible. (Thus the rationale is available for review but is not an obstacle to a reader of the specification.) This syntax is available for ZIPs in Markdown (note the newline after the <code>&lt;summary&gt;</code> tag):</p>
+<pre># Specification
+
+## Foobar
+
+Important details.
+
+&lt;details&gt;
+&lt;summary&gt;
+
+### Rationale for foobar
+&lt;/summary&gt;
+
+Important but hidden rationale!
+&lt;/details&gt;</pre>
+<p>This syntax is available for ZIPs in reStructuredText:</p>
+<pre>Specification
+=============
+
+Foobar
+------
+
+Important details.
+
+Rationale for foobar
+''''''''''''''''''''
+
+.. raw:: html
+
+   &lt;details&gt;
+   &lt;summary&gt;Click to show/hide&lt;/summary&gt;
+
+Important but hidden rationale!
+
+.. raw:: html
+
+   &lt;/details&gt;</pre>
+</dd>
+<dt>Reference implementation</dt>
+<dd>Literal code that implements the specification of the ZIP, or a link to the reference implementation of that specification, or the two together. The reference implementation <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be complete before any ZIP has status “Implemented” or “Final”. But it is generally not necessary for it to be complete before the ZIP is accepted into “Proposed”.</dd>
+<dt>Change History</dt>
+<dd>
+<p>A list of dates. Each date has details of any semantic changes to the ZIP (not editorial changes). This section is <span class="kw" data-bcp14="OPTIONAL" tabindex="0">optional</span>. If it is present, the Preamble <span class="kw" data-bcp14="MUST" tabindex="0">must</span> include a Last-Updated field.</p>
+<p><span class="kw" data-bcp14="RECOMMENDED" tabindex="0">We recommend that</span> "living ZIPs" include this section. (These are Released ZIPs that have semantic changes after their initial transition out of Draft.) If semantic changes are made to a ZIP with a Change History section, the Change History section and Last-Updated field <span class="kw" data-bcp14="MUST" tabindex="0">must</span> also be updated.</p>
+</dd>
+</dl>
+
+<section id="zip-stubs">
+<h4>ZIP stubs</h4>
+<p>A ZIP stub is a record that the ZIP Editors reserved a number for a ZIP that is in development. A ZIP stub is not a ZIP. But it exists in the ZIPs git repository <a class="ref" href="#zips-repo">[zips-repo]</a> at the path of the corresponding ZIP. That path will be used for the corresponding ZIP if and when it is published. A ZIP stub has only a preamble. The value of the Status field in the preamble <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be Reserved.</p>
+<p>ZIP stubs can be added and removed, or replaced by the corresponding ZIP, at the discretion of the ZIP Editors. If a ZIP stub is removed, then its number <span class="kw" data-bcp14="MAY" tabindex="0">can</span> be used again, possibly for a fully different ZIP.</p>
+</section>
+
+<section id="zip-header-preamble">
+<h4>ZIP header preamble</h4>
+<p>The first part of each ZIP or ZIP stub <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be an RFC 822-style header preamble. For ZIPs and ZIP stubs in reStructuredText, the representation is as follows: <code>::</code> on the first line, then a blank line, then the preamble with an indent of 2 spaces.</p>
+<p>A ZIP <span class="kw" data-bcp14="REQUIRED" tabindex="0">must</span> have these header fields:</p>
+<pre>ZIP:
+Title:
+Owners:
+Status:
+Category:
+Created:
+License:</pre>
+<p>These additional header fields are <span class="kw" data-bcp14="OPTIONAL" tabindex="0">optional</span> for ZIPs:</p>
+<pre>Credits:
+Original-Authors:
+Discussions-To:
+Pull-Request:
+Last-Updated:
+Obsoleted-By:
+Updated-By:
+Obsoletes:
+Updates:</pre>
+<p>For a ZIP stub, the only fields that it <span class="kw" data-bcp14="REQUIRED" tabindex="0">must</span> have are ZIP:, Title:, Status:, and Category:. Usually, the other fields applicable to ZIP stubs are Credits:, Discussions-To: and Pull-Request:. These fields are <span class="kw" data-bcp14="OPTIONAL" tabindex="0">optional</span>.</p>
+<p>The Owners header contains the names and email addresses of all the Owners of the ZIP. <span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> the format of the Owners header value is:</p>
+<pre>Random J. User &lt;address@dom.ain&gt;</pre>
+<p>If there are multiple Owners, <span class="kw" data-bcp14="should" tabindex="0">put</span> each Owner on a separate line.</p>
+<p><span class="kw" data-bcp14="SHOULD NOT" tabindex="0">We recommend that</span> Credits: and Original-Authors: fields do not include email addresses.</p>
+<p>The "Owners", "Credits", and "Original-Authors" headers always have these plural spellings. This applies even if there is only one Owner, one person to be credited, or one original author.</p>
+<p>While a ZIP is in public discussions (usually during the initial Draft phase), a Discussions-To header will contain the URL where the ZIP is discussed. No Discussions-To header is necessary if the ZIP is discussed privately with the Owner.</p>
+<p>The Pull-Request header, if present, contains a URL to a pull request for the ZIP.</p>
+<p>The Category header contains the type of ZIP, as described in <a href="#zip-categories">ZIP categories</a>. Multiple categories <span class="kw" data-bcp14="MAY" tabindex="0">can</span> be specified, with " <code>/</code> " as the separator.</p>
+<p>The Created header contains the submission date of the ZIP. <span class="kw" data-bcp14="should" tabindex="0">Write</span> dates in yyyy-mm-dd format, for example 2001-08-14.</p>
+<p>For ZIPs in reStructuredText, <span class="kw" data-bcp14="SHOULD" tabindex="0">we recommend that</span> URLs in header fields are surrounded by <code>&lt;</code> <code>&gt;</code>. Then the link is rendered correctly.</p>
+</section>
+
+<section id="auxiliary-files">
+<h4>Auxiliary Files</h4>
+<p>ZIPs <span class="kw" data-bcp14="may" tabindex="0">can</span> include auxiliary files such as diagrams. <span class="kw" data-bcp14="should" tabindex="0">Put</span> auxiliary files in a subdirectory for that ZIP. That is, for any ZIP that has more than one file, <span class="kw" data-bcp14="SHOULD" tabindex="0">we recommend that</span> all of the files are in a subdirectory named zip-XXXX.</p>
+</section>
+</section>
+
+<section id="zip-categories">
+<h3>ZIP categories</h3>
+<p>Each ZIP is in one or more of these categories, as specified in the Category header:</p>
+<dl>
+<dt>Consensus</dt>
+<dd>Rules that have an effect on the consensus protocol that all Zcash implementations obey.</dd>
+<dt>Standards</dt>
+<dd>Non-consensus changes that have an effect on most or all Zcash implementations, or on the interoperability of applications that use Zcash.</dd>
+<dt>Process</dt>
+<dd>A Process ZIP contains the description of a process related to Zcash, or a proposal for a change to (or an event in) a process. Process ZIPs <span class="kw" data-bcp14="may" tabindex="0">can</span> contain a proposal for an implementation, but not a proposal for an implementation in the Zcash codebase. Community consensus is often necessary for them. Process ZIPs are different from Informational ZIPs: they are more than recommendations, and users are usually not free to ignore them. Examples include procedures, guidelines, changes to the decision-making process, and changes to the tools or environment used in Zcash development.</dd>
+<dt>Consensus Process</dt>
+<dd>A subcategory of Process ZIP. It contains the specification of requirements and processes. These are to be realized by one or more Consensus ZIPs, by social consensus of the Zcash community, or by the two together.</dd>
+<dt>Informational</dt>
+<dd>An Informational ZIP contains the description of non-consensus Zcash design issues, or general guidelines or information for the Zcash community. These ZIPs are not necessarily a Zcash community consensus or recommendation. Thus users and implementors are free to ignore Informational ZIPs or to follow their advice.</dd>
+<dt>Network</dt>
+<dd>Specifications of peer-to-peer networking behaviour.</dd>
+<dt>RPC</dt>
+<dd>Specifications of the RPC interface that <code>zebra</code> or <code>zcashd</code> nodes supply.</dd>
+<dt>Wallet</dt>
+<dd>Specifications that have an effect on wallets (for example, non-consensus changes to how transactions, addresses, and other items are created or interpreted).</dd>
+<dt>Ecosystem</dt>
+<dd>Specifications that are useful to the Zcash ecosystem in other ways.</dd>
+</dl>
+<p>The ZIP Editors <span class="kw" data-bcp14="may" tabindex="0">can</span> add new categories by consensus.</p>
+<p><span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> Consensus and Standards ZIPs have a Reference Implementation section. This section includes an implementation or (more often) a link to one.</p>
+<p><span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> Consensus ZIPs have a Deployment section. This section contains a description of how and when the consensus change is planned to be deployed (for example, in a particular network upgrade).</p>
+</section>
+
+<section id="zip-status-field">
+<h3>ZIP Status Field</h3>
+<dl>
+<dt>Reserved</dt>
+<dd>The ZIP Editors reserved this ZIP number, and there <span class="kw" data-bcp14="MAY" tabindex="0">can</span> be a pull request for it, but no ZIP is published. <span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> the ZIP Editors publish a stub header, so that the reservation is in the <a href="https://zips.z.cash#index-of-zips">ZIP index</a>. This status <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be used only for ZIP stubs.</dd>
+<dt>Draft</dt>
+<dd>All initial ZIP submissions have this status.</dd>
+<dt>Withdrawn</dt>
+<dd>The Owners <span class="kw" data-bcp14="MAY" tabindex="0">can</span> remove their ZIP from consideration by the community. To do this, they change its status to Withdrawn (in a pull request or by request to the ZIP Editors).</dd>
+<dt>Active</dt>
+<dd>Usually used only for Process or Informational ZIPs. A Proposed ZIP has this status after rough consensus on it is reached in pull request or forum posts.</dd>
+<dt>Proposed</dt>
+<dd>Usually the stage after Draft. This status is added to a ZIP after consideration, feedback, and rough consensus from the community.</dd>
+<dt>Rejected</dt>
+<dd>If there is no progress on a Draft or Proposed ZIP for one year, <span class="kw" data-bcp14="SHOULD" tabindex="0">we recommend that</span> the ZIP Editors move it to Rejected status. The ZIP can have Draft or Proposed status again if the Owners start work again or resolve the issues that are an obstacle to consensus.</dd>
+<dt>Implemented</dt>
+<dd>This status applies when a Consensus or Standards ZIP has a working reference implementation, but before activation on the Zcash network. The status <span class="kw" data-bcp14="MAY" tabindex="0">can</span> contain the name of the node implementation that implemented the ZIP, for example "Implemented (zebra)" or "Implemented (zcashd)".</dd>
+<dt>Final</dt>
+<dd>This status applies when a Consensus or Standards ZIP is implemented and also activated on the Zcash network.</dd>
+<dt>Obsolete</dt>
+<dd>The status when a ZIP is no longer applicable (usually when it is superseded by a different ZIP).</dd>
+</dl>
+<p>If a ZIP has multiple Revisions, they <span class="kw" data-bcp14="may" tabindex="0">can</span> have different deployment status. In that case, <span class="kw" data-bcp14="SHOULD" tabindex="0">we recommend that</span> the status of each Revision is specified. The format is "[Revision 0] &lt;Status-0&gt;, [Revision 1] &lt;Status-1&gt;, ..." where "&lt;Status-n&gt;" is one of the alternatives above.</p>
+<p>After any Revision is Released (as defined in the next section), all later Revisions <span class="kw" data-bcp14="MUST" tabindex="0">must</span> also be at least Proposed. (That is, they <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> be Reserved or Draft.) For example, this status is not valid:</p>
+<blockquote class="verbatim"><p>[Revision 0] Final, [Revision 1] Draft</p></blockquote>
+<p>It is not valid, because <span class="kw" data-bcp14="should" tabindex="0">we recommend that</span> changes that are in Draft are not applied yet.</p>
+
+<section id="specification-of-status-workflow">
+<h4>Specification of Status Workflow</h4>
+<p>The Owners <span class="kw" data-bcp14="MAY" tabindex="0">can</span> decide on their own to change the status of their ZIP between Draft or Withdrawn. All other changes in status <span class="kw" data-bcp14="MUST" tabindex="0">must</span> have the approval of the current ZIP Editors, by consensus.</p>
+<p><span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> the status of a ZIP changes from Draft (or Rejected) to Proposed only when two conditions are true. First, the Owner thinks that the ZIP is complete. Second, there is rough consensus on the forums, validated by consensus among the current ZIP Editors.</p>
+<p>For a Consensus ZIP, a Deployment section <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be present before the status of the ZIP can change to Proposed. Usually, but not necessarily, this section will contain the specification of a network upgrade for the activation of the consensus change.</p>
+<p>The status of a ZIP is Released if it is Proposed, Active, Implemented, or Final (that is, not Draft, Rejected, Obsolete, or Withdrawn).</p>
+<p>For a ZIP that has significant security or privacy implications, this rule applies: its status <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> be changed from non-Released to Released before qualified security or privacy experts do an independent security review of the design.</p>
+<p>Similarly, a change to a Released ZIP <span class="kw" data-bcp14="MUST" tabindex="0">must</span> have more independent review if one of these results is possible:</p>
+<ul>
+<li>The conclusions of a previous security or privacy review become invalid.</li>
+<li>Significant security or privacy implications stay unaddressed.</li>
+</ul>
+<p><span class="kw" data-bcp14="SHOULD NOT" tabindex="0">We recommend that</span> a ZIP is not changed from a non-Released status to a Released status if there is significant community opposition to its content. (But Draft ZIPs explicitly <span class="kw" data-bcp14="MAY" tabindex="0">can</span> contain descriptions of proposals that have, or can be expected to have, significant community opposition.)</p>
+<p>A Released ZIP <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> be changed to a non-Released status in these two cases:</p>
+<ul>
+<li>The specification is already implemented and is in common use.</li>
+<li>The ZIP is a Process ZIP that is still a reflection of a consensus of the community.</li>
+</ul>
+<p><span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> the status of a Standards ZIP changes from Proposed to Implemented only after the Owners supply an associated reference implementation. For Consensus ZIPs, the merge of an implementation into a minimum of one consensus node codebase <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be complete. (At this time, this is <code>zebra</code>, <code>zcashd</code>, or the two together.) Usually the merge occurs in the period after the specification freeze of the network upgrade but before the implementation audit.</p>
+<p>If the Owners miss this deadline, the ZIP Editors or the Owners <span class="kw" data-bcp14="MAY" tabindex="0">can</span> update the Deployment section of the ZIP at their discretion. The updated section has a different network upgrade as its target.</p>
+<p>When a Process or Informational ZIP has rough consensus on the forum or pull request, <span class="kw" data-bcp14="SHOULD" tabindex="0">we recommend that</span> its status changes from Proposed to Active. Such a ZIP has rough consensus if all of these conditions are true:</p>
+<ul>
+<li>It was substantially complete and open to discussion on the forum or GitHub pull request for a minimum of one month.</li>
+<li>It was in Proposed status for a minimum of one week.</li>
+<li>No person still has any unaddressed substantiated objections to it.</li>
+</ul>
+<p>Addressed or obstructive objections can be ignored or overruled by general agreement that they are sufficiently addressed. But clear reasoning <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be given in such circumstances.</p>
+<p>When an Active, Implemented, or Final ZIP is no longer applicable, <span class="kw" data-bcp14="SHOULD" tabindex="0">we recommend that</span> its status is changed to Obsolete. Examples of causes are that its implementation is no longer in use, or that its process is no longer followed. This change <span class="kw" data-bcp14="MUST" tabindex="0">must</span> also be objectively verifiable or discussed, or both.</p>
+<p>Final ZIPs <span class="kw" data-bcp14="MAY" tabindex="0">can</span> be updated. Then the specification is still in force but is changed by another specified ZIP or ZIPs. (Refer to the optional Updated-By header.)</p>
+<p>If a non-editorial update is made to an Obsolete, Withdrawn, or Rejected ZIP, its status <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be changed as applicable.</p>
+<p>The process above also applies to any later Revisions of a ZIP.</p>
+</section>
+</section>
+
+<section id="zip-comments">
+<h3>ZIP Comments</h3>
+<p><span class="kw" data-bcp14="should" tabindex="0">We recommend that</span> the community makes comments on the ZIP in two places. The places are the Zcash Community Forum and the comment fields of the pull requests in any open ZIPs. The ZIP Editors will use these sources to judge rough consensus.</p>
+</section>
+
+<section id="zip-licensing">
+<h3>ZIP Licensing</h3>
+<p>New ZIPs <span class="kw" data-bcp14="may" tabindex="0">can</span> be accepted with the licenses that follow. Each new ZIP <span class="kw" data-bcp14="MUST" tabindex="0">must</span> have a minimum of one acceptable license identified in its preamble. Each license <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be referenced by its abbreviation, given below.</p>
+<p>For example, a preamble can include this License header:</p>
+<pre>License: BSD-2-Clause
+         GNU-All-Permissive</pre>
+<p>In this case, these two licenses each apply fully to the ZIP text: the OSI-approved BSD 2-clause license and the GNU All-Permissive License. Anyone <span class="kw" data-bcp14="may" tabindex="0">can</span> change and redistribute the text if they obey the terms of <em>either</em> license. In other words, the license list is an "OR choice", not an "AND also" requirement.</p>
+<p>It is also possible to license source code differently from the ZIP text. <span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> this case is indicated in the Reference Implementation section of the ZIP. Again, each license <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be referenced by its abbreviation, given below.</p>
+<p>Statements of code licenses in ZIPs are only advisory. If you intend to use the code, <span class="kw" data-bcp14="should" tabindex="0">look</span> for license statements in the code itself.</p>
+<p>It is not necessary for ZIPs to be licensed <em>exclusively</em> under approved terms. ZIPs <span class="kw" data-bcp14="MAY" tabindex="0">can</span> also be licensed under unacceptable licenses <em>in addition to</em> a minimum of one acceptable license. In this case, <span class="kw" data-bcp14="should" tabindex="0">list</span> only the acceptable licenses in the License header.</p>
+
+<section id="recommended-licenses">
+<h4>Recommended licenses</h4>
+<ul class="verbatim">
+<li>MIT: <a href="https://opensource.org/licenses/MIT">Expat/MIT/X11 license</a></li>
+<li>BSD-2-Clause: <a href="https://opensource.org/licenses/BSD-2-Clause">OSI-approved BSD 2-clause license</a></li>
+<li>BSD-3-Clause: <a href="https://opensource.org/licenses/BSD-3-Clause">OSI-approved BSD 3-clause license</a></li>
+<li>CC0-1.0: <a href="https://creativecommons.org/publicdomain/zero/1.0/">Creative Commons CC0 1.0 Universal</a></li>
+<li>GNU-All-Permissive: <a href="https://www.gnu.org/prep/maintain/html_node/License-Notices-for-Other-Files.html">GNU All-Permissive License</a></li>
+<li>Apache-2.0: <a href="https://www.apache.org/licenses/LICENSE-2.0">Apache License, version 2.0</a></li>
+</ul>
+<p>Also, <span class="kw" data-bcp14="RECOMMENDED" tabindex="0">we recommend that</span> literal code that is included in the ZIP, or written for and linked by the ZIP, is multi-licensed. The licenses are the union of the licenses of the projects that the code is intended for. Specifically, <span class="kw" data-bcp14="SHOULD" tabindex="0">we recommend that</span> code intended for <code>zebra</code>, <code>zcashd</code>, <code>Zallet</code>, <code>Zaino</code>, or their dependencies is multi-licensed under at least the MIT and Apache-2.0 license terms.</p>
+<p>If a ZIP has a link to a reference implementation that does not obey that recommendation, its license terms <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be documented in the ZIP.</p>
+</section>
+
+<section id="not-recommended-but-acceptable-licenses">
+<h4>Not recommended, but acceptable licenses</h4>
+<ul class="verbatim">
+<li>BSL-1.0: <a href="https://www.boost.org/LICENSE_1_0.txt">Boost Software License, version 1.0</a></li>
+<li>CC-BY-4.0: <a href="https://creativecommons.org/licenses/by/4.0/">Creative Commons Attribution 4.0 International</a></li>
+<li>CC-BY-SA-4.0: <a href="https://creativecommons.org/licenses/by-sa/4.0/">Creative Commons Attribution-ShareAlike 4.0 International</a></li>
+<li>FDL-1.3: <a href="https://www.gnu.org/licenses/fdl-1.3.en.html">GNU Free Documentation License, version 1.3</a></li>
+</ul>
+</section>
+
+<section id="not-acceptable-licenses">
+<h4>Not acceptable licenses</h4>
+<p>All licenses that are not explicitly in the lists above are not acceptable terms. They <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> be used for a Zcash Improvement Proposal.</p>
+</section>
+
+<section id="rationale">
+<h4>Rationale</h4>
+<p>In BIP 1 of Bitcoin, the approved options were the Open Publication License or release into the public domain. Was this insufficient?</p>
+<ul>
+<li>The OPL is generally regarded as obsolete, and not a license suitable for new publications.</li>
+<li>With the OPL license terms, the author was able to prevent publication and derived works. This was widely considered inappropriate.</li>
+<li>In some jurisdictions, the release of a work to the public domain is not recognised as a legitimate legal action. The result is a ZIP that only has copyright, with no permission at all for redistribution or change.</li>
+</ul>
+<p>Why are software licenses included?</p>
+<ul>
+<li>Some ZIPs, especially in the Consensus category, <span class="kw" data-bcp14="may" tabindex="0">can</span> include literal code in the ZIP itself. It is <span class="kw" data-bcp14="may" tabindex="0">possible</span> that this code is not available under the exact license terms of the ZIP.</li>
+<li>But not all software licenses are acceptable for content in ZIPs.</li>
+</ul>
+<p>Why are GPL/AGPL/LGPL-style licenses not included?</p>
+<ul>
+<li>No existing ZIP had these licenses.</li>
+<li>There is no reason to use such licenses for documentation. Also, literal code under these licenses in a ZIP can have an unwanted effect on the distribution terms of the full ZIP.</li>
+<li>If necessary, code under such licenses can be linked for informational purposes. This is also possible if the incompatibility of the code with one or more of the <code>zebra</code>, <code>zcashd</code>, <code>Zallet</code>, and <code>Zaino</code> licenses is noted.</li>
+</ul>
+</section>
+</section>
+</section>
+
+<section id="see-also">
+<h2>See Also</h2>
+<ul class="verbatim">
+<li><a href="https://www.rfc-editor.org/rfc/rfc7282.html">RFC 7282: On Consensus and Humming in the IETF</a></li>
+<li><a href="https://electriccoin.co/blog/the-zcash-network-upgrade-pipeline/">Zcash Network Upgrade Pipeline</a></li>
+</ul>
+</section>
+
+<section id="acknowledgements">
+<h2>Acknowledgements</h2>
+<p>We thank George Tankersley, Deirdre Connolly, Teor, Aditya Bharadwaj, and Conrado Gouvêa for their past contributions as ZIP Editors.</p>
+</section>
+
+<section id="references" class="verbatim">
+<h2>References</h2>
+<dl class="refs">
+<dt id="BCP14">[BCP14]</dt>
+<dd><a href="https://www.rfc-editor.org/info/bcp14">Information on BCP 14 — "RFC 2119: Key words for use in RFCs to Indicate Requirement Levels" and "RFC 8174: Ambiguity of Uppercase vs Lowercase in RFC 2119 Key Words"</a></dd>
+<dt id="zip-0200">[zip-0200]</dt>
+<dd><a href="zip-0200.html">ZIP 200: Network Upgrade Mechanism</a></dd>
+<dt id="conduct">[conduct]</dt>
+<dd><a href="https://github.com/zcash/zcash/blob/master/code_of_conduct.md">Zcash Code of Conduct</a></dd>
+<dt id="rst">[rst]</dt>
+<dd><a href="https://docutils.sourceforge.io/rst.html">reStructuredText documentation</a></dd>
+<dt id="markdown">[markdown]</dt>
+<dd><a href="https://www.markdownguide.org/">The Markdown Guide</a></dd>
+<dt id="latex">[latex]</dt>
+<dd><a href="https://www.latex-project.org/">LaTeX — a document preparation system</a></dd>
+<dt id="zips-repo">[zips-repo]</dt>
+<dd><a href="https://github.com/zcash/zips">ZIPs git repository</a></dd>
+</dl>
+</section>
+</main>
+<footer>
+<p>Applied Zcash is a community site. Anyone can propose a change. The <a href="https://github.com/appliedzcash/appliedzcash.com">source</a> is on GitHub.</p>
+<p class="licenses">This page is unofficial. It has the license of its source document: <a href="LICENSES.txt">licenses</a>. Code: <a href="https://github.com/appliedzcash/appliedzcash.com/blob/main/LICENSE">0BSD</a>.</p>
+</footer>
+</body>
+</html>

@@ -12,12 +12,12 @@ Zcash has no smart contracts. An app can bind data and rules to shielded notes. 
 |---|---|
 | Audience | App builders first. Wallet teams and grant reviewers read the same pages. |
 | Brand | Neutral and community. |
-| Shape | Four sections. Basics: one explanation for each building block, with its use, mechanism, limits and a demo. A topic can also have a how-to in its own folder. Patterns: one page for each pattern, with the problem, use cases, mechanism, cost, spec, demo and a toy example. #151 splits each pattern into one page for each kind. The explanation stays at the URL of the pattern. A tutorial, a how-to and a reference go in subfolders. A pattern gets only the kinds it has content for. The site map lists the split patterns. Wishlist: designs that need new software. Reference: facts to look up, such as the glossary. Each section has a hub page with its pages in groups by topic. The header has a link to the Basics, Patterns and Wishlist hubs. |
+| Shape | Four sections. Basics: one explanation for each building block, with its use, mechanism, limits and a demo. A topic can also have a how-to in its own folder. Patterns: one page for each pattern, with the problem, use cases, mechanism, cost, spec, demo and a toy example. #151 splits each pattern into one page for each kind. The explanation stays at the URL of the pattern. A tutorial, a how-to and a reference go in subfolders. A pattern gets only the kinds it has content for. The site map lists the split patterns. Wishlist: designs that need new software. Reference: facts to look up, such as the glossary. ZIPs: the ZIPs and the protocol specification in Simplified Technical English. These pages are in `/zips/`. They have the frame of the site and their own writing rules. Each section has a hub page with its pages in groups by topic. The header has a link to the Basics, Patterns and Wishlist hubs. |
 | Status | Each pattern has one status tag: Ready, Draft spec or Experimental. The tag is on the hub, on the home page and in the kicker of each page of the pattern. A pattern stays at its URL in Patterns when its tag changes. Draft spec: a caution at the top of the page names the draft ZIP. Experimental: the warning at the top of the page has the open item and the condition for the removal of the tag. The hub has the meaning of each tag. |
 | Examples | Toy examples that are new for the site, for example a timestamp registry or a counter. |
 | Demos | One in-browser demo for each Basics topic and each pattern. When a topic has a tutorial, its demo is in the tutorial. A how-to can use a local tool. A wishlist page has no demo. |
 | Specs | A spec page shows a ZIP draft after its review. When a `zcash/zips` PR exists, the page links to it. |
-| Stack | Plain HTML, one CSS file and vanilla JS modules. Math is in Unicode and code blocks. |
+| Stack | Plain HTML, one CSS file and vanilla JS modules. Math is in Unicode and code blocks. The pages in `/zips/` are the exception for math: they use a copy of KaTeX in `zips/katex/`. Their styles are in the same CSS file, below the comment "ZIPs and protocol specification". |
 | Demo build | A Rust crate in `demo/`. GitHub Actions builds the WASM and puts it next to the HTML. |
 | Hosting | GitHub Pages from this repo. |
 
@@ -97,6 +97,10 @@ Zcash has no smart contracts. An app can bind data and rules to shielded notes. 
 /reference/glossary/              Glossary: the terms of the site, from Concepts
 /reference/tools/                 Developer tools: nodes, wallets, libraries, faucet (from Start here)
 /reference/network-status/        Network status: pools, upgrades and node software, with dates (from Start here)
+/zips/                            ZIPs in Simplified Technical English: the list of ZIPs in groups, with a filter
+/zips/zip-NNNN.html               One page for each ZIP, with the file name of the source (also draft-<name>.html)
+/zips/protocol/<section>.html     One page for each top-level section of the protocol specification
+/zips/rules.html                  The writing rules of the pages in /zips/
 /plan/                            Plan your app: a plan prompt with llms-brief.txt, then a check prompt with the cited pages of llms-full.txt
 /llms.txt   /llms-brief.txt   /llms-full.txt   Machine indexes: page summaries, short pages, full pages
 ```
@@ -114,7 +118,9 @@ wishlist/<name>/index.html
 styles/main.css
 scripts/            site JS modules, demo loaders
 demo/               Rust crate, one module for each demo, built to WASM in CI
+zips/               the ZIPs and the protocol specification in Simplified Technical English (from zcash-ste)
 tools/              checks and generators that CI runs
+tools/ste/          the check and the tools for zips/; README.md has the steps for a new page
 .github/workflows/  demo build, Pages deploy, PR previews
 ```
 
@@ -128,9 +134,13 @@ tools/              checks and generators that CI runs
 6. For a page in the folder of a topic, add `<meta name="doc-kind">`, the breadcrumbs and the topic tabs. Copy them from a page of Bound notes. Add the tab to each other page of the topic. `tools/check_chrome.py` examines the kind and the tabs.
 7. Run `tools/kind_hubs.py`. It adds the page to the hub of its kind: `/tutorials/`, `/how-to/`, `/reference/` or `/explanation/`. The deploy step also runs it.
 
+## Add a ZIP page
+
+The steps are in `tools/ste/README.md`. In short: write `zips/<name>.html` from its source in `zcash/zips`, run `tools/ste/check.py` until it prints `ok`, ask a second writer for a review, then run `tools/ste/relink.py`. The home page list, `tools/og_cards.py` and `tools/kind_hubs.py` are not necessary for these pages. `tools/site_index.py` puts each page in `sitemap.xml`, `llms.txt` and `search.json`.
+
 ## Writing rules
 
-All site text is in ASD-STE100 Simplified Technical English. The rules are in `.github/copilot-instructions.md`. In short:
+All site text is in ASD-STE100 Simplified Technical English. The rules are in `.github/copilot-instructions.md`. The pages in `zips/` use `zips/rules.html`. In short:
 
 - Write short sentences in the active voice, with one idea in each sentence.
 - Do not use em-dashes. Do not explain a thing by what it is not.

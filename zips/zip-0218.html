@@ -1,0 +1,694 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="ste-source" content="zips/zip-0218.md@c41951cc43">
+<title>ZIP 218: 25-second Block Target Spacing (STE) | Applied Zcash</title>
+<meta name="description" content="ZIP 218: 25-second Block Target Spacing, in Simplified Technical English. This page is an unofficial version. The source document is the normative text.">
+<link rel="canonical" href="https://appliedzcash.com/zips/zip-0218.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Applied Zcash">
+<meta property="og:title" content="ZIP 218: 25-second Block Target Spacing (STE)">
+<meta property="og:description" content="ZIP 218: 25-second Block Target Spacing, in Simplified Technical English. This page is an unofficial version. The source document is the normative text.">
+<meta property="og:url" content="https://appliedzcash.com/zips/zip-0218.html">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:image" content="https://appliedzcash.com/images/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Applied Zcash: build apps on Zcash">
+<meta name="twitter:image:alt" content="Applied Zcash: build apps on Zcash">
+<meta name="theme-color" content="#f6f4ee" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0f1011" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="../images/mark.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../images/apple-touch-icon.png">
+<link rel="stylesheet" href="katex/katex.min.css">
+<script defer src="katex/katex.min.js"></script>
+<script defer src="katex/auto-render.min.js" onload="renderMathInElement(document.body);"></script>
+<link rel="preload" href="../fonts/source-serif-4.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../styles/main.css">
+<script type="module" src="../scripts/site.js"></script>
+</head>
+<body class="ste">
+<a class="skip" href="#main">Go to the content</a>
+<header>
+<a class="site-name" href="../"><svg class="mark" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="1.75" /><circle cx="15.25" cy="15.25" r="2.75" /></svg>Applied Zcash</a>
+<nav><a href="../basics/">Basics</a> <a href="../patterns/">Patterns</a> <a href="../wishlist/">Wishlist</a> <a href="https://github.com/appliedzcash/appliedzcash.com">GitHub</a></nav>
+</header>
+<main id="main">
+<nav aria-label="Breadcrumb">
+<a href="../reference/">Reference</a> / <a href="index.html">ZIPs in Simplified Technical English</a>
+</nav>
+<p class="ste-note">This page is an unofficial Simplified Technical English version of ZIP 218. The <a href="https://zips.z.cash/zip-0218">source ZIP</a> is the normative text. Read the <a href="rules.html">writing rules</a> to understand the marked words.</p>
+
+<h1>ZIP 218: 25-second Block Target Spacing</h1>
+
+<pre>ZIP: 218
+Title: 25-second Block Target Spacing
+Owners: Dev Ojha &lt;dev@valargroup.dev&gt;
+        Evan Forbes &lt;evan@valargroup.dev&gt;
+Status: Final
+Category: Consensus
+Created: 2026-03-13
+License: MIT
+Discussions-To: &lt;https://forum.zcashcommunity.com/t/proposal-lower-zcash-block-target-spacing-to-25s/54577&gt;</pre>
+
+<section id="terminology">
+<h2>Terminology</h2>
+<p>On this page, STE words are in the place of the BCP 14 key words of the source. Refer to the <a href="rules.html#keywords">key word table</a>.</p>
+<p>In this document, these terms have the definitions in ZIP 200 <a class="ref" href="#zip-0200">[zip-0200]</a>:</p>
+<ul>
+<li>"block chain"</li>
+<li>"consensus rule change"</li>
+<li>"consensus branch"</li>
+<li>"network upgrade"</li>
+</ul>
+<p>The "target block spacing" is the time interval between blocks that is the target of the difficulty adjustment algorithm in a given consensus branch. It is usually measured in seconds. (Sometimes this interval also has the name "target block time". But the term in the Zcash Protocol Specification <a class="ref" href="#protocol-diffadjustment">[protocol-diffadjustment]</a> is "block target spacing".)</p>
+<p>The term "TPS" means the maximum number of transactions per second that is possible with a Zcash subprotocol. This maximum applies when the block spacing is the target block spacing.</p>
+<p>The character § is used in references to sections of the Zcash Protocol Specification. <a class="ref" href="#protocol">[protocol]</a></p>
+<p>The terms "Mainnet" and "Testnet" have the meaning that is given in § 3.12 <span class="verbatim">'Mainnet and Testnet'</span>. <a class="ref" href="#protocol-networks">[protocol-networks]</a></p>
+</section>
+
+<section id="abstract">
+<h2>Abstract</h2>
+<p>This ZIP contains the specification of a change in the target block spacing from 75 seconds to 25 seconds in NU7. Per-pool action limits are also introduced for these shielded pools:</p>
+<ul>
+<li>Sapling</li>
+<li>Orchard</li>
+<li>Ironwood</li>
+</ul>
+<p>This is a solution to three problems.</p>
+<ul>
+<li>The UX becomes much better for actors for whom 1 or 2 confirmations are necessary, such as Near Intents, and for small payments. The latency that the user sees decreases by a factor of 3.</li>
+<li>The consensus bandwidth increases. Because of this increase, the scaling effect of each future shielded pool where shielded sync is not necessary becomes larger.</li>
+<li>Action limits are introduced. These limits are limits on the number of actions that can go into a block. There is a <em>global shielded budget</em> for all shielded pools together, and there are also per-pool limits. These limits are configured so that the Orchard-protocol TPS becomes more than two times its current value (2.9 → 6.6 TPS). At the same time, the effect that a DoS adversary can cause on wallets becomes smaller. For example, the maximum shielded sync bandwidth for light clients decreases by 37% (271 → 169 MB/day).</li>
+</ul>
+<p>With the action limits, the number of Sprout and Sapling pool outputs that are available for each block becomes much smaller. The purpose is to decrease the maximum shielded sync burden during an attempted DoS.</p>
+<p>The emission schedule of mined ZEC stays the same in ZEC/day. But for this result, it is necessary to adjust the emission for each block for the changed target block spacing.</p>
+</section>
+
+<section id="motivation">
+<h2>Motivation</h2>
+<p>The motivations for a decrease of the target block spacing are:</p>
+<ul>
+<li><p><strong class="verbatim">Reduced transaction latency.</strong> At this time, users <span class="kw" data-bcp14="must" tabindex="0">must</span> wait 75 seconds on average for even one confirmation. This wait does not depend on the network utilization. This wait causes friction for these operations:</p>
+<ul>
+<li>point-of-sale payments</li>
+<li>exchange deposits</li>
+<li>cross-chain bridge operations</li>
+</ul>
+<p>With a target block spacing of 25 seconds, the expected wait for a first confirmation decreases to 25 seconds on average.</p></li>
+<li><p><strong class="verbatim">Greater throughput.</strong> There are 3× as many blocks for each day, and the block size limit of 2 MB stays the same. Thus we allocate a higher capacity of consensus bandwidth. In the short term, together with the action limits, we increase the Ironwood TPS for 2-action transactions to more than two times its value. In the longer term, when we get a shielded pool with no shielded sync burden, we will have a throughput that is 3x higher.</p></li>
+</ul>
+<p>It is possible to get the throughput goal alone with a block size increase. But the first goal of this ZIP is to improve the transaction latency.</p>
+<p>This ZIP is complementary to finality mechanisms such as Crosslink <a class="ref" href="#crosslink">[crosslink]</a>, and is not in competition with them. With faster block times, the responsiveness of the base layer improves. This is true if an additional finality gadget is also deployed, and it is true if no such gadget is deployed. Rollback-risk analysis depends on the threat model.</p>
+<p>In some models, the limit on an adversary is a fixed fraction of the total hash power. For these models, with a decrease of the target block spacing, the confirmation latency can decrease by almost the same factor. The condition is that the block validation and propagation times stay small in relation to the target block spacing. That condition is satisfied here. Thus the expected improvement in confirmation latency from this ZIP is slightly less than 3x, for users who apply the same rollback-risk tolerance as today. For analysis with a number of attack models, refer to <span class="verbatim">'On Slow and Fast Block Times'</span> <a class="ref" href="#slowfastblocks">[slowfastblocks]</a>.</p>
+<p>The result of economic rollback models is different. Some recipients wait until the block rewards that are built on top of their payment are greater than the payment value. For these recipients, the variance of the waiting time is much smaller with shorter block times, while the mean stays approximately the same. Remember that proof-of-work block times have high variance. Thus a decrease in variance is a large benefit.</p>
+<p>This ZIP does not contain an argument for clients to decrease confirmation counts. But this ZIP contains this expectation: many users see a lower expected time until receipt. This applies when they use confirmation policies that are comparable to the policies that they use today.</p>
+
+<section id="security">
+<h3>Security</h3>
+<p>Scaling and decreases of the block time in Zcash have three security costs:</p>
+<ul>
+<li>The first is a cost on the ability of full nodes and miners to verify blocks.</li>
+<li>The second is a cost on clients for shielded sync.</li>
+<li>The third is a cost on the full network for the uncle rate and the fork rate.</li>
+</ul>
+<p>Action limits are introduced in this ZIP to limit the block processing costs and the shielded sync costs of clients. With the proposed parameter values, the worst case for shielded sync and for node processing times is lower than today. At the same time, the Ironwood TPS is much higher. We benchmark <a href="#block-processing-time">block verification</a>. With this ZIP, the uncle rate at maximum load on networks more distributed than mainnet is much lower than the ETH-PoW rate was. The conclusion from this is that it is safe.</p>
+<p>Today, the worst-case DoS attack can cause 271 MB of wallet sync download to clients each day, and 4.8M trial decryptions each day <a class="ref" href="#syncsimulator">[syncsimulator]</a>. To do this, the adversary fully uses the block space with Sapling transactions that have few inputs and many outputs. In the worst-case DoS for node verification time, there are many Sapling inputs and one transparent output. The total is 5,600 Sapling inputs and zero-knowledge proofs. This takes 3.2 seconds on a modern AMD laptop CPU with 4 pinned threads. The costs of regular user flows on the network are much lower than the costs of this DoS model.</p>
+<p>We propose to introduce a global shielded budget and per-pool action limits as follows:</p>
+<ul>
+<li>A global shielded budget of 330 for all pools together.</li>
+<li>A maximum of 330 Orchard actions for each block.</li>
+<li>A maximum of 330 Ironwood actions for each block.</li>
+<li>A maximum of 300 Sapling inputs + outputs. (Total inputs + outputs &lt;= 300)</li>
+<li>No Sprout JoinSplits. (The method is to deploy this ZIP together with ZIP 2003 <a class="ref" href="#zip-2003">[zip-2003]</a>. In ZIP 2003, v4 transactions are disabled.)</li>
+</ul>
+<p>With these limits, the worst-case client load becomes 169 MB of bandwidth and 2.3M trial decrypts each day. This is a 37% improvement in worst-case wallet sync bandwidth, although there are 3× more blocks. The result is a 2.3× increase in Ironwood TPS. Also, the Sapling TPS stays at a higher level than the Ironwood TPS of today.</p>
+<p>But it is necessary for each wallet to download each compact block header. The size of a compact block header is 90 bytes. The result is an additional 200 kB of wallet bandwidth each day, in exchange for the better UX.</p>
+<p>The justification for the decreased Sapling per-block limit and for the disabling of Sprout is the current distribution of shielded funds between pools. (Other motivations to disable Sprout are in ZIP 2003.) On 21 October 2026, the data from ZecBlock <a class="ref" href="#zecblock-pools-20261021">[zecblock-pools-20261021]</a> was:</p>
+<table class="verbatim">
+<tr><th>Pool</th><th>Balance</th><th>Share of shielded supply</th></tr>
+<tr><td>Ironwood</td><td>about 4,110,000 ZEC</td><td>83.0%</td></tr>
+<tr><td>Sapling</td><td>about 473,700 ZEC</td><td>9.6%</td></tr>
+<tr><td>Orchard</td><td>about 347,700 ZEC</td><td>7.0%</td></tr>
+<tr><td>Sprout</td><td>about 22,300 ZEC</td><td>0.4%</td></tr>
+</table>
+<p>A very large part of the shielded funds is already in the two pools of the Orchard protocol. Most of these funds are in the Ironwood pool. The Ironwood pool was introduced in NU6.3 <a class="ref" href="#zip-0258">[zip-0258]</a>. This trend is expected to continue. The Sapling limit is generous in relation to current usage, and at the same time the possibility of DoS becomes much smaller.</p>
+<p>Also, this ZIP activated together with the disabling of v4 transactions in NU7. As a result, no Sprout transaction can be included in a block.</p>
+</section>
+
+<section id="stale-block-rate">
+<h3>Stale block rate</h3>
+<p>The stale rate is the percentage of blocks that become orphans. The stale rate is related to these items:</p>
+<ul>
+<li>mining centralization risk</li>
+<li>block propagation delay</li>
+<li>block verification times</li>
+</ul>
+<p>Today the stale rate is 0.4%. But, because of hash-power centralization in mining pools, this value <span class="kw" data-bcp14="may" tabindex="0">can</span> be lower than the value that block propagation delay alone <span class="kw" data-bcp14="may" tabindex="0">can</span> imply.</p>
+<p>At a target block spacing of 25 seconds, the theoretical stale block rate is approximately 3.26%. This value is derived from measured propagation delays of the Zcash network. In a devnet experiment, 99 geographically-distributed Zebra nodes produced 2MB blocks at a target block spacing of 25 seconds. The measured stale block rate was 4.86% and the measured fork rate was 0.37%. The two observed values are below the safety threshold of 5.4%. That threshold is set by the historical proof-of-work stale rate of Ethereum. <a class="ref" href="#forum-proposal">[forum-proposal]</a></p>
+<p>Only one change was necessary to get these rates: the tuning of the TCP configuration. (More details are in the linked footnote.) The node distribution of the devnet was much more decentralized than the mainnet of today. Thus these values are for a scenario that is almost the worst case. <a class="ref" href="#devnet-blocktime-test">[devnet-blocktime-test]</a></p>
+</section>
+
+<section id="block-processing-time">
+<h3>Block processing time</h3>
+<p>A decrease of the target block spacing has a prerequisite: block validation and propagation stay small in relation to the target block spacing. Because of the per-pool action limits of this ZIP, it is certain that the worst-case <em>per-block</em> processing time is lower than the time of today.</p>
+<p>There are three times as many blocks in unit time. Thus two quantities increase: the <em>overall</em> worst-case proportion of time that processing takes, and the worst cost of sync for full nodes after a given time offline. We accept this trade-off. These computational limits parallelize well.</p>
+<p>At the block size limit of 2,000,000 bytes and a target block spacing of 25 seconds, the raw block payload rate is 640 kbps. Thus the rate of a 10 Mbps connection is approximately 15 times that rate, before transport overhead.</p>
+<p><strong class="verbatim">Current worst case:</strong> Today, a full 2 MB block can contain a maximum of ~617 Orchard or Ironwood actions, or ~2,107 Sapling outputs, with no per-pool limits. For a fully packed Orchard-protocol block, these operations are necessary for those ~617 actions:</p>
+<ul>
+<li>The verification of all of these items:
+<ul>
+<li>action proofs</li>
+<li>spend authorization signatures</li>
+<li>binding signatures</li>
+</ul></li>
+<li>A check of the validity of curve point encodings.</li>
+</ul>
+<p><strong class="verbatim">Proposed worst case:</strong> With the action limits, a block contains a maximum of 330 actions for all pools together. There are also separate per-pool limits:</p>
+<ul>
+<li>330 Orchard actions</li>
+<li>330 Ironwood actions</li>
+<li>300 Sapling inputs+outputs.</li>
+</ul>
+<p>Thus, if a block is Orchard-dominant or Ironwood-dominant, the new worst-case block processing time is 14% of the worst case of today. For Sapling, it is less than one tenth. Thus the worst-case per-block verification work is much smaller.</p>
+<p><strong class="verbatim">Batch verification.</strong> Batch validation is a benefit for the verification of Ironwood transactions. In batch validation, the verification of proofs and signatures is amortized across multiple transactions. Ironwood has the same Action encoding and proof system as Orchard. <a class="ref" href="#zip-0229">[zip-0229]</a></p>
+<p>Current node software batch-verifies Orchard transactions in groups of a maximum of 64 transactions. (In each worst case, a transaction has one action.) From version 3.0.0, Zebra does batch verification during live network syncing. With the action limits, the Orchard-protocol bundles in a worst-case block can be fully batch-verified in a small number of batches.</p>
+<p><strong class="verbatim">Measured timing.</strong> We benchmarked worst-case block verification with Zebra on a modern AMD laptop CPU with 4 pinned threads. <a class="ref" href="#verification-benchmark">[verification-benchmark]</a> The values are the wall-clock time to verify the zero-knowledge proofs and signatures in one block, without mempool pre-verification.</p>
+<table class="verbatim">
+<tr><th>Case</th><th>Block composition</th><th>Mean ± stddev</th></tr>
+<tr><td>Full Orchard limit (proposed)</td><td>330 Orchard actions</td><td>432.11 ± 11.03 ms</td></tr>
+<tr><td>Full Sapling limit (proposed)</td><td>300 Sapling spends, 0 outputs</td><td>271.51 ± 5.03 ms</td></tr>
+<tr><td>Today's Orchard worst case</td><td>~617 actions in dense multi-action txs in a 2 MB block</td><td>769.85 ± 16.18 ms</td></tr>
+<tr><td>Today's Sapling worst case</td><td>~5,600 spends in dense multi-spend txs in a 2 MB block</td><td>3,174.90 ± 144.04 ms</td></tr>
+</table>
+<dl>
+<dt>Full Orchard limit (proposed)</dt>
+<dd>This is the binding worst case for verification after NU7.</dd>
+<dt>Full Sapling limit (proposed)</dt>
+<dd>The worst case for verification is all-spends. The worst case for bandwidth (all-outputs) is in <a href="#rationale">Rationale</a>.</dd>
+<dt>Today's Orchard worst case</dt>
+<dd>This case is dense multi-action. (With single-action transactions, the byte bound is understated.)</dd>
+<dt>Today's Sapling worst case</dt>
+<dd>This case is analogous: dense multi-spend.</dd>
+</dl>
+<p>When transactions were already pre-verified at their entry into the mempool, block validation becomes only a check of signatures and state updates. This is even cheaper. This is the usual case for a node that was online during normal usage of the network. But during a DoS attack, this case cannot be assumed. The reason is that the adversary can send blocks with transactions that were never in the mempool.</p>
+</section>
+</section>
+
+<section id="privacyimplications">
+<h2>Privacy Implications</h2>
+<p>With a decrease of the target block spacing, the information that is revealed by an individual shielded transaction does not change. But the wall-clock timing of these events for a transaction changes:</p>
+<ul>
+<li>creation</li>
+<li>inclusion</li>
+<li>confirmation</li>
+</ul>
+<p>With more frequent blocks, observers get finer timing information. This information <span class="kw" data-bcp14="may" tabindex="0">can</span> be combined with network-layer or application-layer observations. Because of the action limits, transactions can also be delayed during sustained demand for a specific shielded pool. Thus transaction timing and pool-specific congestion become applicable to privacy-sensitive applications.</p>
+<p>A fixed anchor depth that is measured in blocks becomes three times shorter in wall-clock time. Suppose that a wallet continues to select the final treestate three blocks behind the chain tip. Then the nominal distance decreases from approximately 3.75 minutes to approximately 1.25 minutes.</p>
+<p>If the chain rolls back past the anchor of a transaction, the transaction becomes invalid. If the transaction was already broadcast, its shielded nullifiers were revealed in any case. Then a later transaction that spends the same notes can be linked to the invalidated transaction. This trade-off between reliability and privacy is described in ZIP 315 <a class="ref" href="#zip-0315">[zip-0315]</a>.</p>
+<p>The stale-rate measurements in <a href="#stale-block-rate">Stale block rate</a> are evidence about ordinary forks in the tested conditions. But they are not a limit on the depth of a rollback that has one of these causes:</p>
+<ul>
+<li>a consensus split</li>
+<li>an implementation defect</li>
+<li>an attack</li>
+<li>a large change in hash power</li>
+</ul>
+<p>Thus these measurements are not proof that a given anchor depth is safe for each wallet threat model.</p>
+<p>With the shielded action limits, the maximum load that an adversary can impose on a syncing wallet each day is smaller. This applies to compact-block data and to trial decryption work. With these limits, traffic analysis is still possible, and the denial-of-service risk is not fully removed. No information is revealed by the per-pool limits other than the transaction components and block composition that are already public.</p>
+</section>
+
+<section id="specification">
+<h2>Specification</h2>
+<p>The changes that are described in this section are for the Zcash Protocol Specification <a class="ref" href="#protocol">[protocol]</a>. They are relative to the specification at the time of the activation of this ZIP.</p>
+
+<section id="consensuschanges">
+<h3>Consensus changes</h3>
+
+<section id="blocktargetspacing">
+<h4>Block target spacing</h4>
+<p>In § 2 <span class="verbatim">'Notation'</span>, add \(\mathsf{NU7ActivationHeight}\) and \(\mathsf{PostNU7PoWTargetSpacing}\) to the list of integer constants.</p>
+<p>In § 5.3 <span class="verbatim">'Constants'</span> <a class="ref" href="#protocol-constants">[protocol-constants]</a>, define:</p>
+<p>\[\mathsf{NU7ActivationHeight} : \mathbb{N}\]</p>
+<p>\[\mathsf{PostNU7PoWTargetSpacing} : \mathbb{N} := 25 \textsf{ seconds}\]</p>
+<p>For each network, \(\mathsf{NU7ActivationHeight}\) is the activation height of this network upgrade, as specified in ZIP 259 <a class="ref" href="#zip-0259">[zip-0259]</a>.</p>
+<p>On Testnet, the minimum-difficulty threshold stays 450 seconds after NU7 activation. Refer to <a href="#minimum-difficulty-blocks-on-testnet">Minimum difficulty blocks on Testnet</a>.</p>
+<p>In § 7.7.3 <span class="verbatim">'Difficulty adjustment'</span>, define:</p>
+<p>\[\mathsf{NU7PoWTargetSpacingRatio} : \mathbb{N} := \mathsf{PostBlossomPoWTargetSpacing} \;/\; \mathsf{PostNU7PoWTargetSpacing} = 3\]</p>
+<p>\[\mathsf{IsNU7Activated} : \mathbb{N} \to \{\mathsf{false}, \mathsf{true}\}\]</p>
+<p>\[\mathsf{IsNU7Activated}(\mathsf{height}) := (\mathsf{height} \geq \mathsf{NU7ActivationHeight})\]</p>
+<p>Redefine \(\mathsf{PoWTargetSpacing}\) as a function of type \(\mathbb{N} \to \mathbb{N}\):</p>
+<p>\[\mathsf{PoWTargetSpacing}(\mathsf{height}) :=
+  \begin{cases}
+    \mathsf{PreBlossomPoWTargetSpacing},  &amp;\textsf{if not } \mathsf{IsBlossomActivated}(\mathsf{height}) \\\\
+    \mathsf{PostBlossomPoWTargetSpacing}, &amp;\textsf{if } \mathsf{IsBlossomActivated}(\mathsf{height}) \textsf{ and not } \mathsf{IsNU7Activated}(\mathsf{height}) \\\\
+    \mathsf{PostNU7PoWTargetSpacing}      &amp;\textsf{otherwise}
+  \end{cases}\]</p>
+</section>
+
+<section id="averaging-window">
+<h4>Averaging window</h4>
+<p>In § 2 <span class="verbatim">'Notation'</span>, replace the integer constant \(\mathsf{PoWAveragingWindow}\) with the integer constants \(\mathsf{PreNU7PoWAveragingWindow}\) and \(\mathsf{PostNU7PoWAveragingWindow}\).</p>
+<p>In § 5.3 <span class="verbatim">'Constants'</span>, replace the definition of the old constant with:</p>
+<p>\[\mathsf{PreNU7PoWAveragingWindow} : \mathbb{N} := 17\]</p>
+<p>\[\mathsf{PostNU7PoWAveragingWindow} : \mathbb{N} := 102\]</p>
+<p>In § 7.7.3 <span class="verbatim">'Difficulty adjustment'</span>, define \(\mathsf{PoWAveragingWindow}\) as a function of type \(\mathbb{N} \to \mathbb{N}\):</p>
+<p>\[\mathsf{PoWAveragingWindow}(\mathsf{height}) :=
+  \begin{cases}
+    \mathsf{PreNU7PoWAveragingWindow},  &amp;\textsf{if not } \mathsf{IsNU7Activated}(\mathsf{height}) \\\\
+    \mathsf{PostNU7PoWAveragingWindow} &amp;\textsf{otherwise}
+  \end{cases}\]</p>
+<p>For the block under consideration at \(\mathsf{height}\), replace the three formulae in that section that use the old constant with:</p>
+<p>\[\mathsf{AveragingWindowTimespan} : \mathbb{N} \to \mathbb{N}\]</p>
+<p>\[\mathsf{AveragingWindowTimespan}(\mathsf{height}) := \mathsf{PoWAveragingWindow}(\mathsf{height}) \cdot \mathsf{PoWTargetSpacing}(\mathsf{height})\]</p>
+<p>\[\mathsf{ActualTimespan} : \mathbb{N} \to \mathbb{Z}\]</p>
+<p>\[\mathsf{ActualTimespan}(\mathsf{height}) := \mathsf{MedianTime}(\mathsf{height}) - \mathsf{MedianTime}(\mathsf{height} - \mathsf{PoWAveragingWindow}(\mathsf{height}))\]</p>
+<p>\[\mathsf{MeanTarget} : \mathbb{N} \to \mathbb{Q}\]</p>
+<p>\[\mathsf{MeanTarget}(\mathsf{height}) :=
+  \begin{cases}
+    \mathsf{PoWLimit}, &amp;\textsf{if } \mathsf{height} \leq \mathsf{PoWAveragingWindow}(\mathsf{height}) \\\\
+    \mathsf{mean}\left(\left[\mathsf{ToTarget}(\mathsf{nBits}(i))\;\middle|\;i \in \{\mathsf{height} - \mathsf{PoWAveragingWindow}(\mathsf{height}), \ldots, \mathsf{height} - 1\}\right]\right), &amp;\textsf{otherwise.}
+  \end{cases}\]</p>
+<p>All other mentions of the old constant in § 7.7.3 are replaced by a call to \(\mathsf{PoWAveragingWindow}(\mathsf{height})\) for the block under consideration. This includes the note about the first averaging-window blocks of the chain.</p>
+</section>
+
+<section id="halvingintervalandblocksubsidy">
+<h4>Halving interval and block subsidy</h4>
+<p>In § 7.7.3 <span class="verbatim">'Difficulty adjustment'</span>, define:</p>
+<p>\[\mathsf{CombinedPoWTargetSpacingRatio} : \mathbb{N} := \mathsf{BlossomPoWTargetSpacingRatio} \cdot \mathsf{NU7PoWTargetSpacingRatio} = 6\]</p>
+<p>\[\mathsf{PostNU7HalvingInterval} : \mathbb{N} := \lfloor \mathsf{PostBlossomHalvingInterval} \cdot \mathsf{NU7PoWTargetSpacingRatio} \rfloor = 5{,}040{,}000\]</p>
+<p>In § 7.8 <span class="verbatim">'Calculating Block Subsidy, Funding Streams, Lockbox Disbursement, and Founders' Reward'</span> <a class="ref" href="#protocol-subsidies">[protocol-subsidies]</a>, define:</p>
+<p>\[\mathsf{BlossomAdjustment} : \mathbb{Q} := \dfrac{\mathsf{BlossomActivationHeight} - \mathsf{SlowStartShift}}{\mathsf{PreBlossomHalvingInterval}}\]</p>
+<p>\[\mathsf{NU7Adjustment} : \mathbb{Q} := \mathsf{BlossomAdjustment} + \dfrac{\mathsf{NU7ActivationHeight} - \mathsf{BlossomActivationHeight}}{\mathsf{PostBlossomHalvingInterval}}\]</p>
+<p>\(\mathsf{BlossomAdjustment}\) is the first term of the existing Blossom case of \(\mathsf{Halving}\). That case is rewritten to use it. Redefine \(\mathsf{Halving}\) as a function of type \(\mathbb{N} \to \mathbb{N}\):</p>
+<p>\[\mathsf{Halving}(\mathsf{height}) :=
+  \begin{cases}
+    0, &amp;\textsf{if } \mathsf{height} &lt; \mathsf{SlowStartShift} \\\\[1.5ex]
+    \left\lfloor \dfrac{\mathsf{height} - \mathsf{SlowStartShift}}{\mathsf{PreBlossomHalvingInterval}} \right\rfloor,
+      &amp;\textsf{if not } \mathsf{IsBlossomActivated}(\mathsf{height}) \\\\[1.5ex]
+    \left\lfloor \mathsf{BlossomAdjustment}
+      + \dfrac{\mathsf{height} - \mathsf{BlossomActivationHeight}}{\mathsf{PostBlossomHalvingInterval}} \right\rfloor,
+      &amp;\textsf{if } \mathsf{IsBlossomActivated}(\mathsf{height}) \textsf{ and not } \mathsf{IsNU7Activated}(\mathsf{height}) \\\\[1.5ex]
+    \left\lfloor \mathsf{NU7Adjustment}
+      + \dfrac{\mathsf{height} - \mathsf{NU7ActivationHeight}}{\mathsf{PostNU7HalvingInterval}} \right\rfloor,
+      &amp;\textsf{otherwise}
+  \end{cases}\]</p>
+<p>Redefine \(\mathsf{BlockSubsidy} : \mathbb{N} \to \mathbb{N}\) to add a case for post-activation heights. At this time, the previous Blossom case in § 7.8 <span class="verbatim">'Calculating Block Subsidy, Funding Streams, Lockbox Disbursement, and Founders' Reward'</span> <a class="ref" href="#protocol-subsidies">[protocol-subsidies]</a> is written as "otherwise". This case <span class="kw" data-bcp14="must" tabindex="0">must</span> be changed to "if \(\mathsf{IsBlossomActivated}(\mathsf{height})\) and not \(\mathsf{IsNU7Activated}(\mathsf{height})\)":</p>
+<p>\[\mathsf{BlockSubsidy}(\mathsf{height}) :=
+  \begin{cases}
+    \ldots &amp;\text{(prior cases, with the Blossom case amended as above)} \\\\[1ex]
+    \mathsf{floor}\left(\dfrac{\mathsf{MaxBlockSubsidy}}{\mathsf{CombinedPoWTargetSpacingRatio} \cdot 2^{\mathsf{Halving}(\mathsf{height})}}\right),
+      &amp;\textsf{otherwise}
+  \end{cases}\]</p>
+<p>As a result, the per-block subsidy is divided by an additional factor of 3 in relation to the post-Blossom subsidy. Because of this decision, the total issuance for each unit of wall-clock time becomes slightly lower as a result of rounding. This difference accumulates with time into a change to the original issuance curve that is not negligible.</p>
+
+<section id="rationaleforalteringtheissuancecurve">
+<details>
+<summary class="verbatim">Rationale for altering the issuance curve</summary>
+<p>The decision is to divide the block interval by 3. (The post-Blossom block interval is divisible by 3 with no remainder, but the post-Blossom block subsidy is not.) As a result, each block loses some fraction because of rounding, in relation to the original issuance curve.</p>
+<p>During the second halving period, the post-Blossom block subsidy is 1.5625 ZEC. At 25-second spacing it becomes \(\mathsf{floor}(156250000 / 3) = 52083333\) zatoshi (0.52083333 ZEC). Thus the issuance of three post-NU7 blocks is one zatoshi less than the issuance of one pre-NU7 block.</p>
+<p>After the third halving, the subsidy is \(\mathsf{floor}(78125000 / 3) = 26041666\) zatoshi (0.26041666 ZEC). Thus the issuance of three post-NU7 blocks is two zatoshi less than the issuance of one pre-NU7 block. For one block, this difference looks negligible. But during the lifetime of all issuance, it can accumulate. Thus it is also necessary for us to find the total change to the issued supply.</p>
+<p>Let \(A\) be the NU7 activation height. Let \(H_3\) be the third-halving height of the 75-second schedule on the applicable network. Suppose that NU7 activates between the second and third halvings. Then there is an additional shortfall in scheduled issuance in relation to a schedule with 75-second blocks. This additional shortfall is \(0.4872 + (H_3 - A)/10^8\) ZEC.</p>
+<p>The first term is the combined rounding shortfall from the third and later halving periods: 0.0336 ZEC from two zatoshi for each 75-second interval during the third period, and 0.4536 ZEC from later periods. The second term is the shortfall of one zatoshi for each remaining 75-second block in the second period.</p>
+<p>The existing 75-second schedule is 0.1848 ZEC less than \(\mathsf{MAX\_MONEY}\). Thus the post-NU7 scheduled shortfall is \(0.6720 + (H_3 - A)/10^8\) ZEC. These values do not include reissuance from the Network Sustainability Mechanism that is specified in ZIP 237 <a class="ref" href="#zip-0237">[zip-0237]</a>. In ZIP 237, this \(\mathsf{BlockSubsidy}\) gets the new name \(\mathsf{ScheduledBlockSubsidy}\), and \(\mathsf{AdditionalBlockSubsidy}\) is added.</p>
+<p>On Mainnet, the NU7 activation height is \(A = 3{,}543{,}405\) <a class="ref" href="#zip-0259">[zip-0259]</a>. Then \(H_3 - A = 4{,}406{,}400 - 3{,}543{,}405 = 862{,}995\). The additional terminal shortfall in relation to the 75-second schedule is \(0.4872 + 0.00862995 = 0.49582995\) ZEC. The total scheduled shortfall from \(\mathsf{MAX\_MONEY}\) is \(0.1848 + 0.49582995 = 0.68062995\) ZEC.</p>
+<p>This is a noticeable change to the original issuance curve, and the quantity of the change cannot be called negligible. But the Network Sustainability Mechanism <a class="ref" href="#zip-0237">[zip-0237]</a> is introduced in parallel. Thus there is a pathway to issue these funds again in the future, if that is wanted.</p>
+</details>
+</section>
+
+<section id="implicationsforactivefundingstreams">
+<h5>Implications for active funding streams</h5>
+<p>In Revision 3 of ZIP 214 <a class="ref" href="#zip-0214">[zip-0214]</a>, the two funding streams are extended to the post-NU7 third halving. At 75-second spacing, the payments from each remaining pre-halving block to the 8% and 12% streams are 12,500,000 and 18,750,000 zatoshi. The payments from the three equivalent 25-second blocks are \(3 \times 4{,}166{,}666\) and \(3 \times 6{,}249{,}999\) zatoshi. Thus the streams receive two and three zatoshi less, respectively, while the miner receives four zatoshi more. In this second halving period, the total issuance is only one zatoshi less.</p>
+<p>Across the \(H_3 - A\) remaining 75-second intervals, the streams receive \(5(H_3 - A)\) zatoshi less. But the total scheduled issuance decreases by only \(H_3 - A\) zatoshi. This is already included in the terminal shortfall above. Funding-stream rounding does not cause a separate shortfall in total issuance.</p>
+<p>In Revision 2 of ZIP 207 <a class="ref" href="#zip-0207">[zip-0207]</a>, these periods are extended in proportion to the change in target block spacing: the remaining funding-stream address period at NU7 activation, and the later address periods.</p>
+</section>
+</section>
+
+<section id="shieldedpoolactionlimits">
+<h4>Shielded pool action limits</h4>
+<p>Define these constants in § 5.3 <span class="verbatim">'Constants'</span>:</p>
+<p>\[\mathsf{GlobalShieldedBudget} : \mathbb{N} := 330\]</p>
+<p>\[\mathsf{OrchardProtocolBlockActionLimit} : \mathbb{N} := 330\]</p>
+<p>\[\mathsf{SaplingBlockIOLimit} : \mathbb{N} := 300\]</p>
+<p>\[\mathsf{SproutBlockJoinSplitLimit} : \mathbb{N} := 0\]</p>
+<p>In § 2 <span class="verbatim">'Notation'</span>, add these constants to the list of integer constants:</p>
+<ul>
+<li>\(\mathsf{GlobalShieldedBudget}\)</li>
+<li>\(\mathsf{OrchardProtocolBlockActionLimit}\)</li>
+<li>\(\mathsf{SaplingBlockIOLimit}\)</li>
+<li>\(\mathsf{SproutBlockJoinSplitLimit}\)</li>
+</ul>
+<p>In the limits below, these names are the transaction fields that are specified in § 7.1 <span class="verbatim">'Transaction Encoding and Consensus'</span> <a class="ref" href="#protocol-txnencoding">[protocol-txnencoding]</a>:</p>
+<ul>
+<li>\(\mathit{nActionsOrchard}\)</li>
+<li>\(\mathit{nSpendsSapling}\)</li>
+<li>\(\mathit{nOutputsSapling}\)</li>
+<li>\(\mathit{nJoinSplit}\)</li>
+</ul>
+<p>\(\mathit{nActionsIronwood}\) is the field that is added by ZIP 229 <a class="ref" href="#zip-0229">[zip-0229]</a>. Each of these fields is taken as 0 for a transaction version that does not have the field.</p>
+<p>In § 7.6 <span class="verbatim">'Block Header Encoding and Consensus'</span> <a class="ref" href="#protocol-blockheader">[protocol-blockheader]</a>, add a consensus rule. The rule is that, for each block at height \(\mathsf{height}\) where \(\mathsf{IsNU7Activated}(\mathsf{height})\), these limits <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be satisfied:</p>
+<p><strong class="verbatim">Per-pool limits:</strong></p>
+<ul>
+<li>The total number of Orchard actions in all transactions in the block <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> be greater than \(\mathsf{OrchardProtocolBlockActionLimit}\). That is, \(\sum_{\mathit{tx} \in \mathit{block}} \mathit{nActionsOrchard}(\mathit{tx}) \leq \mathsf{OrchardProtocolBlockActionLimit}\).</li>
+<li>The total number of Ironwood actions in all transactions in the block <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> be greater than \(\mathsf{OrchardProtocolBlockActionLimit}\). That is, \(\sum_{\mathit{tx} \in \mathit{block}} \mathit{nActionsIronwood}(\mathit{tx}) \leq \mathsf{OrchardProtocolBlockActionLimit}\).</li>
+<li>The total number of Sapling inputs and outputs in all transactions in the block <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> be greater than \(\mathsf{SaplingBlockIOLimit}\). That is, \(\sum_{\mathit{tx} \in \mathit{block}} (\mathit{nSpendsSapling}(\mathit{tx}) + \mathit{nOutputsSapling}(\mathit{tx})) \leq \mathsf{SaplingBlockIOLimit}\).</li>
+<li>The total number of Sprout JoinSplits in all transactions in the block <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> be greater than \(\mathsf{SproutBlockJoinSplitLimit}\). That is, \(\sum_{\mathit{tx} \in \mathit{block}} \mathit{nJoinSplit}(\mathit{tx}) \leq \mathsf{SproutBlockJoinSplitLimit}\).</li>
+</ul>
+<p><strong class="verbatim">Global shielded budget:</strong></p>
+<p>In addition to the per-pool limits, the total shielded cost for all pools in a block <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> be greater than \(\mathsf{GlobalShieldedBudget}\). The definition of the shielded cost of a block is:</p>
+<p>\[\sum_{\mathit{tx}} \left(\mathit{nActionsOrchard}(\mathit{tx}) + \mathit{nActionsIronwood}(\mathit{tx})\right) \;+\; \sum_{\mathit{tx}} (\mathit{nSpendsSapling}(\mathit{tx}) + \mathit{nOutputsSapling}(\mathit{tx})) \;+\; 2 \times \sum_{\mathit{tx}} \mathit{nJoinSplit}(\mathit{tx})\]</p>
+<p>Thus Orchard and Ironwood do not get separate global budgets of 330 units: for each action in one of these two pools, one unit of the same global budget is used.</p>
+<p>The reason for the factor of 2 for Sprout JoinSplits is that the result of each JoinSplit is 2 shielded outputs. While \(\mathsf{SproutBlockJoinSplitLimit} = 0\), this term is always zero.</p>
+<p>Because of this global budget, it is certain that the worst-case shielded sync bandwidth for each block has a limit. This is true for each combination of pools that is used.</p>
+<p>These limits do not apply to the transparent components of transactions. The overall 2 MB block size limit continues to apply as before.</p>
+
+<section id="rationale:compactsyncbandwidthperaction">
+<details>
+<summary class="verbatim">Rationale: Compact sync bandwidth per action</summary>
+<p>The limits above are selected to put a limit on the worst-case bandwidth that lightweight wallets <span class="kw" data-bcp14="must" tabindex="0">must</span> download for shielded sync. In the Light Wallet Protocol, <code>CompactOrchardAction</code> is the representation of Orchard actions and also of Ironwood actions. <a class="ref" href="#lightwallet-protocol">[lightwallet-protocol]</a> The costs of the per-action field payload are as follows:</p>
+<p><strong class="verbatim">Orchard and Ironwood:</strong> 148 bytes for each action, as follows:</p>
+<table class="verbatim">
+<tr><th>Field</th><th>Size</th></tr>
+<tr><td>cmx (note commitment)</td><td>32 bytes</td></tr>
+<tr><td>nullifier</td><td>32 bytes</td></tr>
+<tr><td>ephemeral public key</td><td>32 bytes</td></tr>
+<tr><td>truncated note plaintext</td><td>52 bytes</td></tr>
+<tr><td><strong>Total</strong></td><td><strong>148 bytes</strong></td></tr>
+</table>
+<p><strong class="verbatim">Sapling:</strong> 32 bytes for each spend (input) and 116 bytes for each output, as follows:</p>
+<table class="verbatim">
+<tr><th>Field</th><th>Size</th></tr>
+<tr><td><em>Per spend:</em> nullifier</td><td>32 bytes</td></tr>
+<tr><td><em>Per output:</em> cmu (note commitment)</td><td>32 bytes</td></tr>
+<tr><td><em>Per output:</em> ephemeral public key</td><td>32 bytes</td></tr>
+<tr><td><em>Per output:</em> truncated note plaintext</td><td>52 bytes</td></tr>
+<tr><td><strong>Per spend total</strong></td><td><strong>32 bytes</strong></td></tr>
+<tr><td><strong>Per output total</strong></td><td><strong>116 bytes</strong></td></tr>
+</table>
+<p>With these limits, the worst-case compact sync bandwidth for each block is:</p>
+<ul>
+<li><strong class="verbatim">Orchard or Ironwood:</strong> \(330 \times 148 = 48{,}840\) bytes</li>
+<li><strong class="verbatim">Sapling:</strong> a maximum of \(300 \times 116 = 34{,}800\) bytes (all-output pathological case)</li>
+</ul>
+<p>Because of the global shielded budget, these values cannot be added together: a block that has a total of 330 actions in Orchard, in Ironwood, or in the two pools together has no remaining budget for Sapling. Thus the limit on the worst-case compact sync bandwidth for each block is always the Orchard-protocol case, at 48,840 bytes.</p>
+<p>For the full analysis of daily bandwidth, refer to the <a href="#rationale">Rationale</a> section.</p>
+</details>
+</section>
+</section>
+</section>
+
+<section id="effectondifficultyadjustment">
+<h3>Effect on difficulty adjustment</h3>
+<p>As with the Blossom activation <a class="ref" href="#zip-0208">[zip-0208]</a>, the difficulty adjustment parameter \(\mathsf{PoWMedianBlockSpan}\) is a number of blocks and does not change at activation. Because the effective value of \(\mathsf{PoWTargetSpacing}\) changes, the block spacing adjusts to the new target at the normal rate for a difficulty adjustment. For analysis of the \(\mathsf{PoWAveragingWindow}\) change, refer to <a href="#difficulty-averaging-window">Difficulty averaging window</a> in the Rationale.</p>
+<p>It is likely that the difficulty adjustment for the first few blocks after activation is limited by \(\mathsf{PoWMaxAdjustDown}\). This is not expected to cause a problem.</p>
+</section>
+
+<section id="minimum-difficulty-blocks-on-testnet">
+<h3>Minimum difficulty blocks on Testnet</h3>
+<p>On Testnet, the minimum-difficulty block threshold is defined in ZIP 205 <a class="ref" href="#zip-0205">[zip-0205]</a> and changed by ZIP 208 <a class="ref" href="#zip-0208">[zip-0208]</a>. This threshold changes at the Testnet NU7 activation height. For a block at height \(\mathsf{height} \geq 299188\), the threshold is \(6 \cdot \mathsf{PoWTargetSpacing}(\mathsf{height})\) seconds before NU7 activation and \(18 \cdot \mathsf{PoWTargetSpacing}(\mathsf{height})\) seconds from NU7 activation onward. The second value is \(18 \times 25 = 450\) seconds.</p>
+<p>A block is a minimum-difficulty block only if its block time is <em>strictly greater</em> than this threshold after the time of the previous block. Thus, at and after Testnet NU7 activation, a gap of 450 seconds does not qualify, and a gap of 451 seconds qualifies. In that case, the <code>nBits</code> field of the block <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be set to \(\mathsf{ToCompact}(\mathsf{PoWLimit})\) as specified by ZIP 208. This change has no effect on Mainnet.</p>
+</section>
+
+<section id="non-consensusnodebehaviour">
+<h3>Non-consensus node behaviour</h3>
+
+<section id="defaultexpirydelta">
+<h4>Default expiry delta</h4>
+<p>From NU7 activation, the default expiry delta of 40 blocks is multiplied by three, to keep that expiry time. (40 blocks is approximately 50 minutes at 75-second spacing.) In <span class="verbatim">"Expiration height"</span> <a class="ref" href="#zip-0315-expiration-height">[zip-0315-expiration-height]</a>, replace:</p>
+<blockquote class="verbatim">
+<pre>A wallet SHOULD create transactions using the default expiration height of
+40 blocks from the current height, as specified in [#zip-0203]_.</pre>
+</blockquote>
+<p>with:</p>
+<blockquote class="verbatim">
+<pre>A wallet SHOULD create transactions using a default expiration height of
+40 blocks after the target height (the height of the next block after the
+chain tip) before NU7 activation, and of 120 blocks after the target height
+from NU7 activation, as specified in [#zip-0203]_ and [#zip-0218]_. If the
+user has configured an expiry delta, the configured value SHOULD be used both
+before and after NU7 activation.</pre>
+</blockquote>
+<p>In <span class="verbatim">"References"</span> <a class="ref" href="#zip-0315">[zip-0315]</a>, add:</p>
+<blockquote class="verbatim">
+<pre>.. [#zip-0218] `ZIP 218: 25-second Block Target Spacing &lt;zip-0218.md&gt;`_</pre>
+</blockquote>
+</section>
+
+<section id="block-count-basedconstants">
+<h4>Block-count-based constants</h4>
+<p>The constants that follow were reviewed. They are measured in number of blocks. Their names are the same as in the <span class="verbatim">'Other block-related constants'</span> section of ZIP 208 <a class="ref" href="#zip-0208">[zip-0208]</a>. That section contains quotations of their <code>zcashd</code> definitions. The <span class="verbatim">"Current"</span> column contains the values that are listed there.</p>
+<p><span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> implementations scale by \(\mathsf{NU7PoWTargetSpacingRatio}\) the constants that are derived from an expected time duration. (These constants are marked <span class="verbatim">"Scale by 3"</span> below.) <span class="kw" data-bcp14="SHOULD NOT" tabindex="0">We recommend that</span> implementations do not scale the constants that have semantics intrinsically measured in blocks. (These constants are marked <span class="verbatim">"No change"</span>.)</p>
+<p><span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> implementations support a rollback of a minimum of 600 blocks after activation. (This is marked <span class="verbatim">"At least 600"</span>.) A larger rollback window conforms.</p>
+<table class="verbatim">
+<tr><th>Constant</th><th>Current</th><th>Post-activation</th><th>Notes</th></tr>
+<tr><td><code>COINBASE_MATURITY</code></td><td>100</td><td>100</td><td>Consensus rule; not changed</td></tr>
+<tr><td><code>MAX_REORG_LENGTH</code></td><td>99</td><td>At least 600</td><td>Wall-clock target, not a ratio scaling; decoupled from <code>COINBASE_MATURITY</code></td></tr>
+<tr><td><code>TX_EXPIRING_SOON_THRESHOLD</code></td><td>3</td><td>3</td><td>No change;</td></tr>
+<tr><td><code>MAX_BLOCKS_IN_TRANSIT_PER_PEER</code></td><td>16</td><td>48</td><td>Scale by 3</td></tr>
+<tr><td><code>BLOCK_DOWNLOAD_WINDOW</code></td><td>1024</td><td>3072</td><td>Scale by 3</td></tr>
+<tr><td><code>MIN_BLOCKS_TO_KEEP</code></td><td>288</td><td>864</td><td>Scale by 3; keep 6 hours worth of blocks</td></tr>
+<tr><td><code>NETWORK_UPGRADE_PEER_PREFERENCE_BLOCK_PERIOD</code></td><td>1728</td><td>1728</td><td>No change; a duration, not scaled (see Rationale)</td></tr>
+</table>
+</section>
+
+<section id="anchorselectiondepth">
+<h4>Anchor selection depth</h4>
+<p>ZIP 315 <a class="ref" href="#zip-0315">[zip-0315]</a> contains a recommendation to select an anchor 3 blocks back from the chain tip in the creation of shielded transactions. <span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> the recommended anchor depth stays at 3 blocks after activation. As a result, the average wall-clock anchor delay decreases from ~3.75 minutes to ~1.25 minutes.</p>
+</section>
+
+<section id="transactionsexceedingablocklimit">
+<h4>Transactions exceeding a block limit</h4>
+<p>Suppose that a transaction by itself does not satisfy one or more of the per-pool limits or the global shielded budget that are specified above. Such a transaction cannot be included in a block at a height where NU7 is active. For example, a transaction with 200 Orchard actions and 200 Ironwood actions satisfies the two per-pool limits but is greater than \(\mathsf{GlobalShieldedBudget}\).</p>
+<p>If NU7 is active at the height of the candidate next block, <span class="kw" data-bcp14="SHOULD NOT" tabindex="0">we recommend that</span> nodes do not admit such a transaction to their mempool. In that case, <span class="kw" data-bcp14="SHOULD NOT" tabindex="0">we recommend that</span> nodes also do not relay it. <span class="kw" data-bcp14="SHOULD NOT" tabindex="0">We recommend that</span> wallets do not create such a transaction for a target height at or after NU7 activation.</p>
+</section>
+</section>
+</section>
+
+<section id="rationale">
+<h2>Rationale</h2>
+
+<section id="rationaleforblock-count-basedconstants">
+<h3>Rationale for block-count-based constants</h3>
+<p>The constant <code>COINBASE_MATURITY</code> is in the list for completeness. Its value is fixed by a consensus rule in § 7.1.2 <span class="verbatim">'Transaction Consensus Rules'</span> <a class="ref" href="#protocol-txnconsensus">[protocol-txnconsensus]</a>. That consensus rule is not changed by this ZIP.</p>
+<p>The constant <code>NETWORK_UPGRADE_PEER_PREFERENCE_BLOCK_PERIOD</code> is a duration. But, as with Blossom <a class="ref" href="#zip-0208">[zip-0208]</a>, it is deliberately not scaled. Thus its window decreases from 1.5 days at 75-second spacing to 12 hours at 25-second spacing.</p>
+<p>The basic subject of this ZIP is a decrease of the target block spacing. With this decrease, the wall-clock margin becomes shorter for each given <code>MAX_REORG_LENGTH</code>. Before, the <code>MAX_REORG_LENGTH</code> of Zebra was 99. By a convention that came from Bitcoin, it was set immediately below <code>COINBASE_MATURITY</code> (= 100). The time that this value covered is as follows:</p>
+<ul>
+<li>Approximately 4.2 hours at the 150-second spacing of the Zcash launch.</li>
+<li>Approximately 125 minutes at the current 75-second spacing.</li>
+<li>Only approximately 42 minutes at the proposed 25-second spacing of NU7.</li>
+</ul>
+<p>Recent incidents are evidence that consensus splits can continue for more than tens of minutes. For example, the result of the April 2026 MWEB incident of Litecoin was a 13-block invalid chain. That chain was later reorged out. From the postmortem <a class="ref" href="#litecoin-mweb-incident">[litecoin-mweb-incident]</a>, the recovery window was ~3 hours. It is likely that more change to <code>MAX_REORG_LENGTH</code> will be necessary in the future, to get its optimal long-term value. But that is out of scope here.</p>
+<p>With an increase of <code>MAX_REORG_LENGTH</code> to a minimum of 600 blocks, its wall-clock window is ~4.2 hours again. This is the window that it had at the launch of Zcash, at 150-second target block spacing. <code>COINBASE_MATURITY</code> stays 100. The ~4.2-hour window is more conservative than the ~125-minute window at the 75-second spacing of today.</p>
+<p>The incident above is one reason. A second reason is that the launch value at 150-second spacing is older than this line of evidence. For these reasons, the restoration of the launch wall-clock margin is the safer decision.</p>
+<p>A deliberate result is that a supported reorg <span class="kw" data-bcp14="may" tabindex="0">can</span> invalidate a mature coinbase output. That case is already a valid consequence of deep PoW reorgs in the abstract protocol model.</p>
+<p>From version 5.2.0, Zebra keeps a rollback window of 1000 blocks before and after activation. (This is approximately 20.8 hours at 75-second spacing and 6.9 hours at 25-second spacing.) This window satisfies the minimum of 600.</p>
+</section>
+
+<section id="rationaleforanchorselectiondepth">
+<h3>Rationale for anchor selection depth</h3>
+<p>This is in agreement with the precedent of the Blossom network upgrade (ZIP 208 <a class="ref" href="#zip-0208">[zip-0208]</a>). In the Blossom network upgrade, the anchor depth was not updated, and thus the delay became half.</p>
+<table class="verbatim">
+<tr><th>Parameter</th><th>Current</th><th>Post-activation</th><th>Notes</th></tr>
+<tr><td>Recommended anchor depth</td><td>3 blocks (~3.75 min)</td><td>3 blocks (~1.25 min)</td><td>No change; follows Blossom precedent</td></tr>
+</table>
+<p>The probability of forks increases because of the decrease in block time. This increase is <span class="kw" data-bcp14="should" tabindex="0">not expected</span> to be a concern here. For a problem to occur when the anchor depth is 3 blocks back, there <span class="kw" data-bcp14="must" tabindex="0">must</span> be a 4 block re-org. In the many years of Ethereum PoW, a 4 block re-org was never observed <a class="ref" href="#lovejoy-reorg">[lovejoy-reorg]</a>. Thus, in practice, we are not at risk of a re-org that inherent randomness causes.</p>
+<p>In other POW chains, re-orgs of 4+ blocks had one of two causes. The first cause was a consensus split of some form, and this includes the recent Litecoin attack. The second cause was an attack from a surge in hashpower. Anchor height depth is not intended to give protection against those two vectors.</p>
+</section>
+
+<section id="shieldedsyncbandwidthanalysis">
+<h3>Shielded sync bandwidth analysis</h3>
+<p>The per-pool block space limits are selected so that the worst-case daily bandwidth for lightweight wallet syncing is not larger than with the current protocol. This section contains the analysis.</p>
+
+<section id="parameters">
+<h4>Parameters</h4>
+<table class="verbatim">
+<tr><th>Parameter</th><th>Value</th></tr>
+<tr><td>Block size limit</td><td>2,000,000 bytes</td></tr>
+<tr><td>Block target spacing</td><td>25 seconds</td></tr>
+<tr><td>Blocks per day</td><td>\( 86{,}400 / 25 = 3{,}456\)</td></tr>
+<tr><td>Compact block header size</td><td>~90 bytes</td></tr>
+</table>
+<p><strong class="verbatim">Orchard and Ironwood pools:</strong></p>
+<table class="verbatim">
+<tr><th>Parameter</th><th>Value</th></tr>
+<tr><td>\(\mathsf{OrchardProtocolBlockActionLimit}\)</td><td>330 actions per pool</td></tr>
+<tr><td>Compact sync bandwidth per action</td><td>148 bytes</td></tr>
+<tr><td>Compact bandwidth per block</td><td>\(330 \times 148 = 48{,}840\) bytes</td></tr>
+</table>
+<p><strong class="verbatim">Sapling pool:</strong></p>
+<table class="verbatim">
+<tr><th>Parameter</th><th>Value</th></tr>
+<tr><td>\(\mathsf{SaplingBlockIOLimit}\)</td><td>300 (inputs + outputs)</td></tr>
+<tr><td>Compact sync bandwidth per spend</td><td>32 bytes</td></tr>
+<tr><td>Compact sync bandwidth per output</td><td>116 bytes</td></tr>
+<tr><td>Compact bandwidth per block (worst case, all outputs)</td><td>\(300 \times 116 = 34{,}800\) bytes</td></tr>
+</table>
+</section>
+
+<section id="dailybandwidthcomparison">
+<h4>Daily bandwidth comparison</h4>
+<table class="verbatim">
+<tr><th>Metric</th><th>Current (75s, no pool limits)</th><th>Proposed (25s, action limits)</th></tr>
+<tr><td>Blocks per day</td><td>1,152</td><td>3,456</td></tr>
+<tr><td>Max Orchard + Ironwood actions/block</td><td>~617 (block-size limited)</td><td>330</td></tr>
+<tr><td>Sapling IOs/block</td><td>~2,140 (simulated attack)</td><td>300 (limit)</td></tr>
+<tr><td>Orchard or Ironwood compact BW/day</td><td>~105.2 MB</td><td>168.79 MB</td></tr>
+<tr><td>Sapling compact BW/day</td><td>~270.38 MB</td><td>120.27 MB</td></tr>
+<tr><td>Compact block headers/day</td><td>~0.10 MB</td><td>0.31 MB</td></tr>
+<tr><td><strong>Worst-case total BW/day</strong></td><td><strong>~270.5 MB</strong></td><td><strong>169.10 MB</strong></td></tr>
+<tr><td>Worst-case trial decrypts/day</td><td>~4.8M</td><td>~2.3M</td></tr>
+</table>
+<p>The pre-activation Sapling estimates are from the transaction model of the Shielded Sync Simulator <a class="ref" href="#syncsimulator">[syncsimulator]</a> that has one spend and 64 outputs. The IO count includes spends and outputs. These estimates are not maxima for arbitrary input/output mixes. The simulator uses 32 compact bytes for each spend and 112 for each output. But 116 bytes for each output are used in the post-activation Sapling bound above.</p>
+<p>The worst-case compact sync bandwidth is <strong>169.10 MB/day</strong>. This is a decrease of <strong>37%</strong> from the worst case of today, approximately 270.5 MB/day. This is true although there is a 3× increase in block frequency and in overall throughput capacity.</p>
+<p>The binding constraint is Orchard or Ironwood at 330 actions for each block: \(330 \times 148 \times 3{,}456 + 90 \times 3{,}456 = 169.10\textsf{ MB/day}\).</p>
+<p>The trial decryption count also becomes much smaller. The reason is that the effect of the per-block action limits is larger than the effect of the 3× increase in block count.</p>
+<p>Note that the trial decrypt count for each account is 2× the number of shielded outputs/actions. The reason is that wallets <span class="kw" data-bcp14="must" tabindex="0">must</span> try decryption with the internal incoming viewing key (IVK) and also with the external IVK. With the internal IVK, a wallet detects change outputs that are sent back to the wallet. With the external IVK, a wallet detects incoming payments.</p>
+<p>In principle, it is possible for wallets not to do trial decrypts with one of their IVKs, if they accept other sync trade-offs. But current Sapling and Orchard-protocol wallets always try the two IVKs.</p>
+</section>
+
+<section id="normaltransactionthroughput">
+<h4>Normal transaction throughput</h4>
+<p>For standard 2-action Orchard or Ironwood transactions, \(\lfloor 330 / 2 \rfloor = 165\) transactions for each block are possible with the action limit of 330. The result is:</p>
+<p>\[\mathsf{orchard\_protocol\_tps} = 165 \;/\; 25 = 6.6 \textsf{ TPS}\]</p>
+<p>For comparison, approximately 2.9 TPS for 2-action Orchard transactions is possible with the current protocol (75s blocks, limited by block size). This is a <strong>2.3× increase</strong> in normal Orchard throughput.</p>
+<p><strong class="verbatim">Sapling throughput.</strong> For standard Sapling transactions (2 spends + 2 outputs = 4 IOs), \(\lfloor 300 / 4 \rfloor = 75\) transactions for each block are possible with the limit of 300 IOs. The result is \(75 / 25 = 3.0\) TPS. Even with the decreased Sapling limit, the post-NU7 Sapling TPS (3.0) is still greater than the current pre-NU7 Orchard TPS (2.9).</p>
+</section>
+
+<section id="feeincentivesanddosresistance">
+<h4>Fee incentives and DoS resistance</h4>
+<p>A concern with per-pool limits is that a DoS adversary can fill the budget of one pool to crowd out transactions in a different pool. Because of the global shielded budget, this cannot be worse than the filling of any one pool. But it is useful to examine if fee incentives cause an asymmetry.</p>
+<p>In ZIP 317 <a class="ref" href="#zip-0317">[zip-0317]</a>, the basis of the conventional transaction fee is <em>logical actions</em>. Each Orchard or Ironwood action is one logical action. But the Sapling spends and outputs of a transaction are \(\max(\mathit{nSpendsSapling}, \mathit{nOutputsSapling})\) logical actions, while their cost is \(\mathit{nSpendsSapling} + \mathit{nOutputsSapling}\) units of the global shielded budget. Thus, for a balanced Sapling bundle, the price of budget units is half the Orchard or Ironwood price. For an all-output or all-spend Sapling bundle, the price for each unit is the same.</p>
+<p>Also, the global shielded budget is shared. Thus, when the budget of one pool is filled, the remaining budget for all other pools necessarily decreases by the same quantity. An adversary who spends their full budget on Sapling spam at 300 IOs leaves only 30 Orchard or Ironwood actions available in that block. With 150 Sapling spends and 150 Sapling outputs, plus 30 Orchard actions, the adversary uses the full budget for 180 logical actions. This is approximately 55% of the conventional transaction fee for 330 Orchard or Ironwood actions.</p>
+<p>But such a block contains less compact sync data: \(150 \times 32 + 150 \times 116 + 30 \times 148 = 26{,}640\) bytes, in comparison with \(330 \times 148 = 48{,}840\) bytes. Because of the global budget, it is certain that the limit on the total shielded sync cost for each block is 330 units. The pool selection of the adversary has no effect on this limit.</p>
+<p>Thus the bounds that are set in this ZIP still hold: a block contains a maximum of 330 units in each mix of pools. Also, the cheapest method to use the full budget has less compact sync data than an Orchard-protocol block. The Sapling pricing has an effect on one item: the cost to crowd other transactions out of a block.</p>
+<p>At the ZIP 317 marginal fee of 5,000 zatoshis, this cost is 0.009 ZEC for each block, approximately 31 ZEC each day at 25-second spacing. This is instead of 0.0165 ZEC and approximately 57 ZEC. It is possible to remove the difference in a future ZIP, in one of two ways:</p>
+<ul>
+<li>A count of \(\mathit{nSpendsSapling} + \mathit{nOutputsSapling}\) logical actions in ZIP 317. The result is an increase of half in the conventional transaction fee of a typical Sapling transaction with one spend and two outputs.</li>
+<li>A ranking of transactions in block templates by the fee for each unit of shielded budget, and not by the fee for each logical action.</li>
+</ul>
+<p>Because of the 330-action per-pool cap, the full global budget is also available to Orchard or Ironwood transactions when other shielded pools are not used.</p>
+</section>
+</section>
+
+<section id="difficulty-averaging-window">
+<h3>Difficulty averaging window</h3>
+<p>In this ZIP, \(\mathsf{PoWAveragingWindow}\) increases from 17 to 102 at NU7 activation. (This is specified in <a href="#averaging-window">Averaging window</a> under Consensus changes.) As a result, the wall-clock smoothing window is \(102 \times 25 = 17 \times 150 = 2{,}550\) seconds. This is the same wall-clock window that the value \(\mathsf{PoWAveragingWindow} = 17\) was originally selected to give at the launch target block spacing of Zcash, 150 s. At the 75 s spacing of today, the same value covers only 1,275 s. At the proposed 25 s spacing of NU7, the same value covers only 425 s.</p>
+<p>The motivations are:</p>
+<ol>
+<li>To keep the wall-clock duration of the difficulty smoothing. The purpose is that difficulty-manipulation attacks are not amplified by NU7. An example is the attack that was recently observed on Litecoin <a class="ref" href="#litecoin-mweb-incident">[litecoin-mweb-incident]</a>.</li>
+<li>To decrease the standard deviation of block-spacing averages across short rolling windows. This is an additional improvement in comparison with a decision to keep \(\mathsf{PoWAveragingWindow} = 17\).</li>
+</ol>
+<p>A Zebra difficulty-adjustment simulator <a class="ref" href="#daa-recovery-benchmark">[daa-recovery-benchmark]</a> was used with a stable hash rate, and with \(\mathsf{PoWAveragingWindow} = 17\) not changed across the transition. In this simulation, the expected block spacing recovers to a difference of 5% or less from the new 25 s target. This recovery occurs in 62 blocks or fewer after NU7 activation:</p>
+<table>
+<tr><th>Expected spacing</th><th>Blocks after activation</th><th>Wall-clock</th></tr>
+<tr><td class="verbatim">75 s (pre-NU7 target)</td><td class="verbatim">—</td><td class="verbatim">—</td></tr>
+<tr><td class="verbatim">56.8 s (activation)</td><td>0</td><td class="verbatim">—</td></tr>
+<tr><td>\(\leq 30\) s</td><td>30</td><td class="verbatim">~21 min</td></tr>
+<tr><td>\(\leq 26.25\) s</td><td>62</td><td class="verbatim">~36 min</td></tr>
+</table>
+<p>With \(\mathsf{PoWAveragingWindow} = 102\), approximately 6× as many blocks are expected to be necessary to cross each threshold. This is the same wall-clock duration as a recovery takes at the launch 150 s spacing of Zcash with \(\mathsf{PoWAveragingWindow} = 17\).</p>
+<p>The Blossom network upgrade <a class="ref" href="#zip-0208">[zip-0208]</a> is a real-world reference point. In that network upgrade, the target block spacing decreased 2× (150 s → 75 s) and \(\mathsf{PoWAveragingWindow}\) did not change. The mainnet block spacing (20-block rolling average) became approximately 74 s at height 653,664. That height is 64 blocks after activation.</p>
+<p>There were two geographically-distributed devnets of 99 Zebra nodes across 14 regions (1 vCPU for each node). One devnet was at \(\mathsf{PoWAveragingWindow} = 17\) and one devnet was at 51. The results of these devnets were a confirmation of a decrease of ~1 second in the standard deviation of 5-block and 10-block rolling-average block spacings. The decrease in variance is expected to be somewhat larger at \(\mathsf{PoWAveragingWindow} = 102\).</p>
+</section>
+</section>
+
+<section id="deployment">
+<h2>Deployment</h2>
+<p>This ZIP was deployed as part of NU7. The deployment details are specified in ZIP 259 <a class="ref" href="#zip-0259">[zip-0259]</a>. These details include the activation heights and the consensus branch ID.</p>
+</section>
+
+<section id="referenceimplementation">
+<h2>Reference implementation</h2>
+<ul>
+<li>Zebra: <a class="ref" href="#zebra-11529">[zebra-11529]</a></li>
+<li>Zakura: <a class="ref" href="#zakura-1066">[zakura-1066]</a> <a class="ref" href="#zakura-1068">[zakura-1068]</a> <a class="ref" href="#zakura-1221">[zakura-1221]</a></li>
+</ul>
+</section>
+
+<section id="references" class="verbatim">
+<h2>References</h2>
+<dl class="refs">
+<dt id="BCP14">[BCP14]</dt>
+<dd><a href="https://www.rfc-editor.org/info/bcp14">Information on BCP 14 — "RFC 2119: Key words for use in RFCs to Indicate Requirement Levels" and "RFC 8174: Ambiguity of Uppercase vs Lowercase in RFC 2119 Key Words"</a></dd>
+<dt id="protocol">[protocol]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf">Zcash Protocol Specification, Version 2025.6.3 or later</a></dd>
+<dt id="protocol-networks">[protocol-networks]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#networks">Zcash Protocol Specification, Version 2025.6.3. Section 3.12: Mainnet and Testnet</a></dd>
+<dt id="protocol-constants">[protocol-constants]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#constants">Zcash Protocol Specification, Version 2025.6.3. Section 5.3: Constants</a></dd>
+<dt id="protocol-diffadjustment">[protocol-diffadjustment]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#diffadjustment">Zcash Protocol Specification, Version 2025.6.3. Section 7.7.3: Difficulty adjustment</a></dd>
+<dt id="protocol-txnencoding">[protocol-txnencoding]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#txnencoding">Zcash Protocol Specification, Version 2025.6.3. Section 7.1: Transaction Encoding and Consensus</a></dd>
+<dt id="protocol-txnconsensus">[protocol-txnconsensus]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#txnconsensus">Zcash Protocol Specification, Version 2025.6.3. Section 7.1.2: Transaction Consensus Rules</a></dd>
+<dt id="protocol-blockheader">[protocol-blockheader]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#blockheader">Zcash Protocol Specification, Version 2025.6.3. Section 7.6: Block Header Encoding and Consensus</a></dd>
+<dt id="protocol-subsidies">[protocol-subsidies]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#subsidies">Zcash Protocol Specification, Version 2025.6.3. Section 7.8: Calculating Block Subsidy, Funding Streams, Lockbox Disbursement, and Founders' Reward</a></dd>
+<dt id="zip-0200">[zip-0200]</dt>
+<dd><a href="zip-0200.html">ZIP 200: Network Upgrade Mechanism</a></dd>
+<dt id="zip-0205">[zip-0205]</dt>
+<dd><a href="zip-0205.html">ZIP 205: Deployment of the Sapling Network Upgrade</a></dd>
+<dt id="zip-0207">[zip-0207]</dt>
+<dd><a href="zip-0207.html">ZIP 207: Funding Streams</a></dd>
+<dt id="zip-0208">[zip-0208]</dt>
+<dd><a href="zip-0208.html">ZIP 208: Shorter Block Target Spacing</a></dd>
+<dt id="zip-0214">[zip-0214]</dt>
+<dd><a href="zip-0214.html">ZIP 214: Consensus rules for a Zcash Development Fund</a></dd>
+<dt id="zip-0229">[zip-0229]</dt>
+<dd><a href="zip-0229.html">ZIP 229: Version 6 Transaction Format</a></dd>
+<dt id="zip-0237">[zip-0237]</dt>
+<dd><a href="zip-0237.html">ZIP 237: Network Sustainability Mechanism: Halving-Preserving Issuance</a></dd>
+<dt id="zip-0258">[zip-0258]</dt>
+<dd><a href="zip-0258.html">ZIP 258: Deployment of the NU6.3 Network Upgrade</a></dd>
+<dt id="zip-0259">[zip-0259]</dt>
+<dd><a href="zip-0259.html">ZIP 259: Deployment of the NU7 Network Upgrade</a></dd>
+<dt id="zip-0315">[zip-0315]</dt>
+<dd><a href="zip-0315.html">ZIP 315: Best Practices for Wallet Implementations</a></dd>
+<dt id="zip-0315-expiration-height">[zip-0315-expiration-height]</dt>
+<dd><a href="zip-0315.html#expiration-height">ZIP 315: Best Practices for Wallet Implementations — Expiration height</a></dd>
+<dt id="zip-0317">[zip-0317]</dt>
+<dd><a href="zip-0317.html">ZIP 317: Proportional Transfer Fee Mechanism</a></dd>
+<dt id="zip-2003">[zip-2003]</dt>
+<dd><a href="zip-2003.html">ZIP 2003: Disallow version 4 transactions</a></dd>
+<dt id="zecblock-pools-20261021">[zecblock-pools-20261021]</dt>
+<dd><a href="https://zecblock.com/pools">ZecBlock shielded pool statistics</a>, latest snapshot at 2026-10-21 15:00 UTC.</dd>
+<dt id="crosslink">[crosslink]</dt>
+<dd><a href="https://daira.github.io/tfl-book/design/crosslink.html">Zcash Trailing Finality Layer: Crosslink</a></dd>
+<dt id="slowfastblocks">[slowfastblocks]</dt>
+<dd><a href="https://blog.ethereum.org/2015/09/14/on-slow-and-fast-block-times/">On Slow and Fast Block Times</a></dd>
+<dt id="syncsimulator">[syncsimulator]</dt>
+<dd><a href="https://nu7syncsimulator.valargroup.dev/">Shielded Sync Simulator</a></dd>
+<dt id="lightwallet-protocol">[lightwallet-protocol]</dt>
+<dd><a href="https://github.com/zcash/lightwallet-protocol/blob/v0.5.0/walletrpc/compact_formats.proto">Zcash Light Wallet Protocol v0.5.0: <code>compact_formats.proto</code></a></dd>
+<dt id="lovejoy-reorg">[lovejoy-reorg]</dt>
+<dd><a href="https://static1.squarespace.com/static/6675a0d5fc9e317c60db9b37/t/66eb3560532516773c4f7ece/1726690657755/LovejoyJamesP-meng-eecs-2020+%281%29.pdf">Lovejoy, James P. (2020). <em>An Empirical Analysis of Chain Reorganizations and Double-Spend Attacks on Proof-of-Work Cryptocurrencies.</em> M.Eng. thesis, Massachusetts Institute of Technology, Department of Electrical Engineering and Computer Science.</a></dd>
+<dt id="forum-proposal">[forum-proposal]</dt>
+<dd><a href="https://forum.zcashcommunity.com/t/proposal-lower-zcash-block-target-spacing-to-25s/54577">Forum: Proposal — Lower Zcash Block Target Spacing to 25s</a></dd>
+<dt id="devnet-blocktime-test">[devnet-blocktime-test]</dt>
+<dd><a href="https://forum.zcashcommunity.com/t/zcash-block-time-reduction-appears-safe-for-nu7-w-zebra-only-devnet/55586">Forum: Zcash Block Time Reduction Appears Safe for NU7 w/ Zebra-only Devnet</a></dd>
+<dt id="verification-benchmark">[verification-benchmark]</dt>
+<dd><a href="https://github.com/valargroup/zebra/blob/evan/benchmark-worst-case-block-verification/zebra-consensus/benches/worst_case_tx_verification.rs">Zebra worst-case block verification benchmark (<code>worst_case_tx_verification.rs</code>)</a></dd>
+<dt id="daa-recovery-benchmark">[daa-recovery-benchmark]</dt>
+<dd><a href="https://github.com/valargroup/zebra/blob/evan/benchmark-worst-case-block-verification/zebra-state/src/service/check/difficulty.rs#L555">Zebra difficulty-adjustment recovery simulator: <code>benchmark_hash_rate_shock_daa_configurations</code> in <code>zebra-state/src/service/check/difficulty.rs</code></a>. The 3× target-spacing transition is exercised by <a href="https://github.com/valargroup/zebra/blob/evan/benchmark-worst-case-block-verification/zebra-state/src/service/check/difficulty.rs#L397"><code>simulate_three_x_target_spacing_reduction</code></a> in the same file.</dd>
+<dt id="litecoin-mweb-incident">[litecoin-mweb-incident]</dt>
+<dd><a href="https://litecoin.com/news/litecoin-mweb-security-incident-postmortem">Litecoin MWEB Security Incident Postmortem</a></dd>
+<dt id="zakura-1066">[zakura-1066]</dt>
+<dd><a href="https://github.com/zakura-core/zakura/pull/1066">Zakura PR 1066: feat(consensus): reduce block target spacing to 25 seconds at NU7</a></dd>
+<dt id="zakura-1068">[zakura-1068]</dt>
+<dd><a href="https://github.com/zakura-core/zakura/pull/1068">Zakura PR 1068: fix(chain): apply NU7 spacing at activation boundary</a></dd>
+<dt id="zakura-1221">[zakura-1221]</dt>
+<dd><a href="https://github.com/zakura-core/zakura/pull/1221">Zakura PR 1221: test(chain): pin ZIP 218 rounding over every block and halving era</a></dd>
+<dt id="zebra-11529">[zebra-11529]</dt>
+<dd><a href="https://github.com/ZcashFoundation/zebra/pull/11529">Zebra PR 11529: feat(consensus)!: implement NU7 spacing, funding schedules, and shielded limits</a></dd>
+</dl>
+</section>
+</main>
+<footer>
+<p>Applied Zcash is a community site. Anyone can propose a change. The <a href="https://github.com/appliedzcash/appliedzcash.com">source</a> is on GitHub.</p>
+<p class="licenses">This page is unofficial. It has the license of its source document: <a href="LICENSES.txt">licenses</a>. Code: <a href="https://github.com/appliedzcash/appliedzcash.com/blob/main/LICENSE">0BSD</a>.</p>
+</footer>
+</body>
+</html>

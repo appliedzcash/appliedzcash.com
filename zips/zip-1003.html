@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="ste-source" content="zips/zip-1003.rst@c41951cc43">
+<title>ZIP 1003: 20% Split Evenly Between the ECC and the Zcash Foundation, and a Voting System Mandate (STE) | Applied Zcash</title>
+<meta name="description" content="ZIP 1003: 20% Split Evenly Between the ECC and the Zcash Foundation, and a Voting System Mandate, in Simplified Technical English. This page is an unofficial version. The source document is the normative text.">
+<link rel="canonical" href="https://appliedzcash.com/zips/zip-1003.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Applied Zcash">
+<meta property="og:title" content="ZIP 1003: 20% Split Evenly Between the ECC and the Zcash Foundation, and a Voting System Mandate (STE)">
+<meta property="og:description" content="ZIP 1003: 20% Split Evenly Between the ECC and the Zcash Foundation, and a Voting System Mandate, in Simplified Technical English. This page is an unofficial version. The source document is the normative text.">
+<meta property="og:url" content="https://appliedzcash.com/zips/zip-1003.html">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:image" content="https://appliedzcash.com/images/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Applied Zcash: build apps on Zcash">
+<meta name="twitter:image:alt" content="Applied Zcash: build apps on Zcash">
+<meta name="theme-color" content="#f6f4ee" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0f1011" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="../images/mark.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../images/apple-touch-icon.png">
+<link rel="preload" href="../fonts/source-serif-4.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../styles/main.css">
+<script type="module" src="../scripts/site.js"></script>
+</head>
+<body class="ste">
+<a class="skip" href="#main">Go to the content</a>
+<header>
+<a class="site-name" href="../"><svg class="mark" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="1.75" /><circle cx="15.25" cy="15.25" r="2.75" /></svg>Applied Zcash</a>
+<nav><a href="../basics/">Basics</a> <a href="../patterns/">Patterns</a> <a href="../wishlist/">Wishlist</a> <a href="https://github.com/appliedzcash/appliedzcash.com">GitHub</a></nav>
+</header>
+<main id="main">
+<nav aria-label="Breadcrumb">
+<a href="../reference/">Reference</a> / <a href="index.html">ZIPs in Simplified Technical English</a>
+</nav>
+<p class="ste-note">This page is an unofficial Simplified Technical English version of ZIP 1003. The <a href="https://zips.z.cash/zip-1003">source ZIP</a> is the normative text. Read the <a href="rules.html">writing rules</a> to understand the marked words.</p>
+
+<h1>ZIP 1003: 20% Split Evenly Between the ECC and the Zcash Foundation, and a Voting System Mandate</h1>
+
+<pre>ZIP: 1003
+Title: 20% Split Evenly Between the ECC and the Zcash Foundation, and a Voting System Mandate
+Owners: aristarchus (zcash forums)
+Status: Obsolete
+Category: Consensus Process
+Created: 2019-06-19
+License: MIT
+Discussions-To: &lt;https://forum.zcashcommunity.com/t/dev-fund-proposal-20-split-between-the-ecc-and-the-foundation/33862&gt;</pre>
+
+<section id="terminology">
+<h2>Terminology</h2>
+<p>On this page, STE words are in the place of the BCP 14 key words of the source. Refer to the <a href="rules.html#keywords">key word table</a>.</p>
+<p>The author of this ZIP gives these definitions of terms, for clarity:</p>
+<dl>
+<dt>2nd Halvening period</dt>
+<dd>The 4-year period of time from approximately October 2020 to approximately October 2024. In this period, a maximum of 5,250,000 ZEC will be minted.</dd>
+<dt>3rd Halvening period</dt>
+<dd>The 4-year period of time from approximately October 2024 to approximately October 2028.</dd>
+<dt>DF%</dt>
+<dd>Dev Fund Percentage. This is the part of the newly minted ZEC in each block that is reserved for a development fund.</dd>
+</dl>
+</section>
+
+<section id="abstract">
+<h2>Abstract</h2>
+<p>This ZIP contains a proposal for a 20% Dev Fund Percentage during the 2nd Halvening period. This percentage is split evenly between the Electric Coin Company (ECC) and the Zcash Foundation.</p>
+<p>This ZIP has these aims: to be simple to implement, and to have no single point of failure. It also contains mandates for transparency and accountability. It also contains a mandate to build a voting mechanism for the development fund. This voting mechanism is for use during the 3rd Halvening period.</p>
+<p>The design of this ZIP is a balance between two goals:</p>
+<ul>
+<li>Make sure that high quality development work can continue with no interruption.</li>
+<li>Decentralize Zcash development funding more, as soon as possible.</li>
+</ul>
+</section>
+
+<section id="motivation">
+<h2>Motivation</h2>
+<p>This ZIP has these strengths:</p>
+<ol>
+<li>It is simple to implement. The author prefers that developers use their time to scale Zcash, and not to implement the development funding mechanism.</li>
+<li>Developers will have several years to work on a very good decentralized voting mechanism for development funding.</li>
+<li>20% is a sufficiently large percentage. With this percentage, there <span class="kw" data-bcp14="should" tabindex="0">will probably be</span> sufficient development funding for many different ZEC price scenarios. The author has this message for persons who want to decrease this percentage: to overpay for security is a gift to miners. This gift is bad for each other stakeholder in the Zcash community. The author even makes this strong statement: to intentionally overpay the miners for security is to steal from the other stakeholders.</li>
+<li>Two entities receive funds. Thus there is no single point of failure.</li>
+</ol>
+</section>
+
+<section id="requirements-and-specification">
+<h2>Requirements and Specification</h2>
+<ol>
+<li>DF% <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be 20 percent, split evenly between ECC and the Zcash Foundation during the 2nd Halvening period.</li>
+<li>The Dev Fund <span class="kw" data-bcp14="MUST" tabindex="0">must</span> only be spent on these activities for Zcash:
+<ul>
+<li>research</li>
+<li>development</li>
+<li>adoption</li>
+</ul>
+</li>
+<li>A voting system for development funding <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be built and implemented, so that it can be used during the 3rd Halvening period.</li>
+</ol>
+
+<section id="voting-system-requirements">
+<h3>Voting System Requirements</h3>
+<p>The general properties of the mandated voting mechanism follow. The author does not want to specify the technical implementation details. The author thinks that the engineers who build this system are the correct persons for this job.</p>
+<ol>
+<li><span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> voting is private.</li>
+<li>Only ZEC holders can vote.</li>
+<li><span class="kw" data-bcp14="should" tabindex="0">We recommend that</span> voting occurs on-chain.</li>
+<li>To vote, you <span class="kw" data-bcp14="must" tabindex="0">must</span> lock your ZEC so that it cannot be spent for a period of time. The purpose is to force the voters to have <span class="verbatim">‘skin in the game’</span>. A second purpose is that a person with bad intentions cannot do this: buy a lot of ZEC just before an election, then sell all of it immediately after.</li>
+<li>Voters can select how long to lock their ZEC. The voting power of a voter is proportional to the time that the ZEC is locked. For example, person A votes with 10 ZEC and locks it for 6 months. Person B votes with 20 ZEC and locks it for 3 months. A and B have the same voting power. There <span class="kw" data-bcp14="must" tabindex="0">must</span> be a maximum lock time, possibly one year. The purpose of this maximum is that no person can get <span class="verbatim">‘infinite’</span> voting power from a permanent lock of their ZEC.</li>
+<li><span class="kw" data-bcp14="should" tabindex="0">We recommend that</span> the final results of the vote are transparent to all persons, and that all persons can verify them.</li>
+<li><span class="kw" data-bcp14="should" tabindex="0">We recommend that</span> the system is fully open, and that any person or any organization can compete for funding to develop Zcash.</li>
+</ol>
+</section>
+
+<section id="transparency-and-accountability-for-the-ecc-and-the-zcash-foundation">
+<h3>Transparency and Accountability for the ECC and the Zcash Foundation</h3>
+<p>These requirements apply to ECC and to the Zcash Foundation. The mandate is to obey the accountability requirements that follow. The Foundation first proposed these requirements:</p>
+<ul>
+<li>Monthly public developer calls about the current technical roadmap and updates.</li>
+<li>Quarterly technology roadmap reports and updates.</li>
+<li>Quarterly financial reports that contain the spending levels (burn rate) and the cash and ZEC on hand.</li>
+<li>A yearly, audited financial report, similar to the Form 990 for US-based nonprofit organizations.</li>
+<li>Yearly reviews of organization performance, similar to the State of the Zcash Foundation report <a class="ref" href="#zfnd-state">[zfnd-state]</a>.</li>
+</ul>
+</section>
+
+<section id="requirements-specifically-for-the-ecc">
+<h3>Requirements Specifically for the ECC</h3>
+<p>The Zcash Foundation proposed that the ECC become a non-profit organization <a class="ref" href="#zfnd-guidance">[zfnd-guidance]</a>. That proposal is the motivation for the general requirements that follow. These requirements apply to the ECC if the ECC selects to receive funds and work for ZEC holders.</p>
+<ol>
+<li>The author shares the concern of the Foundation that the ECC can be <span class="verbatim">“beholden to its shareholders”</span>. Thus the author mandates this: the ECC <span class="kw" data-bcp14="should" tabindex="0">works</span> in the service of the Zcash community and <strong><span class="kw" data-bcp14="shall" tabindex="0">serves</span> no other masters</strong>. <span class="kw" data-bcp14="SHOULD NOT" tabindex="0">We recommend that</span> these persons do not have control over the use of the new development funds: the original investors or founders who no longer work in the service of the Zcash community.</li>
+<li><span class="kw" data-bcp14="SHOULD NOT" tabindex="0">We recommend that</span> the revenue from the Dev Fund is not used to give more rewards, even indirectly, to the persons that follow. These persons do not work on Zcash after the first halving, and each one is one of these persons of the ECC:
+<ul>
+<li>the investors</li>
+<li>the founders</li>
+<li>the shareholders</li>
+</ul>
+<strong>These persons already received the Founders’ Reward. This new development fund is not intended to give them more benefit.</strong></li>
+<li><span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> the ECC offers competitive pay and <strong>a stake in the upside of the success of Zcash, to attract the best and brightest</strong>. The author wants the ECC to be able to <strong>keep a world class team</strong> that can compete with the tech giants of the world (Google, Apple and other companies).</li>
+<li><span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> the ECC <strong>continues to engage with regulators</strong> and speaks in support of privacy preserving technology. The <strong>legal structure of the ECC <span class="kw" data-bcp14="must" tabindex="0">must not</span> have a bad effect on these critical efforts</strong> in any way.</li>
+</ol>
+<p>The author does not mandate non-profit status for the ECC. Possibly that is the best legal structure. Possibly a different structure is better.</p>
+<p>Finally, if the voting system is not implemented by the start of the 3rd Halvening period, <span class="kw" data-bcp14="should" tabindex="0">we recommend that</span> these funds are not minted: the 20% of funds that were intended for the <span class="verbatim">‘voting development fund’</span>.</p>
+</section>
+</section>
+
+<section id="references" class="verbatim">
+<h2>References</h2>
+<dl class="refs">
+<dt id="BCP14">[BCP14]</dt>
+<dd><a href="https://www.rfc-editor.org/info/bcp14">Information on BCP 14 — "RFC 2119: Key words for use in RFCs to Indicate Requirement Levels" and "RFC 8174: Ambiguity of Uppercase vs Lowercase in RFC 2119 Key Words"</a></dd>
+<dt id="zfnd-state">[zfnd-state]</dt>
+<dd><a href="https://www.zfnd.org/blog/foundation-in-2019/">The State of the Zcash Foundation in 2019. Zcash Foundation blog, January 31, 2019.</a></dd>
+<dt id="zfnd-guidance">[zfnd-guidance]</dt>
+<dd><a href="https://www.zfnd.org/blog/dev-fund-guidance-and-timeline/">Zcash Foundation Guidance on Dev Fund Proposals. Zcash Foundation blog, August 6, 2019.</a></dd>
+</dl>
+</section>
+
+<section id="change-log">
+<h2>Change Log</h2>
+<dl>
+<dt>2019-06-19</dt>
+<dd>The first version was posted.</dd>
+<dt>2019-26-07</dt>
+<dd>A list of three strengths of this ZIP was added.</dd>
+<dt>2019-08-13</dt>
+<dd>The section "Voting System Requirements" was added.</dd>
+<dt>2019-08-20</dt>
+<dd>The section "Requirements Specifically for the ECC" was added.</dd>
+<dt>2019-08-29</dt>
+<dd>The document was updated to be more similar to a ZIP draft.</dd>
+</dl>
+</section>
+</main>
+<footer>
+<p>Applied Zcash is a community site. Anyone can propose a change. The <a href="https://github.com/appliedzcash/appliedzcash.com">source</a> is on GitHub.</p>
+<p class="licenses">This page is unofficial. It has the license of its source document: <a href="LICENSES.txt">licenses</a>. Code: <a href="https://github.com/appliedzcash/appliedzcash.com/blob/main/LICENSE">0BSD</a>.</p>
+</footer>
+</body>
+</html>

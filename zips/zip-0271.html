@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="ste-source" content="zips/zip-0271.md@c41951cc43">
+<title>ZIP 271: Dev Fund Extension and One-Time Disbursement (STE) | Applied Zcash</title>
+<meta name="description" content="ZIP 271: Dev Fund Extension and One-Time Disbursement, in Simplified Technical English. This page is an unofficial version. The source document is the normative text.">
+<link rel="canonical" href="https://appliedzcash.com/zips/zip-0271.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Applied Zcash">
+<meta property="og:title" content="ZIP 271: Dev Fund Extension and One-Time Disbursement (STE)">
+<meta property="og:description" content="ZIP 271: Dev Fund Extension and One-Time Disbursement, in Simplified Technical English. This page is an unofficial version. The source document is the normative text.">
+<meta property="og:url" content="https://appliedzcash.com/zips/zip-0271.html">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:image" content="https://appliedzcash.com/images/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Applied Zcash: build apps on Zcash">
+<meta name="twitter:image:alt" content="Applied Zcash: build apps on Zcash">
+<meta name="theme-color" content="#f6f4ee" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0f1011" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="../images/mark.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../images/apple-touch-icon.png">
+<link rel="stylesheet" href="katex/katex.min.css">
+<script defer src="katex/katex.min.js"></script>
+<script defer src="katex/auto-render.min.js" onload="renderMathInElement(document.body);"></script>
+<link rel="preload" href="../fonts/source-serif-4.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../styles/main.css">
+<script type="module" src="../scripts/site.js"></script>
+</head>
+<body class="ste">
+<a class="skip" href="#main">Go to the content</a>
+<header>
+<a class="site-name" href="../"><svg class="mark" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="1.75" /><circle cx="15.25" cy="15.25" r="2.75" /></svg>Applied Zcash</a>
+<nav><a href="../basics/">Basics</a> <a href="../patterns/">Patterns</a> <a href="../wishlist/">Wishlist</a> <a href="https://github.com/appliedzcash/appliedzcash.com">GitHub</a></nav>
+</header>
+<main id="main">
+<nav aria-label="Breadcrumb">
+<a href="../reference/">Reference</a> / <a href="index.html">ZIPs in Simplified Technical English</a>
+</nav>
+<p class="ste-note">This page is an unofficial Simplified Technical English version of ZIP 271. The <a href="https://zips.z.cash/zip-0271">source ZIP</a> is the normative text. Read the <a href="rules.html">writing rules</a> to understand the marked words.</p>
+
+<h1>ZIP 271: Dev Fund Extension and One-Time Disbursement</h1>
+
+<pre>ZIP: 271
+Title: Dev Fund Extension and One-Time Disbursement
+Owners: Daira-Emma Hopwood &lt;daira@jacaranda.org&gt;
+        Kris Nuttycombe &lt;kris@nutty.land&gt;
+        Jack Grigg &lt;thestr4d@gmail.com&gt;
+Status: Final
+Category: Consensus / Process
+Created: 2025-02-19
+License: MIT
+Pull-Request: &lt;https://github.com/zcash/zips/pull/989&gt;
+              &lt;https://github.com/zcash/zips/pull/1014&gt;
+              &lt;https://github.com/zcash/zips/pull/1015&gt;
+              &lt;https://github.com/zcash/zips/pull/1099&gt;</pre>
+
+<section id="terminology">
+<h2>Terminology</h2>
+<p>On this page, STE words are in the place of the BCP 14 key words of the source. Refer to the <a href="rules.html#keywords">key word table</a>.</p>
+</section>
+
+<section id="abstract">
+<h2>Abstract</h2>
+<p>This ZIP contains a proposal for an extension of protocol-based development funding. The proposal is in the context of multiple alternatives to distribute the funds that accrued to the Deferred Dev Fund Lockbox. The intention is that this ZIP is evaluated in the context of the Community And Coinholder Funding Model proposal <a class="ref" href="#zip-1016">[zip-1016]</a>.</p>
+<p>At a high level, this ZIP contains these proposals:</p>
+<ul>
+<li>A one-time disbursement of all the contents of the lockbox to a transparent P2SH multisig address, at the time of the activation of this ZIP. Then the key-holders of that address are responsible for the distribution of the resulting funds as development grants. The rules of <a class="ref" href="#zip-1016">[zip-1016]</a> apply to this distribution.</li>
+<li>An extension of protocol-based development funding blocks. The extension starts from the scheduled end height of the current <code>FS_DEFERRED</code> and <code>FS_FPF_ZCG</code> funding streams. These funding streams are defined in ZIP 1015 <a class="ref" href="#zip-1015-funding-streams">[zip-1015-funding-streams]</a>.</li>
+<li>Different mechanisms that <span class="kw" data-bcp14="may" tabindex="0">can</span> be used to distribute the funds that accrue in the lockbox during the period of the extension.</li>
+</ul>
+</section>
+
+<section id="requirements">
+<h2>Requirements</h2>
+<ul>
+<li>Funds are held in a multisig P2SH address. This address is resistant to the compromise of the keys of some of the parties, up to a given threshold.</li>
+<li>A single party that does not cooperate, or that loses its keys, cannot cause any Protocol-defined Ecosystem Funding to become locked and not recoverable.</li>
+<li>The funds that accrued to the Deferred Dev Fund Lockbox until the activation height of this ZIP are usable immediately at activation.</li>
+</ul>
+</section>
+
+<section id="specification">
+<h2>Specification</h2>
+<p>This ZIP contains a proposal to create a new Zcash Development Fund. The balance of this Fund is the sum of these two parts:</p>
+<ul>
+<li>The contents of the ZIP 1015 Deferred Development Fund Lockbox at the activation height of this ZIP.</li>
+<li>All funds that accrue to the lockbox later.</li>
+</ul>
+
+<section id="one-timelockboxdisbursement">
+<h3>One-time lockbox disbursement</h3>
+<p>The coinbase transaction of the activation block of this ZIP <span class="kw" data-bcp14="MUST" tabindex="0">must</span> include one or more lockbox disbursement outputs to a 2-of-3 P2SH multisig. The keys of this multisig are held by these "Key-Holder Organizations":</p>
+<ul>
+<li>Zcash Foundation</li>
+<li>the Electric Coin Company</li>
+<li>Shielded Labs</li>
+</ul>
+<p>Let \(\mathsf{ZIP271ActivationHeight}\) be the activation height of NU6.1 on the applicable network (Mainnet or Testnet), as defined in <a class="ref" href="#zip-0255">[zip-0255]</a>.</p>
+<p>Let \(\mathsf{ZIP271DisbursementAmount}\) be the zatoshi amount in the Deferred Dev Fund Lockbox at the end of the block before the activation height. (When that height is known, it is possible to predict \(\mathsf{ZIP271DisbursementAmount}\) in advance.)</p>
+<p>Let \(\mathsf{ZIP271DisbursementChunks} = 10\).</p>
+<p>Let \(\mathsf{ZIP271DisbursementAddress}\) be \(“\texttt{t3ev37Q2uL1sfTsiJQJiWJoFzQpDhmnUwYo}”\) on Mainnet and \(“\texttt{t2RnBRiqrN1nW4ecZs1Fj3WWjNdnSs4kiX8}”\) on Testnet.</p>
+<p>The additional coinbase outputs <span class="kw" data-bcp14="MUST" tabindex="0">must</span> have these properties:</p>
+<ul>
+<li>Their sum is \(\mathsf{ZIP271DisbursementAmount}\) zatoshi.</li>
+<li>The sum is split into \(\mathsf{ZIP271DisbursementChunks}\) equal outputs.</li>
+<li>Each output is to the address that is represented by \(\mathsf{ZIP271DisbursementAddress}\).</li>
+<li>Each output has a standard P2MS script, as specified in ZIP 48 <a class="ref" href="#zip-0048">[zip-0048]</a>.</li>
+</ul>
+<p>To fund the outputs, \(\mathsf{ZIP271DisbursementAmount}\) zatoshi are added to the transparent transaction value pool of the coinbase transaction. The same amount is subtracted from the balance of the Deferred Dev Fund Lockbox. This subtraction occurs before all other changes to the Deferred Dev Fund Lockbox balance in the transaction. At that point, the Deferred Dev Fund Lockbox balance <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> become negative as a result of this subtraction.</p>
+<p class="note">Note: It is necessary to calculate the value \(\mathsf{ZIP271DisbursementAmount}\) in advance. Thus the value is known when node implementations do the applicable consensus check.</p>
+<p>\(\mathsf{ZIP271DisbursementAmount}\) <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be \(78750\_0000\_0000\) zatoshi on Testnet and on Mainnet. (That is 78,750 TAZ on Testnet and 78,750 ZEC on Mainnet.)</p>
+<p class="note">Non-normative note: This is the BIP 388 wallet policy <a class="ref" href="#bip-0388">[bip-0388]</a> for the Mainnet \(\mathsf{ZIP271DisbursementAddress}\):</p>
+<pre>Wallet descriptor template: sh(sortedmulti(2,@0/**,@1/**,@2/**))
+Key information vector:
+[2efd03f5/48'/133'/0'/133000']xpub6ERFr6gbA9jHXGj9Qxebua1Fj78ADQJPMyFgP78rUz9kdr4kMMXjkbGQSk6GPD8aYsyPPDXUqftNbuW3jKcHPP1hBa1paPv9FNMLqCqWsNz
+[281d1aeb/48'/133'/0'/133000']xpub6FNah9qMu1jMRQdsFXXYWfWXXMhsdP3KRAexTBnnMykskq7VWQGm4439zUwAxNPGVfi7nuL5UWhLwGrHmfnxvLFEx3coS2tjYrezDavvh3T
+[e1c4c104/48'/133'/0'/133000']xpub6E2qmBdHpQu9yJ3HvYJ8p8FVYMEWG4a6St2Knd7vfQC9jm7gyWZdvxMo6FafcKvjxiSmd61NW2Mu7udKDbcA5DAVzVdNU6JPrY2uhtPXxE4</pre>
+
+<section id="rationaleforusingp2msoutputs">
+<h4>Rationale for using P2MS outputs</h4>
+<details>
+<summary class="verbatim">Rationale</summary>
+<p>It is <span class="kw" data-bcp14="may" tabindex="0">possible</span> that the key-holders want the grant-filling transactions to use transparent inputs or shielded inputs. Whatever they want, the one-time disbursement <span class="kw" data-bcp14="must" tabindex="0">must</span> go through a shielded pool at some point. The reason is that this ZIP has no proposal for a change to the consensus rules for the spendability of transparent coinbase outputs. Such a change is much too complex for the intended scope.</p>
+<p>Thus, with P2MS (that is, P2SH multisig) outputs in consensus, it is necessary that the Key-Holder Organizations spend each chunk of the one-time disbursement completely into a shielded output. Probably, this spend is to a FROST address, to keep a consistent security position over the lockbox funds. Possibly, the Key-Holder Organizations also publish the viewing key, to keep visibility.</p>
+<p>An alternative proposal is possible. That proposal can contain this requirement: the one-time disbursement is directly a shielded output to the FROST address. Then the Key-Holder Organizations can immediately start to disburse grants. (But the 100-block coinbase maturity is not a large burden.)</p>
+<p>Instead, this ZIP has P2MS outputs, for two reasons:</p>
+<ul>
+<li>With a shielded output, it is necessary that the miner (or mining pool) can create shielded coinbase outputs. Technically, that requirement is already in the consensus rules. But that requirement was never exercised before, because no Funding Stream was defined with a shielded address.</li>
+<li>With a shielded output in the context of this ZIP, it is necessary to derive the FROST address a long time before NU activation. At the time of writing (<span class="verbatim">May 2025</span>), ZIP 312 has no specification of key generation. A link between the specification process for key generation and this ZIP is not desirable. By comparison, P2SH multisig addresses have a format and a generation process that are relatively stable and well understood.</li>
+</ul>
+<p>The one-time disbursement is split into 10 P2MS outputs. Thus the Key-Holder Organizations have more flexibility: they can shield only part of the disbursement at a time.</p>
+</details>
+</section>
+
+<section id="changestothezcashprotocolspecification">
+<h4>Changes to the Zcash Protocol Specification</h4>
+
+<section id="§4.17‘chainvaluepoolbalances’protocol-chainvaluepoolbalances">
+<h5>§ 4.17 ‘Chain Value Pool Balances’ <a class="ref" href="#protocol-chainvaluepoolbalances">[protocol-chainvaluepoolbalances]</a></h5>
+<p>Replace this text:</p>
+<blockquote>
+<p><span class="verbatim">Define</span> \(\mathsf{totalDeferredOutput}\) <span class="verbatim">as in § 7.8 ‘Calculation of Block Subsidy, Funding Streams, and Founders’ Reward’.</span></p>
+<p><span class="verbatim">Then, consistent with <a href="zip-0207.html">[ZIP-207]</a>, the deferred development fund chain value pool balance for a block chain up to and including height</span> \(\mathsf{height}\) <span class="verbatim">is given by</span> \(\mathsf{ChainValuePoolBalance^{Deferred}}(\mathsf{height}) := \sum_{\mathsf{h} = 0}^{\mathsf{height}} \mathsf{totalDeferredOutput}(\mathsf{h})\)<span class="verbatim">.</span></p>
+<p class="verbatim">Non-normative notes:</p>
+<ul>
+<li>\(\mathsf{totalDeferredOutput}(\mathsf{h})\) <span class="verbatim">is necessarily zero for heights</span> \(\mathsf{h}\) <span class="verbatim">prior to NU6 activation.</span></li>
+<li class="verbatim">Currently there is no way to withdraw from the deferred development fund chain value pool, so there is no possibility of it going negative. Therefore, no consensus rule to prevent that eventuality is needed at this time.</li>
+</ul>
+</blockquote>
+<p>Put this text in its place:</p>
+<blockquote>
+<p><span class="verbatim">Define</span> \(\mathsf{totalDeferredOutput}\) <span class="verbatim">and</span> \(\mathsf{totalDeferredInput}\) <span class="verbatim">as in § 7.8.</span></p>
+<p><span class="verbatim">Then, consistent with <a href="zip-0207.html">[ZIP-207]</a>, the deferred development fund chain value pool balance for a block chain up to and including height</span> \(\mathsf{height}\) <span class="verbatim">is given by:</span></p>
+<p>\[\mathsf{ChainValuePoolBalance^{Deferred}}(\mathsf{height}) := \sum_{\mathsf{h} = 0}^{\mathsf{height}} \mathsf{totalDeferredOutput}(\mathsf{h}) - \mathsf{totalDeferredInput}(\mathsf{h})\]</p>
+<p class="verbatim">Consensus rule: If the deferred development fund chain value pool balance would become negative in the block chain created as a result of accepting a block, then all nodes MUST reject the block as invalid.</p>
+<p class="verbatim">Non-normative notes:</p>
+<ul>
+<li>\(\mathsf{totalDeferredOutput}(\mathsf{h})\) <span class="verbatim">is necessarily zero for heights</span> \(\mathsf{h}\) <span class="verbatim">prior to NU6 activation.</span></li>
+<li>\(\mathsf{totalDeferredInput}(\mathsf{h})\) <span class="verbatim">is necessarily zero for heights</span> \(\mathsf{h}\) <span class="verbatim">prior to NU6.1 activation.</span></li>
+</ul>
+</blockquote>
+</section>
+
+<section id="§7.1.2‘transactionconsensusrules’protocol-txnconsensus">
+<h5>§ 7.1.2 ‘Transaction Consensus Rules’ <a class="ref" href="#protocol-txnconsensus">[protocol-txnconsensus]</a></h5>
+<p>Replace this text:</p>
+<blockquote class="verbatim">
+<ul>
+<li>A transaction MUST NOT spend a transparent output of a coinbase transaction from a block less than 100 blocks prior to the spend. Note that transparent outputs of coinbase transactions include Founders’ Reward outputs and transparent funding stream outputs.</li>
+</ul>
+</blockquote>
+<p>Put this text in its place:</p>
+<blockquote class="verbatim">
+<ul>
+<li>A transaction MUST NOT spend a transparent output of a coinbase transaction from a block less than 100 blocks prior to the spend. Note that transparent outputs of coinbase transactions include Founders’ Reward outputs, transparent funding stream outputs <a href="zip-0207.html">[ZIP-207]</a>, and lockbox disbursement outputs [ZIP-271].</li>
+</ul>
+</blockquote>
+</section>
+
+<section id="§7.8‘calculationofblocksubsidyfundingstreamsandfounders’reward’protocol-subsidies">
+<h5>§ 7.8 ‘Calculation of Block Subsidy, Funding Streams, and Founders’ Reward’ <a class="ref" href="#protocol-subsidies">[protocol-subsidies]</a></h5>
+<p>Change the section title to include <span class="verbatim">"Lockbox Disbursement"</span>.</p>
+<p>Add this definition:</p>
+<blockquote>
+<p><span class="verbatim">Let</span> \(\mathsf{ZIP271ActivationHeight}\) <span class="verbatim">and</span> \(\mathsf{ZIP271DisbursementAmount}\) <span class="verbatim">be as defined in [ZIP-271].</span></p>
+</blockquote>
+<p>Also add this definition:</p>
+<blockquote>
+<p>\(\mathsf{totalDeferredInput}(\mathsf{height}) := \begin{cases} \mathsf{ZIP271DisbursementAmount},&amp;\!\!\textsf{if } \mathsf{height} = \mathsf{ZIP271ActivationHeight} \\ 0,&amp;\!\!\textsf{otherwise.} \end{cases}\)</p>
+</blockquote>
+<p>In these two definitions, the source has \(\mathsf{ZIP217ActivationHeight}\). This page has the repaired name. Refer to <a href="#source-errata">Source errata</a>.</p>
+</section>
+
+<section id="§7.10‘paymentoffundingstreams’protocol-fundingstreams">
+<h5>§ 7.10 ‘Payment of Funding Streams’ <a class="ref" href="#protocol-fundingstreams">[protocol-fundingstreams]</a></h5>
+<p>Change the section title to <span class="verbatim">‘Payment of Funding Streams, Deferred Lockbox, and Lockbox Disbursement’</span>.</p>
+<p>Add a new paragraph at the start of the section:</p>
+<blockquote class="verbatim">
+<p><a href="zip-0207.html">[ZIP-207]</a> defines a consensus mechanism to require coinbase transactions to include funding stream outputs, intended to provide funds from issuance for Zcash development. <a href="zip-2001.html">[ZIP-2001]</a> extended this mechanism to support directing funds from issuance into a reserve, the deferred development fund lockbox. <a href="zip-0271.html">[ZIP-271]</a> defines a one-time disbursal of funds from this lockbox in order to support the Community And Coinholder Funding Model <a href="zip-1016.html">[ZIP-1016]</a>.</p>
+</blockquote>
+<p>Add this definition:</p>
+<blockquote>
+<p><span class="verbatim">Let</span> \(\mathsf{ZIP271ActivationHeight}\)<span class="verbatim">,</span> \(\mathsf{ZIP271DisbursementAmount}\)<span class="verbatim">,</span> \(\mathsf{ZIP271DisbursementChunks}\)<span class="verbatim">, and</span> \(\mathsf{ZIP271DisbursementAddress}\) <span class="verbatim">be as defined for the relevant network (Mainnet or Testnet) in <a href="zip-0271.html">[ZIP-271]</a>.</span></p>
+</blockquote>
+<p>Replace this text:</p>
+<blockquote>
+<p><span class="verbatim">Consensus rule: [Canopy onward] In each block with coinbase transaction</span> \(\mathsf{cb}\) <span class="verbatim">at block height</span> \(\mathsf{height}\)<span class="verbatim">, for each funding stream</span> \(\mathsf{fs}\) <span class="verbatim">active at that block height with a recipient identifier other than</span> \(\mathsf{DeferredPool}\) <span class="verbatim">given by</span> \(\mathsf{fs.Recipient}(\mathsf{height})\)<span class="verbatim">,</span> \(\mathsf{cb}\) <span class="verbatim">MUST contain at least one output that pays</span> \(\mathsf{fs.Value}(\mathsf{height})\) <span class="verbatim">zatoshi in the prescribed way to the address represented by that recipient identifier.</span></p>
+<ul>
+<li class="verbatim">The prescribed way to [...]</li>
+</ul>
+</blockquote>
+<p>Put this text in its place:</p>
+<blockquote>
+<p><span class="verbatim">Consensus rule: [Canopy onward] In each block with coinbase transaction</span> \(\mathsf{cb}\) <span class="verbatim">at block height</span> \(\mathsf{height}\)<span class="verbatim">,</span> \(\mathsf{cb}\) <span class="verbatim">MUST contain at least the given number of distinct outputs for each of the following:</span></p>
+<ul>
+<li><span class="verbatim">for each funding stream</span> \(\mathsf{fs}\) <span class="verbatim">active at that block height with a recipient identifier other than</span> \(\mathsf{DeferredPool}\) <span class="verbatim">given by</span> \(\mathsf{fs.Recipient}(\mathsf{height})\)<span class="verbatim">, one output that pays</span> \(\mathsf{fs.Value}(\mathsf{height})\) <span class="verbatim">zatoshi in the prescribed way to the address represented by that recipient identifier.</span></li>
+<li><span class="verbatim">[NU6.1 onward] if the block height is</span> \(\mathsf{ZIP271ActivationHeight}\)<span class="verbatim">,</span> \(\mathsf{ZIP271DisbursementChunks}\) <span class="verbatim">equal outputs paying a total of</span> \(\mathsf{ZIP271DisbursementAmount}\) <span class="verbatim">zatoshi in the prescribed way to the Key-Holder Organizations’ P2SH multisig address represented by</span> \(\mathsf{ZIP271DisbursementAddress}\)<span class="verbatim">, as specified by <a href="zip-0271.html">[ZIP-271]</a>.</span></li>
+</ul>
+<p class="verbatim">The term “prescribed way” is defined as follows:</p>
+<ul>
+<li class="verbatim">The prescribed way to [...]</li>
+</ul>
+</blockquote>
+<p>Change the reference to the definition of standard redeem script hashes for P2SH multisig addresses. The old reference is the <span class="verbatim">"Pay To Script Hash (P2SH) — Multisig"</span> section of the Bitcoin Developer Documentation <a class="ref" href="#Bitcoin-Multisig">[Bitcoin-Multisig]</a>. The new reference is ZIP 48 <a class="ref" href="#zip-0048">[zip-0048]</a>. (This change is a clarification. The intention is not to change the redeem scripts for existing P2SH addresses that are defined by consensus before NU6.1.)</p>
+<p>Change the second bullet point that contains the definition of the prescribed way to pay a Sapling payment address. The changed bullet point also applies to Orchard. This is the new text:</p>
+<blockquote class="verbatim">
+<ul>
+<li>The prescribed way to pay a Sapling or Orchard payment address is defined in <a href="zip-0213.html">[ZIP-213]</a>, using the post-Heartwood consensus rules specified for Sapling and Orchard outputs of coinbase transactions in § 7.1.2 ‘Transaction Consensus Rules’ <a class="ref" href="#protocol-txnconsensus">[protocol-txnconsensus]</a>.</li>
+</ul>
+</blockquote>
+<p>Clarify the notes. This is the clarified text:</p>
+<blockquote class="verbatim">
+<ul>
+<li>The funding stream addresses are not treated specially in any other way, and there can be other outputs to them, in coinbase transactions or otherwise. In particular, it is valid for a coinbase transaction to have other outputs, possibly to the same address, that do not meet the criterion in the above consensus rule, as long as there is at least the given number of distinct outputs that meet it, disjointly for each funding item.</li>
+<li>For clarification, if there are multiple active funding streams or lockbox disbursements with the same recipient identifier and/or value, there MUST be at least the given number of distinct outputs for each of them.</li>
+<li>Up to and including NU6.1 there have been no funding streams or lockbox disbursements defined with a shielded payment address as a recipient. That might change in future, so implementations are encouraged to support Sapling and Orchard outputs as recipients, as permitted by <a href="zip-0213.html">[ZIP-213]</a> and <a href="zip-0207.html">[ZIP-207]</a>.</li>
+</ul>
+</blockquote>
+</section>
+
+<section id="§7.10.1‘zip214fundingstreams’protocol-zip214fundingstreams">
+<h5>§ 7.10.1 ‘ZIP 214 Funding Streams’ <a class="ref" href="#protocol-zip214fundingstreams">[protocol-zip214fundingstreams]</a></h5>
+<p>Add the Mainnet and Testnet funding streams from Revision 2 of ZIP 214 <a class="ref" href="#zip-0214-funding-streams">[zip-0214-funding-streams]</a> to this section.</p>
+</section>
+</section>
+</section>
+
+<section id="extensiontothelockboxfundingstream">
+<h3>Extension to the lockbox funding stream</h3>
+<p><code>FS_CCF_H3</code> is the continuation of the 12% lockbox funding stream, as defined in ZIP 214 Revision 2 <a class="ref" href="#zip-0214-funding-streams">[zip-0214-funding-streams]</a>. Under the pre-NU7 block spacing, the stream has these block heights:</p>
+<ul>
+<li>Mainnet: heights 3146400 through 4406399 (1,260,000 blocks).</li>
+<li>Testnet: heights 3536500 through 4475999 (939,500 blocks).</li>
+</ul>
+<p>If NU7 activates before the applicable end height, the stream continues to the revised third-halving height on that network. This extension is in ZIP 214 Revision 3. This height is calculated with ZIP 218 <a class="ref" href="#zip-0218">[zip-0218]</a>.</p>
+
+<section id="rationaleforlockboxextension">
+<h4>Rationale for lockbox extension</h4>
+<details>
+<summary class="verbatim">Rationale</summary>
+<p>With a one-time disbursement to a P2SH multisig address, a source of grant funding is available for a limited period. During that period, there is time to specify and deploy a lockbox disbursement mechanism. ZIP 1015 <a class="ref" href="#zip-1015">[zip-1015]</a> had this intention originally.</p>
+<p>Specifically, there is an opportunity to include in the v6 transaction format <a class="ref" href="#zip-0230">[zip-0230]</a> the transaction format changes that <span class="kw" data-bcp14="may" tabindex="0">can</span> be necessary for such a mechanism. It is desirable to limit the frequency of transaction format changes, because such changes are disruptive to the ecosystem. It is not necessary to implement the protocol rules for disbursement before the transaction format changes are live on the network. To prevent such disruption, <span class="kw" data-bcp14="RECOMMENDED" tabindex="0">we recommend that</span> the upcoming v6 transaction format includes any such transaction format changes.</p>
+<p>We implement a one-time disbursement together with a continuation of the <code>FS_DEFERRED</code> stream. Thus we give priority to two items:</p>
+<ul>
+<li>The availability of grant funding.</li>
+<li>The implementation of a more flexible and more secure mechanism for disbursement from the lockbox.</li>
+</ul>
+<p>With such a mechanism, it is possible to rotate keys, or to change the set of key-holders, or both, when this is necessary. With a return to hard-coded output addresses for repeated disbursements, this is not possible.</p>
+</details>
+</section>
+</section>
+</section>
+
+<section id="privacyandsecurityimplications">
+<h2>Privacy and Security Implications</h2>
+<p>Development funding is a public good on the Zcash network. Thus this ZIP has no applicable privacy concerns. All disbursement of development funds is intentionally transparent, and any participant in the network can audit it. (This is not necessarily true for the later distribution of the funds.)</p>
+
+<section id="securityimplicationsoftheone-timelockboxdisbursement">
+<h3>Security implications of the One-Time Lockbox Disbursement</h3>
+<p>After the activation block of this ZIP is mined, a 2-of-3 multisig address holds all the development funds that accrued earlier to the in-protocol lockbox. The lockbox does not hold these funds after that. The key-holders for this address have the capability to spend these funds. If 2 of these 3 keys are compromised or lost, all the funds are lost. Thus, if a single key is compromised or lost, the key-holders <span class="kw" data-bcp14="MUST" tabindex="0">must</span> establish a new multisig key set and address. They <span class="kw" data-bcp14="MUST" tabindex="0">must</span> also transfer the remaining unspent funds of the original address before more loss or compromise occurs.</p>
+<p>This disbursement occurs one time only. Thus, additional infrastructure for key rotation is not necessary.</p>
+</section>
+
+<section id="securityimplicationsforextensionofthelockboxfundingstream">
+<h3>Security implications for extension of the lockbox funding stream</h3>
+<p>Funds continue to accrue securely to the Deferred Development Lockbox until a disbursement mechanism for the lockbox is implemented in a future network upgrade. <span class="kw" data-bcp14="should" tabindex="0">We recommend that</span> the design of such a disbursement mechanism includes an in-protocol option for key rotation. With this option, a network upgrade is not necessary for these operations:</p>
+<ul>
+<li>Recovery from key loss or key compromise.</li>
+<li>A change to the size of the signing set.</li>
+<li>A change to the number of signatures that is necessary to reach the threshold.</li>
+</ul>
+</section>
+</section>
+
+<section id="previouslyconsideredalternatives">
+<h2>Previously considered alternatives</h2>
+<p>These two variables were defined for use in this ZIP:</p>
+<dl>
+<dt>\(\mathsf{stream\_value}\)</dt>
+<dd>The percentage of the block subsidy to send to a new funding stream. Refer to the options below.</dd>
+<dt>\(\mathsf{stream\_end\_height}\)</dt>
+<dd>The end block height of that stream.</dd>
+</dl>
+
+<section id="option1:extendthelockboxfundingstream">
+<h3>Option 1: Extend the lockbox funding stream</h3>
+<p>This option was selected. Earlier, the section <a href="#extensiontothelockboxfundingstream">Extension to the lockbox funding stream</a> had the name "Option 1" of this ZIP. In ZIP 1016 <a class="ref" href="#zip-1016">[zip-1016]</a>, the \(\mathsf{stream\_value}\) parameter was set to 12%. In ZIP 1016, the \(\mathsf{stream\_end\_height}\) parameter was set to Mainnet block height 4406400. This height is equal to the end height of the Zcash Community Grants stream. Thus, under the pre-NU7 block spacing, both streams end at the 3rd halving of Zcash.</p>
+<p>In ZIP 214 Revision 3 <a class="ref" href="#zip-0214">[zip-0214]</a>, the end height changes to the revised third halving if NU7 activates before the original end height.</p>
+</section>
+
+<section id="option2:reverttohard-codedoutputaddress">
+<h3>Option 2: Revert to hard-coded output address</h3>
+<p>A new funding stream is defined. It consists of \(\mathsf{stream\_value}\%\) of the block subsidy. It starts when the existing ZIP 1015 funding streams <a class="ref" href="#zip-1015-funding-streams">[zip-1015-funding-streams]</a> end. The funds of the new streams go to a 3-of-5 P2SH multisig. The keys of this multisig are held by the same Key-Holder Organizations as above.</p>
+<p>The resulting Fund is considered to include this stream of funds and also the funds from the one-time lockbox disbursement above.</p>
+<p>Option 2 is possible with either of these two mechanisms:</p>
+
+<section id="mechanism2a:classicfundingstream">
+<h4>Mechanism 2a: Classic funding stream</h4>
+<p>A new funding stream is defined. In each block, a payment from this stream goes directly to the 3-of-5 multisig address above. The stream starts at the end height of the existing <code>FS_DEFERRED</code> funding stream. It ends at \(\mathsf{stream\_end\_height}\). It consists of \(\mathsf{stream\_value}\%\) of the block subsidy.</p>
+</section>
+
+<section id="mechanism2b:periodiclockboxdisbursement">
+<h4>Mechanism 2b: Periodic lockbox disbursement</h4>
+<p>The constant parameter is \(N = 35000\) blocks \(= \mathsf{PostBlossomHalvingInterval}/48\). (That is, approximately one month of blocks.)</p>
+<p>The <code>FS_DEFERRED</code> lockbox funding stream is extended to end at height \(\mathsf{stream\_end\_height}\). Its output value for each block is set to \(\mathsf{stream\_value}\%\).</p>
+<p>A consensus rule is added for disbursements from the Deferred Dev Fund Lockbox to a 2-of-3 P2SH multisig. The keys of this multisig are held by the same Key-Holder Organizations as above. The first disbursement is at block height \(\mathsf{activation\_height} + N\). Then there is one disbursement at each interval of \(N\) blocks, until \(\mathsf{stream\_end\_height}\). After each disbursement, the lockbox is empty.</p>
+<p>This is equivalent to the specification of \(\frac{\mathstrut\mathsf{stream\_end\_height} \,-\, \mathsf{activation\_height}}{N}\) one-time lockbox disbursements (refer to <a href="#one-timelockboxdisbursement">One-time lockbox disbursement</a>). All these disbursements have the same output address.</p>
+
+<section id="rationaleforperiodicdisbursement">
+<h5>Rationale for periodic disbursement</h5>
+<details>
+<summary class="verbatim">Rationale</summary>
+<p>Classic funding streams <a class="ref" href="#zip-0207">[zip-0207]</a> have many small output values. The cause is that each output can contain funds from the subsidy of only one block. As a result, the use of the funds has operational burdens. Specifically, the number of outputs that can be combined at one time has a limit, because of block sizes and transaction sizes. Thus more transactions are necessary. As a result, the overall fee increases.</p>
+<p>With the periodic lockbox disbursement mechanism, the effective funding stream can be the same, but the aggregation occurs at no cost. At each interval of \(N\) blocks, the output to the funding stream recipient is aggregated into larger outputs. For Mechanism 2b, approximately 40 outputs go to the recipient multisig address, instead of approximately 1,300,000.</p>
+</details>
+</section>
+</section>
+</section>
+
+<section id="securityimplicationsformechanism2a">
+<h3>Security implications for Mechanism 2a</h3>
+<p>From the activation height of this ZIP, development funds start to accrue in each block as additional outputs. These outputs are spendable by a 2-of-3 multisig address. To shield the resulting coinbase outputs, it is necessary that the key-holders do regular multiparty signing ceremonies. In each such signing ceremony, shared spending authority is used to sign thousands of inputs to large shielding transactions. For practical reasons, this work is often done with a scripted process that has spending authority over these funds.</p>
+<p>This process is an attractive target for compromise. Thus <span class="kw" data-bcp14="RECOMMENDED" tabindex="0">we recommend that</span> address rotation is implemented, as was done for the ECC funding stream that is described in ZIP 1014 <a class="ref" href="#zip-1014">[zip-1014]</a>. (In this case, the means of address rotation is a hard-coded sequence of addresses. Each address is the destination of a time-bounded subset of the fractional outputs of the block reward.)</p>
+<p>If a key is compromised or lost, an emergency network upgrade <span class="kw" data-bcp14="may" tabindex="0">can</span> be necessary to do a manual key rotation. The purpose of this rotation is to make sure that future development funds are not lost.</p>
+</section>
+
+<section id="securityimplicationsformechanism2b">
+<h3>Security implications for Mechanism 2b</h3>
+<p>Option 2b has a recommendation for an aggregation of funds. Because of this aggregation, scripts with spending privileges are no longer necessary for shielding operations, distribution operations, or both. Instead, human operators can do these operations with an interactive protocol. With this protocol, it is not necessary to share spending key material.</p>
+<p>As with Option 2a, if a key is compromised or lost, an emergency network upgrade is necessary to do a manual key rotation. The purpose of this rotation is to decrease the risk of a loss of funds.</p>
+</section>
+</section>
+
+<section id="deployment">
+<h2>Deployment</h2>
+<p>This ZIP is deployed with the NU6.1 network upgrade. <a class="ref" href="#zip-0255">[zip-0255]</a></p>
+</section>
+
+<section id="referenceimplementation">
+<h2>Reference implementation</h2>
+<ul class="verbatim">
+<li><a href="https://github.com/zcash/zcash/pull/7032">zcashd PR 7032: Network Upgrade 6.1</a></li>
+<li><a href="https://github.com/zcash/zcash/pull/7059">zcashd PR 7059: Release zcashd v6.10.0</a></li>
+<li><a href="https://github.com/zcash/librustzcash/pull/1979">librustzcash PR 1979: Crate releases for NU6.1 mainnet upgrade</a></li>
+<li><a href="https://github.com/ZcashFoundation/zebra/pull/9603">zebrad PR 9603: add(consensus): Implement one-time lockbox disbursement mechanism for NU6.1</a></li>
+</ul>
+</section>
+
+<section id="source-errata">
+<h2>Source errata</h2>
+<ul>
+<li>Line 204: <code class="erratum">\mathsf{ZIP217ActivationHeight}</code> is an incorrect name. The correct name is <code>\mathsf{ZIP271ActivationHeight}</code>, as in the other sections of the source.</li>
+<li>Lines 209 to 212 (with the blockquote marks of the source): <code class="erratum">\mathsf{totalDeferredInput}(\mathsf{height}) := \begin{cases} &gt; \mathsf{ZIP271DisbursementAmount},&amp;\!\!\textsf{if } \mathsf{height} = \mathsf{ZIP217ActivationHeight} \\ &gt; 0,&amp;\!\!\textsf{otherwise.} &gt; \end{cases}</code> has the same incorrect name on line 210. The repaired form is in the section on § 7.8 above.</li>
+</ul>
+</section>
+
+<section id="references" class="verbatim">
+<h2>References</h2>
+<dl class="refs">
+<dt id="BCP14">[BCP14]</dt>
+<dd><a href="https://www.rfc-editor.org/info/bcp14">Information on BCP 14 — "RFC 2119: Key words for use in RFCs to Indicate Requirement Levels" and "RFC 8174: Ambiguity of Uppercase vs Lowercase in RFC 2119 Key Words"</a></dd>
+<dt id="protocol-chainvaluepoolbalances">[protocol-chainvaluepoolbalances]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#chainvaluepoolbalances">Zcash Protocol Specification, Version 2025.6.0 [NU6.1 proposal]. Section 4.17: Chain Value Pool Balances</a></dd>
+<dt id="protocol-txnconsensus">[protocol-txnconsensus]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#txnconsensus">Zcash Protocol Specification, Version 2025.6.0 [NU6.1 proposal]. Section 7.1.2: Transaction Consensus Rules</a></dd>
+<dt id="protocol-subsidies">[protocol-subsidies]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#subsidies">Zcash Protocol Specification, Version 2025.6.0 [NU6.1 proposal]. Section 7.8: Calculating Block Subsidy, Funding Streams, Lockbox Disbursement, and Founders’ Reward (section title as modified)</a></dd>
+<dt id="protocol-fundingstreams">[protocol-fundingstreams]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#fundingstreams">Zcash Protocol Specification, Version 2025.6.0 [NU6.1 proposal]. Section 7.10: Payment of Funding Streams, Deferred Lockbox, and Lockbox Disbursements (section title as modified)</a></dd>
+<dt id="protocol-zip214fundingstreams">[protocol-zip214fundingstreams]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#zip214fundingstreams">Zcash Protocol Specification, Version 2025.6.0 [NU6.1 proposal]. Section 7.10.1: ZIP 214 Funding Streams</a></dd>
+<dt id="zip-0048">[zip-0048]</dt>
+<dd><a href="zip-0048.html">ZIP 48: Transparent Multisig Wallets</a></dd>
+<dt id="zip-0207">[zip-0207]</dt>
+<dd><a href="zip-0207.html">ZIP 207: Funding Streams</a></dd>
+<dt id="zip-0207-consensus-rules">[zip-0207-consensus-rules]</dt>
+<dd><a href="zip-0207.html#consensus-rules">ZIP 207: Funding Streams — Consensus Rules</a></dd>
+<dt id="zip-0214">[zip-0214]</dt>
+<dd><a href="zip-0214.html">ZIP 214: Consensus rules for a Zcash Development Fund</a></dd>
+<dt id="zip-0214-funding-streams">[zip-0214-funding-streams]</dt>
+<dd><a href="zip-0214.html#funding-streams">ZIP 214: Consensus rules for a Zcash Development Fund — Funding Streams</a></dd>
+<dt id="zip-0218">[zip-0218]</dt>
+<dd><a href="zip-0218.html">ZIP 218: 25-second Block Target Spacing</a></dd>
+<dt id="zip-0230">[zip-0230]</dt>
+<dd><a href="zip-0230.html">ZIP 230: Version 6 Transaction Format</a></dd>
+<dt id="zip-0255">[zip-0255]</dt>
+<dd><a href="zip-0255.html">ZIP 255: Deployment of the NU6.1 Network Upgrade</a></dd>
+<dt id="zip-1014">[zip-1014]</dt>
+<dd><a href="zip-1014.html">ZIP 1014: Establishing a Dev Fund for ECC, ZF, and Major Grants</a></dd>
+<dt id="zip-1015">[zip-1015]</dt>
+<dd><a href="zip-1015.html">ZIP 1015: Block Subsidy Allocation for Non-Direct Development Funding</a></dd>
+<dt id="zip-1015-funding-streams">[zip-1015-funding-streams]</dt>
+<dd><a href="zip-1015.html#funding-streams">ZIP 1015: Block Subsidy Allocation for Non-Direct Development Funding — Funding Streams</a></dd>
+<dt id="zip-1016">[zip-1016]</dt>
+<dd><a href="zip-1016.html">ZIP 1016: Community and Coinholder Funding Model</a></dd>
+<dt id="bip-0388">[bip-0388]</dt>
+<dd><a href="https://github.com/bitcoin/bips/blob/master/bip-0388.mediawiki">BIP 388: Wallet Policies for Descriptor Wallets</a></dd>
+<dt id="Bitcoin-Multisig">[Bitcoin-Multisig]</dt>
+<dd><a href="https://developer.bitcoin.org/devguide/transactions.html#multisig">Bitcoin Developer Documentation — Pay To Script Hash (P2SH) — Multisig</a></dd>
+</dl>
+</section>
+</main>
+<footer>
+<p>Applied Zcash is a community site. Anyone can propose a change. The <a href="https://github.com/appliedzcash/appliedzcash.com">source</a> is on GitHub.</p>
+<p class="licenses">This page is unofficial. It has the license of its source document: <a href="LICENSES.txt">licenses</a>. Code: <a href="https://github.com/appliedzcash/appliedzcash.com/blob/main/LICENSE">0BSD</a>.</p>
+</footer>
+</body>
+</html>

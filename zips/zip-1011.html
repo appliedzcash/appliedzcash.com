@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="ste-source" content="zips/zip-1011.rst@c41951cc43">
+<title>ZIP 1011: Decentralize the Dev Fee (STE) | Applied Zcash</title>
+<meta name="description" content="ZIP 1011: Decentralize the Dev Fee, in Simplified Technical English. This page is an unofficial version. The source document is the normative text.">
+<link rel="canonical" href="https://appliedzcash.com/zips/zip-1011.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Applied Zcash">
+<meta property="og:title" content="ZIP 1011: Decentralize the Dev Fee (STE)">
+<meta property="og:description" content="ZIP 1011: Decentralize the Dev Fee, in Simplified Technical English. This page is an unofficial version. The source document is the normative text.">
+<meta property="og:url" content="https://appliedzcash.com/zips/zip-1011.html">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:image" content="https://appliedzcash.com/images/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Applied Zcash: build apps on Zcash">
+<meta name="twitter:image:alt" content="Applied Zcash: build apps on Zcash">
+<meta name="theme-color" content="#f6f4ee" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0f1011" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="../images/mark.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../images/apple-touch-icon.png">
+<link rel="stylesheet" href="katex/katex.min.css">
+<script defer src="katex/katex.min.js"></script>
+<script defer src="katex/auto-render.min.js" onload="renderMathInElement(document.body);"></script>
+<link rel="preload" href="../fonts/source-serif-4.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../styles/main.css">
+<script type="module" src="../scripts/site.js"></script>
+</head>
+<body class="ste">
+<a class="skip" href="#main">Go to the content</a>
+<header>
+<a class="site-name" href="../"><svg class="mark" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="1.75" /><circle cx="15.25" cy="15.25" r="2.75" /></svg>Applied Zcash</a>
+<nav><a href="../basics/">Basics</a> <a href="../patterns/">Patterns</a> <a href="../wishlist/">Wishlist</a> <a href="https://github.com/appliedzcash/appliedzcash.com">GitHub</a></nav>
+</header>
+<main id="main">
+<nav aria-label="Breadcrumb">
+<a href="../reference/">Reference</a> / <a href="index.html">ZIPs in Simplified Technical English</a>
+</nav>
+<p class="ste-note">This page is an unofficial Simplified Technical English version of ZIP 1011. The <a href="https://zips.z.cash/zip-1011">source ZIP</a> is the normative text. Read the <a href="rules.html">writing rules</a> to understand the marked words.</p>
+
+<h1>ZIP 1011: Decentralize the Dev Fee</h1>
+
+<pre>ZIP: 1011
+Title: Decentralize the Dev Fee
+Owners: Matt Luongo &lt;matt@thesis.co&gt;
+Status: Obsolete
+Category: Consensus Process
+Created: 2019-09-27
+License: MIT
+Discussions-To: &lt;https://forum.zcashcommunity.com/t/decentralizing-the-dev-fee/35252&gt;
+Pull-Request: &lt;https://github.com/zcash/zips/pull/278&gt;</pre>
+
+<section id="abstract">
+<h2>Abstract</h2>
+<p>This ZIP contains a structure for Zcash governance. The structure includes these items:</p>
+<ul>
+<li>The funding and the management of new Zcash development.</li>
+<li>The decentralization of these development efforts.</li>
+<li>The resolution of governance hangups between the Zcash Foundation and the Electric Coin Company.</li>
+</ul>
+<p>The method to accomplish these goals is a 20% dev fee. The dev fee is enacted in NU4, and its duration is one halving period. The recipients of the dev fee will be:</p>
+<ul>
+<li>A diverse group of development teams. The purpose is to make sure that Zcash keeps best-in-class research and engineering talent while it grows a robust ecosystem.</li>
+<li>The Zcash Foundation, with 25% of the dev fee.</li>
+<li>A newly established principal developer role, with 35% of the dev fee.</li>
+</ul>
+</section>
+
+<section id="motivation">
+<h2>Motivation</h2>
+
+<section id="who-am-i">
+<h3>Who am I?</h3>
+<p>My name is Matt Luongo. I am an entrepreneur. Since 2014, my full-time work is in the crypto space. I was a co-founder of Fold, a Bitcoin payments company. More recently, I was a co-founder of Keep, a private computation startup built on Ethereum.</p>
+<p>At Keep, we did some <a href="https://github.com/ethereum/EIPs/pull/2129">work around Zcash</a>. Our parent company, <a href="https://thesis.co">Thesis</a>, considers a larger investment in Zcash development for our latest project.</p>
+<p>I am deeply interested in privacy technology. For me, privacy is about consent. It is my consent to share these items:</p>
+<ul>
+<li>My habits.</li>
+<li>My beliefs.</li>
+<li>My preferences.</li>
+</ul>
+<p>I see privacy as the inevitable next frontier in our pursuit of an economy with respect for individual choice.</p>
+<p>My perspective is the perspective of a founder who wants to develop on Zcash. The company of this founder is a for-profit company with a focus on self-sovereign technology. We work in this space for ideological reasons, but our work is not free. To attract and grow talent, funding is necessary.</p>
+<p>If you are interested in more information about my background, I introduced myself more <a href="https://forum.zcashcommunity.com/t/introducing-matt-luongo-from-keep/34947">properly on the forum</a>.</p>
+</section>
+
+<section id="what-s-this-about">
+<h3>What's this about?</h3>
+<p>After Zcon1, I started to look for a way to fund work on an Ethereum / Zcash bridge. I continue to look. I spoke to these persons and groups about the best way to move forward with this project:</p>
+<ul>
+<li>The ECC.</li>
+<li>The Zcash Foundation.</li>
+<li>A number of early Zcash community members.</li>
+</ul>
+<p>During this process, I learned a lot about how the community works. I also learned how dev governance was structured up to now.</p>
+<p>Inevitably, I became interested in the proposals of the community for a new dev fee. I thought about how the correct structure can support work like ours.</p>
+<p>I believe that the Zcash community has an opportunity to deploy a new incentive structure. With this structure, companies like ours will have an incentive to build and improve Zcash. The result will be these improvements:</p>
+<ul>
+<li>A more resilient network.</li>
+<li>Stronger technology.</li>
+<li>Wider usage.</li>
+</ul>
+</section>
+
+<section id="the-zcash-narrative">
+<h3>The Zcash narrative</h3>
+<p>We are all here to build a robust, private and decentralized currency. But the dev fee proposals that I saw up to now do not contain the idea of a Zcash narrative. Such a narrative is a way to make Zcash different from the competition.</p>
+<p>There are many ZIPs about the future of Zcash. Of these ZIPs, only one has a strong narrative case. In this case, Zcash exists purely as a hedge against the long-term privacy failure of Bitcoin. Put simply, Zcash is <span class="verbatim">"Bitcoin, but private"</span>.</p>
+<p><span class="kw" data-bcp14="should" tabindex="0">We recommend that</span> Zcash aims higher. Bitcoin is the only coin that successfully made a store of value argument. I like to call this argument <span class="verbatim">"worse is better"</span>. The argument is as follows. Do not upgrade the network. Stability is more important than solutions to the problems of today.</p>
+<p>Bitcoin chases the <a href="https://en.wikipedia.org/wiki/Lindy_effect">Lindy effect</a>. With this effect, worse is better, and the network is stronger after each day of survival. That is great for Bitcoin. But for the rest of us, better is better. <span class="kw" data-bcp14="should" tabindex="0">We recommend that</span> Zcash is <em>better</em>.</p>
+<p>Zcash has a reputation for the best technology in the space. One of the best teams in the space built this technology. <span class="kw" data-bcp14="should" tabindex="0">We recommend that</span> the Zcash community builds on that reputation with these actions:</p>
+<ul>
+<li>Develop the best research and engineering talent to take Zcash to the next level.</li>
+<li>Use a Zcash dev fee as a differentiator to build the best private medium of exchange in the world.</li>
+</ul>
+</section>
+
+<section id="principles-of-cryptocurrency-governance">
+<h3>Principles of cryptocurrency governance</h3>
+<p>To understand Zcash governance, it is useful to examine <span class="verbatim">"default"</span> cryptocurrency governance. At this time, most proof-of-work chains have three major governing roles:</p>
+<ol>
+<li>Miners validate and secure the chain. They do some work to earn a reward. Miners are the first owners of newly minted coins. They are an integral part of network upgrades.</li>
+<li>Users buy, hold and spend the currency. In networks like Bitcoin, users also operate full nodes. Thus they decentralize validation and make the network more resilient.</li>
+<li>Developers maintain implementations to power the network and to interact with it. Usually, developers propose network upgrades.</li>
+</ol>
+<p>On a chain like Bitcoin, each of these roles can veto a network upgrade.</p>
+<ol>
+<li>Miners can veto the activation of a new fork. To do this, they refuse to build off blocks that use new network rules. Thus they orphan a minority effort. They can also attack any fork attempt that does not change (The sentence is incomplete in the source document.)</li>
+<li>Users can veto a fork. To do this, they refuse to update their full nodes, and they reject blocks as invalid. The UASF movement demonstrated this when it successfully countered the SegWit2x attempt to force a Bitcoin hard fork. Users can also vote with their dollars. Thus, through market pressure, users act as a fork resolution of last resort.</li>
+<li>Developers can refuse to update the codebases of implementations to follow a fork. This veto can seem weak. But in practice, one of these is then necessary for any fork:
+<ul>
+<li>A minimum of one additional development team.</li>
+<li>The agreement of the existing developers of implementations.</li>
+</ul>
+</li>
+</ol>
+<p>Together, these roles are a balance of power. With this balance, contentious forks are difficult. Any change that a large part of the users disapproves of is a possible cause of a chain split.</p>
+</section>
+
+<section id="the-state-of-play">
+<h3>The state of play</h3>
+<p>In Zcash, two additional organizations skew this balance: the Electric Coin Company (ECC) and the Zcash Foundation.</p>
+<p>Both organizations have these members:</p>
+<ul>
+<li>Zcash founders.</li>
+<li>Developers.</li>
+<li>Researchers.</li>
+<li>Privacy proponents.</li>
+</ul>
+<p>These persons drove this ecosystem forward, and they represent its values. Nevertheless, at this time, their mode of operation is a cause of skew in the healthy balance of power in Zcash governance.</p>
+<p>The mechanisms of that skew are:</p>
+<ul>
+<li>The Zcash trademark. The Foundation and the ECC hold it jointly.</li>
+<li>Primary implementation development. At this time, the ECC and the Foundation share it.</li>
+</ul>
+<p>Miners, users and developers can have a disagreement. In such a disagreement, the Foundation and the ECC have the option to enforce the Zcash trademark. With this option, they can effectively select a winning fork against the will of the other parties in the disagreement.</p>
+<p>Also, the Foundation is the only maintainer of the <code>zebrad</code> implementation. Thus the Foundation can <span class="verbatim">"soft veto"</span> a network upgrade.</p>
+<p>Unfortunately, at this time the Foundation and the ECC are not organized as arms-length entities.</p>
+<p>In this situation, there are a number of problems for new and existing Zcash users, and for both entities:</p>
+<ul>
+<li>Two entangled entities can override the will of users, or other parties can force them to override it. Because of this threat, self-sovereignty is undermined.</li>
+<li>The ECC and the Foundation are both at legal risk. They are entangled entities. Thus, when they try to minimize regulatory risk, they are remarkably similar to a single entity.</li>
+</ul>
+</section>
+
+<section id="the-crowding-out-problem">
+<h3>The "crowding out" problem</h3>
+<p>In the Zcash ecosystem as it exists today, there is little incentive for outside developers to participate.</p>
+<p>Zcash development has a high learning curve:</p>
+<ul>
+<li>The reference implementation is a fork of the Bitcoin reference implementation. Its base is a decade of poorly written legacy code.</li>
+<li>The special contribution of Zcash involves a greater understanding of applied cryptography than most projects. After all, SNARKs are often still called <span class="verbatim">"moon math"</span>.</li>
+<li>Full-stack privacy is hard. The recent network-level attack is a demonstration of this.</li>
+</ul>
+<p>Before they can commit to the cost of that curve, most outside developers have to see a clear path to longer-term funding.</p>
+<p>Even the developers who already have the expertise to work on this system are frustrated by the lack of longer-term funding. For evidence, look at the exit of Parity from Zcash after <code>zebrad</code> development. Also look at the struggles of Summa to work on Zcash.</p>
+<p>To keep innovation and to build resilience, it is critical to attract talent to Zcash sustainably.</p>
+</section>
+</section>
+
+<section id="requirements">
+<h2>Requirements</h2>
+<p>The first requirement is a balanced governance structure. <span class="kw" data-bcp14="should" tabindex="0">We recommend that</span> developers get rewards, but governance capture gets no reward. <span class="kw" data-bcp14="should" tabindex="0">We recommend that</span> the best result for the chain and for ZEC holders always comes before commercial interests.</p>
+<p>The second requirement, and a secondary one, is the funding of Zcash development. <span class="kw" data-bcp14="shouldn't" tabindex="0">We recommend that</span> a commercial entity does not run the chain. But commercial entities will have to support the chain.</p>
+<p>The third requirement is support for a more resilient ecosystem, through these items:</p>
+<ol>
+<li>An end to the "crowding out" problem. The method is to pay development teams to work on and for Zcash.</li>
+<li>A dev fee management structure that is resilient to the loss, the capture or the compromise of the Zcash Foundation.</li>
+<li>An ecosystem that can survive the loss, the capture or the compromise of the ECC. The method is to encourage developer diversity and strategic input.</li>
+</ol>
+<p>Finally, do not introduce unnecessary additional entities into the governance process.</p>
+</section>
+
+<section id="non-requirements">
+<h2>Non-requirements</h2>
+<p>General on-chain governance is outside the scope of this ZIP. On-chain governance is an exciting idea. What if we had an impartial arbiter for development funding? But from my experience with on-chain governance up to now, I believe that it is still a risky direction. <span class="kw" data-bcp14="should" tabindex="0">We recommend that</span> Zcash focuses on its strength, privacy, and leaves the proof of on-chain governance models to other projects.</p>
+<p>This ZIP is an attempt to outline a long-term structure for Zcash funding and governance. But the specification of the structure after the next 4 years is out of scope. In 4 years, much will be different. Perhaps this structure will be enough. Perhaps we will fight the Third Crypto War, and will have to go back to the drawing table.</p>
+</section>
+
+<section id="specification">
+<h2>Specification</h2>
+<p>The specification below is an effort to cleanly resolve the problems with the current governance of Zcash. At the same time, the effort has these aims:</p>
+<ul>
+<li>Keep a balance of power between stakeholders.</li>
+<li>Remove single points of failure or control.</li>
+<li>Grow the development and the usage of Zcash.</li>
+<li>Support the best interests of miners, users and developers <em>today</em>.</li>
+</ul>
+
+<section id="decentralizing-development">
+<h3>Decentralizing development</h3>
+<p>A few proposals include a mysterious <span class="verbatim">"third entity"</span>. The purpose of this entity is to resolve disagreements between the Foundation and the ECC.</p>
+<p>I prefer a different approach. In this approach, the role of the Foundation gets a new focus, and the ECC gets room to work with a robust developer ecosystem.</p>
+<p>In this ZIP, the Foundation <span class="kw" data-bcp14="shall" tabindex="0">must</span> support community development through these activities:</p>
+<ul>
+<li>The operation of the forum and of events.</li>
+<li>The collection of community sentiment.</li>
+<li>The management of short-term development grants.</li>
+<li>Research and development.</li>
+<li>The diligence behind the assignment and the disbursement of a dev fee.</li>
+</ul>
+<p>The source of this dev fee <span class="kw" data-bcp14="shall" tabindex="0">must</span> be 20% of the block reward. (In case of extraordinary growth in the price of ZEC, a maximum of half of the fee is burned.)</p>
+<p>The Foundation <span class="kw" data-bcp14="shall" tabindex="0">must</span> receive 25% of the dev fee. The monthly reward value is the dollar value of this share for a month, at the volume-weighted average price of ZEC over that month. If the monthly reward value is greater than $500k, the Foundation <span class="kw" data-bcp14="shall" tabindex="0">must</span> set aside enough ZEC to make its maximum monthly budget equal to:</p>
+<p>\[\mathsf{MaxBenefit}(\mathsf{RewardDollarAmount}) = \mathsf{min}\left(500000, 500000 * \sqrt{\frac{\mathsf{RewardDollarAmount}}{500000}}\right)\]</p>
+<p><span class="kw" data-bcp14="should" tabindex="0">We recommend that</span> the excess ZEC is restricted in purpose to the Foundation grants program. Thus these funds are earmarked to grow outside community talent and involvement.</p>
+<p>With a cap on its monthly expenses, the Foundation will have less growth. The cap is also an incentive for fiscal discipline.</p>
+<p>The remaining 75% of the dev fee <span class="kw" data-bcp14="shall" tabindex="0">must</span> be distributed between development teams that maintain implementations.</p>
+<ul>
+<li>A maximum of 35% of the total fee <span class="kw" data-bcp14="shall" tabindex="0">must</span> be reserved for the role of the "principal developer". The principal developer is a developer with assured long-term alignment with the project.</li>
+<li>The remaining 40% of the fee is the "outside development fee". This fee <span class="kw" data-bcp14="shall" tabindex="0">must</span> be distributed between a minimum of two development teams that the Foundation selects semi-annually, at the time of network upgrades.</li>
+</ul>
+<p>Before each network upgrade, the Foundation <span class="kw" data-bcp14="shall" tabindex="0">must</span> recommend these items:</p>
+<ul>
+<li>A list of addresses.</li>
+<li>For each address, the total number of ZEC per block that the address is to receive from the dev fee.</li>
+</ul>
+<p>The miners will "ratify" the recommendation at the activation of the network upgrade.</p>
+</section>
+
+<section id="the-role-of-dev-fee-recipients">
+<h3>The role of dev fee recipients</h3>
+<p>Dev fee recipients are different from grant recipients in these aspects:</p>
+<ul>
+<li>The scope of their work.</li>
+<li>The timelines of their work.</li>
+<li>The specificity of direction.</li>
+</ul>
+<p>The intent is that teams can focus on a core competency. The intent is also to encourage research and adjacent work.</p>
+<p>The Foundation selects dev fee recipients semi-annually. The basis for the selection is their ability to move Zcash forward. Usually, recipients will be development teams. But <span class="kw" data-bcp14="should" tabindex="0">we recommend</span> an advantage for "full stack" teams that can do these things:</p>
+<ul>
+<li>Communicate well with the community.</li>
+<li>Expand Zcash usage.</li>
+<li>Widely share their work.</li>
+</ul>
+<p>Recipients <span class="kw" data-bcp14="shall" tabindex="0">must</span> send these items to the community:</p>
+<ul>
+<li>Quarterly plans for their efforts.</li>
+<li>Monthly progress updates.</li>
+</ul>
+<p>All work with funds from the dev fee will be open source. Its licenses will be compatible with the existing Zcash implementations.</p>
+<p>The Foundation <span class="kw" data-bcp14="shall" tabindex="0">must</span> periodically judge the efficacy of dev fee recipients. But the role to decide on and drive roadmaps for Zcash is the role of the dev fee recipients, in partnership with the community. Users that operate full nodes, and miners, neatly balance this role. Each of these two groups can veto a network upgrade.</p>
+<p>Dev fee recipients do not have to work exclusively on Zcash. But because of the nature of their work, recipients <span class="kw" data-bcp14="must" tabindex="0">must</span> give a guarantee: they are not obliged to the interests of competing projects.</p>
+</section>
+
+<section id="the-role-of-the-principal-developer">
+<h3>The role of the principal developer</h3>
+<p>The principal developer is a "first among equals" in the group of dev fee recipients.</p>
+<p>The principal developer <span class="kw" data-bcp14="shall" tabindex="0">must</span> give a number of guarantees.</p>
+<ol>
+<li>Zcash <span class="kw" data-bcp14="shall" tabindex="0">must</span> be their exclusive focus. As assurance, they <span class="kw" data-bcp14="shall" tabindex="0">must</span> periodically send their financials to the Foundation.</li>
+<li>They <span class="kw" data-bcp14="shall" tabindex="0">must</span> keep a well-run board and employ a qualified CFO.</li>
+<li>In addition to the existing open-source requirements, they <span class="kw" data-bcp14="shall" tabindex="0">must</span> agree to assign any patents applicable to Zcash to the Foundation.</li>
+</ol>
+<p>In exchange, the principal developer gets an indefinite dev fee allocation. The minimum allocation is 20%, and the maximum allocation is 35% of the total fee. The Foundation recommends the allocation annually.</p>
+<p>The principal developer will have a wide remit for longer-term research that is applicable to Zcash. But the principal developer will send the same plans that are necessary from other recipients. The Foundation will recommend the removal of the principal developer only in extraordinary circumstances. Examples are:</p>
+<ul>
+<li>The principal developer reneges on the guarantees above.</li>
+<li>Extreme negligence.</li>
+</ul>
+</section>
+
+<section id="minimum-viable-foundation">
+<h3>Minimum viable Foundation</h3>
+<p>To manage the dev fee and to do its community and diligence duties, the Foundation <span class="kw" data-bcp14="shall" tabindex="0">must</span> keep a board of 5 independent members. The board will have this structure, in the place of the structure in the current bylaws:</p>
+<ul>
+<li>1 seat that ZEC holders directly vote on periodically.</li>
+<li>1 seat for a representative of a newly created research advisory board. The primary role of this advisory board will be technical diligence of possible recipients of the dev fee.</li>
+<li>1 seat for a member of the investment community.</li>
+<li>2 seats that the board elects, with the same method that the bylaws contain for the selection of the board at this time. The board decides how to select these seats. Thus the selection can be through a community election, or through a direct vote of the remaining 3 seats.</li>
+</ul>
+<p>A professional board is necessary for the Foundation. <span class="kw" data-bcp14="should" tabindex="0">We recommend that</span> candidates with existing formal board experience in the public or private sector get a strong preference in the selection of board members.</p>
+<p><span class="kw" data-bcp14="should" tabindex="0">We recommend that</span> board seats are rotated periodically, with terms and overlap that are long enough for consistent governance.</p>
+<p><span class="kw" data-bcp14="should" tabindex="0">We recommend that</span> each board member brings a unique network and a unique set of skills, to increase the impact of the Foundation.</p>
+<p>A board member <span class="kw" data-bcp14="shall" tabindex="0">must not</span> have an ongoing commercial interest in any recipient of the dev fee.</p>
+<p>Because of their expertise, the Foundation <span class="kw" data-bcp14="shall" tabindex="0">must</span> deliver a transition plan that includes these items:</p>
+<ul>
+<li>A board election schedule.</li>
+<li>A report on the feasibility of a future coin vote process to determine a board seat.</li>
+</ul>
+</section>
+
+<section id="the-ecc-as-the-principal-developer">
+<h3>The ECC as the principal developer</h3>
+<p>I propose that the ECC is the initial principal developer. In this role, the ECC gets an indefinite dev fee allocation, in exchange for these items:</p>
+<ul>
+<li>The exclusive focus of the ECC on Zcash research and development.</li>
+<li>The assignment of all patents and marks applicable to Zcash to the Foundation.</li>
+</ul>
+<p>I believe that this arrangement is the best for the Zcash ecosystem. With correct management of funds, <span class="kw" data-bcp14="should" tabindex="0">I expect that</span> this arrangement satisfies the ongoing requirements of the ECC.</p>
+</section>
+
+<section id="the-dev-call">
+<h3>The dev call</h3>
+<p>The Foundation <span class="kw" data-bcp14="shall" tabindex="0">must</span> organize a bi-weekly call for all dev fee recipients and other third party developers. The call will be live-streamed for community participation. But only invited participants will speak. <span class="kw" data-bcp14="should" tabindex="0">We recommend that</span> a minimum of one representative from each dev fee recipient attends.</p>
+<p>The Foundation <span class="kw" data-bcp14="shall" tabindex="0">must</span> also keep a simple chat solution for the development of the protocol. <span class="kw" data-bcp14="should" tabindex="0">We recommend that</span> the public can view the chat logs. But it is not necessary that the chat is open to public participation.</p>
+</section>
+
+<section id="moving-forward">
+<h3>Moving forward</h3>
+<p>I believe that this ZIP can be the basis for a new way forward for Zcash: a robust, decentralized ecosystem with fair governance. I also hope that, with this ZIP, the stakeholders in this discussion can come together. Then we can get back to why we are all here: to protect the financial privacy of the world.</p>
+<p>I look forward to feedback on GitHub and on the Zcash forum.</p>
+</section>
+</section>
+
+<section id="disclosures">
+<h2>Disclosures</h2>
+<p>In the interest of transparency, I want to make a few professional disclosures.</p>
+<p>I am the largest shareholder of <a href="https://thesis.co">Thesis</a>. Thesis is the parent company and studio behind <a href="https://foldapp.com">Fold</a> and <a href="https://keep.network">Keep</a>. Thesis is a for-profit company that can benefit from this ZIP as a dev fee recipient. Today I keep exclusive control of Thesis. But in the past, the company took outside investment.</p>
+<p>About my financial interest in Zcash: I held a small amount of ZEC from a short time after the launch up to now. At this time, I build my personal ZEC position, and also a position at Thesis.</p>
+</section>
+
+<section id="acknowledgements">
+<h2>Acknowledgements</h2>
+<p>Thanks to these friends and colleagues for an early review of the text of this ZIP:</p>
+<ul>
+<li><a href="https://twitter.com/CReckhow">Carolyn</a></li>
+<li><a href="https://twitter.com/LauraWallendal">Laura</a></li>
+<li><a href="https://twitter.com/JoshSRosenblatt">Josh</a></li>
+<li><a href="https://twitter.com/_prestwich">James</a></li>
+<li><a href="https://twitter.com/CorbinPon">Corbin</a></li>
+<li><a href="https://github.com/shadowfiend">Antonio</a></li>
+</ul>
+<p>Thanks to my fellow dev fund ZIP authors. The ideas of each of them had an effect on this ZIP:</p>
+<ul>
+<li><a href="https://forum.zcashcommunity.com/t/dev-fund-proposal-5-entity-strategic-council-approach/34801">Avichal Garg</a> at Electric Capital.</li>
+<li><a href="https://forum.zcashcommunity.com/t/zcash-dev-fund-results-based-financing-equity-proposal-amendment/35052/31">Antoinette Marie</a>.</li>
+<li><a href="https://forum.zcashcommunity.com/t/a-grand-compromise-synthesis-zip-proposal/34812">Josh Cincinnati, ED</a> at the Zcash Foundation.</li>
+<li><a href="https://forum.zcashcommunity.com/t/asp-founders-reward-positioning-support-for-avichal-garg-s-proposal-with-amendments/35184">Jacob Phillips</a> at Autonomous Partners.</li>
+<li><a href="https://forum.zcashcommunity.com/t/dev-fund-proposal-miner-directed-dev-fund-was-20-to-any-combination-of-ecc-zfnd-parity-or-burn/33864">Andrew Miller</a>.</li>
+<li><a href="https://twitter.com/cburniske">Chris Burniske</a>.</li>
+<li><a href="https://forum.zcashcommunity.com/t/dev-fund-proposal-dev-fund-to-ecc-zfnd-major-grants/35364/15">Eran Tromer</a>.</li>
+<li>The fellows at <a href="https://forum.zcashcommunity.com/t/blocktown-development-fund-proposal-10-to-a-2-of-3-multisig-with-community-involved-third-entity/34782">Blocktown</a>.</li>
+</ul>
+<p>And of course, thanks to <a href="https://github.com/sonyamann">Sonya Mann</a> and the Foundation for the coordination of discussions about these different proposals.</p>
+<p>Outside the ongoing discussions in the forum and with other ZIP authors, I spoke with some prominent community members while I developed this ZIP. But none of them got early access to the text of the ZIP. I appreciated the thoughtful discussions with these persons:</p>
+<ul>
+<li><a href="https://twitter.com/acityinohio">Josh Cincinnati</a>.</li>
+<li><a href="https://twitter.com/zooko">Zooko Wilcox</a>.</li>
+<li><a href="https://twitter.com/jswihart">Josh Swihart</a>.</li>
+<li><a href="https://twitter.com/secparam">Ian Miers</a>.</li>
+<li>Other persons.</li>
+</ul>
+</section>
+</main>
+<footer>
+<p>Applied Zcash is a community site. Anyone can propose a change. The <a href="https://github.com/appliedzcash/appliedzcash.com">source</a> is on GitHub.</p>
+<p class="licenses">This page is unofficial. It has the license of its source document: <a href="LICENSES.txt">licenses</a>. Code: <a href="https://github.com/appliedzcash/appliedzcash.com/blob/main/LICENSE">0BSD</a>.</p>
+</footer>
+</body>
+</html>

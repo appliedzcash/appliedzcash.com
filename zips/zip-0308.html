@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="ste-source" content="zips/zip-0308.rst@c41951cc43">
+<title>ZIP 308: Sprout to Sapling Migration (STE) | Applied Zcash</title>
+<meta name="description" content="ZIP 308: Sprout to Sapling Migration, in Simplified Technical English. This page is an unofficial version. The source document is the normative text.">
+<link rel="canonical" href="https://appliedzcash.com/zips/zip-0308.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Applied Zcash">
+<meta property="og:title" content="ZIP 308: Sprout to Sapling Migration (STE)">
+<meta property="og:description" content="ZIP 308: Sprout to Sapling Migration, in Simplified Technical English. This page is an unofficial version. The source document is the normative text.">
+<meta property="og:url" content="https://appliedzcash.com/zips/zip-0308.html">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:image" content="https://appliedzcash.com/images/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Applied Zcash: build apps on Zcash">
+<meta name="twitter:image:alt" content="Applied Zcash: build apps on Zcash">
+<meta name="theme-color" content="#f6f4ee" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0f1011" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="../images/mark.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../images/apple-touch-icon.png">
+<link rel="preload" href="../fonts/source-serif-4.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../styles/main.css">
+<script type="module" src="../scripts/site.js"></script>
+</head>
+<body class="ste">
+<a class="skip" href="#main">Go to the content</a>
+<header>
+<a class="site-name" href="../"><svg class="mark" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="1.75" /><circle cx="15.25" cy="15.25" r="2.75" /></svg>Applied Zcash</a>
+<nav><a href="../basics/">Basics</a> <a href="../patterns/">Patterns</a> <a href="../wishlist/">Wishlist</a> <a href="https://github.com/appliedzcash/appliedzcash.com">GitHub</a></nav>
+</header>
+<main id="main">
+<nav aria-label="Breadcrumb">
+<a href="../reference/">Reference</a> / <a href="index.html">ZIPs in Simplified Technical English</a>
+</nav>
+<p class="ste-note">This page is an unofficial Simplified Technical English version of ZIP 308. The <a href="https://zips.z.cash/zip-0308">source ZIP</a> is the normative text. Read the <a href="rules.html">writing rules</a> to understand the marked words.</p>
+
+<h1>ZIP 308: Sprout to Sapling Migration</h1>
+
+<pre>ZIP: 308
+Title: Sprout to Sapling Migration
+Owners: Daira-Emma Hopwood &lt;daira@jacaranda.org&gt;
+Original-Authors: Eirik Ogilvie-Wigley
+Status: Active
+Category: Standards / RPC / Wallet
+Created: 2018-11-27
+License: MIT</pre>
+
+<section id="terminology">
+<h2>Terminology</h2>
+<p>On this page, STE words are in the place of the BCP 14 key words of the source. Refer to the <a href="rules.html#keywords">key word table</a>.</p>
+<p>These terms have the meanings that follow:</p>
+<dl>
+<dt>Sprout protocol</dt>
+<dd>The code name for the Zcash shielded protocol at launch.</dd>
+<dt>Sapling protocol</dt>
+<dd>The code name for the Zcash shielded protocol that was added by the second Zcash network upgrade. That network upgrade is also known as Network Upgrade 1.</dd>
+</dl>
+</section>
+
+<section id="abstract">
+<h2>Abstract</h2>
+<p>This ZIP contains procedures to migrate funds from Sprout z-addresses to Sapling z-addresses with protection of privacy. This ZIP also contains RPC operations for the migration process. These operations are for these functions:</p>
+<ul>
+<li>to set the migration process to on;</li>
+<li>to set the migration process to off;</li>
+<li>to monitor the migration process.</li>
+</ul>
+</section>
+
+<section id="motivation">
+<h2>Motivation</h2>
+<p>Zcash Sapling <a class="ref" href="#zip-0205">[zip-0205]</a> has significant efficiency improvements compared with Sprout, the previous iteration of the Zcash shielded protocol. These improvements will be the preparation for broad adoption of shielded addresses in these areas:</p>
+<ul>
+<li>mobile;</li>
+<li>exchanges;</li>
+<li>vendors.</li>
+</ul>
+<p>Thus we think that users will want to migrate all their shielded funds from Sprout to Sapling.</p>
+<p>The Zcash consensus rules have a prohibition on direct transfers from Sprout z-addresses to Sapling z-addresses. The exception is a transfer with a revealed amount. The amount is revealed when it is sent through the "transparent value pool" <a class="ref" href="#transparent-value-pool">[transparent-value-pool]</a>. The primary motivation for this prohibition is to make possible the detection of any overall inflation of the Zcash monetary base from these causes:</p>
+<ul>
+<li>exploitation of possible vulnerabilities in the shielded protocols or their implementation;</li>
+<li>a compromise of the Sprout multi-party computation.</li>
+</ul>
+<p>(It is not necessary for Sprout -&gt; Sapling transfers to go through a t-address.)</p>
+<p>The exposure of the migrated amount is a possible compromise of the privacy of users. Thus we want to define a method to do the migration and to mitigate this privacy leak as much as possible. This is possible if individual migration transactions are hidden among those of all users who do the migration at approximately the same time.</p>
+<p>The security analysis of migration strategies is quite subtle. With the more obvious possible strategies, much information can leak.</p>
+</section>
+
+<section id="requirements">
+<h2>Requirements</h2>
+<p>A <code>zcashd</code> node (or an equivalent node) does the migration "in the background". There is no significant interference from the migration with concurrent use of the node. The exception is a possible increase in the latency of some other shielded operations.</p>
+<p>It is possible to set migration to on or to off at any time.</p>
+<p>If the node operates, all shielded funds in Sprout z-addresses will, in the end, be transferred to Sapling z-addresses.</p>
+<p><span class="kw" data-bcp14="should" tabindex="0">We recommend that</span> the transfer takes a "reasonable" length of time to complete. For amounts of a maximum of 1000 ZEC, a "reasonable" length of time is less than a month.</p>
+<p><span class="kw" data-bcp14="should" tabindex="0">We recommend that</span> the design has mitigations for information leakage through timing information and transaction data. This information leakage includes:</p>
+<ul>
+<li>linkage of particular z-addresses or users, and the amounts held;</li>
+<li>information about the distribution of amounts of individual notes.</li>
+</ul>
+<p>The design and the implementation are stateless, as much as is practical.</p>
+<p>The user of the wallet or node can see the progress of the migration.</p>
+<p>Sufficient information is available to debug failed transactions that are part of the migration.</p>
+<p>The design includes recovery from failed operations, as much as is possible.</p>
+<p>The total amount that each user sends is hidden, as much as is practical.</p>
+</section>
+
+<section id="non-requirements">
+<h2>Non-requirements</h2>
+<p>There is no requirement for network layer anonymity, and no assumption of it. (Users <span class="kw" data-bcp14="may" tabindex="0">can</span> configure Tor, but this is not expected.)</p>
+<p>It is not necessary that the migration procedure is provably free of information leaks.</p>
+<p>It is not necessary to keep individual note values (that is, notes can be consolidated).</p>
+<p>It is only necessary to hide migration transactions among themselves. It is not necessary to hide them among all kinds of transaction.</p>
+<p>A small amount (less than 0.01 ZEC) can stay unmigrated if this helps with privacy.</p>
+<p>It is not necessary to support the case where multiple users use a single wallet and their funds <span class="kw" data-bcp14="should" tabindex="0">are to stay</span> separate.</p>
+</section>
+
+<section id="specification">
+<h2>Specification</h2>
+<p>A strategy to select migration transactions has two main aspects:</p>
+<ul>
+<li>how many transactions are sent, and when;</li>
+<li>the amount sent in each transaction.</li>
+</ul>
+
+<section id="transaction-schedule">
+<h3>Transaction schedule</h3>
+<p>When migration is on, a node sends a maximum of 5 transactions for inclusion in each block whose height is a multiple of 500. (That is, the node sends them immediately after it sees a block with height 499, modulo 500.) To the limit of 5, the node sends as many transactions as are necessary to migrate the remaining funds. (It is possible that a remainder of less than 0.01 ZEC stays unmigrated.)</p>
+<p><span class="kw" data-bcp14="SHOULD NOT" tabindex="0">We recommend that</span> nodes do not send migration transactions in these two cases:</p>
+<ul>
+<li>during initial block download;</li>
+<li>if the timestamp of the trigger block (with height 499, modulo 500) is more than three hours in the past, by the adjusted local clock of the node.</li>
+</ul>
+<p class="note">Note: With the Blossom network upgrade, the target block spacing decreased by half to 75 seconds. The 500-block interval did <em>not</em> change as a result. <a class="ref" href="#zip-0208">[zip-0208]</a></p>
+<p>It can take significant time to create the migration transactions for a particular batch. This time depends on the speed of the computer of the user. If the transactions are created only after a block is seen at the target height minus 1, then information can leak. Thus, for target height N, <span class="kw" data-bcp14="SHOULD" tabindex="0">we recommend that</span> implementations start to create the transactions at approximately height N-5. (This applies only if the timestamp of that block is not more than three hours in the past.)</p>
+<p><span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> each migration transaction has an anchor at height N-10 for each Sprout JoinSplit description. (Thus only notes that were created before this anchor are eligible for migration.)</p>
+<p>Open questions:</p>
+<ul>
+<li>Is this reliably sufficient time to create the transactions?</li>
+<li>What is the result for a batch if the anchor is invalidated? <span class="kw" data-bcp14="should" tabindex="0">Is the correct action</span> to create the batch again, or to cancel it?</li>
+</ul>
+
+<section id="rationale-for-transaction-schedule">
+<h4>Rationale for transaction schedule</h4>
+<details>
+<summary class="verbatim">Click to show/hide</summary>
+<p>Privacy increases when the times to send transactions are coordinated between nodes. Our decision is to send a batch of transactions at each coordinated time. Because multiple transactions are sent in each batch:</p>
+<ul>
+<li>less information about balances is leaked;</li>
+<li>it is easier to finish in a reasonable length of time.</li>
+</ul>
+<p>Because the batch interval is 500 blocks, each batch occurs at a different time of day (before and after the Blossom network upgrade). This <span class="kw" data-bcp14="may" tabindex="0">can</span> help to mitigate problems that occur when the availability of nodes is correlated with the local time of day.</p>
+<p>In simulation, the migration process usually completes reasonably quickly, even if the amount to migrate is large:</p>
+<table class="verbatim">
+<tr><th rowspan="2">Amount</th><th colspan="3">Time in days to complete migration</th></tr>
+<tr><th>10th-percentile</th><th>median</th><th>90th-percentile</th></tr>
+<tr><td>1 ZEC</td><td>1.00</td><td>1.46</td><td>1.72</td></tr>
+<tr><td>10 ZEC</td><td>1.43</td><td>1.95</td><td>2.48</td></tr>
+<tr><td>100 ZEC</td><td>1.93</td><td>2.69</td><td>3.60</td></tr>
+<tr><td>1000 ZEC</td><td>5.66</td><td>6.95</td><td>8.47</td></tr>
+<tr><td>10000 ZEC</td><td>45.31</td><td>49.16</td><td>53.24</td></tr>
+</table>
+<p>(As a result of the change of target block spacing in Blossom, the estimated times for larger amounts decreased by half.)</p>
+<p>The simulation also depends on the amounts that are sent, as specified in the next section. It includes the time of the wait for the first batch to be sent.</p>
+<p>The code that was used for this simulation is at <a class="ref" href="#migration-simulator">[migration-simulator]</a>.</p>
+</details>
+</section>
+</section>
+
+<section id="how-much-to-send-in-each-transaction">
+<h3>How much to send in each transaction</h3>
+<p>If the remaining amount to migrate is less than 0.01 ZEC, end the migration.</p>
+<p>If not, the amount to send in each transaction is selected from the distribution that follows:</p>
+<ol class="procedure">
+<li>Select an integer exponent uniformly in the range 6 to 8 inclusive.</li>
+<li>Select an integer mantissa uniformly in the range 1 to 99 inclusive.</li>
+<li>Calculate amount := (mantissa * 10<sup>exponent</sup>) zatoshi.</li>
+<li>If amount is greater than the remaining amount to send, go back to step 1.</li>
+</ol>
+<p>Implementations <span class="kw" data-bcp14="MAY" tabindex="0">can</span> optimize this procedure by selection of the exponent and the mantissa based on the remaining amount, to prevent repetition. But the distribution that results <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be identical.</p>
+<p>The selected amount <em>includes</em> the 0.0001 ZEC fee for this transaction. That is, the value of the Sapling output is 0.0001 ZEC less.</p>
+
+<section id="rationale-for-how-much-to-send">
+<h4>Rationale for how much to send</h4>
+<details>
+<summary class="verbatim">Click to show/hide</summary>
+<p>Suppose that a user has an amount to migrate that is a round number of ZEC. Then a possible attack is to find some subset of all the migration transactions with a sum that is a round number of ZEC. The adversary then infers that all of those transactions are from the same user.</p>
+<p>Suppose that the sent amounts are a random multiple of 1 zatoshi. Then the knapsack problem that results is likely to have a unique solution. It is also likely to be solvable in practice for the number of transactions that are involved.</p>
+<p>With the selected distribution of transaction amounts, this possible vulnerability is mitigated. The reason is that, with this distribution, it is certain that sets of transactions have many solutions. These solutions include "incorrect" solutions. (That is, solutions that are a mixture of transactions from different users, contrary to the inference of the supposed adversary.)</p>
+<p>The selected amount includes the fee. Thus no unmigrated funds stay at the end, in the case where the initial amount to migrate was a multiple of 0.01 ZEC.</p>
+</details>
+</section>
+</section>
+
+<section id="other-design-decisions">
+<h3>Other design decisions</h3>
+<p>We assume the use of the normal note selection algorithm and the normal change handling of the wallet. Change is sent back to the default address. This address is the z-address of the first selected Sprout note. Thus the number of JoinSplits is the same as for a normal transaction of the same amount with the same wallet state. Only the <code>vpub_new</code> of the last JoinSplit is nonzero. There is always exactly one Sapling Output.</p>
+<p>The expiry delta for migration transactions <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be 450 blocks. These transactions are sent when the block height is 499 modulo 500. Thus their expiry height is 451 blocks later, that is, <code>nExpiryHeight</code> is 450 modulo 500.</p>
+<p>The fee for each migration transaction <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be 0.0001 ZEC. This fee is taken from the funds to migrate.</p>
+<p>By default, some wallets add a "developer fee" to each transaction. This fee is for the developer or developers of the wallet. This is usually implemented by the addition of the developer address as an explicit output. Thus, if <code>zcashd</code> creates migration transactions internally, they do not include the developer fee. We strongly recommend that the <code>zcashd</code> code is <em>not</em> patched to add the developer fee output to migration transactions. The reason is that, with such a patch, the anonymity set is partitioned between users of that wallet and other users.</p>
+<p>There <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> be any transparent inputs or outputs, or Sapling Spends, in a migration transaction.</p>
+<p>The <code>lock_time</code> field <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be set to 0 (unused).</p>
+<p><span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span>, for Sapling shielded Outputs, the outgoing viewing key <code>ovk</code> is selected in the same way as for a transfer from a t-address. This recommendation applies when the Outputs are created.</p>
+<p><span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> a node treats migration transactions in the same way as transactions that are sent through the RPC interface.</p>
+</section>
+
+<section id="open-questions">
+<h3>Open questions</h3>
+<p>The strategy above has several "magic number" parameters:</p>
+<ul>
+<li>the interval between batches (500 blocks)</li>
+<li>the maximum number of transactions in a batch (5)</li>
+<li>the distribution of exponents (uniform integer in 6..8)</li>
+<li>the distribution of mantissae (uniform integer in 1..99).</li>
+</ul>
+<p>These parameters were selected by guesswork. <span class="kw" data-bcp14="Should" tabindex="0">Is it better</span> to change any of them?</p>
+<p>In particular, if the amount to migrate is large, the result of this strategy can be the transfer of fairly large amounts in each transaction. (These amounts are a maximum of 99 ZEC, with a value of USD ~6700 at the time of writing.) This is a leak of the fact that the user who sent the transaction has a minimum of that amount.</p>
+<p>With this strategy, a remaining fractional amount of less than 0.01 ZEC is not migrated. (The value of 0.01 ZEC was USD ~0.68 at the time of writing.) Is this reasonable?</p>
+<p>For the decision on the amount to send in each transaction, the values of individual Sprout notes are not taken into account in this strategy. Only the total remaining amount to migrate is taken into account. Can privacy be better with a strategy that is sensitive to individual note values?</p>
+<p>An adversary <span class="kw" data-bcp14="may" tabindex="0">can</span> try to interfere with the view of the block chain seen by a subset of nodes that do migrations. The purpose is to cause those nodes to send migration batches at a different time, so that they <span class="kw" data-bcp14="may" tabindex="0">can</span> be distinguished. Is there more that we can do to mitigate this vulnerability?</p>
+</section>
+
+<section id="rpc-calls">
+<h3>RPC calls</h3>
+<p>Nodes <span class="kw" data-bcp14="MUST" tabindex="0">must</span> keep a boolean state variable during their execution, to determine if migration is on. The default when a node starts is set by a configuration option:</p>
+<pre>-migration=0/1</pre>
+<p>The destination z-address can optionally be set by a different option:</p>
+<pre>-migrationdestaddress=&lt;zaddr&gt;</pre>
+<p>If this option is not present, the migration destination address is the address for Sapling account 0, with the default diversifier <a class="ref" href="#zip-0032">[zip-0032]</a>.</p>
+<p>The state variable can also be set for a node that is in operation, with this RPC method:</p>
+<pre>z_setmigration true/false</pre>
+<p>It is intentional that the only option related to the migration is the destination z-address. With other options, it is possible that users become distinguishable.</p>
+<p>Nodes <span class="kw" data-bcp14="MUST" tabindex="0">must</span> also support this RPC call, to return the current status of the migration:</p>
+<pre>z_getmigrationstatus</pre>
+<p>Returns:</p>
+<pre>{
+  "enabled": true|false,
+  "destination_address": "zaddr",
+  "unmigrated_amount": nnn.n,
+  "unfinalized_migrated_amount": nnn.n,
+  "finalized_migrated_amount": nnn.n,
+  "finalized_migration_transactions": nnn,
+  "time_started": ttt, // Unix timestamp
+  "migration_txids": [txids]
+}</pre>
+<p>The <code>destination_address</code> field <span class="kw" data-bcp14="MAY" tabindex="0">can</span> be omitted if the <code>-migrationdestaddress</code> parameter is not set and no default address was created yet.</p>
+<p>Failed transactions <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be taken into account in the values of <code>unmigrated_amount</code> and <code>migrated_amount</code>. Failed transactions are transactions that were not mined within their expiry height.</p>
+<p>The values of <code>unfinalized_migrated_amount</code> and <code>finalized_migrated_amount</code> are the total amounts sent to the Sapling destination address in migration transactions, without fees.</p>
+<p><code>migration_txids</code> is a list of strings. The strings are the transaction IDs of all known migration transactions that this wallet is involved in. They are in lowercase hexadecimal, in RPC byte order. A given transaction is defined as a migration transaction if and only if it has:</p>
+<ul>
+<li>one or more Sprout JoinSplits with a nonzero <code>vpub_new</code> field; and</li>
+<li>no Sapling Spends; and</li>
+<li>one or more Sapling Outputs.</li>
+</ul>
+<p class="note">Note: It is possible that manually created transactions that this wallet is involved in are recognized as migration transactions and included in <code>migration_txids</code>.</p>
+<p>The value of <code>time_started</code> is the earliest Unix timestamp of any known migration transaction that this wallet is involved in. If there is no such transaction, the field is absent.</p>
+<p>A transaction is <code>finalized</code> if and only if it has a minimum of 10 confirmations. TODO: This can change if the recommended number of confirmations changes.</p>
+</section>
+</section>
+
+<section id="support-in-zcashd">
+<h2>Support in zcashd</h2>
+<p>This specification is implemented in these pull requests:</p>
+<ul>
+<li><a href="https://github.com/zcash/zcash/pull/3848">https://github.com/zcash/zcash/pull/3848</a> (TransactionBuilder support)</li>
+<li><a href="https://github.com/zcash/zcash/pull/3888">https://github.com/zcash/zcash/pull/3888</a> (main RPC)</li>
+<li><a href="https://github.com/zcash/zcash/pull/3967">https://github.com/zcash/zcash/pull/3967</a> (config options)</li>
+<li><a href="https://github.com/zcash/zcash/pull/3973">https://github.com/zcash/zcash/pull/3973</a> (getmigrationstatus RPC)</li>
+<li><a href="https://github.com/zcash/zcash/pull/3977">https://github.com/zcash/zcash/pull/3977</a> (bugfix)</li>
+<li><a href="https://github.com/zcash/zcash/pull/3987">https://github.com/zcash/zcash/pull/3987</a> (bugfix)</li>
+<li><a href="https://github.com/zcash/zcash/pull/3990">https://github.com/zcash/zcash/pull/3990</a> (bugfix)</li>
+<li><a href="https://github.com/zcash/zcash/pull/3995">https://github.com/zcash/zcash/pull/3995</a> (no migration during initial block download or after wakeup)</li>
+<li><a href="https://github.com/zcash/zcash/pull/3997">https://github.com/zcash/zcash/pull/3997</a> (bugfix)</li>
+<li><a href="https://github.com/zcash/zcash/pull/4002">https://github.com/zcash/zcash/pull/4002</a> (minor RPC improvements)</li>
+<li><a href="https://github.com/zcash/zcash/pull/4005">https://github.com/zcash/zcash/pull/4005</a> (change of the expiry for migration transactions)</li>
+</ul>
+</section>
+
+<section id="source-errata">
+<h2>Source errata</h2>
+<p>The source has one typo in code. This page has the repaired form.</p>
+<ul>
+<li>Line 376: <code class="erratum">-migrationaddress</code> is not the name of the option. The repaired form is <code>-migrationdestaddress</code>, as on line 344 of the source.</li>
+</ul>
+</section>
+
+<section id="references" class="verbatim">
+<h2>References</h2>
+<dl class="refs">
+<dt id="BCP14">[BCP14]</dt>
+<dd><a href="https://www.rfc-editor.org/info/bcp14">Information on BCP 14 — "RFC 2119: Key words for use in RFCs to Indicate Requirement Levels" and "RFC 8174: Ambiguity of Uppercase vs Lowercase in RFC 2119 Key Words"</a></dd>
+<dt id="transparent-value-pool">[transparent-value-pool]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf">Zcash Protocol Specification, Version 2020.1.15. Sections 3.4, 4.11 and 4.12</a></dd>
+<dt id="zip-0032">[zip-0032]</dt>
+<dd><a href="zip-0032.html">ZIP 32: Shielded Hierarchical Deterministic Wallets</a></dd>
+<dt id="zip-0205">[zip-0205]</dt>
+<dd><a href="zip-0205.html">ZIP 205: Deployment of the Sapling Network Upgrade</a></dd>
+<dt id="zip-0208">[zip-0208]</dt>
+<dd><a href="zip-0208.html">ZIP 208: Shorter Block Target Spacing</a></dd>
+<dt id="migration-simulator">[migration-simulator]</dt>
+<dd><a href="https://github.com/daira/zcash-migration">Sprout -&gt; Sapling migration simulation</a></dd>
+</dl>
+</section>
+</main>
+<footer>
+<p>Applied Zcash is a community site. Anyone can propose a change. The <a href="https://github.com/appliedzcash/appliedzcash.com">source</a> is on GitHub.</p>
+<p class="licenses">This page is unofficial. It has the license of its source document: <a href="LICENSES.txt">licenses</a>. Code: <a href="https://github.com/appliedzcash/appliedzcash.com/blob/main/LICENSE">0BSD</a>.</p>
+</footer>
+</body>
+</html>

@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="ste-source" content="zips/zip-1014.rst@c41951cc43">
+<title>ZIP 1014: Establishing a Dev Fund for ECC, ZF, and Major Grants (STE) | Applied Zcash</title>
+<meta name="description" content="ZIP 1014: Establishing a Dev Fund for ECC, ZF, and Major Grants, in Simplified Technical English. This page is an unofficial version. The source document is the normative text.">
+<link rel="canonical" href="https://appliedzcash.com/zips/zip-1014.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Applied Zcash">
+<meta property="og:title" content="ZIP 1014: Establishing a Dev Fund for ECC, ZF, and Major Grants (STE)">
+<meta property="og:description" content="ZIP 1014: Establishing a Dev Fund for ECC, ZF, and Major Grants, in Simplified Technical English. This page is an unofficial version. The source document is the normative text.">
+<meta property="og:url" content="https://appliedzcash.com/zips/zip-1014.html">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:image" content="https://appliedzcash.com/images/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Applied Zcash: build apps on Zcash">
+<meta name="twitter:image:alt" content="Applied Zcash: build apps on Zcash">
+<meta name="theme-color" content="#f6f4ee" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0f1011" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="../images/mark.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../images/apple-touch-icon.png">
+<link rel="preload" href="../fonts/source-serif-4.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../styles/main.css">
+<script type="module" src="../scripts/site.js"></script>
+</head>
+<body class="ste">
+<a class="skip" href="#main">Go to the content</a>
+<header>
+<a class="site-name" href="../"><svg class="mark" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="1.75" /><circle cx="15.25" cy="15.25" r="2.75" /></svg>Applied Zcash</a>
+<nav><a href="../basics/">Basics</a> <a href="../patterns/">Patterns</a> <a href="../wishlist/">Wishlist</a> <a href="https://github.com/appliedzcash/appliedzcash.com">GitHub</a></nav>
+</header>
+<main id="main">
+<nav aria-label="Breadcrumb">
+<a href="../reference/">Reference</a> / <a href="index.html">ZIPs in Simplified Technical English</a>
+</nav>
+<p class="ste-note">This page is an unofficial Simplified Technical English version of ZIP 1014. The <a href="https://zips.z.cash/zip-1014">source ZIP</a> is the normative text. Read the <a href="rules.html">writing rules</a> to understand the marked words.</p>
+
+<h1>ZIP 1014: Establishing a Dev Fund for ECC, ZF, and Major Grants</h1>
+
+<pre>ZIP: 1014
+Title: Establishing a Dev Fund for ECC, ZF, and Major Grants
+Owners: Andrew Miller &lt;socrates1024@gmail.com&gt;
+        Zooko Wilcox &lt;zooko@shieldedlabs.net&gt;
+Original-Authors: Eran Tromer
+Credits: Matt Luongo
+         @aristarchus
+         @dontbeevil
+         Daira-Emma Hopwood
+         George Tankersley
+         Josh Cincinnati
+         Andrew Miller
+Status: Active
+Category: Consensus Process
+Created: 2019-11-10
+License: MIT
+Discussions-To: &lt;https://forum.zcashcommunity.com/t/community-sentiment-polling-results-nu4-and-draft-zip-1014/35560&gt;
+Pull-Request: &lt;https://github.com/zcash/zips/pull/308&gt;</pre>
+
+<section id="terminology">
+<h2>Terminology</h2>
+<p>On this page, STE words are in the place of the BCP 14 key words of the source. Refer to the <a href="rules.html#keywords">key word table</a>.</p>
+<p>The term "network upgrade" on this page has the meaning in ZIP 200 <a class="ref" href="#zip-0200">[zip-0200]</a> and in the Zcash Trademark Donation and License Agreement (<a class="ref" href="#trademark">[trademark]</a> or a successor agreement).</p>
+<p>The terms "block subsidy" and "halving" on this page have the meanings in sections 3.10 and 7.8 of the Zcash Protocol Specification <a class="ref" href="#protocol">[protocol]</a>.</p>
+<p>The terms "Testnet" and "Mainnet" have the meanings in section 3.12 of the Zcash Protocol Specification <a class="ref" href="#protocol-networks">[protocol-networks]</a>.</p>
+<p>The other terms on this page have these meanings:</p>
+<dl>
+<dt>"Electric Coin Company", also called "ECC"</dt>
+<dd>The Zerocoin Electric Coin Company, LLC.</dd>
+<dt>"Bootstrap Project", also called "BP"</dt>
+<dd>The 501(c)(3) nonprofit corporation of that name.</dd>
+<dt>"Zcash Foundation", also called "ZF"</dt>
+<dd>The 501(c)(3) nonprofit corporation of that name.</dd>
+<dt>"Section 501(c)(3)"</dt>
+<dd>That section of the U.S. Internal Revenue Code (Title 26 of the U.S. Code) <a class="ref" href="#section501c3">[section501c3]</a>.</dd>
+<dt>"Community Advisory Panel"</dt>
+<dd>The panel of community members that the Zcash Foundation assembled. A description of the panel is in <a class="ref" href="#zf-community">[zf-community]</a>.</dd>
+</dl>
+</section>
+
+<section id="abstract">
+<h2>Abstract</h2>
+<p>This ZIP contains a structure for the Zcash Development Fund. The Dev Fund is to be enacted in Network Upgrade 4, and it is to continue for 4 years. This Dev Fund consists of 20% of the block subsidies, split into 3 slices:</p>
+<ul>
+<li>35% for the Bootstrap Project (the parent of the Electric Coin Company).</li>
+<li>25% for the Zcash Foundation (for internal work and grants).</li>
+<li>40% for additional "Major Grants" for large-scale long-term projects. The Zcash Foundation administers these grants, with extra community input and scrutiny.</li>
+</ul>
+<p>Governance and accountability are based on existing entities and legal mechanisms. Also, increasingly decentralized governance is encouraged.</p>
+</section>
+
+<section id="motivation">
+<h2>Motivation</h2>
+<p>From the first halving of Zcash in October 2020, by default, 100% of the block subsidies will be allocated to miners. No further funds will be automatically allocated to other entities. Consequently, it <span class="kw" data-bcp14="may" tabindex="0">is possible</span> that no substantial new funding will be available to the existing teams that work to advance charitable, educational or scientific purposes. Examples of these purposes are research, development and outreach. These teams are:</p>
+<ul>
+<li>The Electric Coin Company (ECC).</li>
+<li>The Zcash Foundation (ZF).</li>
+<li>The many entities that the ZF grant program funds.</li>
+</ul>
+<p>It is necessary to find a balance between these two items:</p>
+<ul>
+<li>Incentives for the security of the consensus protocol (that is, mining).</li>
+<li>Important charitable, educational or scientific aspects (one or more of these), for example research, development and outreach.</li>
+</ul>
+<p>It is also necessary to find a balance between these two items:</p>
+<ul>
+<li>The continuation of the ongoing work of the current teams dedicated to Zcash.</li>
+<li>Encouragement for the decentralization and growth of independent development teams.</li>
+</ul>
+<p>For these reasons, the Zcash Community wants to allocate and contribute a slice of the block subsidies as a donation. Otherwise, this slice is allocated to miners. The purpose of the donation is to support charitable, educational and scientific activities within the meaning of Section 501(c)(3).</p>
+</section>
+
+<section id="requirements">
+<h2>Requirements</h2>
+<p><span class="kw" data-bcp14="should" tabindex="0">We recommend that</span> the Dev Fund is used to encourage decentralization of the work and the funding, through support for new teams dedicated to Zcash.</p>
+<p>Concrete opportunities to create even greater value for the Zcash ecosystem can occur. Unless and until they occur, <span class="kw" data-bcp14="should" tabindex="0">we recommend that</span> the Dev Fund is used to keep the existing teams and capabilities in the Zcash ecosystem.</p>
+<p><span class="kw" data-bcp14="should" tabindex="0">We recommend that</span> no single entity is a single point of failure. A single point of failure is an entity with this property: if the entity is captured or fails, then in effect the funds cannot be used effectively.</p>
+<p><span class="kw" data-bcp14="should" tabindex="0">We recommend that</span> major funding decisions are based, as much as possible, on inputs from domain experts and applicable stakeholders.</p>
+<p><span class="kw" data-bcp14="should" tabindex="0">We recommend that</span> the monetary emission curve is not changed by the Dev Fund mechanism. In particular, <span class="kw" data-bcp14="should" tabindex="0">we recommend that</span> coins are not irrevocably burned by the mechanism.</p>
+<p>If the value of ZEC increases suddenly, <span class="kw" data-bcp14="should" tabindex="0">we recommend that</span> the Dev Fund recipients do not use excessive amounts of funds wastefully. Conversely, because of market volatility and the halvings that will eventually occur, it is desirable to create reserves for bad periods.</p>
+<p><span class="kw" data-bcp14="should" tabindex="0">We recommend that</span> the financial privacy or security of users is not decreased by the Dev Fund mechanism. In particular, <span class="kw" data-bcp14="should" tabindex="0">we recommend that</span> users do not have to expose their coin holdings because of the mechanism. Also, <span class="kw" data-bcp14="should" tabindex="0">we recommend that</span> users do not have to keep access to secret keys for much longer than they otherwise do because of the mechanism. (Because of this recommendation, some forms of voting are excluded. Some forms of disbursement of coins to past or future miners are excluded also.)</p>
+<p><span class="kw" data-bcp14="should" tabindex="0">We recommend that</span> the new Dev Fund system is simple to understand and realistic to implement. In particular, <span class="kw" data-bcp14="should" tabindex="0">we recommend that</span> the execution of the system does not depend on the creation of new mechanisms (for example, election systems) or new entities (for governance or development). But after these mechanisms and entities are built, <span class="kw" data-bcp14="should" tabindex="0">we recommend</span> an effort to support them and use them in the system.</p>
+<p>Obey the legal, regulatory and taxation constraints in the applicable jurisdictions.</p>
+</section>
+
+<section id="non-requirements">
+<h2>Non-requirements</h2>
+<p>General on-chain governance is outside the scope of this ZIP.</p>
+<p>Rigorous voting mechanisms are outside the scope of this ZIP. This applies to all of these types:</p>
+<ul>
+<li>Coin-weighted.</li>
+<li>Holding-time-weighted.</li>
+<li>One-person-one-vote.</li>
+</ul>
+<p>But this ZIP contains prescribed room to integrate these mechanisms when they become available.</p>
+</section>
+
+<section id="specification">
+<h2>Specification</h2>
+<p>The consensus changes that this specification implies apply to the Zcash Mainnet. <span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> similar consensus changes are applied to the Zcash Testnet for testing purposes. These changes on the Testnet are not necessarily identical.</p>
+
+<section id="dev-fund-allocation">
+<h3>Dev Fund allocation</h3>
+<p>From the first Zcash halving in 2020 until the second halving in 2024, 20% of each block subsidy <span class="kw" data-bcp14="SHALL" tabindex="0">must</span> be allocated to a "Dev Fund". The Dev Fund consists of these three slices:</p>
+<ul>
+<li>35% for the Bootstrap Project (the name of this slice is <strong>BP slice</strong>).</li>
+<li>25% for the Zcash Foundation, for general use (the name of this slice is <strong>ZF slice</strong>).</li>
+<li>40% for additional "Major Grants" for large-scale long-term projects (the name of this slice is <strong>MG slice</strong>).</li>
+</ul>
+<p>More detail about the slices is in the sections that follow. The fund flow will be implemented at the consensus-rule layer. For each block, the corresponding ZEC will be sent to the designated address or addresses. This Dev Fund will end at the second halving, unless it is extended or changed by a future ZIP.</p>
+
+<section id="bp-slice-bootstrap-project">
+<h4>BP slice (Bootstrap Project)</h4>
+<p>This slice of the Dev Fund will go to the Bootstrap Project as charitable contributions from the Zcash Community. The Bootstrap Project is the newly formed parent organization of the Electric Coin Company. The Bootstrap Project is organized for exempt educational, charitable and scientific purposes, in compliance with Section 501(c)(3). These purposes include, but are not limited to, the advancement of these items, related to cryptocurrency and privacy, including Zcash:</p>
+<ul>
+<li>Education.</li>
+<li>Information.</li>
+<li>Resources.</li>
+<li>Advocacy.</li>
+<li>Support.</li>
+<li>Community.</li>
+<li>Research.</li>
+</ul>
+<p>The Bootstrap Project will use this slice at its discretion, within the limits of Section 501(c)(3). It can use the slice for any purpose within its mandate to support financial privacy and the Zcash platform. The BP slice will be treated as a charitable contribution from the Community. The purpose of this contribution is to support these educational, charitable and scientific purposes.</p>
+</section>
+
+<section id="zf-slice-zcash-foundation-s-general-use">
+<h4>ZF slice (Zcash Foundation's general use)</h4>
+<p>This slice of the Dev Fund will go to ZF as charitable contributions from the Zcash Community. ZF will use the slice at its discretion, subject to the requirements of Section 501(c)(3). It can use the slice for any purpose within its mandate to support financial privacy and the Zcash platform. These purposes include:</p>
+<ul>
+<li>Development.</li>
+<li>Education.</li>
+<li>Support for community communication, online and through events.</li>
+<li>The collection of community sentiment.</li>
+<li>External grants for all of the above.</li>
+</ul>
+<p>The ZF slice will be treated as a charitable contribution from the Community. The purpose of this contribution is to support these educational, charitable and scientific purposes.</p>
+</section>
+
+<section id="mg-slice-major-grants">
+<h4>MG slice (Major Grants)</h4>
+<p>This slice of the Dev Fund is intended to fund independent teams that enter the Zcash ecosystem. These teams are to do major ongoing development (or other work) for the public good of the Zcash ecosystem. This intention applies to the extent that such teams are available and effective.</p>
+<p>ZF <span class="kw" data-bcp14="SHALL" tabindex="0">must</span> receive and administer the funds. ZF <span class="kw" data-bcp14="MUST" tabindex="0">must</span> disburse them for "Major Grants" and expenses reasonably related to the administration of Major Grants, but subject to these additional constraints:</p>
+<ol>
+<li><p>These funds <span class="kw" data-bcp14="MUST" tabindex="0">must</span> only be used for these two purposes:</p>
+<ul>
+<li>To issue Major Grants to external parties that are independent of ZF.</li>
+<li>To pay for expenses reasonably related to the administration of Major Grants.</li>
+</ul>
+<p>ZF <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> use them for its internal operations and direct expenses that are not related to the administration of Major Grants. Also, BP, ECC and ZF are not eligible to receive Major Grants.</p></li>
+<li><p><span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> Major Grants are for well-specified work that the grantee proposes, at reasonable market-rate costs. A Major Grant can be of any duration, or it can continue with no duration limit. <span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> grants of indefinite duration have semiannual review points for continuation of funding.</p></li>
+<li><p>Some teams have a substantial continual existence (current or prospective). <span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> priority is given to Major Grants that strengthen these teams and prepare them for long-term success. This priority is subject to the usual considerations for grant awards (impact, ability, risks, team, cost-effectiveness and other items).</p>
+<p><span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> priority is given to Major Grants that are for the growth of the ecosystem. Examples are mentorship, coaching, technical resources, the creation of entrepreneurial opportunities and other items.</p>
+<p>Two proposals can have substantially the same plans. In that case, <span class="kw" data-bcp14="SHOULD" tabindex="0">we recommend</span> priority for the originator of the plans.</p></li>
+<li><p><span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> Major Grants are restricted to the advancement of the Zcash cryptocurrency and its ecosystem, within the limits of Section 501(c)(3). (This restriction is more specific than the advancement of financial privacy in general.)</p></li>
+<li><p>Major Grants awards are subject to approval by a five-seat Major Grant Review Committee. The Major Grant Review Committee <span class="kw" data-bcp14="SHALL" tabindex="0">must</span> be selected by the ZF's Community Advisory Panel or successor process.</p></li>
+<li><p>The funding decisions of the Major Grant Review Committee will be final. No approval from the ZF Board is necessary for them. But they are subject to veto if the Foundation judges that they violate one of these:</p>
+<ul>
+<li>U.S. law.</li>
+<li>The reporting requirements and other (current or future) obligations of the ZF under U.S. IRS 501(c)(3).</li>
+</ul></li>
+<li><p>Major Grant Review Committee members <span class="kw" data-bcp14="SHALL" tabindex="0">must</span> have a one-year term. They <span class="kw" data-bcp14="MAY" tabindex="0">can</span> be candidates for reelection.</p>
+<p>The Major Grant Review Committee is subject to the same conflict of interest policy that applies to the ZF Board of Directors. (That is, the members <span class="kw" data-bcp14="MUST" tabindex="0">must</span> recuse themselves when they vote on proposals where they have a financial interest.)</p>
+<p>A maximum of one person with association with the BP/ECC can sit on the Major Grant Review Committee. Also, a maximum of one person with association with the ZF can sit on it. "Association" here means one of these:</p>
+<ul>
+<li>A financial interest.</li>
+<li>Full-time employment.</li>
+<li>A position as an officer.</li>
+<li>A position as a director.</li>
+<li>An immediate family relationship with any of the above.</li>
+</ul>
+<p>The ZF <span class="kw" data-bcp14="SHALL" tabindex="0">must</span> continue to operate the Community Advisory Panel. Also, <span class="kw" data-bcp14="SHOULD" tabindex="0">we recommend that</span> the ZF works to make the panel more representative and independent. (More about this is in a section below.)</p></li>
+<li><p>From 1st January 2022, a portion of the MG Slice <span class="kw" data-bcp14="shall" tabindex="0">must</span> be allocated to a Discretionary Budget. The Discretionary Budget <span class="kw" data-bcp14="may" tabindex="0">can</span> be disbursed for expenses reasonably related to the administration of Major Grants. The amount of funds allocated to the Discretionary Budget <span class="kw" data-bcp14="SHALL" tabindex="0">must</span> be decided by the ZF's Community Advisory Panel or successor process. The Major Grant Review Committee <span class="kw" data-bcp14="MUST" tabindex="0">must</span> approve any disbursement of funds from the Discretionary Budget.</p>
+<p>Expenses related to the administration of Major Grants include, without limitation, these items:</p>
+<ul>
+<li>Payments to third party vendors for services related to domain name registration.</li>
+<li>Payments to third party vendors for services related to the design, website hosting and administration of websites for the Major Grant Review Committee.</li>
+<li>Payments to independent consultants to develop requests for proposals that are aligned with the Major Grants program.</li>
+<li>Payments to independent consultants for expert review of grant applications.</li>
+<li>Payments for sales and marketing services to promote the Major Grants program.</li>
+<li>Payments to third party consultants to do activities that are for the purpose of the Major Grants program.</li>
+<li>Reimbursement to members of the Major Grant Review Committee for reasonable travel expenses, including transportation, hotel and meals allowance.</li>
+</ul>
+<p>The decisions of the Major Grant Review Committee about the allocation and disbursement of funds from the Discretionary Budget will be final. No approval from the ZF Board is necessary for them. But they are subject to veto if the Foundation judges that they violate one of these:</p>
+<ul>
+<li>U.S. law.</li>
+<li>The reporting requirements and other (current or future) obligations of the ZF under U.S. IRS 501(c)(3).</li>
+</ul></li>
+</ol>
+<p>ZF <span class="kw" data-bcp14="SHALL" tabindex="0">must</span> recognize the MG slice of the Dev Fund as a Restricted Fund donation under the above constraints (suitably formalized). ZF <span class="kw" data-bcp14="SHALL" tabindex="0">must</span> also keep separate accounting of the balance and usage of the MG slice, under its <a href="#transparency-and-accountability">Transparency and Accountability</a> obligations below.</p>
+<p>ZF <span class="kw" data-bcp14="SHALL" tabindex="0">must</span> try hard to define target metrics and key performance indicators. <span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> the Major Grant Review Committee uses these in its funding decisions.</p>
+
+<section id="direct-grant-option">
+<h5>Direct-grant option</h5>
+<p>Operationally or legally, it <span class="kw" data-bcp14="may" tabindex="0">can</span> be considered better to assign the Major Grant funds directly to the grantees, with no acceptance and disbursement by ZF. If ECC and ZF both agree before Network Upgrade 4 (Canopy) activation, this mechanism <span class="kw" data-bcp14="MAY" tabindex="0">can</span> thus be used in perpetuity for some or all grantees:</p>
+<p>Before each network upgrade, the Foundation <span class="kw" data-bcp14="SHALL" tabindex="0">must</span> publish a list that contains these items:</p>
+<ul>
+<li>The addresses of the grantees.</li>
+<li>The total number of Dev Fund ZEC per block that each grantee <span class="kw" data-bcp14="should" tabindex="0">is to receive</span>.</li>
+</ul>
+<p>ECC and ZF <span class="kw" data-bcp14="SHALL" tabindex="0">must</span> implement this list in any implementations of the Zcash consensus rules that they maintain. Then, in effect, the miners will ratify this decision at the activation of the network upgrade.</p>
+</section>
+</section>
+</section>
+
+<section id="transparency-and-accountability">
+<h3>Transparency and Accountability</h3>
+
+<section id="obligations">
+<h4>Obligations</h4>
+<p>BP, ECC, ZF and Major Grant recipients <span class="kw" data-bcp14="SHALL" tabindex="0">must</span> all accept the obligations in this section. (For Major Grant recipients, this applies during their award period and in the period that leads to it.)</p>
+<p>These are the ongoing requirements for public reports:</p>
+<ul>
+<li>Quarterly reports, with details of future plans, of the execution of previous plans and of finances. The details of finances are the balances, and the spending broken down by major categories.</li>
+<li>Monthly developer calls, or a brief report, about recent and future tasks. (Developer calls <span class="kw" data-bcp14="may" tabindex="0">can</span> be shared.)</li>
+<li>An annual detailed review of the performance and the future plans of the organization.</li>
+<li>An annual financial report (IRS Form 990, or substantially similar information).</li>
+</ul>
+<p>These reports <span class="kw" data-bcp14="may" tabindex="0">can</span> be of one of these two types:</p>
+<ul>
+<li>Organization-wide.</li>
+<li>Restricted to the income, expenses and work associated with the receipt of Dev Fund.</li>
+</ul>
+<p>BP is the parent organization of ECC. Thus it is expected that BP and ECC <span class="kw" data-bcp14="may" tabindex="0">can</span> publish joint reports.</p>
+<p>It is expected that ECC, ZF and Major Grant recipients will focus primarily on Zcash, with their attention and resources. Thus they <span class="kw" data-bcp14="MUST" tabindex="0">must</span> promptly disclose these items:</p>
+<ul>
+<li>Any major activity that they do (even if it is not supported by the Dev Fund) that is not in the interest of the general Zcash ecosystem.</li>
+<li>Any conflict of interest with the general success of the Zcash ecosystem.</li>
+</ul>
+<p>BP, ECC, ZF and grant recipients <span class="kw" data-bcp14="MUST" tabindex="0">must</span> promptly disclose any security or privacy risks that <span class="kw" data-bcp14="may" tabindex="0">can</span> have an effect on users of Zcash. (Where applicable, they do this by responsible disclosure under confidence to the applicable developers.)</p>
+<p><span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> each of these reports is at least as detailed as the grant proposals and reports that other funded parties send:</p>
+<ul>
+<li>The reports of BP.</li>
+<li>The reports of ECC.</li>
+<li>The annual report of ZF on its non-grant operations.</li>
+</ul>
+<p><span class="kw" data-bcp14="SHOULD" tabindex="0">We also recommend that</span> these reports satisfy similar levels of public scrutiny.</p>
+<p><span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> all substantial software whose development was funded by the Dev Fund is released under an Open Source license. (The Open Source Initiative defines this term <a class="ref" href="#osd">[osd]</a>.) The preferred license is the MIT license.</p>
+</section>
+
+<section id="enforcement">
+<h4>Enforcement</h4>
+<p>For grant recipients, <span class="kw" data-bcp14="SHOULD" tabindex="0">we recommend that</span> these conditions are included in their contract with ZF. With these conditions, a substantial violation that is not promptly corrected will cause the forfeiture of the grant funds. Then the funds will go back to ZF.</p>
+<p>BP, ECC and ZF <span class="kw" data-bcp14="MUST" tabindex="0">must</span> make a contractual commitment to each other to obey these conditions and the prescribed use of funds. Assume that one party does a substantial violation and does not promptly correct it. Under this commitment, the other party will then have the right to do these two things:</p>
+<ul>
+<li>Issue a modified version of Zcash node software, with no Dev Fund slice for the violating party.</li>
+<li>Use the Zcash trademark for this modified version.</li>
+</ul>
+<p>The funds of that slice will be reassigned to MG. (The integrity of MG is legally protected by the Restricted Fund treatment.)</p>
+</section>
+</section>
+
+<section id="future-community-governance">
+<h3>Future Community Governance</h3>
+<p>In this ZIP, decentralized community governance is used through the Community Panel. The Community Panel gives input to the Major Grant Review Committee. The Major Grant Review Committee governs the <a href="#mg-slice-major-grants">MG slice (Major Grants)</a>.</p>
+<p>It is highly desirable to develop robust means of decentralized community voting and governance. (This is possible through an expansion of the Community Advisory Panel, or through a successor mechanism.) It is also highly desirable to integrate these means into this process by the end of 2021. <span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> BP, ECC and ZF give high priority to such development and its deployment, in their activities and grant selection.</p>
+</section>
+
+<section id="zf-board-composition">
+<h3>ZF Board Composition</h3>
+<p>Except under the grace period below, ZF Board members <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> hold ECC equity or have current business or employment relationships with ECC.</p>
+<p>Grace period: this rule is for members of the ZF board who hold ECC equity, but have no other current relationships to ECC. These members <span class="kw" data-bcp14="may" tabindex="0">can</span> dispose of their equity, or leave the Board, by 1 November 2021. (One purpose of the grace period is an orderly replacement. Another purpose is time for ECC corporate reorganization related to Dev Fund receipt. This reorganization <span class="kw" data-bcp14="may" tabindex="0">can</span> have an effect on how the disposition of equity is done.)</p>
+<p><span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> the Zcash Foundation tries to use the Community Advisory Panel (or a successor mechanism) as advisory input for future board elections.</p>
+</section>
+</section>
+
+<section id="acknowledgements">
+<h2>Acknowledgements</h2>
+<p>This ZIP is a limited modification of the ZIP 1012 of Eran Tromer <a class="ref" href="#zip-1012">[zip-1012]</a>. The Zcash Foundation and the ECC made this modification. Then more changes were made because of feedback from the community and the results of the <a href="https://vote.heliosvoting.org/helios/elections/43b9bec8-39a1-11ea-914c-b6e34ffa859a/view">latest Helios poll</a>.</p>
+<p>The proposal of Eran is most closely based on the Matt Luongo <span class="verbatim">'Decentralize the Dev Fee'</span> proposal (ZIP 1011) <a class="ref" href="#zip-1011">[zip-1011]</a>. Relative to ZIP 1011, there are substantial changes. Also, elements from these sources are mixed in:</p>
+<ul>
+<li><em>@aristarchus</em>'s <span class="verbatim">'20% Split Evenly Between the ECC and the Zcash Foundation'</span> (ZIP 1003) <a class="ref" href="#zip-1003">[zip-1003]</a>.</li>
+<li>Josh Cincinnati's <span class="verbatim">'Compromise Dev Fund Proposal With Diverse Funding Streams'</span> (ZIP 1010) <a class="ref" href="#zip-1010">[zip-1010]</a>.</li>
+<li>Extensive discussions in the <a href="https://forum.zcashcommunity.com/">Zcash Community Forum</a>.</li>
+</ul>
+<p>The authors are grateful to all of the above for their excellent ideas and any insightful discussions. The authors are also grateful to the forum users <em>@aristarchus</em> and <em>@dontbeevil</em> for valuable initial comments on ZIP 1012.</p>
+</section>
+
+<section id="references" class="verbatim">
+<h2>References</h2>
+<dl class="refs">
+<dt id="BCP14">[BCP14]</dt>
+<dd><a href="https://www.rfc-editor.org/info/bcp14">Information on BCP 14 — "RFC 2119: Key words for use in RFCs to Indicate Requirement Levels" and "RFC 8174: Ambiguity of Uppercase vs Lowercase in RFC 2119 Key Words"</a></dd>
+<dt id="protocol">[protocol]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf">Zcash Protocol Specification, Version 2021.2.16 or later</a></dd>
+<dt id="protocol-networks">[protocol-networks]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#networks">Zcash Protocol Specification, Version 2021.2.16. Section 3.12: Mainnet and Testnet</a></dd>
+<dt id="trademark">[trademark]</dt>
+<dd><a href="https://electriccoin.co/wp-content/uploads/2019/11/Final-Consolidated-Version-ECC-Zcash-Trademark-Transfer-Documents-1.pdf">Zcash Trademark Donation and License Agreement</a></dd>
+<dt id="osd">[osd]</dt>
+<dd><a href="https://opensource.org/osd">The Open Source Definition</a></dd>
+<dt id="zip-0200">[zip-0200]</dt>
+<dd><a href="zip-0200.html">ZIP 200: Network Upgrade Mechanism</a></dd>
+<dt id="zip-1003">[zip-1003]</dt>
+<dd><a href="zip-1003.html">ZIP 1003: 20% Split Evenly Between the ECC and the Zcash Foundation, and a Voting System Mandate</a></dd>
+<dt id="zip-1010">[zip-1010]</dt>
+<dd><a href="zip-1010.html">ZIP 1010: Compromise Dev Fund Proposal With Diverse Funding Streams</a></dd>
+<dt id="zip-1011">[zip-1011]</dt>
+<dd><a href="zip-1011.html">ZIP 1011: Decentralize the Dev Fee</a></dd>
+<dt id="zip-1012">[zip-1012]</dt>
+<dd><a href="zip-1012.html">ZIP 1012: Dev Fund to ECC + ZF + Major Grants</a></dd>
+<dt id="zf-community">[zf-community]</dt>
+<dd><a href="https://www.zfnd.org/governance/community-advisory-panel/">ZF Community Advisory Panel</a></dd>
+<dt id="section501c3">[section501c3]</dt>
+<dd><a href="https://www.law.cornell.edu/uscode/text/26/501">U.S. Code, Title 26, Section 501(c)(3)</a></dd>
+</dl>
+</section>
+</main>
+<footer>
+<p>Applied Zcash is a community site. Anyone can propose a change. The <a href="https://github.com/appliedzcash/appliedzcash.com">source</a> is on GitHub.</p>
+<p class="licenses">This page is unofficial. It has the license of its source document: <a href="LICENSES.txt">licenses</a>. Code: <a href="https://github.com/appliedzcash/appliedzcash.com/blob/main/LICENSE">0BSD</a>.</p>
+</footer>
+</body>
+</html>

@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="ste-source" content="zips/zip-0324.rst@c41951cc43">
+<title>ZIP 324: URI-Encapsulated Payments (STE) | Applied Zcash</title>
+<meta name="description" content="ZIP 324: URI-Encapsulated Payments, in Simplified Technical English. This page is an unofficial version. The source document is the normative text.">
+<link rel="canonical" href="https://appliedzcash.com/zips/zip-0324.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Applied Zcash">
+<meta property="og:title" content="ZIP 324: URI-Encapsulated Payments (STE)">
+<meta property="og:description" content="ZIP 324: URI-Encapsulated Payments, in Simplified Technical English. This page is an unofficial version. The source document is the normative text.">
+<meta property="og:url" content="https://appliedzcash.com/zips/zip-0324.html">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:image" content="https://appliedzcash.com/images/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Applied Zcash: build apps on Zcash">
+<meta name="twitter:image:alt" content="Applied Zcash: build apps on Zcash">
+<meta name="theme-color" content="#f6f4ee" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0f1011" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="../images/mark.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../images/apple-touch-icon.png">
+<link rel="stylesheet" href="katex/katex.min.css">
+<script defer src="katex/katex.min.js"></script>
+<script defer src="katex/auto-render.min.js" onload="renderMathInElement(document.body);"></script>
+<link rel="preload" href="../fonts/source-serif-4.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../styles/main.css">
+<script type="module" src="../scripts/site.js"></script>
+</head>
+<body class="ste">
+<a class="skip" href="#main">Go to the content</a>
+<header>
+<a class="site-name" href="../"><svg class="mark" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="1.75" /><circle cx="15.25" cy="15.25" r="2.75" /></svg>Applied Zcash</a>
+<nav><a href="../basics/">Basics</a> <a href="../patterns/">Patterns</a> <a href="../wishlist/">Wishlist</a> <a href="https://github.com/appliedzcash/appliedzcash.com">GitHub</a></nav>
+</header>
+<main id="main">
+<nav aria-label="Breadcrumb">
+<a href="../reference/">Reference</a> / <a href="index.html">ZIPs in Simplified Technical English</a>
+</nav>
+<p class="ste-note">This page is an unofficial Simplified Technical English version of ZIP 324. The <a href="https://zips.z.cash/zip-0324">source ZIP</a> is the normative text. Read the <a href="rules.html">writing rules</a> to understand the marked words.</p>
+
+<h1>ZIP 324: URI-Encapsulated Payments</h1>
+
+<pre>ZIP: 324
+Title: URI-Encapsulated Payments
+Owners: Jack Grigg &lt;thestr4d@gmail.com&gt;
+        Daira-Emma Hopwood &lt;daira@jacaranda.org&gt;
+        Kris Nuttycombe &lt;kris@nutty.land&gt;
+Original-Authors: Ian Miers
+                  Eran Tromer
+                  Jack Grigg
+                  Kevin Gorham
+                  Daira-Emma Hopwood
+Credits: Sean Bowe
+         Deirdre Connolly
+         Linda Naeun Lee
+         George Tankersley
+         Henry de Valence
+Status: Draft
+Category: Standards / Wallet
+Created: 2019-07-17
+License: MIT
+Discussions-To: &lt;https://github.com/zcash/zips/issues/421&gt;</pre>
+
+<section id="terminology">
+<h2>Terminology</h2>
+<p>On this page, STE words are in the place of the BCP 14 key words of the source. Refer to the <a href="rules.html#keywords">key word table</a>.</p>
+<p>The definitions of the Zcash protocol terms are in the Zcash Protocol Specification. <a class="ref" href="#protocol">[protocol]</a></p>
+<p id="applink">In this ZIP, an “applink” is a platform mechanism. With this mechanism, the platform starts local applications from HTTPS links. Examples are:</p>
+<ul>
+<li>App Links <a class="ref" href="#app-links">[app-links]</a> on Android</li>
+<li>Universal Links <a class="ref" href="#universal-links">[universal-links]</a> on iOS</li>
+<li>App URI handlers <a class="ref" href="#app-uri-handlers">[app-uri-handlers]</a> on Windows</li>
+</ul>
+</section>
+
+<section id="abstract">
+<h2>Abstract</h2>
+<p>This ZIP contains the specification of a mechanism to send Zcash payments through any unmodified (secure) messaging service, for example Signal or WhatsApp. It is not necessary for the sender to know the address of the recipient. It is not necessary for the recipient to have a Zcash wallet that is already installed. A payment is made through an ordinary text/WhatsApp/Signal message that contains a URI.</p>
+<p>The URI contains the encoded secret spending key of an ephemeral Zcash “wallet address”. The funds were transferred to this address. Any person who learns the URI can accept this payment with a “finalization” process. In this process, the key given in the URI is used to transfer the encapsulated funds to the wallet of that person. The recipient finalizes the payment with a suitable on-chain transaction. After the payment is finalized, it becomes irrevocable.</p>
+<p>This ZIP contains the specification of these items:</p>
+<ul>
+<li>The syntax and the semantics of URI-Encapsulated Payments.</li>
+<li>The workflow to generate and to handle URI-Encapsulated Payments.</li>
+<li>The necessary infrastructure.</li>
+</ul>
+<p>Basically, a receiving implementation learns from a URI encapsulated payment that a transaction exists. (Specifically, it learns that a note exists that is a commitment to an amount of funds.) The URI contains the encoded amount of the payment and an encoded key. This key is used to derive all the randomness that is necessary to create the note. This randomness includes the address and the secret key that are necessary to spend the note.</p>
+
+<section id="usage-story">
+<h3>Usage Story</h3>
+<p>Alice wants to send a payment of 1.23 ZEC to Bob. She does not have the Zcash address of Bob. <span class="kw" data-bcp14="may" tabindex="0">It is also possible that</span> Bob does not have a wallet, or does not know about Zcash! But she has an end-to-end encrypted channel to Bob on a secure messaging app, such as Signal or WhatsApp. She tells her own Zcash wallet to send 1.23 ZEC on that channel.</p>
+<p>Her wallet then automatically generates a new ephemeral Zcash address and sends 1.23001 ZEC to this address. The wallet then creates a payment URI that contains the secret key for the ephemeral address. The wallet sends this URI to Bob through the secure messaging app.</p>
+<p>Bob receives the message. The message is as follows:</p>
+<blockquote class="verbatim">
+<p>This message contains a Zcash payment.
+Click the following link to view it and receive the funds using your Zcash wallet app:</p>
+<p>https://pay.withzcash.com:65536/v1#amount=1.23&amp;desc=Payment+for+foo&amp;key=...</p>
+<p>If you do not yet have a Zcash wallet app, see: https://z.cash/wallets</p>
+</blockquote>
+<p>Bob clicks the link. His Zcash mobile wallet app opens, and tells Bob that a payment of 1.23 ZEC is ready for him. (This app is already installed. It configured itself as a handler for URLs of that form.) The wallet app confirms that the applicable transactions are on the block chain. Then the wallet app offers to finalize the payment.</p>
+<p>Bob clicks the “Finalize” button. His wallet app generates a transaction to move the money to his own address. (To pay the transaction fee, the wallet app uses the extra 0.00001 ZEC that Bob received.) When this transaction is confirmed on-chain, the wallets of Alice and Bob both show that the payment is finalized. Thus Bob can send the funds to other parties.</p>
+</section>
+</section>
+
+<section id="motivation">
+<h2>Motivation</h2>
+<p>With this ZIP, funds can be sent while the concept of payment addresses, and of their secure distribution, stays hidden from users. As an alternative to payment addresses, funds can be sent through any communication channel that already exists. One message is sufficient, sent in one direction from the sender to the recipient. This message contains all the information that is necessary to get control of the funds. The information is in a compact form, as a textual URI.</p>
+<p>Thus all functionality related to contact discovery and to the establishment of a secure channel can be delegated to the message app or apps. These are the message apps that the user already knows. In these apps, the user already established communication channels to many of their contacts.</p>
+<p>Also, funds can be sent to users who do not yet have an installed wallet implementation and who do not yet have a payment address. The recipient can collect the funds at any later time. To do this, the recipient installs a suitable implementation.</p>
+<p>Also, with this ZIP, the scalability of Zcash becomes much better. If a recipient receives only URI payments, it is not necessary for the recipient to scan the block chain. It is also not necessary for the recipient to delegate their view keys to a third party for that scan.</p>
+<p>Last, with this mechanism, the fat-finger problem does not occur. In that problem, a user sends funds to the incorrect address. The user sends funds through a known contact on, for example, WhatsApp. The user has a relationship with this contact, or as a minimum can confirm the identity of the recipient. Also, after funds are sent through a URI, they can still be recovered if the other party does not claim them.</p>
+<p>This ZIP is complementary to ZIP 321 <a class="ref" href="#zip-0321">[zip-0321]</a>. ZIP 321 will contain the standard for <em>Payment Request URIs</em>. With these URIs, the <em>recipient</em> of a payment can give their persistent payment address to the <em>sender</em>, for later transfers of funds. (Those transfers are to be done with the usual on-chain mechanism, and not with the encapsulated payments of this ZIP.)</p>
+</section>
+
+<section id="requirements">
+<h2>Requirements</h2>
+<p>This ZIP contains the specification of URI-Encapsulated Payments, and the intended protocols for their use. The specification and the protocols are intended to satisfy these requirements:</p>
+<ul>
+<li>With the protocol, it <span class="kw" data-bcp14="must" tabindex="0">must</span> not be necessary for the sender of a payment to stay online until the recipient receives the URI. (This applies even more to the time until the recipient finalizes the payment.)</li>
+<li>For convenient rendering, <span class="kw" data-bcp14="should" tabindex="0">we recommend that</span> URIs are short. With short URIs, compatibility with messaging platforms that have a length limit is also at a maximum.</li>
+<li>Some persons did not see the URI and did not compromise a party who saw it. It <span class="kw" data-bcp14="must" tabindex="0">must</span> not be feasible for these persons to collect the funds.</li>
+<li><span class="kw" data-bcp14="should" tabindex="0">We recommend that</span>, with the URIs and the protocol, the probability of accidental misuse is at a minimum. This applies in particular to the risks discussed in “<a href="#security-considerations">Security Considerations</a>” below.</li>
+<li>Information (sender identity, recipient identity, amount, description) <span class="kw" data-bcp14="must" tabindex="0">must</span> not leak from the protocol to third parties. These items are exceptions:
+<ul>
+<li>The unavoidable metadata about the existence of a transaction.</li>
+<li>The unavoidable network communication related to the sending and the receipt of transactions.</li>
+<li>All leakage that is caused by the communication channel used to transmit the URI.</li>
+<li>All information that the parties share voluntarily.</li>
+</ul></li>
+<li><span class="kw" data-bcp14="should" tabindex="0">We recommend that</span> future changes to the format of the URIs, and expansion of the format, are possible with no risk of ambiguous parsing.</li>
+<li><span class="kw" data-bcp14="should" tabindex="0">We recommend that</span> the on-chain footprint of payments through this mechanism is indistinguishable from usual fully-shielded transactions. (A possible exception is the statistics of the number of shielded inputs and outputs.)</li>
+<li>Do not lose funds, even if wallets crash, or if everything is lost except the master secret of the sending wallet.</li>
+</ul>
+</section>
+
+<section id="non-requirements">
+<h2>Non-requirements</h2>
+<ul>
+<li>The establishment of a secure communication channel for the transmission of URI-Encapsulated Payments is outside the scope of this ZIP. The protection of the devices of the parties from security compromise is also outside the scope of this ZIP.</li>
+<li>The finalization of the payment <span class="kw" data-bcp14="may" tabindex="0">can</span> include significant wait times, on the scale of minutes. In this time, the necessary on-chain transactions are generated, mined and confirmed. The aim of this ZIP is not to solve this. (But an aim of this ZIP is to prevent significant additional delays. This ZIP also includes how the intermediate state is shown to the user.)</li>
+</ul>
+</section>
+
+<section id="specification">
+<h2>Specification</h2>
+<p>A Payment-Encapsulating URI represents the capability to claim the Zcash funds from specific on-chain transactions, while they are unspent. Refer to <a href="#usage-story">Usage Story</a> for an example.</p>
+
+<section id="syntax">
+<h3>Syntax</h3>
+<p>A Payment-Encapsulating URI is a Universal Resource Locator (URL), as defined in RFC 3986 <a class="ref" href="#RFC3986">[RFC3986]</a>. It has the form that follows.</p>
+<dl>
+<dt>Scheme</dt>
+<dd><code>https</code></dd>
+<dt>Host</dt>
+<dd><code>pay.withzcash.com</code></dd>
+<dt>Port</dt>
+<dd><code>65536</code> (this value is intentionally not a valid TCP/IP port number)</dd>
+<dt>Path</dt>
+<dd><code>payment/v1</code></dd>
+<dt>Fragment parameters</dt>
+<dd>These attribute-value pairs, in this order, with <code>&amp;</code> between them. All values are percent-encoded where necessary:
+<ul>
+<li><code>amount=...</code>, where the attribute is a decimal number. This number is the amount of ZEC included in the payment. This parameter <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be present. If there is a decimal fraction, a period (.) <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be the character between the whole number and the decimal fraction. In that case, the whole number and the decimal fraction <span class="kw" data-bcp14="MUST" tabindex="0">must</span> each be nonempty. No other separators (such as commas for grouping or thousands) are valid. Leading zeros in the whole number or trailing zeros in the decimal fraction are ignored. The decimal fraction <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> have more than 8 digits.</li>
+<li><code>desc=...</code>, where the attribute is a human-readable string associated with the payment. This parameter <span class="kw" data-bcp14="MAY" tabindex="0">can</span> be present. If it is present, it <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be encoded as <span class="verbatim">“textual data consisting of characters from the Universal Character Set”</span>, as specified in RFC 3986 section 2.5.</li>
+<li><code>key=</code> is a 256-bit random number encoded with Bech32, as specified in Section 5.6.9 of the Zcash Protocol Specification <a class="ref" href="#protocol">[protocol]</a>. This parameter <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be present.</li>
+</ul></dd>
+</dl>
+</section>
+
+<section id="semantics">
+<h3>Semantics</h3>
+<p>One unique <em>payment note</em> for this URI follows deterministically from the values of <code>key</code> and <code>amount</code>. The payment note is a Zcash Sapling note that has the given amount. This note is spendable with a Sapling spending key that is derived from <code>key</code>. The payment note is derived with the procedure that follows:</p>
+<p><em class="verbatim">DerivePaymentNote(key,amount)</em>:</p>
+<ol class="procedure">
+<li>Derive <em class="verbatim">pk_d</em> from <em class="verbatim">key</em> with the process defined in <a class="ref" href="#protocol">[protocol]</a> Section 4.2.2 (set <em class="verbatim">sk = key</em>).</li>
+<li>Fix the diversifier <span class="verbatim">d = DefaultDiversifier(key)</span>.</li>
+<li>Derive <em class="verbatim">rseed = PRF^expand(sk_m || [0xFIXME])</em> as specified in <a class="ref" href="#protocol">[protocol]</a> Section 5.4.2.</li>
+<li>Define the corresponding <em>payment note</em> as <em class="verbatim">n = (d, pk_d, amount, rseed)</em> (refer to <a class="ref" href="#protocol">[protocol]</a> Section 3.2 (<a href="https://zips.z.cash/protocol/protocol.pdf#notes">https://zips.z.cash/protocol/protocol.pdf#notes</a>)).</li>
+</ol>
+<p>TODO: A possible alternative procedure to derive pk_d and rseed from key:</p>
+<ul>
+<li>Use PRF^expand on key, with a domain separation that is not yet defined, to get 64 bytes. Divide these bytes into two 32-byte values.
+<ul>
+<li>The first 32-byte value is sk. Derive pk_d from this value as in the specification.</li>
+<li>The second 32-byte value is rseed.</li>
+</ul></li>
+<li>It is also possible to mix in other parts of the URI (amount, desc) to bind them here. This does not interfere with the existing key derivation process in the specification.</li>
+</ul>
+<p>Create a shielded zcash transaction that contains that note as an output.</p>
+<p><span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> the payment note is unspent at the time when the recipient is intended to receive it.</p>
+<p>Implementations <span class="kw" data-bcp14="MAY" tabindex="0">can</span> generate and send the URI before the transaction is built, sent, or confirmed.</p>
+<p>The <code>amount</code> parameter <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be equal to the total amount of ZEC in the payment note plus the conventional transaction fee for fully-shielded transactions (at this time 0.00001 ZEC).</p>
+<p>There <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> be any notes, on the block chain or broadcast to the node network, addressed to any payment address derived from <code>key</code> (with any diversifier). The only exception is the payment note derived from the Payment URI. Other notes of this type <span class="kw" data-bcp14="MAY" tabindex="0">can</span> be generated in an implementation (for example, as speculative pre-generation with different note values). But they <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> be broadcast for mining.</p>
+<p>Wallet implementations <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> expose the ephemeral payment address that corresponds to a payment URI. (This helps to make sure that the rule of the previous paragraph is obeyed.)</p>
+<p>The <code>desc</code> parameter <span class="kw" data-bcp14="MAY" tabindex="0">can</span> contain a human-readable description of the payment. The user enters this description manually, or the application generates it in any reasonable manner.</p>
+<p><span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> the encrypted memo fields in the output description that contains the payment note commitment are empty (all-zero), or identical to the <code>desc</code> parameter (padded with zeros).</p>
+<p>The payment associated with a URI is not considered “received” by the recipient until the recipient does a “finalization” process (refer to section <a href="#finalization">Finalization</a>).</p>
+<p>When the wallet implementations of the sender and the recipient show a payment to users, they <span class="kw" data-bcp14="MAY" tabindex="0">can</span> show the description encoded in the <code>desc</code> parameter.</p>
+<p><span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> the wallet implementation of the recipient tells the user two facts about the <code>desc</code> value:</p>
+<ul>
+<li>The value is only a claim made by the party who sent the URI.</li>
+<li>The value <span class="kw" data-bcp14="may" tabindex="0">can</span> be tentative, inaccurate or malicious.</li>
+</ul>
+<p>In particular, <span class="kw" data-bcp14="SHOULD" tabindex="0">we recommend that</span> the wallet implementation of the recipient tells the user two facts about the amount of ZEC. These facts apply until the finalization process is completed:</p>
+<ul>
+<li>The amount of ZEC that the user can successfully transfer to their wallet <span class="kw" data-bcp14="may" tabindex="0">can</span> be different from the amount given by the <code>amount</code> parameter.</li>
+<li>The amount that the user can successfully transfer <span class="kw" data-bcp14="may" tabindex="0">can</span> change (possibly to zero).</li>
+</ul>
+</section>
+
+<section id="centralized-deployment">
+<h3>Centralized Deployment</h3>
+<p>The owner of the <code>withzcash.com</code> domain name <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> create a DNS record or a TLS certificate for the <code>pay.withzcash.com</code> domain name. <span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> all feasible means are used to make sure of this. <span class="kw" data-bcp14="SHOULD" tabindex="0">We also recommend that</span> all feasible means are used to prevent unintended transfer of ownership or control of the <code>withzcash.com</code> domain name. (Refer to <a href="#rationale-for-uri-format">Rationale for URI Format</a> and <a href="#security-considerations">Security Considerations</a> below for discussion.)</p>
+<p>With <a href="#applink">applink</a> mechanisms, domain name owners can supply a whitelist. The whitelist is the list of apps that are authorized to handle URLs with that domain name. This is implemented with suitable files served at well-known paths on the web server of that domain or, for a subdomain, of its parent domain.</p>
+<p>Thus the owner of the <code>withzcash.com</code> domain effectively controls the whitelist of apps that the platform of the users <span class="kw" data-bcp14="may" tabindex="0">can</span> start to handle URI-Encapsulated Payments (refer to <a href="#security-considerations">Security Considerations</a>). This whitelist <span class="kw" data-bcp14="should" tabindex="0">is intended to</span> protect users from the installation of rogue apps that intercept inbound payments. Thus the domain owner <span class="kw" data-bcp14="MUST" tabindex="0">must</span> do these tasks:</p>
+<ul>
+<li>Keep such a whitelist, and serve it as necessary for the <a href="#applink">applink</a> mechanisms of major platforms.</li>
+<li>Publish a policy for the inclusion of apps in this whitelist.</li>
+<li>Use all feasible means to put on the whitelist only apps that comply with the published policy.</li>
+<li>Publish the content of the whitelist in human-readable form.</li>
+<li>Supply clear and effective means for the rapid removal of apps from the whitelist when this is necessary as a security response.</li>
+<li>Use all feasible means to protect the integrity of the whitelist. In particular, this includes the protection of these items:
+<ul>
+<li>The web server that serves the whitelist.</li>
+<li>The TLS certificate of the domain.</li>
+<li>The means used to change the whitelist.</li>
+</ul></li>
+<li>Use effective means to keep a precise, irrevocable and public history of the whitelist. (For example, use a timestamped Git repository, or an accountability mechanism similar to Certificate Transparency.)</li>
+</ul>
+<p><span class="kw" data-bcp14="SHOULD" tabindex="0">We also recommend that</span> the domain owner does this task:</p>
+<ul>
+<li>Try to include in the whitelist all apps that do not put the user at any greater security risk than reputable state-of-the-art wallet apps.</li>
+</ul>
+</section>
+
+<section id="testing">
+<h3>Testing</h3>
+<p>For tests, all of the specification above is duplicated for the Zcash testnet network. In the duplicate, <code>TAZ</code> (Zcash testnet coins) is in the place of <code>ZEC</code>, and <code>testzcash.com</code> is in the place of <code>withzcash.com</code>.</p>
+<p>The owner of the <code>testzcash.com</code> domain name <span class="kw" data-bcp14="MUST" tabindex="0">must</span> keep a separate “testnet whitelist”, with a separate policy. <span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span>, with this policy, any legitimate third-party developer can add their work-in-progress wallet for tests. Integrity and availability <span class="kw" data-bcp14="MAY" tabindex="0">can</span> be less strict.</p>
+<p>Wallet apps <span class="kw" data-bcp14="MAY" tabindex="0">can</span> support only one type of payment (ZEC or TAZ). If they support both types, they <span class="kw" data-bcp14="MUST" tabindex="0">must</span> keep separate accounting. They also <span class="kw" data-bcp14="must" tabindex="0">must</span> clearly identify the type when payments or balances are shown to users.</p>
+</section>
+</section>
+
+<section id="lifecycle-specification">
+<h2>Lifecycle Specification</h2>
+<p>The lifecycle of a Payment-Encapsulating URI has the stages that follow. In the usual case, the stages end when the funds are irrevocably deposited into the personal wallet of the recipient.</p>
+
+<section id="generating-the-notes-and-uri">
+<h3>Generating the notes and URI</h3>
+<p>The Zcash wallet app of the sender does these operations:</p>
+<ol>
+<li>It creates an ephemeral spending key.</li>
+<li>It sends ZEC funds to the payment address derived from that key.</li>
+<li>It creates a Payment-Encapsulating URI that contains this ephemeral spending key and the newly-generated note commitments.</li>
+</ol>
+
+<section id="ephemeral-key-derivation">
+<h4>Ephemeral key derivation</h4>
+<p>The ephemeral keys in payment URIs are derived deterministically from the same seed as the main wallet. Thus, if a wallet is recovered from backup, payments that are sent but not finalized can be reclaimed.</p>
+<p>The derivation mechanism is as follows:</p>
+<ol class="procedure">
+<li>Use a ZIP 32 derivation pathway to get a child extended spending key from path <code>m_Sapling/324'/coin_type'/payment_index'</code>.
+<ul>
+<li>It is necessary for implementations to remember the payment_index values that they used (in range <span class="verbatim">0..2^31</span>), and to not use them again.</li>
+</ul></li>
+<li>Calculate <em class="verbatim">key = BLAKE2b-256(extended spending key, personal='Zcash_PaymentURI')</em>.</li>
+</ol>
+</section>
+</section>
+
+<section id="uri-transmission">
+<h3>URI Transmission</h3>
+<p>The sender gives the Payment-Encapsulating URI to the intended recipient through a secure channel. (Examples are an end-to-end encrypted messaging platform such as Signal, WhatsApp or Magic Wormhole, or a QR code scanned in person.)</p>
+<p>A Payment-Encapsulating URI that is transmitted through a human-readable medium, such as a messaging app, <span class="kw" data-bcp14="MAY" tabindex="0">can</span> have two items with it:</p>
+<ul>
+<li>A contextual explanation that the URI encapsulates a payment.</li>
+<li>A suggested action by the recipient to complete the process (refer to <a href="#usage-story">Usage Story</a> above for an example).</li>
+</ul>
+<p>The recommendation that follows applies when the URI is sent through a human-readable medium that consists of discrete messages. <span class="kw" data-bcp14="SHOULD NOT" tabindex="0">We recommend that</span> the message that contains the URI does not contain any payment-specific or manually-entered information outside the URI itself. The reason is that this information <span class="kw" data-bcp14="may" tabindex="0">can</span> be invisible to the recipient (refer to “<a href="#message-rendering">Message Rendering</a>” below).</p>
+<p>From this point until finalization or cancellation (refer to the sections below), the payment is “in progress” from the point of view of the sender. <span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> the payment is shown as “in progress” to the sender. The payment <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> be shown as “finalized”, or with other wording that means successful completion.</p>
+</section>
+
+<section id="message-rendering">
+<h3>Message Rendering</h3>
+<p>The device of the recipient renders the Payment-Encapsulating URI, or an indication of its arrival. The device also renders the contextual explanation given above (if there is one). The user has the option to “open” the URI (that is, to click it). Then the device opens a Zcash wallet app with the app link mechanism of the local platform.</p>
+<p>A messaging app <span class="kw" data-bcp14="MAY" tabindex="0">can</span> recognize URI-Encapsulated Payments, and render them so that their nature is clearer than with raw URI strings.</p>
+<p>The rule that follows applies if the messaging medium consists of discrete messages, and a message contains one or more URI-Encapsulated Payments. The messaging app <span class="kw" data-bcp14="MAY" tabindex="0">can</span> then assume that all other content in that message is automatically generated. The messaging app <span class="kw" data-bcp14="MAY" tabindex="0">can</span> also assume that this content contains no payment-specific or manually-generated information. Thus this content <span class="kw" data-bcp14="may" tabindex="0">can</span> be discarded during rendering.</p>
+</section>
+
+<section id="payment-rendering-and-blockchain-lookup">
+<h3>Payment Rendering and Blockchain Lookup</h3>
+<p><span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> the Zcash wallet app of the recipient shows the payment amount, with an indication that this information is tentative. The app <span class="kw" data-bcp14="MAY" tabindex="0">can</span> also show the description, with the same indication. The amount and the description are those given in the URI.</p>
+<p>In parallel, <span class="kw" data-bcp14="SHOULD" tabindex="0">we recommend that</span> the wallet app retrieves the applicable transactions from the Zcash block chain. To do this, the wallet app looks up the transaction given by the <code>cmu</code> parameter. (For this, the wallet app <span class="kw" data-bcp14="MAY" tabindex="0">can</span> use an efficient index, possibly with the help of a server.) <span class="kw" data-bcp14="SHOULD" tabindex="0">We also recommend that</span> the wallet app checks if these conditions are true:</p>
+<ul>
+<li>Such transactions are on the block chain.</li>
+<li>The notes are unspent.</li>
+<li>The notes can be spent with an ephemeral spending key given by the <code>key</code> parameter.</li>
+</ul>
+<p>The wallet shows one of these states to the user:</p>
+<dl>
+<dt><em>Ready-to-finalize</em></dt>
+<dd>All the tests are successful, and the payment is ready to be finalized. <span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> the wallet gives the user an option to finalize the payment (for example, a “Finalize” button).</dd>
+<dt><em>Invalid</em></dt>
+<dd>The tests fail irreversibly (for example, some of the notes are already spent, or the amounts do not add up). The wallet <span class="kw" data-bcp14="MAY" tabindex="0">can</span> tell the user the reason. But in all cases, the wallet <span class="kw" data-bcp14="MUST" tabindex="0">must</span> tell the user that the funds cannot be received.</dd>
+<dt><em>Pending</em></dt>
+<dd>The tests fail in a way that <span class="kw" data-bcp14="may" tabindex="0">can</span> be corrected in the future. That is, some of the notes are not yet on the block chain, and no other tests fail.</dd>
+</dl>
+<p>In the <em>Pending</em> state, the wallet app <span class="kw" data-bcp14="MAY" tabindex="0">can</span> also consider “0 confirmations” transactions, and tell the user that they exist. (These are transactions that were broadcast on the node network but are not mined and not expired.) These transactions are not sufficient to go into the <em>Ready-to-finalize</em> state, because unmined notes cannot be spent immediately.</p>
+<p>The conditions given above <span class="kw" data-bcp14="may" tabindex="0">can</span> change with time. (For example, a different person <span class="kw" data-bcp14="may" tabindex="0">can</span> spend the transactions during this time.) Thus <span class="kw" data-bcp14="SHOULD" tabindex="0">we recommend that</span> the status is updated periodically.</p>
+</section>
+
+<section id="finalization">
+<h3>Finalization</h3>
+<p>When the recipient makes the decision to finalize the payment, the wallet app generates transactions. With these transactions, the wallet app spends the notes given above (with the ephemeral spending key). It sends these Zcash funds to the persistent payment address of the user. These transactions have the default expiry time (at this time 100 blocks).</p>
+<p><span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> the wallet app of the recipient shows the payment status as “Finalizing…” from the time when the user starts the finalization process. In addition, it <span class="kw" data-bcp14="MAY" tabindex="0">can</span> show the specific action that is done or the event that it waits for.</p>
+<p><span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> the wallet of the sender shows the payment status as “Finalizing…” as soon as it detects one of these conditions:</p>
+<ul>
+<li>Applicable transactions were broadcast on the peer-to-peer network.</li>
+<li>Applicable transactions were mined to the block chain.</li>
+</ul>
+<p>When these transactions are confirmed, <span class="kw" data-bcp14="SHOULD" tabindex="0">we recommend that</span> both wallet apps (of the sender and of the recipient) show the status of the transactions as “Finalized”. (The transactions are confirmed to an extent that the local wallet app considers satisfactory. At this time, 10 confirmations is common practice.) Until this point, the two wallets <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> show the payment as “finalized”, or with other wording that means irrevocability.</p>
+<p>If these transactions expire unmined, or become irrevocably invalid in a different way (for example, by a rollback), two recommendations apply. <span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> both wallets show this in their status. <span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> the wallet of the recipient goes back to the “<a href="#payment-rendering-and-blockchain-lookup">Payment Rendering and Blockchain Lookup</a>” stage above.</p>
+</section>
+
+<section id="payment-cancellation">
+<h3>Payment Cancellation</h3>
+<p>At any time before the payment is finalized, the sender can cancel the payment. To do this, the sender finalizes the payment into their own wallet, and thus “claws back” the funds. In some cases, the wallet did not yet send any of the transactions associated with the ephemeral spending key for inclusion in the block chain. Then, to cancel, it is also possible to discard these transactions or to abort their generation.</p>
+<p><span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> the wallet app of the sender offers this feature. If it offers this feature, it <span class="kw" data-bcp14="MUST" tabindex="0">must</span> correctly handle the race condition where the recipient started finalization at the same time.</p>
+<p>For cancellation, it is necessary that the sender knows the ephemeral spending key. If the sender lost this state, it can be recovered deterministically (refer to <a href="#recovery-from-wallet-crash">Recovery From Wallet Crash</a>, below).</p>
+</section>
+
+<section id="status-view">
+<h3>Status View</h3>
+<p><span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> wallet apps let the user see the status of all payments that they generated, and of all inbound payments. (Inbound payments are URI-Encapsulated Payments that were sent to the app, for example by invocation from messaging apps.) The status includes the available metadata and the current state of the payment.</p>
+<p>When it is applicable, <span class="kw" data-bcp14="SHOULD" tabindex="0">we recommend that</span> the wallet app offers the ability to finalize any <em>Pending</em> inbound payment. When it is applicable, the wallet app <span class="kw" data-bcp14="MAY" tabindex="0">can</span> also offer the ability to cancel any outbound payment.</p>
+<p><span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> wallet apps actively alert the user (for example, with status notifications) if a payment that they sent is not finalized in a reasonable time period (for example, 1 week). In that case, <span class="kw" data-bcp14="SHOULD" tabindex="0">we also recommend that</span> wallet apps offer to cancel the payment.</p>
+</section>
+
+<section id="recovery-from-wallet-crash">
+<h3>Recovery From Wallet Crash</h3>
+<p>During recovery from a backed-up wallet phrase, it is already necessary for wallet implementations to scan the full chain (from the birthday of the wallet). The purpose of this scan is to find transactions that were received by or sent from the wallet. At the same time, the wallet <span class="kw" data-bcp14="may" tabindex="0">can</span> recover state about previously-created payment URIs, and get access again to funds that are not finalized.</p>
+<p>We define a “gap limit” <em>N</em>, similar to the “address gap limit” in BIP 44. If a wallet implementation finds <em>N</em> sequentially-derived payment URIs with no corresponding on-chain note, it <span class="kw" data-bcp14="may" tabindex="0">can</span> safely expect this: no payment URIs after that point were ever derived.</p>
+<p>The same entity does both the derivation of a payment URI and the action of “filling” it with a note (in most cases sequentially). Thus a significantly large gap in the use of payment URIs is unlikely. We specify a standard gap limit of <code>N = 3</code>. This limit is a balance between the cost to scan multiple <code>ivk</code>s and the probability that on-chain funds are missed. The cause of missed funds is the generation of payment URIs out of order.</p>
+<p>During wallet recovery, the process to find the position of this gap is as follows:</p>
+<ol class="procedure">
+<li>Derive the first <em>N</em> payment URI keys.</li>
+<li>Use the process defined in <a class="ref" href="#protocol">[protocol]</a> Section 4.2.2 to derive the <em>N</em> <code>ivk</code>s that correspond to these keys (set <code>sk = key</code>).</li>
+<li>Scan the chain for spent nullifiers (for the notes of the wallet itself, or for any payment URI notes that it knows about at this time). This scan is part of the usual chain-scanning process for wallets.</li>
+<li>When a nullifier is detected as spent, trial-decrypt each output of the corresponding transaction. For this, use the current set of payment URI <code>ivk</code>s. If a note is detected, do these steps:
+<ol class="procedure">
+<li>Store the note details together with the corresponding payment URI (this URI can be derived from the note).</li>
+<li>Add the nullifier of the note to the set of wallet nullifiers. (The purpose is to make it possible to discover funded payment URIs that the sender recalled.)</li>
+<li>Remove the <code>ivk</code> from the set of current payment URI <code>ivk</code>s.</li>
+<li>Derive the next <code>ivk</code> in the sequence, and add it to the set.</li>
+</ol></li>
+</ol>
+<p>For this recovery process to be successful, wallet implementations <span class="kw" data-bcp14="MUST" tabindex="0">must</span> fund payment URIs with a Sapling spending key in the wallet. As an alternative, wallet implementations <span class="kw" data-bcp14="MAY" tabindex="0">can</span> include the set of payment URI <code>ivk</code>s in their set of <code>ivk</code>s for usual chain scanning. But then the recovery process will be slower by a factor of 4 (for a gap limit of <code>N = 3</code>, and a wallet with one Sapling account).</p>
+</section>
+</section>
+
+<section id="security-considerations">
+<h2>Security Considerations</h2>
+<ul>
+<li>Any person who intercepts the URI-Encapsulated Payments <span class="kw" data-bcp14="may" tabindex="0">can</span> steal the encapsulated funds. Thus <span class="kw" data-bcp14="should" tabindex="0">send</span> URI-Encapsulated Payments through a secure channel, and <span class="kw" data-bcp14="should" tabindex="0">keep</span> them secret from all persons other than the intended recipient.
+<ul>
+<li>The Payment-Encapsulating URI is like a magic spell that teleports the money to the first person who clicks it and then does "finalize".</li>
+</ul></li>
+<li>Malicious local apps on the platform of the sender or the receiver <span class="kw" data-bcp14="may" tabindex="0">can</span> capture URI-Encapsulated Payments, for example by screen capture or clipboard eavesdropping. <span class="kw" data-bcp14="should" tabindex="0">We recommend that</span> wallet apps use the interaction and communication facilities of the platform so that these risks are at a minimum. (For example, use the “Share” API and not a clipboard that is visible to all apps.)</li>
+<li>The same applies if the URI is transferred through the display and the optical scan of a QR code. In that case, any person who sees this QR code <span class="kw" data-bcp14="may" tabindex="0">can possibly</span> finalize the payment. That person thus takes ownership of the funds before the intended recipient. For example, an adversary <span class="kw" data-bcp14="may" tabindex="0">can</span> use a telephoto lens aimed at a point-of-sale terminal to steal QR-encoded payments sent to that terminal.</li>
+<li>Users <span class="kw" data-bcp14="may" tabindex="0">can</span> have communication channels that they established casually. (For example, they entered the phone number of a new contact and did not check it again.) But later they <span class="kw" data-bcp14="may" tabindex="0">can</span> incorrectly consider these channels to be secure channels with adequate authentication for the sending of Payment-Encapsulating URIs. <span class="kw" data-bcp14="should" tabindex="0">We recommend that</span> wallet apps decrease this risk where feasible. For example, a wallet app indicates that the selected messaging channel was not used before, and thus that <span class="kw" data-bcp14="should" tabindex="0">a more careful check is recommended</span>.</li>
+<li>Users <span class="kw" data-bcp14="may" tabindex="0">can</span> incorrectly think that the payment was irrevocably received, although they did not start the finalization procedure, or although the finalization procedure failed. <span class="kw" data-bcp14="should" tabindex="0">We recommend that</span> wallet implementations correctly show the status and set expectations, as discussed above.</li>
+<li><span class="kw" data-bcp14="may" tabindex="0">It is possible that</span> payment recipients do not see the inbound payment notification and act on it (that is, start finalization) in time. When they see it, <span class="kw" data-bcp14="may" tabindex="0">it is possible that</span> the sender already cancelled the payment.</li>
+<li><span class="kw" data-bcp14="may" tabindex="0">It is possible that</span> users do not understand that URI-Encapsulated Payments are for one-time use. Then they try to use the same URI for multiple persons or payments. The result is race conditions about who receives the funds.</li>
+<li>Users <span class="kw" data-bcp14="may" tabindex="0">can</span> confuse URI-Encapsulated Payments (as specified in this ZIP) with Payment Request URIs of the form <code>zcash:payment-address?amount=...</code>, as specified in ZIP 321 <a class="ref" href="#zip-0321">[zip-0321]</a>. Usually these two types are for different workflows, and operate in opposite directions (the sending and the receipt of funds). Thus the expectation is that they do not occur in an ambiguous context. In some contexts, the user <span class="kw" data-bcp14="may" tabindex="0">possibly</span> intends to <em>receive</em> funds. <span class="kw" data-bcp14="should" tabindex="0">We recommend that</span> wallet apps are careful not to create or send a Payment-Encapsulating URI in such a context. (A Payment-Encapsulating URI is for <em>sending</em> funds.)</li>
+<li>Users <span class="kw" data-bcp14="may" tabindex="0">can</span> try to use a Payment-Encapsulating URI as a “cold wallet”. For example, a user writes the URI on paper and puts it in a safe. This is dangerous. The sending wallet knows the spending key at the time when the URI is produced, and possibly also at other times. (For example, this occurs if there are storage remnants, or if deterministic derivation is used. Refer to “<a href="#ephemeral-key-derivation">Ephemeral key derivation</a>” below.) Thus an adversary who compromises the sending wallet <span class="kw" data-bcp14="may" tabindex="0">can</span> drain the cold wallet.</li>
+<li>The act and the timing of the finalization of a payment are visible to the sender. This <span class="kw" data-bcp14="may" tabindex="0">can</span> be a privacy leak. In the same way, if the on-chain transactions are sent in advance, their timing can be linked to the later payment. This <span class="kw" data-bcp14="may" tabindex="0">can</span> be a privacy leak.</li>
+<li>The payment amount is easily visible to any person who sees the Payment-Encapsulating URI. This is true even in retrospect, after the payment is already finalized (for example, if their device or chat log backups are compromised later). This <span class="kw" data-bcp14="may" tabindex="0">can</span> be a privacy concern. In particular, recipients of large payments <span class="kw" data-bcp14="may" tabindex="0">can</span> be at risk of unwanted attention.</li>
+<li>Users who try to follow URI-Encapsulated Payments as a regular HTTPS hyperlink <span class="kw" data-bcp14="may" tabindex="0">can</span> accidentally leak the payment information to a remote adversary. This occurs if all the layers of defense listed in <a href="#rationale-for-uri-format">Rationale for URI Format</a> are breached in some way.</li>
+<li>The owner of the <code>withzcash.com</code> domain effectively controls a whitelist of apps. These are the apps that the platform of the users <span class="kw" data-bcp14="may" tabindex="0">can</span> start to handle URI-Encapsulated Payments with the <a href="#applink">applink</a> mechanism. If the whitelist is too <em>permissive</em> and includes a malicious or vulnerable app, and a user installs that app, the user is at risk. The risk is that an adversary intercepts the payments of the user. (That app itself <span class="kw" data-bcp14="may" tabindex="0">can</span> be subject to the app review mechanism of the platform vendor.) Conversely, if the whitelist is too <em>restrictive</em>, or fully unavailable, users cannot start desirable wallet apps when they only follow links. As an alternative, it is then necessary for users to “share” the message that contains the URI into their wallet app. (Note that, as discussed above, clipboard copy-and-paste is not secure.)</li>
+<li>Through the use of URI-Encapsulated Payments, users <span class="kw" data-bcp14="may" tabindex="0">can</span> learn to click, in general, on other types of URI/URL links sent in other messaging contexts. Malicious links sent through unauthenticated messaging channels (for example, emails and SMS texts) are a common attack vector. They are used to exploit vulnerabilities in the apps that are started to handle these links. The fault for vulnerabilities is with those other apps, and deep link URIs are used in this ZIP in the intended way. But there are still these negative externalities when such use is encouraged.</li>
+</ul>
+</section>
+
+<section id="design-decisions-and-rationale">
+<h2>Design Decisions and Rationale</h2>
+
+<section id="rationale-for-uri-format">
+<h3>Rationale for URI Format</h3>
+<p>The URI format <code>https://pay.withzcash.com:65536/v1#...</code> was selected for two purposes. The first purpose is that wallet implementations on mobile devices can be started automatically, with the <a href="#applink">applink</a> mechanism of the platform. The second purpose is to keep to a minimum the risk that third parties intercept payment information. Such interception is prevented by a defense in depth. Each one of the items that follow is sufficient to prevent exposure of the payment information through the network:</p>
+<ul>
+<li>The <code>pay.withzcash.com</code> domain <span class="kw" data-bcp14="should" tabindex="0">is expected</span> not to resolve.</li>
+<li>A valid TLS certificate for <code>pay.withzcash.com</code> <span class="kw" data-bcp14="should" tabindex="0">is expected</span> not to exist.</li>
+<li>The port number <code>65536</code> is not valid for the TCPv4, TCPv6 or UDP protocols. From experience, there is a common behavior in browsers and messaging apps when they follow HTTPS links with port number 65536. They render an empty or <code>about:blank</code> page, and not a DNS error, and a network fetch is not started. (This <span class="kw" data-bcp14="may" tabindex="0">can</span> change if a network proxy protocol is used. But port 65536 also cannot be represented in SOCKS5.)</li>
+<li>By the specification of HTTP, the contents of the fragment identifier are resolved locally, and are not sent through the network. (But refer to the caveat about active JavaScript attacks below.)</li>
+</ul>
+<p>The disadvantage occurs if the user follows the link before they install a suitable wallet app. Then the user gets a strange DNS error or a blank page. Also, the URL looks strange because of the port number.</p>
+<p>Several alternatives were considered. But they were found to have worse usability, worse security effects, or both:</p>
+<ol>
+<li><p><code>https://pay.withzcash.com/v1#...</code>: This alternative is similar to the format above, but it does not have the port number. It also has a DNS record, a TLS certificate and a web server for <code>pay.withzcash.com</code>. The web server serves an informative HTML page (for example, <span class="verbatim">“Please install a wallet to receive this payment”</span>).</p>
+<p>With this alternative, wallet apps can still handle the URI with an <a href="#applink">applink</a> mechanism. The fallback is also friendlier if the user follows the link before they install a suitable app. But with this alternative, there is a security risk. The risk occurs if the web server that serves that web page is compromised, or impersonated with a DNS+TLS attack. Then the adversary can capture the payment parameters and steal the funds.</p>
+<p>(Note that the sensitive information is in the fragment after the <code>#</code>, and this fragment is not sent in an HTTP GET request. But the malicious server can serve JavaScript code that retrieves the fragment.)</p></li>
+<li><p><code>zcash-data:payment/v1?amount=1.23&amp;desc=Payment+for+foo&amp;key=...</code>: This alternative is a custom URI scheme, such as <code>zcash-data</code>. With this alternative, it is still possible to start application action (for example, with Mobile Deep Links). But on most platforms, <em>any</em> app installed on the device can register to handle links from (almost) any custom URI scheme.</p>
+<p>If a rogue party receives the request, the funds can be stolen. If an honest operator receives the request, the funds can still be stolen if the operator is compromised. Also, custom URI schemes are not made into links when they are shown in some messaging apps.</p>
+<p>Note that the URI scheme is <code>zcash-data</code>, and not the more elegant <code>zcash</code>. The reason is that URIs of the form <code>zcash:address?...</code> are already used to specify Zcash addresses and payment requests in ZIP 321 <a class="ref" href="#zip-0321">[zip-0321]</a>. That use is by analogy to the <code>bitcoin</code> URIs of BIP 21.</p>
+<p>An alternative is to use <code>zcash:v1/payment?...</code>. Legacy implementations <span class="kw" data-bcp14="may" tabindex="0">can</span> parse this as a payment request to the address <code>v1</code>, and that is invalid. A different alternative is to use <code>zcash-payment:v1?...</code>. This alternative is attractive for length and readability, but <span class="kw" data-bcp14="may" tabindex="0">can</span> be unnecessary pollution of the URI scheme namespace.</p></li>
+</ol>
+<p>A different option, possible with each of the formats above, is to add a confirmation code outside the URI. It is necessary for the user to manually enter this code into the wallet app. Thus interception of only the URI link is not sufficient. With this option, the risk in the considered scenarios does not seem to decrease significantly. Thus this option was considered not to justify the decreased usability.</p>
+</section>
+
+<section id="identifying-notes">
+<h3>Identifying Notes</h3>
+<p>It is necessary for the wallet of the recipient to identify the notes related to the payment (and the on-chain transactions that contain them). The wallet does this to verify their validity and then (during the finalization process) to spend them.</p>
+<p><strong>The text that follows is out of date. It shows an earlier design option (“0”), but we changed to a different option (“4”). This text is to be revised.</strong></p>
+<p>In the description above, we explicitly list the notes involved in the payment. (These notes are easily mapped to the transactions that contain them, with a suitable index.) The result is long URIs when multiple notes are involved (for example, with the “powers-of-2 amounts” technique given above).</p>
+<p>As an alternative, the notes can be implicitly identified by the spending key (or a similar value) included in the URI. This can make the URI shorter. Thus the URI is less frightening, and it is less probable that the URI is longer than length limits (consider SMS). These alternatives are feasible:</p>
+<p>\(\hspace{0.9em}\)0. Explicitly list the note commitments in the URI.</p>
+<ol>
+<li>Include only the spending key or keys in the URI. The recipient scans the block chain with the existing mechanism (trial decryption of the encrypted memo field). This is very slow, and brings a risk of denial-of-service attacks. In the nominal case, it is faster if the scan is done backwards (newest block first). It is also faster if the sender tells the recipient when the transactions were mined. But a scan of the full chain for transactions that do not exist (possibly caused by a DoS) still takes a very long time.</li>
+<li>Derive a tag from a seed included in the URI. Put this tag in the encrypted memo field of the output descriptors in the associated transactions. Put the tag plaintext in the space reserved for the memo field ciphertext (this breaks the AEAD abstraction). The wallet of the recipient (or the service that helps it) keeps an index of such tags, and efficiently looks up the tags derived from the URI. The tags are publicly visible, and thus information about the payment amount <span class="kw" data-bcp14="may" tabindex="0">can</span> leak (for example, with the powers-of-2 pre-generation technique).</li>
+<li>This alternative is similar to the previous one. But put the tag in an additional zero-value output descriptor that is added to each applicable transaction. The recipient can calculate this note commitment again and use it as the identifier. The identifier is looked up in an index to find the transaction. Here also, the tags are publicly visible, and thus information about the payment amount <span class="kw" data-bcp14="may" tabindex="0">can</span> leak (for example, with the powers-of-2 pre-generation technique).</li>
+<li>Include in the URI a seed and the amount of the (single) output note. The seed is the source of the spending key and also of all randomness involved in the generation of the note. Thus the recipient can deterministically derive the note commitment from the seed and the amount, and look it up to find the applicable transaction. For this, it is necessary that the recipient (or the server that helps them) keeps an index. This index is a map from note commitments (of output descriptors that are the first in their transaction) to the transaction that contains them. Additional notes can be included in the same transaction.</li>
+</ol>
+</section>
+
+<section id="additional-rationale">
+<h3>Additional rationale</h3>
+<ol>
+<li>The metadata (amount and description) is in the URI. An alternative is to encode the description in the encrypted memo fields of the associated shielded transactions, and to calculate the amount from those transactions. But in that case, the metadata is not available to show to the user until the transactions are retrieved from the block chain.</li>
+<li>We support multiple spending keys and multiple notes in one URI. The reason is that these payments <span class="kw" data-bcp14="may" tabindex="0">can</span> be speculatively generated and mined before the payment amount is decided (the purpose is to make payments with no latency possible). For example, the sending wallets <span class="kw" data-bcp14="may" tabindex="0">can</span> generate transactions in advance for powers-of-2 amounts. Then they include in the URI only a subset of these transactions, with a total equal to the desired amount.</li>
+<li>We do not include the identity of the sender or the receiver in the URI. The reason is that it is possible that the sending wallet does not know the name of the party that it sends to (or even from). Also, there is the risk that fraudulent sender/recipient information is used. If the circumstances make it necessary (for example, the FinCEN "Travel Rule" <a class="ref" href="#fincen-travel-rule">[fincen-travel-rule]</a>), the claimed sender identity and recipient identity can be included in the <code>desc</code> parameter.</li>
+</ol>
+</section>
+</section>
+
+<section id="open-questions">
+<h2>Open Questions</h2>
+
+<section id="uri-usability">
+<h3>URI Usability</h3>
+<p>It is possible to change the URI in several ways because of usability concerns:</p>
+<ol>
+<li>It <span class="kw" data-bcp14="may" tabindex="0">can</span> be desirable to make the <code>amount</code> and <code>desc</code> parameters not human readable. The purpose is to discourage this behavior: people only look at the URI, see the numbers and text, and incorrectly think that this is already a confirmation of successful receipt (and they do not go through the finalization process).</li>
+<li>Possibly <span class="kw" data-bcp14="should" tabindex="0">it is better that</span> the URI contains the phrase “password” near its start (for example, <code>zcash-data:/payment/v1/password=</code>). This is a cue that this string <span class="kw" data-bcp14="must" tabindex="0">must</span> be kept secret. (Note that technically nothing here is a password in the usual sense of the term.)</li>
+<li><p>Possibly <span class="kw" data-bcp14="should" tabindex="0">it is better that</span> we use BIP 39 words as an actual password. Then it is possible to memorize the password or to read it aloud on the phone. The BIP 39 words can be embedded in the URI itself (this is highly unusual):</p>
+<p><code>zcash-data:payment/v1/password=witch+collapse+practice+feed+shame+open+despair+creek+road+again+ice+least</code></p>
+<p>or</p>
+<p><code>zcash-data:payment/v1/password=WitchCollapsePracticeFeedShameOpenDespairCreekRoadAgainIceLeast</code></p>
+<p>This is an additional cue that the URI contains a sensitive password. (The cue is for users who know BIP 39 style word lists. For other users, the Base 64 encoding <span class="kw" data-bcp14="may" tabindex="0">can</span> be a stronger cue for a password.) Also, users <span class="kw" data-bcp14="may" tabindex="0">can</span> discover that they can manually send these words to recipients, in writing or verbally. That is a way to send money with no textual messaging service.</p>
+<p>As an alternative, the BIP 39 words can be used as an alternative syntax for the encapsulation, with no confusing-to-humans URI syntax. (But with the generation of this alternative syntax, the UI <span class="kw" data-bcp14="may" tabindex="0">can</span> become more complicated.)</p></li>
+</ol>
+</section>
+
+<section id="note-retrieval">
+<h3>Note retrieval</h3>
+<p>Ideally, a lightweight wallet can receive the funds with the help of a more powerful node, with minimum information leakage to that node. (For example, the wallet uses simple lookup queries that can be implemented with Private Information Retrieval.) The open question is how to do this, given the fact that follows. Most practical PIR is for the retrieval of an index out of an array, and not a key from a key value standpoint.</p>
+</section>
+
+<section id="other-questions">
+<h3>Other Questions</h3>
+<p><span class="kw" data-bcp14="Should" tabindex="0">Is it recommended that</span> senders delay the admission of a generated transaction by a random amount, to prevent traffic analysis? (That is, the messaging service operator then cannot correlate messages with on-chain transactions.)</p>
+<p>Consider the behavior when a sent payment becomes invalid because of a chain reorg. <span class="kw" data-bcp14="Should" tabindex="0">Is it recommended that</span> we specify a Merkle root or block hash to help detect this cause of payment failure? Or is it better to have some servers that keep a cache of payments that became invalid because of reorgs?</p>
+</section>
+</section>
+
+<section id="references" class="verbatim">
+<h2>References</h2>
+<dl class="refs">
+<dt id="BCP14">[BCP14]</dt>
+<dd><a href="https://www.rfc-editor.org/info/bcp14">Information on BCP 14 — "RFC 2119: Key words for use in RFCs to Indicate Requirement Levels" and "RFC 8174: Ambiguity of Uppercase vs Lowercase in RFC 2119 Key Words"</a></dd>
+<dt id="RFC3986">[RFC3986]</dt>
+<dd><a href="https://tools.ietf.org/html/rfc3986">Uniform Resource Identifier (URI): Generic Syntax</a></dd>
+<dt id="protocol">[protocol]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf">Zcash Protocol Specification, Version 2023.4.0 or later</a></dd>
+<dt id="zip-0321">[zip-0321]</dt>
+<dd><a href="zip-0321.html">ZIP 321: Payment Request URIs</a></dd>
+<dt id="app-links">[app-links]</dt>
+<dd><a href="https://developer.android.com/training/app-links">Android Developer Guides: Handling Android App Links</a></dd>
+<dt id="universal-links">[universal-links]</dt>
+<dd><a href="https://developer.apple.com/documentation/uikit/inter-process_communication/allowing_apps_and_websites_to_link_to_your_content">Apple Xcode Documentation: Allowing apps and websites to link to your content</a></dd>
+<dt id="app-uri-handlers">[app-uri-handlers]</dt>
+<dd><a href="https://docs.microsoft.com/en-us/windows/uwp/launch-resume/web-to-app-linking">Microsoft Universal Windows Platform Documentation: Enable apps for websites using app URI handlers</a></dd>
+<dt id="fincen-travel-rule">[fincen-travel-rule]</dt>
+<dd><a href="https://www.fincen.gov/sites/default/files/2019-05/FinCEN%20Guidance%20CVC%20FINAL%20508.pdf">FinCEN Guidance FIN-2019-G001. May 9, 2019. Application of FinCEN’s Regulations to Certain Business Models Involving Convertible Virtual Currencies</a></dd>
+</dl>
+</section>
+
+<section id="publication-blockers">
+<h2>Publication Blockers</h2>
+<ul>
+<li>Clean up the semantics.</li>
+<li>Clean up the rationale.</li>
+</ul>
+</section>
+</main>
+<footer>
+<p>Applied Zcash is a community site. Anyone can propose a change. The <a href="https://github.com/appliedzcash/appliedzcash.com">source</a> is on GitHub.</p>
+<p class="licenses">This page is unofficial. It has the license of its source document: <a href="LICENSES.txt">licenses</a>. Code: <a href="https://github.com/appliedzcash/appliedzcash.com/blob/main/LICENSE">0BSD</a>.</p>
+</footer>
+</body>
+</html>

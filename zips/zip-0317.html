@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="ste-source" content="zips/zip-0317.rst@c41951cc43">
+<title>ZIP 317: Proportional Transfer Fee Mechanism (STE) | Applied Zcash</title>
+<meta name="description" content="ZIP 317: Proportional Transfer Fee Mechanism, in Simplified Technical English. This page is an unofficial version. The source document is the normative text.">
+<link rel="canonical" href="https://appliedzcash.com/zips/zip-0317.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Applied Zcash">
+<meta property="og:title" content="ZIP 317: Proportional Transfer Fee Mechanism (STE)">
+<meta property="og:description" content="ZIP 317: Proportional Transfer Fee Mechanism, in Simplified Technical English. This page is an unofficial version. The source document is the normative text.">
+<meta property="og:url" content="https://appliedzcash.com/zips/zip-0317.html">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:image" content="https://appliedzcash.com/images/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Applied Zcash: build apps on Zcash">
+<meta name="twitter:image:alt" content="Applied Zcash: build apps on Zcash">
+<meta name="theme-color" content="#f6f4ee" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0f1011" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="../images/mark.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../images/apple-touch-icon.png">
+<link rel="stylesheet" href="katex/katex.min.css">
+<script defer src="katex/katex.min.js"></script>
+<script defer src="katex/auto-render.min.js" onload="renderMathInElement(document.body);"></script>
+<link rel="preload" href="../fonts/source-serif-4.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../styles/main.css">
+<script type="module" src="../scripts/site.js"></script>
+</head>
+<body class="ste">
+<a class="skip" href="#main">Go to the content</a>
+<header>
+<a class="site-name" href="../"><svg class="mark" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="1.75" /><circle cx="15.25" cy="15.25" r="2.75" /></svg>Applied Zcash</a>
+<nav><a href="../basics/">Basics</a> <a href="../patterns/">Patterns</a> <a href="../wishlist/">Wishlist</a> <a href="https://github.com/appliedzcash/appliedzcash.com">GitHub</a></nav>
+</header>
+<main id="main">
+<nav aria-label="Breadcrumb">
+<a href="../reference/">Reference</a> / <a href="index.html">ZIPs in Simplified Technical English</a>
+</nav>
+<p class="ste-note">This page is an unofficial Simplified Technical English version of ZIP 317. The <a href="https://zips.z.cash/zip-0317">source ZIP</a> is the normative text. Read the <a href="rules.html">writing rules</a> to understand the marked words.</p>
+
+<h1>ZIP 317: Proportional Transfer Fee Mechanism</h1>
+
+<pre>ZIP: 317
+Title: Proportional Transfer Fee Mechanism
+Owners: Daira-Emma Hopwood &lt;daira@jacaranda.org&gt;
+        Kris Nuttycombe &lt;kris@nutty.land&gt;
+        Jack Grigg &lt;thestr4d@gmail.com&gt;
+Original-Authors: Aditya Bharadwaj
+Credits: Madars Virza
+         Francisco Gindre
+Status: [Revision 0] Active, [Revision 1: NU6.3] Active, [Revision 2] Proposed
+Category: Standards / Wallet
+Obsoletes: ZIP 313
+Created: 2022-08-15
+Last-Updated: 2026-10-22
+License: MIT
+Discussions-To: &lt;https://forum.zcashcommunity.com/t/zip-proportional-output-fee-mechanism-pofm/42808&gt;
+Pull-Request: &lt;https://github.com/zcash/zips/pull/631&gt;</pre>
+
+<section id="terminology">
+<h2>Terminology</h2>
+<p>On this page, STE words are in the place of the BCP 14 key words of the source. Refer to the <a href="rules.html#keywords">key word table</a>.</p>
+<p>In this document, the "conventional transaction fee" is the value of a transaction fee that has these two properties:</p>
+<ul>
+<li>Wallets use this value by convention.</li>
+<li>A user can reasonably expect miners on the Zcash network to accept this value to include a transaction in a block.</li>
+</ul>
+<p>In this document, these terms have the definitions in <a class="ref" href="#protocol-networks">[protocol-networks]</a>:</p>
+<ul>
+<li>"Mainnet"</li>
+<li>"Testnet"</li>
+<li>"zatoshi"</li>
+</ul>
+</section>
+
+<section id="abstract">
+<h2>Abstract</h2>
+<p>The goal of this ZIP is to change the conventional transaction fees. After the change, these fees depend on the number of inputs and outputs in a transaction. The goal is also to get agreement for this change from these groups:</p>
+<ul>
+<li>wallet developers</li>
+<li>miners</li>
+<li>Zcash users</li>
+</ul>
+</section>
+
+<section id="motivation">
+<h2>Motivation</h2>
+<p>Because of recent network activity on Mainnet, it is time to examine and update the conventional transaction fee of 1,000 zatoshis. This fee was set in ZIP 313 <a class="ref" href="#zip-0313">[zip-0313]</a>.</p>
+<p>At this time, the conventional transaction fee is 0.00001 ZEC or 1,000 zatoshis, as specified in ZIP 313. With this fee, it was possible to try new use cases of the Zcash blockchain. For almost 2 years, the conventional transaction fee on the Zcash network was 1,000 zatoshis. This fee did not depend on the total number of inputs and outputs in each transaction. With this conventional transaction fee, some use of the chain included high-output transactions that had 1,100 outputs. The conventional transaction fee for each such transaction was the same as for a transaction that had 2 outputs.</p>
+<p>The objective of the new fee policy applies after enforcement of the policy starts. The objective is that the fees paid by transactions are a fair measure of their processing costs. These are the costs that different participants in the network have because of the inputs and outputs of the transactions. With this policy, there will usually be less incentive for patterns of use that result in intentional or unintentional denial of service. At the same time, low fees are still possible for regular use cases of transactions.</p>
+</section>
+
+<section id="requirements">
+<h2>Requirements</h2>
+<ul>
+<li><span class="kw" data-bcp14="should" tabindex="0">We recommend that</span> transactions that involve any of these pools do not have an advantage or disadvantage in the formula for the conventional transaction fee:
+<ul>
+<li>Ironwood</li>
+<li>Orchard</li>
+<li>Sapling</li>
+<li>transparent</li>
+</ul>
+</li>
+<li><span class="kw" data-bcp14="should" tabindex="0">We recommend that</span> the fee for a transaction scales linearly with the number of inputs, the number of outputs, or these two numbers.</li>
+<li><span class="kw" data-bcp14="should" tabindex="0">We recommend that</span> users do not get a penalty when they send transactions that have padding of inputs and outputs. The purpose of this padding is to decrease information leakage. (By default policy, zcashd and the mobile SDKs pad to two inputs and two outputs for each shielded pool used by the transaction.)</li>
+<li><span class="kw" data-bcp14="should" tabindex="0">We recommend that</span> users can spend a small number of UTXOs or notes that have a value below the marginal fee per input.</li>
+<li><span class="kw" data-bcp14="should" tabindex="0">We recommend that</span> private information used to create the transaction does not leak through the conventional transaction fee. That is, <span class="kw" data-bcp14="should" tabindex="0">we recommend that</span> it is possible to calculate the fee from only the public data of the transaction.</li>
+</ul>
+</section>
+
+<section id="specification">
+<h2>Specification</h2>
+
+<section id="notation">
+<h3>Notation</h3>
+<p>Let \(\mathsf{min}(a, b)\) be the smaller of \(a\) and \(b\).<br>
+Let \(\mathsf{max}(a, b)\) be the larger of \(a\) and \(b\).<br>
+Let \(\mathsf{floor}(x)\) be the largest integer \(\leq x\).<br>
+Let \(\mathsf{ceiling}(x)\) be the smallest integer \(\geq x\).</p>
+</section>
+
+<section id="revisions">
+<h3>Revisions</h3>
+<ul>
+<li id="revision-0">Revision 0: This revision is the initial fee mechanism of this ZIP. It was in effect before NU6.3.</li>
+<li id="revision-1">Revision 1: In this revision, there is an additional contribution for <em>Ironwood-pool</em> <a class="ref" href="#zip-0229">[zip-0229]</a> Actions. This revision came into effect at NU6.3. The <em>Ironwood pool</em> <a class="ref" href="#zip-0258">[zip-0258]</a> <a class="ref" href="#Ironwood-book">[Ironwood-book]</a> was introduced at NU6.3.</li>
+<li id="revision-2">
+<p>Revision 2: In this revision, \(\mathit{marginal\_fee}\) decreases from 5000 to 1000 zatoshis per logical action. Also, \(\mathit{weight\_ratio\_cap}\) increases from 4 to 10. These changes are specified in ZIP 2009 <a class="ref" href="#zip-2009">[zip-2009]</a>.</p>
+<p>Revision 2 applies from \(\mathsf{FEE\_REDUCTION\_HEIGHT}\). This height is 3590000 on Mainnet and 4465026 on Testnet. The applicability of Revision 2 depends on one block height. For a wallet, this is the height of the block that is expected to include the transaction. For a node, this is the height of the next block.</p>
+</li>
+</ul>
+</section>
+
+<section id="fee-calculation">
+<h3>Fee calculation</h3>
+<p>If a wallet implements this specification, <span class="kw" data-bcp14="SHOULD" tabindex="0">we recommend that</span> the wallet uses this conventional transaction fee. The fee is in zatoshis:</p>
+<p>\[
+\mathit{conventional\_fee} = \mathit{marginal\_fee} \cdot \mathsf{max}(\mathit{grace\_actions},\, \mathit{logical\_actions})
+\]</p>
+<p>In this formula, \(\mathit{logical\_actions}\) is the sum of the contributions in the applicable revision of this specification. (Refer to <a href="#revisions">Revisions</a>.) A contribution in a given revision is also in all later revisions. This calculation has these parameters:</p>
+<table>
+<tr><th>Parameter</th><th>Value</th><th>Units</th></tr>
+<tr><td>\(\mathit{marginal\_fee}\)</td><td>\(5000\) before Revision 2;<br>\(1000\) from Revision 2</td><td>zatoshis per logical action (refer to the definition below)</td></tr>
+<tr><td>\(\mathit{grace\_actions}\)</td><td>\(2\)</td><td>logical actions</td></tr>
+<tr><td>\(\mathit{p2pkh\_standard\_input\_size}\)</td><td>\(150\)</td><td>bytes</td></tr>
+<tr><td>\(\mathit{p2pkh\_standard\_output\_size}\)</td><td>\(34\)</td><td>bytes</td></tr>
+</table>
+<p>From <a href="#revision-0">Revision 0</a>, the specification has these contributions:</p>
+<p>\[
+\begin{array}{lcl}
+  \mathit{contribution}_{\,\mathsf{Transparent}} &amp;=&amp; \mathsf{max}\big(\mathsf{ceiling}\big(\frac{\mathit{tx\_in\_total\_size}}{\mathit{p2pkh\_standard\_input\_size}}\big),\,
+                                                                      \mathsf{ceiling}\big(\frac{\mathit{tx\_out\_total\_size}}{\mathit{p2pkh\_standard\_output\_size}}\big)\big) \\
+  \mathit{contribution}_{\,\mathsf{Sprout}}      &amp;=&amp; 2 \cdot \mathit{nJoinSplit} \\
+  \mathit{contribution}_{\,\mathsf{Sapling}}     &amp;=&amp; \mathsf{max}(\mathit{nSpendsSapling},\, \mathit{nOutputsSapling}) \\
+  \mathit{contribution}_{\,\mathsf{Orchard}}     &amp;=&amp; \mathit{nA\kern-0.1em ctionsOrchard}
+\end{array}
+\]</p>
+<p>These contributions are calculated from transaction fields that are in the Zcash protocol specification <a class="ref" href="#protocol-txnencoding">[protocol-txnencoding]</a>:</p>
+<table>
+<tr><th>Input</th><th>Units</th><th>Description</th></tr>
+<tr><td>\(\mathit{tx\_in\_total\_size}\)</td><td>bytes</td><td>the total size in bytes of the <code>tx_in</code> field</td></tr>
+<tr><td>\(\mathit{tx\_out\_total\_size}\)</td><td>bytes</td><td>the total size in bytes of the <code>tx_out</code> field</td></tr>
+<tr><td>\(\mathit{nJoinSplit}\)</td><td>number</td><td>the number of Sprout JoinSplits</td></tr>
+<tr><td>\(\mathit{nSpendsSapling}\)</td><td>number</td><td>the number of Sapling spends</td></tr>
+<tr><td>\(\mathit{nOutputsSapling}\)</td><td>number</td><td>the number of Sapling outputs</td></tr>
+<tr><td>\(\mathit{nA\kern-0.1em ctionsOrchard}\)</td><td>number</td><td>the number of Orchard actions</td></tr>
+</table>
+<p>From <a href="#revision-1">Revision 1</a>, the \(\mathit{logical\_actions}\) sum also includes a contribution for Ironwood-pool <a class="ref" href="#zip-0229">[zip-0229]</a> Actions. These Actions have the same Action structure as Orchard-pool Actions:</p>
+<p>\[
+\mathit{contribution}_{\,\mathsf{Ironwood}} = \mathit{nA\kern-0.1em ctionsIronwood}
+\]</p>
+<p>This contribution is calculated from one more transaction field:</p>
+<table>
+<tr><th>Input</th><th>Units</th><th>Description</th></tr>
+<tr><td>\(\mathit{nA\kern-0.1em ctionsIronwood}\)</td><td>number</td><td>the number of Ironwood actions</td></tr>
+</table>
+<p>It is not a consensus requirement that fees agree with this formula. But <span class="kw" data-bcp14="SHOULD" tabindex="0">we recommend that</span> wallets create transactions with this fee, to decrease information leakage, unless the user overrides this.</p>
+
+<section id="rationale-for-logical-actions">
+<h4>Rationale for logical actions</h4>
+<details>
+<summary class="verbatim">Click to show/hide</summary>
+<p>The intention is that the fee for a transaction depends on the effect of the transaction on the network. The intention is also that there is no discrimination between these different transaction components:</p>
+<ul>
+<li>Ironwood</li>
+<li>Orchard</li>
+<li>Sapling</li>
+<li>transparent</li>
+</ul>
+<p>The effect on the network depends on the numbers of inputs and outputs.</p>
+<p>An earlier proposal had \(\mathit{inputs} + \mathit{outputs}\) in the place of logical actions. With that proposal, Orchard transactions have a disadvantage, because an Orchard Action is a combination of an input and an output. As a result, padding of inputs or of outputs is necessary for Orchard. The purpose is to make sure that the number of inputs and the number of outputs are the same. This padding is not necessary for the use of the Sapling and transparent protocols. Thus, in effect, discrimination against Orchard is possible with that proposal.</p>
+</details>
+</section>
+
+<section id="rationale-for-the-chosen-parameters">
+<h4>Rationale for the chosen parameters</h4>
+<details>
+<summary class="verbatim">Click to show/hide</summary>
+<p class="verbatim"><strong>Why not just charge per-action, without a grace window?</strong></p>
+<ul>
+<li>With the grace window, there is no penalty for the padding of a 1-action transaction to a 2-action transaction. Such padding is desirable to decrease information leakage from input and output arity. It is also the standard approach of <code>zcashd</code> and the transaction builder of the mobile SDK.</li>
+<li>Without a grace window, it is never worthwhile to include an input with a value below the marginal fee in the resulting transaction. With a grace window, it <em>is</em> worthwhile to include an input with a value below \(\mathit{marginal\_fee}\) in one condition. The condition is that a second input is available that is sufficient for both the primary output amount and the conventional transaction fee.</li>
+</ul>
+<p class="verbatim"><strong>Why a grace window of 2?</strong></p>
+<p>A 1-in, 2-out (or 2-action) transaction is the smallest possible transaction that can have both an output to a recipient and a change output. But, as stated above, <code>zcashd</code> and the transaction builder of the mobile SDK pad the number of inputs to at least 2.</p>
+<p>Let \(\mathit{min\_actions}\) be the minimum number of logical actions that is sufficient to execute economically relevant transactions that have change. Because of the padding described above, \(\mathit{min\_actions} = 2\).</p>
+<p>With a grace window size larger than \(\mathit{min\_actions}\), the cost to create such a minimal transaction is higher. We think that users will tolerate some cost for a minimal transaction. If this cost is \(B\), then \(B / \mathsf{max}(\mathit{min\_actions}, \mathit{grace\_actions})\) is an upper bound on the possible choices of \(\mathit{marginal\_fee}\).</p>
+<p>Thus, for a given \(B\), one choice of \(\mathit{grace\_actions}\) is optimal to maximize the cost per logical action of denial-of-service attacks. This choice is \(\mathit{grace\_actions} = \mathit{min\_actions = 2}\). With this choice, a denial-of-service adversary also does not get a significant cost advantage per logical action. This is true when the adversary uses transactions that have a smaller or larger number of logical actions.</p>
+<p class="verbatim"><strong>Transparent Contribution</strong></p>
+<p>In the specified formula, the contribution of transparent inputs and outputs is calculated from their total size, relative to a typical input or output. We also considered a different approach, to calculate this contribution as only \(\mathsf{max}(\mathit{transparent\_inputs}, \mathit{transparent\_outputs})\). But with that approach, a denial-of-service adversary can create transactions with transparent components that contain arbitrarily large scripts.</p>
+<p>The values that we chose for \(\mathit{p2pkh\_standard\_input\_size}\) and \(\mathit{p2pkh\_standard\_output\_size}\) are based on the maximum encoded length of P2PKH inputs and outputs, as follows:</p>
+<ul>
+<li>\(\mathit{p2pkh\_standard\_input\_size}\)
+<ul>
+<li>outpoint: 36 bytes</li>
+<li>script: 110 bytes
+<ul>
+<li>1 (overall length) + 1 (signature length) + 72 (signature) + 1 (sighash type) + 1 (pubkey length) + 33 (pubkey) + 1 (margin)</li>
+</ul>
+</li>
+<li>sequence: 4 bytes</li>
+</ul>
+</li>
+<li>\(\mathit{p2pkh\_standard\_output\_size}\)
+<ul>
+<li>value: 8 bytes</li>
+<li>script: 26 bytes
+<ul>
+<li>1 (script length) + 25 (P2PKH script)</li>
+</ul>
+</li>
+</ul>
+</li>
+</ul>
+<p>P2SH outputs are smaller than P2PKH outputs, but P2SH inputs <span class="kw" data-bcp14="may" tabindex="0">can</span> be larger than P2PKH inputs. For example, a 2-of-3 multisig input is approximately 70% larger. It is counted as such in the calculation of the number of logical actions.</p>
+<p class="verbatim"><strong>Marginal Fee</strong></p>
+<p>Before <a href="#revision-2">Revision 2</a>, \(\mathit{marginal\_fee} = 5000\). With this value, the conventional transaction fee for a minimal transaction (refer to the description above) returns to the original conventional transaction fee of 10000 zatoshis from <a class="ref" href="#zip-0313">[zip-0313]</a>. With this value, possible denial-of-service attacks also have a non-trivial cost.</p>
+<p>From <a href="#revision-2">Revision 2</a>, \(\mathit{marginal\_fee} = 1000\), and thus the fee for a minimal transaction is 2000 zatoshis. The fee is a fixed number of zatoshis, and thus its cost increased with the price of ZEC. With a marginal fee of 1000 zatoshis, denial-of-service attacks still have a non-trivial cost. This includes attacks where an adversary fills the limit on shielded actions per block, and thus pushes the transactions of other users out of blocks. The full rationale is in ZIP 2009 <a class="ref" href="#zip-2009">[zip-2009]</a>. That rationale includes the reason why the marginal fee is not decreased more.</p>
+</details>
+</section>
+</section>
+
+<section id="transaction-relaying">
+<h3>Transaction relaying</h3>
+<p>These node implementations apply fee-based restrictions when they relay mempool transactions:</p>
+<ul>
+<li>zcashd</li>
+<li>zebrad</li>
+<li>possibly, other node implementations</li>
+</ul>
+<p>Nodes that usually relay transactions are expected to relay transactions that have at least the conventional transaction fee of this ZIP. The exception is when there are other reasons not to do so, for robustness or for denial-of-service mitigation.</p>
+<p>The definition of "unpaid actions" is in the <a href="#recommended-algorithm-for-block-template-construction">Recommended algorithm for block template construction</a>. If a transaction has more than \(\mathit{block\_unpaid\_action\_limit}\) unpaid actions, it will never be mined by that algorithm. Nodes <span class="kw" data-bcp14="MAY" tabindex="0">can</span> drop these transactions, or transactions that have more unpaid actions than a configurable limit. (Refer to the <a href="#deployment">Deployment</a> section for the actual behaviour of node implementations.)</p>
+</section>
+
+<section id="mempool-size-limiting">
+<h3>Mempool size limiting</h3>
+<p>zcashd and zebrad limit the size of the mempool as described in <a class="ref" href="#zip-0401">[zip-0401]</a>. That ZIP has a \(\mathit{low\_fee\_penalty}\). This penalty is added to the "eviction weight" if the transaction has a fee less than the conventional transaction fee. This threshold is changed to the conventional transaction fee from the new formula.</p>
+</section>
+
+<section id="block-production">
+<h3>Block production</h3>
+<p>These block producers use different criteria to select transactions for inclusion in blocks:</p>
+<ul>
+<li>miners</li>
+<li>mining pools</li>
+<li>other block producers</li>
+</ul>
+<p>The plan is that <code>zcashd</code> and <code>zebrad</code> implement the algorithm in the section that follows.</p>
+
+<section id="recommended-algorithm-for-block-template-construction">
+<h4>Recommended algorithm for block template construction</h4>
+<p>Define the constant \(\mathit{weight\_ratio\_cap} = 4\) before <a href="#revision-2">Revision 2</a>, or \(10\) from <a href="#revision-2">Revision 2</a>. Define the constant \(\mathit{block\_unpaid\_action\_limit} = 50\).</p>
+<p>Let \(\mathit{conventional\_fee}(\mathit{tx})\) be the conventional transaction fee for transaction \(\mathit{tx}\), calculated as in the section <a href="#fee-calculation">Fee calculation</a>.</p>
+<p>Let \(\mathit{unpaid\_actions}(\mathit{tx}) = \begin{cases}\mathsf{max}\!\left(0,\, \mathsf{max}(\mathit{grace\_actions},\, \mathit{tx.logical\_actions}) - \mathsf{floor}\!\left(\frac{\mathit{tx.fee}}{\mathit{marginal\_fee}}\right)\right),&amp;\textsf{if }\mathit{tx}\textsf{ is a non-coinbase transaction} \\ 0,&amp;\textsf{if }\mathit{tx}\textsf{ is a coinbase transaction.}\end{cases}\)</p>
+<p>Let \(\mathit{block\_unpaid\_actions}(\mathit{block}) = \sum_{\mathit{tx} \,\in\, \mathit{block}}\, \mathit{unpaid\_actions}(\mathit{tx})\).</p>
+<p><span class="kw" data-bcp14="RECOMMENDED" tabindex="0">We recommend</span> this algorithm to construct a block template from a set of transactions in the mempool of a node:</p>
+<ol class="procedure">
+<li>Set the block template \(T\) to include a placeholder for the coinbase transaction. (Refer to the Note below.)</li>
+<li>For each transaction \(\mathit{tx}\) in the mempool, calculate \(\mathit{tx.weight\_ratio} = \mathsf{min}\!\left(\frac{\mathsf{max}(1,\, \mathit{tx.fee})}{\mathit{conventional\_fee}(\mathit{tx})},\, \mathit{weight\_ratio\_cap}\right)\). Then add the transaction to the set of candidate transactions.</li>
+<li>Repeat these steps while there is a candidate transaction that has at least the conventional transaction fee:
+<ol class="procedure" type="a">
+<li>Select one of those transactions at random, with a probability in direct proportion to its \(\mathit{weight\_ratio}\). Remove it from the set of candidate transactions. Let \(B\) be the block template \(T\) with this transaction included.</li>
+<li>If \(B\) is within the block size limit and the block sigop limit <a class="ref" href="#sigop-limit">[sigop-limit]</a>, set \(T := B\).</li>
+</ol>
+</li>
+<li>Repeat these steps while there is a candidate transaction:
+<ol class="procedure" type="a">
+<li>Select one of those transactions at random, with a probability in direct proportion to its \(\mathit{weight\_ratio}\). Remove it from the set of candidate transactions. Let \(B\) be the block template \(T\) with this transaction included.</li>
+<li>If \(B\) is within the block size limit and the block sigop limit <a class="ref" href="#sigop-limit">[sigop-limit]</a>, and \(\mathit{block\_unpaid\_actions}(B) \leq \mathit{block\_unpaid\_action\_limit}\), set \(T := B\).</li>
+</ol>
+</li>
+<li>Return \(T\).</li>
+</ol>
+<p class="note">Note: In step 1, it is too early to include the final coinbase transaction, because it depends on the fees of the other transactions. In practice, an implementation can solve this problem if it reserves sufficient space and sigops to change the coinbase transaction as necessary. The implementation reserves them when it tests against the block size limit and the block sigop limit in steps 3b and 4b.</p>
+</section>
+
+<section id="rationale-for-block-template-construction-algorithm">
+<h4>Rationale for block template construction algorithm</h4>
+<p>It is probable that some wallets will not immediately update to pay the generally higher fees in this ZIP. Thus we let each block contain a limited number of "unpaid" logical actions. As a result, we can deploy this block template construction algorithm more quickly. The transactions that such wallets create still have a reasonable chance that miners mine them. Approximately, we count unpaid actions as follows. If the fee of a transaction is less than the conventional transaction fee by \(k\) times the marginal fee, that is \(k\) unpaid actions.</p>
+<p>It does not matter how full the mempool is (by the cost limiting of ZIP 401 <a class="ref" href="#zip-0401">[zip-0401]</a>). It also does not matter what strategy a denial-of-service adversary <span class="kw" data-bcp14="may" tabindex="0">can</span> use. In all cases, the number of unpaid actions in each block is never more than \(\mathit{block\_unpaid\_action\_limit}\).</p>
+<p>With the weighting in step 2, an adversary that pays more than the conventional transaction fee gets no significant advantage over other users. There are two reasons:</p>
+<ol>
+<li>Because of the weight ratio cap, the relative probability of selection of a given transaction has a limit. This probability is at most \(\mathit{weight\_ratio\_cap}\) times larger than the probability for a transaction that has exactly the conventional transaction fee.</li>
+<li>
+<p>Compare these two cases. In the first case, the adversary pays \(c\) times the conventional transaction fee for one transaction. In the second case, the adversary pays the conventional transaction fee for \(c\) transactions.</p>
+<p>In the first case, the adversary is more likely to get <em>each</em> transaction into the block, relative to competing transactions from other users. <em>But</em> the block space for those transactions is smaller, if all other things are equal (for example, the choice of input or output types). This is not what the adversary wants. The adversary gets a transaction into the block only at a cost: the adversary leaves more block space for the transactions of the other users.</p>
+</li>
+</ol>
+<p>We chose \(\mathit{weight\_ratio\_cap} = 10\) from <a href="#revision-2">Revision 2</a> as a compromise between two alternatives. One alternative is no prioritization of transactions relative to those that have the conventional transaction fee. The other alternative is arbitrary prioritization that depends on the ability to pay. The cap is a multiple of the conventional transaction fee. Thus the weight ratio of a transaction saturates at a fee that decreases with \(\mathit{marginal\_fee}\). With a cap of 10 at \(\mathit{marginal\_fee} = 1000\), that point is below its position at \(\mathit{weight\_ratio\_cap} = 4\) and \(\mathit{marginal\_fee} = 5000\).</p>
+<p>\(\mathit{tx.weight\_ratio}\) is calculated from \(\mathsf{max}(1,\, \mathit{tx.fee})\), and not from only \(\mathit{tx.fee}\). Thus it is not necessary to give a definition of "with a probability in direct proportion to its \(\mathit{weight\_ratio}\)" for one special case. In that case, all the remaining candidate transactions have \(\mathit{weight\_ratio} = 0\).</p>
+</section>
+
+<section id="incentive-compatibility-for-miners">
+<h4>Incentive compatibility for miners</h4>
+<p>Miners have an incentive to make this change for these reasons:</p>
+<ul>
+<li>With this change, the fees that are due to the miners will usually increase.</li>
+<li>Fees will be a damping factor on the time that is necessary to process blocks, and thus on the orphan rate.</li>
+</ul>
+</section>
+</section>
+</section>
+
+<section id="security-and-privacy-considerations">
+<h2>Security and Privacy considerations</h2>
+<p>From non-standard transaction fees, it is <span class="kw" data-bcp14="may" tabindex="0">possible</span> to identify one or more of these:</p>
+<ul>
+<li>specific users</li>
+<li>specific wallets</li>
+<li>specific wallet versions</li>
+</ul>
+<p>Privacy then decreases for those specific users and for the remainder of the network. But the advantage of faster deployment was an argument against synchronization of the change in wallet behaviour at a specific block height.</p>
+<p>In the long term, it is necessary to examine the issue of fees again in separate future proposals. This is necessary when the blocks start to become consistently full. <span class="kw" data-bcp14="should" tabindex="0">We recommend that</span> wallet developers and operators do these two things:</p>
+<ul>
+<li>Monitor the Zcash network for fast growth in transaction rates.</li>
+<li>If necessary, consider more changes to fee selection, other scaling solutions, or the two together.</li>
+</ul>
+
+<section id="denial-of-service">
+<h3>Denial of Service</h3>
+<p>A transaction-rate-based denial-of-service attack occurs when an adversary generates many transactions in a window of time. The number of transactions is sufficient to prevent the mining of legitimate transactions, or to make block sync difficult for full nodes or miners.</p>
+<p>Zcash has two primary protections against this type of attack: the block size limit and transaction fees. Because of the block size limit, full nodes and miners can stay in sync with the blockchain, even if blocks are completely full. But it is <span class="kw" data-bcp14="may" tabindex="0">possible</span> that users who send legitimate transactions do not get confirmation of their transactions sufficiently quickly.</p>
+<p>With this proposal, there is no change to how fees are paid from transactions to miners.</p>
+</section>
+</section>
+
+<section id="deployment">
+<h2>Deployment</h2>
+<p><span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> wallets deploy these changes immediately. <span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> nodes immediately deploy the change to the \(\mathit{low\_fee\_penalty}\) threshold described in <a href="#mempool-size-limiting">Mempool size limiting</a>.</p>
+<p><span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> nodes that support block template construction immediately deploy the new <a href="#recommended-algorithm-for-block-template-construction">Recommended algorithm for block template construction</a>. <span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> miners use nodes that have the upgrade to this algorithm.</p>
+<p><span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> node developers coordinate on schedules to deploy restrictions to their policies for mempool acceptance of transactions and for peer-to-peer relaying. <span class="kw" data-bcp14="SHOULD NOT" tabindex="0">We recommend that</span> these policy changes are not deployed before the changes to block template construction for miners described in the preceding paragraph.</p>
+<p><a href="#revision-1">Revision 1</a> is in effect from the activation of NU6.3 <a class="ref" href="#zip-0258">[zip-0258]</a>.</p>
+<p><a href="#revision-2">Revision 2</a> applies from \(\mathsf{FEE\_REDUCTION\_HEIGHT}\), as specified in ZIP 2009 <a class="ref" href="#zip-2009">[zip-2009]</a>.</p>
+
+<section id="deployment-in-zcashd">
+<h3>Deployment in zcashd</h3>
+<p><code>zcashd</code> v5.5.0 implemented the use of the conventional transaction fee of this ZIP by default for its internal wallet in these PRs:</p>
+<ul>
+<li><a href="https://github.com/zcash/zcash/pull/6527">https://github.com/zcash/zcash/pull/6527</a> (fee calculation)</li>
+<li><a href="https://github.com/zcash/zcash/pull/6524">https://github.com/zcash/zcash/pull/6524</a> (main implementation)</li>
+<li><a href="https://github.com/zcash/zcash/pull/6559">https://github.com/zcash/zcash/pull/6559</a> (follow-up to #6524)</li>
+<li><a href="https://github.com/zcash/zcash/pull/6568">https://github.com/zcash/zcash/pull/6568</a> (for <code>z_shieldcoinbase</code>)</li>
+<li><a href="https://github.com/zcash/zcash/pull/6576">https://github.com/zcash/zcash/pull/6576</a> (follow-up to #6568)</li>
+<li><a href="https://github.com/zcash/zcash/pull/6569">https://github.com/zcash/zcash/pull/6569</a> (for <code>z_mergetoaddress</code>)</li>
+</ul>
+<p><code>zcashd</code> v5.5.0 implemented the <a href="#recommended-algorithm-for-block-template-construction">Recommended algorithm for block template construction</a> in these PRs:</p>
+<ul>
+<li><a href="https://github.com/zcash/zcash/pull/6460">https://github.com/zcash/zcash/pull/6460</a> (preparation)</li>
+<li><a href="https://github.com/zcash/zcash/pull/6607">https://github.com/zcash/zcash/pull/6607</a> (follow-up to #6460)</li>
+<li><a href="https://github.com/zcash/zcash/pull/6527">https://github.com/zcash/zcash/pull/6527</a> (fee calculation)</li>
+<li><a href="https://github.com/zcash/zcash/pull/6564">https://github.com/zcash/zcash/pull/6564</a> (block template construction)</li>
+</ul>
+<p>A user can override the value that <code>zcashd</code> uses for \(\mathit{block\_unpaid\_action\_limit}\) with the <code>-blockunpaidactionlimit</code> configuration parameter.</p>
+<p><code>zcashd</code> v5.5.0 also implemented the change to <a href="#mempool-size-limiting">Mempool size limiting</a>. With this change, the low fee penalty threshold is the conventional transaction fee of this ZIP. The implementation is in this PR:</p>
+<ul>
+<li><a href="https://github.com/zcash/zcash/pull/6564">https://github.com/zcash/zcash/pull/6564</a></li>
+</ul>
+<p>As described in the section <a href="#transaction-relaying">Transaction relaying</a>, nodes <span class="kw" data-bcp14="MAY" tabindex="0">can</span> drop transactions that have more unpaid actions than a given limit. From <code>zcashd</code> v5.6.0, this is controlled by the <code>-txunpaidactionlimit</code> configuration option. The default of this option is 50 unpaid actions (the same default as <code>-blockunpaidactionlimit</code>). This behaviour is implemented in this PR:</p>
+<ul>
+<li><a href="https://github.com/zcash/zcash/pull/6646">https://github.com/zcash/zcash/pull/6646</a></li>
+</ul>
+<p>Note that <code>zcashd</code> also accepts only transactions that have at least a "relay threshold" fee. As part of the ZIP 317 work, this rule was made simpler for <code>zcashd</code> v5.5.0 in this PR:</p>
+<ul>
+<li><a href="https://github.com/zcash/zcash/pull/6542/files#diff-34d21af3c614ea3cee120df276c9c4ae95053830d7f1d3deaf009a4625409ad2">https://github.com/zcash/zcash/pull/6542/files#diff-34d21af3c614ea3cee120df276c9c4ae95053830d7f1d3deaf009a4625409ad2</a></li>
+</ul>
+</section>
+
+<section id="deployment-in-zebra">
+<h3>Deployment in zebra</h3>
+<p><code>zebra</code> does not supply a wallet. Thus it is not necessary for <code>zebra</code> to calculate the conventional transaction fee of this ZIP to create transactions.</p>
+<p><code>zebra</code> v1.0.0-rc.3 implemented the current <a href="#recommended-algorithm-for-block-template-construction">Recommended algorithm for block template construction</a> in these PRs:</p>
+<ul>
+<li><a href="https://github.com/ZcashFoundation/zebra/pull/5724">https://github.com/ZcashFoundation/zebra/pull/5724</a></li>
+<li><a href="https://github.com/ZcashFoundation/zebra/pull/5776">https://github.com/ZcashFoundation/zebra/pull/5776</a> (algorithm update)</li>
+</ul>
+<p><code>zebra</code> v1.0.0-rc.2 implemented an earlier version of this algorithm. The value that <code>zebra</code> uses for \(block\_unpaid\_action\_limit\) is not configurable.</p>
+<p><code>zebra</code> v1.0.0-rc.2 implemented the change to <a href="#mempool-size-limiting">Mempool size limiting</a> in this PR:</p>
+<ul>
+<li><a href="https://github.com/ZcashFoundation/zebra/pull/5703">https://github.com/ZcashFoundation/zebra/pull/5703</a></li>
+</ul>
+<p><code>zebra</code> v1.0.0-rc.8 implemented the <a href="#transaction-relaying">Transaction relaying</a> changes in this PR:</p>
+<ul>
+<li><a href="https://github.com/ZcashFoundation/zebra/pull/6556">https://github.com/ZcashFoundation/zebra/pull/6556</a></li>
+</ul>
+<p><code>zebra</code> uses a relay threshold rule that is similar to the rule of <code>zcashd</code>. But <code>zebra</code> also enforces a minimum fee of 100 zatoshis. This is different from <code>zcashd</code> only for valid transactions of less than 1000 bytes. This is true if <code>zcashd</code> uses its default value for <code>-minrelaytxfee</code>.</p>
+</section>
+</section>
+
+<section id="considered-alternatives">
+<h2>Considered Alternatives</h2>
+<p>This section contains alternative proposals that were not adopted.</p>
+<p>In earlier versions of this specification, the marginal fee was multiplied by the sum of inputs and outputs. Thus the alternatives below are approximately half of their equivalent values with the current formula.</p>
+<p>These are possible alternatives for the parameters:</p>
+<ul>
+<li>\(\mathit{marginal\_fee} = 250\) in @nuttycom's proposal.</li>
+<li>\(\mathit{marginal\_fee} = 1000\), adapted from @madars' proposal <a class="ref" href="#madars-1">[madars-1]</a>.</li>
+<li>\(\mathit{marginal\_fee} = 2500\) in @daira's proposal.</li>
+<li>\(\mathit{marginal\_fee} = 1000\) for Shielded, Shielding and De-shielding transactions, and \(\mathit{marginal\_fee} = 10000\) for Transparent transactions, adapted from @nighthawk24's proposal.</li>
+</ul>
+<p>(The original proposals of @madars and @nighthawk24 had an additional \(\mathit{base\_fee}\) parameter. Because of this parameter, the relation between the fee and the number of inputs/outputs was non-proportional above the \(\mathit{grace\_actions}\) threshold. It is no longer possible to express this with the formula above.)</p>
+</section>
+
+<section id="endorsements">
+<h2>Endorsements</h2>
+<p>These entities, and the developers of the software in this list, gave their support for the updated fee mechanism:</p>
+<ul class="verbatim">
+<li>Zecwallet Suite (Zecwallet Lite for Desktop/iOS/Android &amp; Zecwallet FullNode)</li>
+<li>Nighthawk Wallet for Android &amp; iOS</li>
+<li>Electric Coin Company</li>
+<li>Zcash Foundation</li>
+</ul>
+</section>
+
+<section id="acknowledgements">
+<h2>Acknowledgements</h2>
+<p>We thank Madars Virza, who first proposed a fee mechanism similar to the mechanism of this ZIP <a class="ref" href="#madars-1">[madars-1]</a>. Madars Virza also found a possible weakness in an earlier version of the block template construction algorithm. We also thank these persons for reviews and suggested improvements:</p>
+<ul>
+<li>Kris Nuttycombe</li>
+<li>Jack Grigg</li>
+<li>Francisco Gindre</li>
+<li>Greg Pfeil</li>
+<li>Teor</li>
+<li>Deirdre Connolly</li>
+</ul>
+</section>
+
+<section id="change-history">
+<h2>Change History</h2>
+
+<section id="2026-10-22">
+<h3>2026-10-22</h3>
+<ul>
+<li>We added Revision 2. In this revision, from \(\mathsf{FEE\_REDUCTION\_HEIGHT}\), \(\mathit{marginal\_fee}\) decreases to 1000 zatoshis per logical action and \(\mathit{weight\_ratio\_cap}\) increases to 10. This is as specified in ZIP 2009. Revision 2 is Proposed.</li>
+</ul>
+</section>
+
+<section id="2026-10-21">
+<h3>2026-10-21</h3>
+<ul>
+<li>We removed the draft Revision 2. That draft contained fee handling for memo bundles (ZIP 231). <span class="kw" data-bcp14="should" tabindex="0">Do not apply</span> its changes to this ZIP until ZIP 231 has at least Proposed status. Until then, these changes are specified in ZIP 231.</li>
+<li>Revision 1 is Active. It is in effect from NU6.3.</li>
+</ul>
+</section>
+
+<section id="2026-06-26">
+<h3>2026-06-26</h3>
+<ul>
+<li>We added a draft of Revision 1, to come into effect at the Ironwood network upgrade (NU6.3). This draft contains a contribution for Ironwood-pool Actions.</li>
+<li>We added the revisions mechanism. We made the existing fee mechanism Revision 0. We moved the memo bundle fee handling into a draft Revision 2.</li>
+<li>We removed the fee contributions for ZSA issuance and asset creation (ZIP 227).</li>
+</ul>
+</section>
+</section>
+
+<section id="references" class="verbatim">
+<h2>References</h2>
+<dl class="refs">
+<dt id="BCP14">[BCP14]</dt>
+<dd><a href="https://www.rfc-editor.org/info/bcp14">Information on BCP 14 — "RFC 2119: Key words for use in RFCs to Indicate Requirement Levels" and "RFC 8174: Ambiguity of Uppercase vs Lowercase in RFC 2119 Key Words"</a></dd>
+<dt id="protocol-networks">[protocol-networks]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#networks">Zcash Protocol Specification, Version 2022.3.8. Section 3.12: Mainnet and Testnet</a></dd>
+<dt id="protocol-txnencoding">[protocol-txnencoding]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#txnencoding">Zcash Protocol Specification, Version 2022.3.8. Section 7.1: Transaction Encoding and Consensus</a></dd>
+<dt id="sigop-limit">[sigop-limit]</dt>
+<dd><a href="https://github.com/zcash/zips/issues/568">zcash/zips issue #568 - Document block transparent sigops limit consensus rule</a></dd>
+<dt id="madars-1">[madars-1]</dt>
+<dd><a href="https://forum.zcashcommunity.com/t/zip-reduce-default-shielded-transaction-fee-to-1000-zats/37566/89">Madars concrete soft-fork proposal</a></dd>
+<dt id="zip-0229">[zip-0229]</dt>
+<dd><a href="zip-0229.html">ZIP 229: Version 6 Transaction Format</a></dd>
+<dt id="zip-0258">[zip-0258]</dt>
+<dd><a href="zip-0258.html">ZIP 258: Deployment of the NU6.3 Network Upgrade</a></dd>
+<dt id="zip-0313">[zip-0313]</dt>
+<dd><a href="zip-0313.html">ZIP 313: Reduce Conventional Transaction Fee to 1000 zatoshis</a></dd>
+<dt id="zip-0401">[zip-0401]</dt>
+<dd><a href="zip-0401.html">ZIP 401: Addressing Mempool Denial-of-Service</a></dd>
+<dt id="zip-2009">[zip-2009]</dt>
+<dd><a href="zip-2009.html">ZIP 2009: Reduce Marginal Fee to 1000 Zatoshis and Raise the Weight Ratio Cap to 10</a></dd>
+<dt id="Ironwood-book">[Ironwood-book]</dt>
+<dd><a href="https://zcash.github.io/ironwood/">The Ironwood Book</a></dd>
+</dl>
+</section>
+</main>
+<footer>
+<p>Applied Zcash is a community site. Anyone can propose a change. The <a href="https://github.com/appliedzcash/appliedzcash.com">source</a> is on GitHub.</p>
+<p class="licenses">This page is unofficial. It has the license of its source document: <a href="LICENSES.txt">licenses</a>. Code: <a href="https://github.com/appliedzcash/appliedzcash.com/blob/main/LICENSE">0BSD</a>.</p>
+</footer>
+</body>
+</html>

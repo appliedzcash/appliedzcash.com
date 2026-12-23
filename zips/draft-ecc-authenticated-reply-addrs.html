@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="ste-source" content="zips/draft-ecc-authenticated-reply-addrs.md@c41951cc43">
+<title>Authenticated Reply Addresses (STE) | Applied Zcash</title>
+<meta name="description" content="Authenticated Reply Addresses, in Simplified Technical English. This page is an unofficial version. The source document is the normative text.">
+<link rel="canonical" href="https://appliedzcash.com/zips/draft-ecc-authenticated-reply-addrs.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Applied Zcash">
+<meta property="og:title" content="Authenticated Reply Addresses (STE)">
+<meta property="og:description" content="Authenticated Reply Addresses, in Simplified Technical English. This page is an unofficial version. The source document is the normative text.">
+<meta property="og:url" content="https://appliedzcash.com/zips/draft-ecc-authenticated-reply-addrs.html">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:image" content="https://appliedzcash.com/images/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Applied Zcash: build apps on Zcash">
+<meta name="twitter:image:alt" content="Applied Zcash: build apps on Zcash">
+<meta name="theme-color" content="#f6f4ee" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0f1011" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="../images/mark.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../images/apple-touch-icon.png">
+<link rel="stylesheet" href="katex/katex.min.css">
+<script defer src="katex/katex.min.js"></script>
+<script defer src="katex/auto-render.min.js" onload="renderMathInElement(document.body);"></script>
+<link rel="preload" href="../fonts/source-serif-4.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../styles/main.css">
+<script type="module" src="../scripts/site.js"></script>
+</head>
+<body class="ste">
+<a class="skip" href="#main">Go to the content</a>
+<header>
+<a class="site-name" href="../"><svg class="mark" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="1.75" /><circle cx="15.25" cy="15.25" r="2.75" /></svg>Applied Zcash</a>
+<nav><a href="../basics/">Basics</a> <a href="../patterns/">Patterns</a> <a href="../wishlist/">Wishlist</a> <a href="https://github.com/appliedzcash/appliedzcash.com">GitHub</a></nav>
+</header>
+<main id="main">
+<nav aria-label="Breadcrumb">
+<a href="../reference/">Reference</a> / <a href="index.html">ZIPs in Simplified Technical English</a>
+</nav>
+<p class="ste-note">This page is an unofficial Simplified Technical English version of the ZIP draft <span class="verbatim">Authenticated Reply Addresses</span>. The <a href="https://zips.z.cash/draft-ecc-authenticated-reply-addrs">source ZIP draft</a> is the normative text. Read the <a href="rules.html">writing rules</a> to understand the marked words.</p>
+
+<h1>Authenticated Reply Addresses</h1>
+
+<pre>ZIP: ???
+Title: Authenticated Reply Addresses
+Owners: Jack Grigg &lt;thestr4d@gmail.com&gt;
+        Kris Nuttycombe &lt;kris@nutty.land&gt;
+        Daira-Emma Hopwood &lt;daira@jacaranda.org&gt;
+Status: Draft
+Category: Standards / Wallet
+Created: 2023-11-12
+License: MIT
+Discussions-To: &lt;https://github.com/zcash/zips/issues/1230&gt;
+Pull-Request: &lt;https://github.com/zcash/zips/pull/1061&gt;</pre>
+
+<section id="terminology">
+<h2>Terminology</h2>
+<p>On this page, STE words are in the place of the BCP 14 key words of the source. Refer to the <a href="rules.html#keywords">key word table</a>.</p>
+</section>
+
+<section id="abstract">
+<h2>Abstract</h2>
+<p>TODO</p>
+</section>
+
+<section id="motivation">
+<h2>Motivation</h2>
+<p>TODO</p>
+</section>
+
+<section id="specification">
+<h2>Specification</h2>
+
+<section id="authenticatedreplyaddressencoding">
+<h3>Authenticated reply address encoding</h3>
+<ul>
+<li>Versioning. (As an alternative, the versioning can be represented by the ZIP 302 TLV type.)</li>
+<li>The reply address.
+<ul>
+<li>This is a binary encoding of a ZIP 316 Unified Address.
+<ul>
+<li>TODO: decide on the specifics - <a href="https://github.com/zcash/librustzcash/pull/711#issuecomment-1377783264">https://github.com/zcash/librustzcash/pull/711#issuecomment-1377783264</a></li>
+</ul>
+</li>
+<li>This address can be the same address for all inputs. Or this address can apply to only a subset of the inputs (in a collaborative multi-sender transaction).</li>
+</ul>
+</li>
+<li>A non-empty list of tuples:
+<ul>
+<li>\(\mathsf{receiver_type}\): The receiver type that this proof is made for. This receiver <span class="kw" data-bcp14="MUST" tabindex="0">must</span> match one of the receiver types in the reply address.</li>
+<li>\(\mathsf{addr_proof}_\mathsf{pool_type}\): An address proof for that pool type.</li>
+</ul>
+</li>
+</ul>
+</section>
+
+<section id="creating">
+<h3>Creating</h3>
+</section>
+
+<section id="verifying">
+<h3>Verifying</h3>
+<ol class="procedure">
+<li>Verify that the transaction is valid. (In particular, verify that all proofs and signatures are valid.)</li>
+<li>Decrypt the transaction output to get the memo field.</li>
+<li>Decode the authenticated reply address.
+<ul>
+<li>This step <span class="kw" data-bcp14="MUST" tabindex="0">must</span> include validation of the inner encodings (for example, of ZIP 316 for UAs), as applicable.</li>
+</ul>
+</li>
+<li>Verify each address proof.</li>
+</ol>
+</section>
+
+<section id="saplingaddressproof">
+<h3>Sapling address proof</h3>
+
+<section id="encoding">
+<h4>Encoding</h4>
+<ul>
+<li>\(\mathsf{index}\): An index into \(\mathsf{tx.shieldedSpends}\).</li>
+<li>\(\mathsf{nullifier_{addr}}\): A nullifier for a ZIP 304 fake note. <a class="ref" href="zip-0304.html">[zip-0304]</a></li>
+<li>\(\mathsf{zkproof_{addr}}\): A Sapling spend proof.</li>
+</ul>
+</section>
+
+<section id="creating-1">
+<h4>Creating</h4>
+<p>The inputs are:</p>
+<ul>
+<li>The Sapling expanded spending key.</li>
+<li>\(\alpha\): The randomness that is used to create the spend description.</li>
+<li>\(\mathsf{index}\): An index into \(\mathsf{tx.shieldedSpends}\).</li>
+</ul>
+<p>The Sapling address proof is created as follows:</p>
+<ol class="procedure">
+<li>Extract the Sapling receiver from the reply address.</li>
+<li>Calculate \((\mathsf{nf}, zkproof) = Zip304CreateProof(sapling_receiver, expanded_sk, alpha)\).</li>
+<li>Return \((\mathsf{index}, \mathsf{nf}, zkproof)\).</li>
+</ol>
+</section>
+
+<section id="verifying-1">
+<h4>Verifying</h4>
+<ol class="procedure">
+<li>Extract the Sapling receiver from the reply address.</li>
+<li>Find the spend description at \(\mathsf{tx.shieldedSpends}[\mathsf{index}]\).</li>
+<li>Extract \(\mathsf{rk}\) from the spend description.</li>
+<li>Call \(Zip304VerifyProof(sapling_receiver, \mathsf{nullifier_{addr}}, \mathsf{rk}, \mathsf{zkproof_{addr}})\). If the call is not successful, return an error.</li>
+</ol>
+</section>
+</section>
+</section>
+
+<section id="rationale">
+<h2>Rationale</h2>
+<p>We do not create a full ZIP 304 signature and include it in the Sapling address proof. We depend only on the proof-of-address helper function of ZIP 304. There are two reasons for this:</p>
+<ul>
+<li>The ZIP 304 <code>spendAuthSig</code> is proof of knowledge of the spend authorizing key. But we already get that proof from the <code>spendAuthSig</code> on the Sapling spend description. Thus there is no additional security advantage if we include the ZIP 304 <code>spendAuthSig</code>. If we omit it, the encoding size decreases.</li>
+<li>It is not necessary for us to encode <code>rk</code>, because <code>rk</code> is already in the transaction.</li>
+</ul>
+<p>Each individual address proof is a commitment to the full reply address. For example, assume that the reply address contains a Sapling receiver and an Orchard receiver, but only Sapling notes are spent in the transaction. In that case, the sender still confirms that the Orchard receiver is also an approved reply address receiver.</p>
+<p>But for correct cross-linking, it is necessary for us to make sure that all receivers in the UA have proofs of spend authority. The purpose is to make sure that a sender cannot include a receiver that the sender does not control. (Such an inclusion is a type of impersonation attack.) There are a few possible solutions:</p>
+<ul>
+<li>Make it always necessary that notes are spent in the transaction for all receivers.
+<ul>
+<li>Advantage: This can be done with dummy notes for the pools that the sender does not want to spend from.</li>
+<li>Disadvantage: With this solution, the sender cannot add receivers in advance for future shielded pools that are not yet activated.</li>
+<li>Disadvantage: For UAs with transparent receivers, this solution is not compatible with shielded-only transactions.</li>
+</ul>
+</li>
+<li>Include an optional proof of spend authority in the address proof.
+<ul>
+<li>This proof is omitted when there is a spent note for that receiver type (because the spent note is used for this purpose).</li>
+<li>This is almost the exact opposite of ZIP 311. (In ZIP 311, proofs of spend authority are necessary, and proof-of-address is optional.)</li>
+</ul>
+</li>
+</ul>
+<p>In all cases, if this is done for UAs that include Orchard receivers, the quantity of data is larger than one memo field can contain. Thus this is blocked until there is some type of multi-part memo encoding.</p>
+</section>
+
+<section id="securityandprivacyconsiderations">
+<h2>Security and Privacy Considerations</h2>
+<p>In the verification process for authenticated reply addresses, it is necessary to validate the full transaction. The reason is that this process depends on the spend proofs and signatures for proof-of-spend-authority. As a result, there is a rule for wallets that scan transactions with a light client protocol. These wallets <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> show the reply address as authenticated until the full transaction is downloaded and validated.</p>
+</section>
+
+<section id="referenceimplementation">
+<h2>Reference implementation</h2>
+<p>TBD</p>
+</section>
+
+<section id="references" class="verbatim">
+<h2>References</h2>
+<dl class="refs">
+<dt id="BCP14">[BCP14]</dt>
+<dd><a href="https://www.rfc-editor.org/info/bcp14">Information on BCP 14 — "RFC 2119: Key words for use in RFCs to Indicate Requirement Levels" and "RFC 8174: Ambiguity of Uppercase vs Lowercase in RFC 2119 Key Words"</a></dd>
+</dl>
+</section>
+</main>
+<footer>
+<p>Applied Zcash is a community site. Anyone can propose a change. The <a href="https://github.com/appliedzcash/appliedzcash.com">source</a> is on GitHub.</p>
+<p class="licenses">This page is unofficial. It has the license of its source document: <a href="LICENSES.txt">licenses</a>. Code: <a href="https://github.com/appliedzcash/appliedzcash.com/blob/main/LICENSE">0BSD</a>.</p>
+</footer>
+</body>
+</html>

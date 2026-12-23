@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="ste-source" content="zips/zip-2009.md@c41951cc43">
+<title>ZIP 2009: Reduce Marginal Fee to 1000 Zatoshis and Raise the Weight Ratio Cap to 10 (STE) | Applied Zcash</title>
+<meta name="description" content="ZIP 2009: Reduce Marginal Fee to 1000 Zatoshis and Raise the Weight Ratio Cap to 10, in Simplified Technical English. This page is an unofficial version. The source document is the normative text.">
+<link rel="canonical" href="https://appliedzcash.com/zips/zip-2009.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Applied Zcash">
+<meta property="og:title" content="ZIP 2009: Reduce Marginal Fee to 1000 Zatoshis and Raise the Weight Ratio Cap to 10 (STE)">
+<meta property="og:description" content="ZIP 2009: Reduce Marginal Fee to 1000 Zatoshis and Raise the Weight Ratio Cap to 10, in Simplified Technical English. This page is an unofficial version. The source document is the normative text.">
+<meta property="og:url" content="https://appliedzcash.com/zips/zip-2009.html">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:image" content="https://appliedzcash.com/images/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Applied Zcash: build apps on Zcash">
+<meta name="twitter:image:alt" content="Applied Zcash: build apps on Zcash">
+<meta name="theme-color" content="#f6f4ee" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0f1011" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="../images/mark.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../images/apple-touch-icon.png">
+<link rel="stylesheet" href="katex/katex.min.css">
+<script defer src="katex/katex.min.js"></script>
+<script defer src="katex/auto-render.min.js" onload="renderMathInElement(document.body);"></script>
+<link rel="preload" href="../fonts/source-serif-4.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../styles/main.css">
+<script type="module" src="../scripts/site.js"></script>
+</head>
+<body class="ste">
+<a class="skip" href="#main">Go to the content</a>
+<header>
+<a class="site-name" href="../"><svg class="mark" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="1.75" /><circle cx="15.25" cy="15.25" r="2.75" /></svg>Applied Zcash</a>
+<nav><a href="../basics/">Basics</a> <a href="../patterns/">Patterns</a> <a href="../wishlist/">Wishlist</a> <a href="https://github.com/appliedzcash/appliedzcash.com">GitHub</a></nav>
+</header>
+<main id="main">
+<nav aria-label="Breadcrumb">
+<a href="../reference/">Reference</a> / <a href="index.html">ZIPs in Simplified Technical English</a>
+</nav>
+<p class="ste-note">This page is an unofficial Simplified Technical English version of ZIP 2009. The <a href="https://zips.z.cash/zip-2009">source ZIP</a> is the normative text. Read the <a href="rules.html">writing rules</a> to understand the marked words.</p>
+
+<h1>ZIP 2009: Reduce Marginal Fee to 1000 Zatoshis and Raise the Weight Ratio Cap to 10</h1>
+
+<pre>ZIP: 2009
+Title: Reduce Marginal Fee to 1000 Zatoshis and Raise the Weight Ratio Cap to 10
+Owners: Mark Henderson &lt;mark@shieldedlabs.net&gt;
+Status: Proposed
+Category: Standards / Wallet
+Updates: ZIP 317
+Created: 2026-04-06
+License: MIT
+Discussions-To: &lt;https://github.com/zcash/zips/issues/1388&gt;
+Pull-Request: &lt;https://github.com/zcash/zips/pull/1352&gt;</pre>
+
+<section id="terminology">
+<h2>Terminology</h2>
+<p>On this page, STE words are in the place of the BCP 14 key words of the source. Refer to the <a href="rules.html#keywords">key word table</a>.</p>
+<p>The fee terms have the same meaning as in ZIP 317 <a class="ref" href="#zip-0317">[zip-0317]</a>. The term "zatoshi" has the same meaning as in the Zcash protocol specification <a class="ref" href="#protocol">[protocol]</a>.</p>
+</section>
+
+<section id="abstract">
+<h2>Abstract</h2>
+<p>This ZIP contains two changes to ZIP 317 <a class="ref" href="#zip-0317">[zip-0317]</a>:</p>
+<ul>
+<li>The \(\mathit{marginal\_fee}\) of ZIP 317 decreases from 5,000 to 1,000 zatoshis per logical action. Thus the minimum conventional transaction fee decreases from 10,000 to 2,000 zatoshis.</li>
+<li>The \(\mathit{weight\_ratio\_cap}\) in the block template algorithm of ZIP 317 increases from 4 to 10. With this increase, the fee decrease has a smaller effect on the range.</li>
+</ul>
+<p>No other part of ZIP 317 changes.</p>
+</section>
+
+<section id="motivation">
+<h2>Motivation</h2>
+<p>The fee of ZIP 317 was set in late 2022. At that time, ZEC was approximately USD 30, and the minimum fee of 10,000 zatoshis cost approximately USD 0.0030. The fee is a fixed number of zatoshis. Thus, when the price increased, the fee increased also. At approximately USD 1,300 (the price on 2026-10-21), the minimum fee costs approximately USD 0.13.</p>
+<p>With a \(\mathit{marginal\_fee}\) of 1,000, the minimum fee is 2,000 zatoshis (approximately USD 0.026). After a 5x decrease, the minimum fee is still approximately 8.7 times its cost when ZEC was approximately USD 30. The minimum fee costs less than the 2022 fee only if ZEC decreases to less than approximately USD 150.</p>
+<p>Also, \(\mathit{weight\_ratio\_cap}\) is a multiple of the conventional transaction fee. Thus, when \(\mathit{marginal\_fee}\) decreases, the range of fees that have an effect on inclusion decreases from 10,000 - 40,000 zatoshis to 2,000 - 8,000. When \(\mathit{weight\_ratio\_cap}\) increases to 10, that range increases to 2,000 - 20,000. This range is still below the maximum of today. With this increase, the transactions from wallets that do not have the update yet are not clamped at the cap. These wallets pay 5x the new conventional transaction fee.</p>
+</section>
+
+<section id="privacyimplications">
+<h2>Privacy Implications</h2>
+<p><em>Privacy:</em> If wallets change to the new fee at different times, the wallet implementation that created the transaction can be identified from the fee. To keep that time window short, <span class="kw" data-bcp14="SHOULD" tabindex="0">we recommend that</span> wallets change at the activation height in <a href="#deployment">Deployment</a>, and not at the time of the release.</p>
+</section>
+
+<section id="specification">
+<h2>Specification</h2>
+
+<section id="changestozip317">
+<h3>Changes to ZIP 317</h3>
+<p>With these changes, ZIP 317 <a class="ref" href="#zip-0317">[zip-0317]</a> has a Revision 2.</p>
+<p>In the <strong>Revisions</strong> section, add:</p>
+<blockquote><ul>
+<li><span class="verbatim">Revision 2: Reduces</span> \(\mathit{marginal\_fee}\) <span class="verbatim">from 5000 to 1000 zatoshis per logical action, and raises</span> \(\mathit{weight\_ratio\_cap}\) <span class="verbatim">from 4 to 10, as specified in ZIP 2009. It applies from</span> \(\mathsf{FEE\_REDUCTION\_HEIGHT}\)<span class="verbatim">, which is 3590000 on Mainnet and 4465026 on Testnet. For a wallet, the height that determines whether it applies is the height of the block in which the transaction is expected to be mined. For a node, it is the height of the next block.</span></li>
+</ul></blockquote>
+<p>In the parameter table of the <strong>Fee calculation</strong> section, replace this entry:</p>
+<blockquote><table>
+<tr><td>\(\mathit{marginal\_fee}\)</td><td>\(5000\)</td><td class="verbatim">zatoshis per logical action (as defined below)</td></tr>
+</table></blockquote>
+<p>with this entry:</p>
+<blockquote><table>
+<tr><td>\(\mathit{marginal\_fee}\)</td><td>\(5000\) <span class="verbatim">before Revision 2;</span> \(1000\) <span class="verbatim">from Revision 2</span></td><td class="verbatim">zatoshis per logical action (as defined below)</td></tr>
+</table></blockquote>
+<p>No other entry in the table changes.</p>
+<p>In the section <strong>Rationale for the chosen parameters</strong>, update the rationale for the marginal fee. Include the value of \(\mathit{marginal\_fee}\) from Revision 2. Use the <a href="#rationale">Rationale</a> section of this ZIP for the update.</p>
+<p>In the section <strong>Recommended algorithm for block template construction</strong>, replace this text:</p>
+<blockquote><p><span class="verbatim">Define constants</span> \(\mathit{weight\_ratio\_cap} = 4\) <span class="verbatim">and</span> \(\mathit{block\_unpaid\_action\_limit} = 50\)<span class="verbatim">.</span></p></blockquote>
+<p>with this text:</p>
+<blockquote><p><span class="verbatim">Define constants</span> \(\mathit{weight\_ratio\_cap} = 4\) <span class="verbatim">before Revision 2, or</span> \(10\) <span class="verbatim">from Revision 2, and</span> \(\mathit{block\_unpaid\_action\_limit} = 50\)<span class="verbatim">.</span></p></blockquote>
+<p>In the section <strong>Rationale for block template construction algorithm</strong>, replace the paragraph that starts with <span class="verbatim">"The rationale for choosing</span> \(\mathit{weight\_ratio\_cap} = 4\)<span class="verbatim">"</span>. Use this text:</p>
+<blockquote><p><span class="verbatim">The rationale for choosing</span> \(\mathit{weight\_ratio\_cap} = 10\) <span class="verbatim">from Revision 2 is as a compromise between not allowing any prioritization of transactions relative to those that pay the conventional fee, and allowing arbitrary prioritization based on ability to pay. Because the cap is a multiple of the conventional fee, the fee at which a transaction's weight ratio saturates falls with</span> \(\mathit{marginal\_fee}\)<span class="verbatim">. A cap of 10 at</span> \(\mathit{marginal\_fee} = 1000\) <span class="verbatim">places that point below where it was at</span> \(\mathit{weight\_ratio\_cap} = 4\) <span class="verbatim">and</span> \(\mathit{marginal\_fee} = 5000\)<span class="verbatim">.</span></p></blockquote>
+<p>In the <strong>Deployment</strong> section, add:</p>
+<blockquote><p><span class="verbatim">Revision 2 applies from</span> \(\mathsf{FEE\_REDUCTION\_HEIGHT}\)<span class="verbatim">, as specified in ZIP 2009.</span></p></blockquote>
+<p>If ZIP 235 <a class="ref" href="#zip-0235">[zip-0235]</a> is activated, the fraction that is removed from circulation stays the same. From a fee of 2,000 zatoshis, 1,200 zatoshis are removed from circulation, and the miner gets 800 zatoshis.</p>
+</section>
+
+<section id="interactionwiththegetstandardfeerpcendpoint">
+<h3>Interaction with the <code>getstandardfee</code> RPC endpoint</h3>
+<p>zebrad reports the ZIP 317 \(\mathit{marginal\_fee}\) through its <code>getstandardfee</code> RPC endpoint. Implementations that supply this endpoint or an equivalent endpoint <span class="kw" data-bcp14="MUST" tabindex="0">must</span> report 1,000 zatoshis per logical action from the activation height in the <a href="#deployment">Deployment</a> section.</p>
+</section>
+</section>
+
+<section id="rationale">
+<h2>Rationale</h2>
+<p><strong>Why a \(\mathit{marginal\_fee}\) of 1,000.</strong> After a 5x decrease, the fee is still approximately 8.7 times its 2022 cost in USD, at the price of 2026-10-21.</p>
+<p><strong>Why not cut \(\mathit{marginal\_fee}\) further.</strong> ZIP 218 <a class="ref" href="#zip-0218-dos">[zip-0218-dos]</a> has a limit on the shielded actions in each block: a global budget of 330 units. If an adversary fills this budget with its own transactions, the adversary crowds the shielded transactions of other users out of blocks. The target of this denial-of-service (DoS) attack is the use of the chain, and not the nodes.</p>
+<p>The cheapest method to fill the budget is a transaction with these items:</p>
+<ul>
+<li>150 Sapling spends and 150 Sapling outputs. Together, these count as 150 logical actions.</li>
+<li>30 Orchard or Ironwood actions.</li>
+</ul>
+<p>The total is 180 logical actions for each block. At \(\mathit{marginal\_fee} = 1000\) and the target block spacing of 25 seconds, an adversary that does not mine pays 0.0018 ZEC for each block. This is approximately 6.2 ZEC each day. With a further decrease, this cost decreases in proportion. Then there is a risk that the cost is not a sufficient disincentive to a DoS attack.</p>
+<p><strong>Why a \(\mathit{weight\_ratio\_cap}\) of 10.</strong> With this value, the rationale of ZIP 317 in the section "Rationale for block template construction algorithm" continues to apply. That rationale is to limit the ability of an adversary to get a significant advantage over other users. The adversary gets this advantage when it pays more than the conventional transaction fee.</p>
+<p><strong>Precedent.</strong> In 2020, the conventional transaction fee was decreased with ZIP 313 <a class="ref" href="#zip-0313">[zip-0313]</a> in the same way. That change was a wallet convention, and it had no network upgrade.</p>
+</section>
+
+<section id="deployment">
+<h2>Deployment</h2>
+<p>Node implementations <span class="kw" data-bcp14="MUST" tabindex="0">must</span> release the new relay policy before wallets start to use the new fee. In zebra and in zakura, \(\mathit{block\_unpaid\_action\_limit}\) is 0. An operator cannot change this value. Thus a node that is not upgraded does not relay a transaction with a fee of 2,000 zatoshis at all. The reason is that, with the old parameters, this transaction has 2 unpaid actions.</p>
+<p>Both parameter changes apply from \(\mathsf{FEE\_REDUCTION\_HEIGHT}\). On Mainnet, this is block height 3590000. This height is expected at approximately 19 November 2026, approximately two weeks after the activation of NU7 <a class="ref" href="#zip-0259">[zip-0259]</a>.</p>
+<p>On Testnet, \(\mathsf{FEE\_REDUCTION\_HEIGHT}\) is block height 4465026. This is the Testnet activation height of NU7. The Testnet chain is already past this height. Thus the changes apply immediately on Testnet.</p>
+</section>
+
+<section id="references" class="verbatim">
+<h2>References</h2>
+<dl class="refs">
+<dt id="BCP14">[BCP14]</dt>
+<dd><a href="https://www.rfc-editor.org/info/bcp14">Information on BCP 14 — "RFC 2119: Key words for use in RFCs to Indicate Requirement Levels" and "RFC 8174: Ambiguity of Uppercase vs Lowercase in RFC 2119 Key Words"</a></dd>
+<dt id="protocol">[protocol]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf">Zcash Protocol Specification, Version 2025.6.3 [NU6.1] or later</a></dd>
+<dt id="zip-0218-dos">[zip-0218-dos]</dt>
+<dd><a href="zip-0218.html#feeincentivesanddosresistance">ZIP 218: 25-second Block Target Spacing — Fee incentives and DoS resistance</a></dd>
+<dt id="zip-0235">[zip-0235]</dt>
+<dd><a href="zip-0235.html">ZIP 235: Remove 60% of Transaction Fees From Circulation</a></dd>
+<dt id="zip-0259">[zip-0259]</dt>
+<dd><a href="zip-0259.html">ZIP 259: Deployment of the NU7 Network Upgrade</a></dd>
+<dt id="zip-0313">[zip-0313]</dt>
+<dd><a href="zip-0313.html">ZIP 313: Reduce Conventional Transaction Fee to 1000 zatoshis</a></dd>
+<dt id="zip-0317">[zip-0317]</dt>
+<dd><a href="zip-0317.html">ZIP 317: Proportional Transfer Fee Mechanism</a></dd>
+</dl>
+</section>
+</main>
+<footer>
+<p>Applied Zcash is a community site. Anyone can propose a change. The <a href="https://github.com/appliedzcash/appliedzcash.com">source</a> is on GitHub.</p>
+<p class="licenses">This page is unofficial. It has the license of its source document: <a href="LICENSES.txt">licenses</a>. Code: <a href="https://github.com/appliedzcash/appliedzcash.com/blob/main/LICENSE">0BSD</a>.</p>
+</footer>
+</body>
+</html>

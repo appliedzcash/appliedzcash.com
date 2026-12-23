@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="ste-source" content="zips/zip-0304.rst@c41951cc43">
+<title>ZIP 304: Sapling Address Signatures (STE) | Applied Zcash</title>
+<meta name="description" content="ZIP 304: Sapling Address Signatures, in Simplified Technical English. This page is an unofficial version. The source document is the normative text.">
+<link rel="canonical" href="https://appliedzcash.com/zips/zip-0304.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Applied Zcash">
+<meta property="og:title" content="ZIP 304: Sapling Address Signatures (STE)">
+<meta property="og:description" content="ZIP 304: Sapling Address Signatures, in Simplified Technical English. This page is an unofficial version. The source document is the normative text.">
+<meta property="og:url" content="https://appliedzcash.com/zips/zip-0304.html">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:image" content="https://appliedzcash.com/images/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Applied Zcash: build apps on Zcash">
+<meta name="twitter:image:alt" content="Applied Zcash: build apps on Zcash">
+<meta name="theme-color" content="#f6f4ee" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0f1011" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="../images/mark.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../images/apple-touch-icon.png">
+<link rel="stylesheet" href="katex/katex.min.css">
+<script defer src="katex/katex.min.js"></script>
+<script defer src="katex/auto-render.min.js" onload="renderMathInElement(document.body);"></script>
+<link rel="preload" href="../fonts/source-serif-4.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../styles/main.css">
+<script type="module" src="../scripts/site.js"></script>
+</head>
+<body class="ste">
+<a class="skip" href="#main">Go to the content</a>
+<header>
+<a class="site-name" href="../"><svg class="mark" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="1.75" /><circle cx="15.25" cy="15.25" r="2.75" /></svg>Applied Zcash</a>
+<nav><a href="../basics/">Basics</a> <a href="../patterns/">Patterns</a> <a href="../wishlist/">Wishlist</a> <a href="https://github.com/appliedzcash/appliedzcash.com">GitHub</a></nav>
+</header>
+<main id="main">
+<nav aria-label="Breadcrumb">
+<a href="../reference/">Reference</a> / <a href="index.html">ZIPs in Simplified Technical English</a>
+</nav>
+<p class="ste-note">This page is an unofficial Simplified Technical English version of ZIP 304. The <a href="https://zips.z.cash/zip-0304">source ZIP</a> is the normative text. Read the <a href="rules.html">writing rules</a> to understand the marked words.</p>
+
+<h1>ZIP 304: Sapling Address Signatures</h1>
+
+<pre>ZIP: 304
+Title: Sapling Address Signatures
+Owners: Jack Grigg &lt;thestr4d@gmail.com&gt;
+Credits: Daira-Emma Hopwood
+         Sean Bowe
+Status: Draft
+Category: Standards / RPC / Wallet
+Created: 2020-06-01
+License: MIT
+Discussions-To: &lt;https://github.com/zcash/zips/issues/345&gt;
+Pull-Request: &lt;https://github.com/zcash/zips/pull/376&gt;</pre>
+
+<section id="terminology">
+<h2>Terminology</h2>
+<p>On this page, STE words are in the place of the BCP 14 key words of the source. Refer to the <a href="rules.html#keywords">key word table</a>.</p>
+</section>
+
+<section id="abstract">
+<h2>Abstract</h2>
+<p>This ZIP contains the description of a mechanism to create signatures with Sapling addresses. The mechanism is applicable for use by the <code>signmessage</code> and <code>verifymessage</code> RPC methods in <code>zcashd</code>.</p>
+</section>
+
+<section id="motivation">
+<h2>Motivation</h2>
+<p>There are different situations where it is useful for a user to be able to prove that the user controls a specified payment address. For example, before a high-value transfer of funds, <span class="kw" data-bcp14="may" tabindex="0">it is possible that</span> the sender wants to verify that the recipient can definitely spend the funds. The purpose is to make sure that the funds are not stuck in an invalid or unusable address.</p>
+<p>A payment address is analogous to a public key in a signature scheme. (In some cases, they are identical.) A transaction that spends funds received by the address is authorized with a signature (or the equivalent of a signature). This signature is made with the corresponding spending key. It is possible to use this authorization protocol for a different purpose, that is, to sign a message that a third party supplies.</p>
+<p>The <code>bitcoind</code> software of Bitcoin Core has a <code>signmessage</code> RPC method. This method is an implementation of message signing for Bitcoin addresses. The method depends on these two facts: A Bitcoin private key is only a <code>secp256k</code> private key. In a Bitcoin transaction, a signature is the authorization for spends.</p>
+<p><code>zcashd</code> inherited this RPC method. The method can be used to make signatures for transparent Zcash addresses.</p>
+<p>But support for message signing with shielded addresses was not possible at the launch of Zcash. The cause was the design of the Sprout protocol (and the state of research and development for zero-knowledge proofs at that time). By design, the payment address of the sender is not exposed when a shielded transaction is created. In Sprout, the result was that the spending key was a private input to the zero-knowledge proof. It was not a key that was usable to create a signature.</p>
+<p>One of the research and development achievements behind the Sapling protocol was the ability to use elliptic curves in a circuit. With this primitive available, it was possible to design Sapling keys and payment addresses such that transaction authorization included a signature. The purpose of this design was to make hardware wallets possible. (Hardware wallets do not have the power to create zero-knowledge proofs, but they can easily create signatures.) But with this design, it is also possible to create a mechanism to sign arbitrary messages. That mechanism is the subject of this ZIP.</p>
+</section>
+
+<section id="conventions">
+<h2>Conventions</h2>
+<p>The constants and functions that follow are used in this ZIP. Their definitions are in the Zcash protocol specification: <a class="ref" href="#protocol">[protocol]</a></p>
+<ul>
+<li>\(\mathsf{MerkleDepth}^\mathsf{Sapling}\) and \(\mathsf{Uncommitted}^\mathsf{Sapling}\) <a class="ref" href="#protocol-constants">[protocol-constants]</a></li>
+<li>\(\mathsf{MerkleCRH}^\mathsf{Sapling}\) <a class="ref" href="#protocol-saplingmerklecrh">[protocol-saplingmerklecrh]</a></li>
+<li>\(\mathsf{DiversifyHash}(\mathsf{d})\) <a class="ref" href="#protocol-concretediversifyhash">[protocol-concretediversifyhash]</a></li>
+<li>\(\mathsf{MixingPedersenHash}(\mathsf{cm}, position)\) <a class="ref" href="#protocol-concretemixinghash">[protocol-concretemixinghash]</a></li>
+<li>\(\mathsf{PRF}^\mathsf{nfSapling}_\mathsf{nk}(ρ)\) <a class="ref" href="#protocol-concreteprfs">[protocol-concreteprfs]</a></li>
+<li>\(\mathsf{SpendAuthSig.RandomizePrivate}(α, \mathsf{sk})\), \(\mathsf{SpendAuthSig.RandomizePublic}(α, \mathsf{vk})\), \(\mathsf{SpendAuthSig.Sign}(\mathsf{sk}, m)\), and \(\mathsf{SpendAuthSig.Verify}(\mathsf{vk}, m, σ)\) <a class="ref" href="#protocol-concretespendauthsig">[protocol-concretespendauthsig]</a></li>
+<li>\(\mathsf{NoteCommit}^\mathsf{Sapling}_\mathsf{rcm}(\mathsf{g_d}, \mathsf{pk_d}, value)\) <a class="ref" href="#protocol-concretewindowedcommit">[protocol-concretewindowedcommit]</a></li>
+<li>\(\mathsf{ValueCommit}_\mathsf{rcv}(value)\) <a class="ref" href="#protocol-concretehomomorphiccommit">[protocol-concretehomomorphiccommit]</a></li>
+</ul>
+<p>For convenience, we also repeat some notation and functions here:</p>
+<ul>
+<li>\(a\,||\,b\) is the concatenation of the sequence \(a\) and then the sequence \(b\).</li>
+<li>\(\mathsf{repr}_\mathbb{J}(P)\) is the representation of the Jubjub elliptic curve point \(P\) as a bit sequence. The definition is in <a class="ref" href="#protocol-jubjub">[protocol-jubjub]</a>.</li>
+<li>\(\mathsf{BLAKE2b}\text{-}\mathsf{256}(p, x)\) is unkeyed BLAKE2b-256 in sequential mode, with these parameters:
+<ul>
+<li>An output digest length of 32 bytes.</li>
+<li>The 16-byte personalization string \(p\).</li>
+<li>The input \(x\).</li>
+</ul>
+</li>
+</ul>
+</section>
+
+<section id="requirements">
+<h2>Requirements</h2>
+<p>These three items are given:</p>
+<ul>
+<li>A payment address.</li>
+<li>A message.</li>
+<li>A valid signature.</li>
+</ul>
+<p>For these items, <span class="kw" data-bcp14="should" tabindex="0">we recommend that</span> the properties that follow are true:</p>
+<dl>
+<dt>Authentication</dt>
+<dd>The verification of the signature fails with any other payment address.</dd>
+<dt>Binding</dt>
+<dd>The verification of the signature fails with any of these:
+<ul>
+<li>A modification of the message.</li>
+<li>An extension of the message.</li>
+<li>A truncation of the message.</li>
+</ul>
+</dd>
+<dt>Non-malleability</dt>
+<dd>This property applies when there is no access to the spending key for the payment address. In that condition, <span class="kw" data-bcp14="should" tabindex="0">we recommend that</span> it is not possible to get a second valid signature (with a different encoding) for the same payment address and message.</dd>
+</dl>
+</section>
+
+<section id="non-requirements">
+<h2>Non-requirements</h2>
+<p>It is not necessary for multiple signatures by one payment address to be unlinkable.</p>
+</section>
+
+<section id="specification">
+<h2>Specification</h2>
+<p>A Sapling address signature is created as follows. The process for the creation of a Sapling Spend description is run with fixed inputs:</p>
+<ul>
+<li>A fake Sapling note with a value of \(1\) zatoshi and \(\mathsf{rcm} = 0\).</li>
+<li>A Sapling commitment tree that is empty except for the commitment for the fake note.</li>
+</ul>
+
+<section id="signature-algorithm">
+<h3>Signature algorithm</h3>
+<p>The inputs to the signature algorithm are:</p>
+<ul>
+<li>The payment address \((\mathsf{d}, \mathsf{pk_d})\).</li>
+<li>The expanded spending key \((\mathsf{ask}, \mathsf{nsk}, \mathsf{ovk})\) that corresponds to the payment address.</li>
+<li>The SLIP-44 <a class="ref" href="#slip-0044">[slip-0044]</a> coin type.</li>
+<li>The message \(msg\) to be signed.</li>
+</ul>
+<p>The signature is created as follows:</p>
+<ol class="procedure">
+<li>Derive the full viewing key \((\mathsf{ak}, \mathsf{nk}, \mathsf{ovk})\) from the expanded spending key.</li>
+<li>Let \(\mathsf{g_d} = \mathsf{DiversifyHash}(\mathsf{d})\).</li>
+<li>Let \(\mathsf{cm} = \mathsf{NoteCommit}^\mathsf{Sapling}_0(\mathsf{repr}_\mathbb{J}(\mathsf{g_d}), \mathsf{repr}_\mathbb{J}(\mathsf{pk_d}), 1)\).</li>
+<li>Let \(\mathsf{rt}\) be the root of a Merkle tree with depth \(\mathsf{MerkleDepth}^\mathsf{Sapling}\) and hashing function \(\mathsf{MerkleCRH}^\mathsf{Sapling}\). The tree contains \(\mathsf{cm}\) at position 0, and \(\mathsf{Uncommitted}^\mathsf{Sapling}\) at all other positions.</li>
+<li>Let \(path\) be the Merkle path from position 0 to \(\mathsf{rt}\). <a class="ref" href="#protocol-merklepath">[protocol-merklepath]</a></li>
+<li>Let \(\mathsf{cv} = \mathsf{ValueCommit}_0(1)\).
+<ul>
+<li>This value is a constant and <span class="kw" data-bcp14="may" tabindex="0">can</span> be calculated before its use.</li>
+</ul>
+</li>
+<li>Let \(\mathsf{nf} = \mathsf{PRF}^\mathsf{nfSapling}_{\mathsf{repr}_\mathbb{J}(\mathsf{nk})}(\mathsf{repr}_\mathbb{J}(\mathsf{MixingPedersenHash}(\mathsf{cm}, 0)))\).</li>
+<li>Select a random \(α\).</li>
+<li>Let \(\mathsf{rk} = \mathsf{SpendAuthSig.RandomizePublic}(α, \mathsf{ak})\).</li>
+<li>Let \(zkproof\) be the byte sequence representation of a Sapling spend proof with primary input \((\mathsf{rt}, \mathsf{cv}, \mathsf{nf}, \mathsf{rk})\) and auxiliary input \((path, 0, \mathsf{g_d}, \mathsf{pk_d}, 1, 0, \mathsf{cm}, 0, α, \mathsf{ak}, \mathsf{nsk})\). <a class="ref" href="#protocol-spendstatement">[protocol-spendstatement]</a></li>
+<li>Let \(\mathsf{rsk} = \mathsf{SpendAuthSig.RandomizePrivate}(α, \mathsf{ask})\).</li>
+<li>Let \(coinType\) be the 4-byte little-endian encoding of the coin type in its index form, not its hardened form. (That is, the index form is 133 for mainnet Zcash.)</li>
+<li>Let \(digest = \mathsf{BLAKE2b}\text{-}\mathsf{256}(\texttt{“ZIP304Signed”}\,||\,coinType, zkproof\,||\,msg)\).</li>
+<li>Let \(spendAuthSig = \mathsf{SpendAuthSig.Sign}(\mathsf{rsk}, digest)\).</li>
+<li>Return \((\mathsf{nf}, \mathsf{rk}, zkproof, spendAuthSig)\).</li>
+</ol>
+</section>
+
+<section id="verification-algorithm">
+<h3>Verification algorithm</h3>
+<p>The inputs to the verification algorithm are:</p>
+<ul>
+<li>The payment address \((\mathsf{d}, \mathsf{pk_d})\).</li>
+<li>The SLIP-44 <a class="ref" href="#slip-0044">[slip-0044]</a> coin type.</li>
+<li>The message \(msg\) that is claimed to be signed.</li>
+<li>The ZIP 304 signature \((\mathsf{nf}, \mathsf{rk}, zkproof, spendAuthSig)\).</li>
+</ul>
+<p>The signature <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be verified as follows:</p>
+<ol class="procedure">
+<li>Let \(coinType\) be the 4-byte little-endian encoding of the coin type in its index form, not its hardened form. (That is, the index form is 133 for mainnet Zcash.)</li>
+<li>Let \(digest = \mathsf{BLAKE2b}\text{-}\mathsf{256}(\texttt{“ZIP304Signed”}\,||\,coinType, zkproof\,||\,msg)\).</li>
+<li>If \(\mathsf{SpendAuthSig.Verify}(\mathsf{rk}, digest, spendAuthSig) = 0\), return false.</li>
+<li>Let \(\mathsf{cm} = \mathsf{NoteCommit}^\mathsf{Sapling}_0(\mathsf{repr}_\mathbb{J}(\mathsf{DiversifyHash}(\mathsf{d})), \mathsf{repr}_\mathbb{J}(\mathsf{pk_d}), 1)\).</li>
+<li>Let \(\mathsf{rt}\) be the root of a Merkle tree with depth \(\mathsf{MerkleDepth}^\mathsf{Sapling}\) and hashing function \(\mathsf{MerkleCRH}^\mathsf{Sapling}\). The tree contains \(\mathsf{cm}\) at position 0, and \(\mathsf{Uncommitted}^\mathsf{Sapling}\) at all other positions.</li>
+<li>Let \(path\) be the Merkle path from position 0 to \(\mathsf{rt}\). <a class="ref" href="#protocol-merklepath">[protocol-merklepath]</a></li>
+<li>Let \(\mathsf{cv} = \mathsf{ValueCommit}_0(1)\).
+<ul>
+<li>This value is a constant and <span class="kw" data-bcp14="may" tabindex="0">can</span> be calculated before its use.</li>
+</ul>
+</li>
+<li>Decode and verify \(zkproof\) as a Sapling spend proof with primary input \((\mathsf{rt}, \mathsf{cv}, \mathsf{nf}, \mathsf{rk})\). <a class="ref" href="#protocol-spendstatement">[protocol-spendstatement]</a> If verification fails, return false.</li>
+<li>Return true.</li>
+</ol>
+</section>
+
+<section id="signature-encoding">
+<h3>Signature encoding</h3>
+<p>The raw form of a ZIP 304 signature is \(\mathsf{nf}\,||\,\mathsf{LEBS2OSP}_{256}(\mathsf{repr}_{\mathbb{J}}(\mathsf{rk}))\,||\,zkproof\,||\,spendAuthSig\). The total size is 320 bytes.</p>
+<p>When implementations encode a ZIP 304 signature in a human-readable format, <span class="kw" data-bcp14="SHOULD" tabindex="0">we recommend that</span> they use standard Base64. The purpose is compatibility with the <code>signmessage</code> and <code>verifymessage</code> RPC methods in <code>zcashd</code>. ZIP 304 signatures in this form are 428 bytes. The encoded form is the string \(\texttt{“zip304:”}\) followed by the Base64 encoding <a class="ref" href="#RFC4648">[RFC4648]</a> of the raw form of the signature.</p>
+</section>
+</section>
+
+<section id="rationale">
+<h2>Rationale</h2>
+<p>We use a fake note in the signature scheme to use the Sapling Spend circuit and its parameters again. It is possible to make a signature scheme that has a smaller encoded signature. But a new circuit is necessary for such a scheme. Another parameter-generation ceremony is also necessary (if the scheme uses Groth16).</p>
+<p>We use a note value of \(1\) zatoshi instead of zero to make sure that the payment address is fully bound to \(zkproof\). For notes with zero value, some constraints in the circuit are disabled.</p>
+<p>We set \(\mathsf{rcm}\) and \(\mathsf{rcv}\) to zero because the hiding properties of the note commitment scheme or the value commitment scheme are not necessary. (They are not necessary because we use a fake note that has a fixed value.) Thus we can omit both \(\mathsf{rcm}\) and \(\mathsf{rcv}\) from the signature.</p>
+</section>
+
+<section id="security-and-privacy-considerations">
+<h2>Security and Privacy Considerations</h2>
+<p>A normal (and desired) property of signature schemes is that all signatures for a specific public key are linkable if the public key is known. ZIP 304 signatures have an additional property. All signatures for a specific payment address are linkable without knowledge of the payment address. The cause is that the first 32 bytes of each signature are identical.</p>
+<p>A signature is bound to a specific diversified address of the spending key. Signatures for different diversified addresses of the same spending key are unlinkable if the same \(α\) is never used for more than one signature.</p>
+<p>Most of the data in a ZIP 304 signature is inherently non-malleable:</p>
+<ul>
+<li>\(\mathsf{nf}\) is a binary public input to \(zkproof\).</li>
+<li>\(\mathsf{rk}\) is internally bound to \(spendAuthSig\) by the design of RedJubjub.</li>
+<li>RedJubjub signatures are themselves non-malleable.</li>
+</ul>
+<p>The one component that is inherently malleable is \(zkproof\). The zero-knowledge property of a Groth16 proof has this implication: anyone can take a valid proof and re-randomize it to get another valid proof that has a different encoding. To prevent this, we bind the encoding of \(zkproof\) to \(spendAuthSig\). To do so, we include \(zkproof\) in the message digest.</p>
+</section>
+
+<section id="reference-implementation">
+<h2>Reference implementation</h2>
+<p><a href="https://github.com/zcash/librustzcash/pull/210">https://github.com/zcash/librustzcash/pull/210</a></p>
+</section>
+
+<section id="references" class="verbatim">
+<h2>References</h2>
+<dl class="refs">
+<dt id="BCP14">[BCP14]</dt>
+<dd><a href="https://www.rfc-editor.org/info/bcp14">Information on BCP 14 — "RFC 2119: Key words for use in RFCs to Indicate Requirement Levels" and "RFC 8174: Ambiguity of Uppercase vs Lowercase in RFC 2119 Key Words"</a></dd>
+<dt id="RFC4648">[RFC4648]</dt>
+<dd><a href="https://www.rfc-editor.org/rfc/rfc4648">RFC 4648: The Base16, Base32, and Base64 Data Encodings</a></dd>
+<dt id="protocol">[protocol]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf">Zcash Protocol Specification, Version 2020.1.15 or later</a></dd>
+<dt id="protocol-merklepath">[protocol-merklepath]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#merklepath">Zcash Protocol Specification, Version 2020.1.15. Section 4.8: Merkle path validity</a></dd>
+<dt id="protocol-spendstatement">[protocol-spendstatement]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#spendstatement">Zcash Protocol Specification, Version 2020.1.15. Section 4.15.2: Spend Statement (Sapling)</a></dd>
+<dt id="protocol-constants">[protocol-constants]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#constants">Zcash Protocol Specification, Version 2020.1.15. Section 5.3: Constants</a></dd>
+<dt id="protocol-saplingmerklecrh">[protocol-saplingmerklecrh]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#saplingmerklecrh">Zcash Protocol Specification, Version 2020.1.15. Section 5.4.1.3: Merkle Tree Hash Function</a></dd>
+<dt id="protocol-concretediversifyhash">[protocol-concretediversifyhash]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#concretediversifyhash">Zcash Protocol Specification, Version 2020.1.15. Section 5.4.1.6: DiversifyHash Hash Function</a></dd>
+<dt id="protocol-concretemixinghash">[protocol-concretemixinghash]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#concretemixinghash">Zcash Protocol Specification, Version 2020.1.15. Section 5.4.1.8: Mixing Pedersen Hash Function</a></dd>
+<dt id="protocol-concreteprfs">[protocol-concreteprfs]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#concreteprfs">Zcash Protocol Specification, Version 2020.1.15. Section 5.4.2: Pseudo Random Functions</a></dd>
+<dt id="protocol-concretespendauthsig">[protocol-concretespendauthsig]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#concretespendauthsig">Zcash Protocol Specification, Version 2020.1.15. Section 5.4.6.1: Spend Authorization Signature</a></dd>
+<dt id="protocol-concretewindowedcommit">[protocol-concretewindowedcommit]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#concretewindowedcommit">Zcash Protocol Specification, Version 2020.1.15. Section 5.4.7.2: Windowed Pedersen commitments</a></dd>
+<dt id="protocol-concretehomomorphiccommit">[protocol-concretehomomorphiccommit]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#concretehomomorphiccommit">Zcash Protocol Specification, Version 2020.1.15. Section 5.4.7.3: Homomorphic Pedersen commitments</a></dd>
+<dt id="protocol-jubjub">[protocol-jubjub]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#jubjub">Zcash Protocol Specification, Version 2020.1.15. Section 5.4.8.3: Jubjub</a></dd>
+<dt id="slip-0044">[slip-0044]</dt>
+<dd><a href="https://github.com/satoshilabs/slips/blob/master/slip-0044.md">SLIP-0044 : Registered coin types for BIP-0044</a></dd>
+</dl>
+</section>
+</main>
+<footer>
+<p>Applied Zcash is a community site. Anyone can propose a change. The <a href="https://github.com/appliedzcash/appliedzcash.com">source</a> is on GitHub.</p>
+<p class="licenses">This page is unofficial. It has the license of its source document: <a href="LICENSES.txt">licenses</a>. Code: <a href="https://github.com/appliedzcash/appliedzcash.com/blob/main/LICENSE">0BSD</a>.</p>
+</footer>
+</body>
+</html>

@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="ste-source" content="zips/zip-2004.rst@c41951cc43">
+<title>ZIP 2004: Remove the dependency of consensus on note encryption (STE) | Applied Zcash</title>
+<meta name="description" content="ZIP 2004: Remove the dependency of consensus on note encryption, in Simplified Technical English. This page is an unofficial version. The source document is the normative text.">
+<link rel="canonical" href="https://appliedzcash.com/zips/zip-2004.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Applied Zcash">
+<meta property="og:title" content="ZIP 2004: Remove the dependency of consensus on note encryption (STE)">
+<meta property="og:description" content="ZIP 2004: Remove the dependency of consensus on note encryption, in Simplified Technical English. This page is an unofficial version. The source document is the normative text.">
+<meta property="og:url" content="https://appliedzcash.com/zips/zip-2004.html">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:image" content="https://appliedzcash.com/images/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Applied Zcash: build apps on Zcash">
+<meta name="twitter:image:alt" content="Applied Zcash: build apps on Zcash">
+<meta name="theme-color" content="#f6f4ee" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0f1011" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="../images/mark.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../images/apple-touch-icon.png">
+<link rel="stylesheet" href="katex/katex.min.css">
+<script defer src="katex/katex.min.js"></script>
+<script defer src="katex/auto-render.min.js" onload="renderMathInElement(document.body);"></script>
+<link rel="preload" href="../fonts/source-serif-4.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../styles/main.css">
+<script type="module" src="../scripts/site.js"></script>
+</head>
+<body class="ste">
+<a class="skip" href="#main">Go to the content</a>
+<header>
+<a class="site-name" href="../"><svg class="mark" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="1.75" /><circle cx="15.25" cy="15.25" r="2.75" /></svg>Applied Zcash</a>
+<nav><a href="../basics/">Basics</a> <a href="../patterns/">Patterns</a> <a href="../wishlist/">Wishlist</a> <a href="https://github.com/appliedzcash/appliedzcash.com">GitHub</a></nav>
+</header>
+<main id="main">
+<nav aria-label="Breadcrumb">
+<a href="../reference/">Reference</a> / <a href="index.html">ZIPs in Simplified Technical English</a>
+</nav>
+<p class="ste-note">This page is an unofficial Simplified Technical English version of ZIP 2004. The <a href="https://zips.z.cash/zip-2004">source ZIP</a> is the normative text. Read the <a href="rules.html">writing rules</a> to understand the marked words.</p>
+
+<h1>ZIP 2004: Remove the dependency of consensus on note encryption</h1>
+
+<pre>ZIP: 2004
+Title: Remove the dependency of consensus on note encryption
+Owners: Daira-Emma Hopwood &lt;daira@jacaranda.org&gt;
+Status: Draft
+Category: Consensus
+Created: 2024-10-22
+License: MIT
+Discussions-To: &lt;https://github.com/zcash/zips/issues/917&gt;
+Pull-Request: &lt;https://github.com/zcash/zips/pull/918&gt;</pre>
+
+<section id="terminology">
+<h2>Terminology</h2>
+<p>On this page, STE words are in the place of the BCP 14 key words of the source. Refer to the <a href="rules.html#keywords">key word table</a>.</p>
+<p>The term "network upgrade" in this document has the same meaning as in ZIP 200 <a class="ref" href="#zip-0200">[zip-0200]</a>.</p>
+<p>The character § is the mark for a reference to a section of the Zcash Protocol Specification <a class="ref" href="#protocol">[protocol]</a>.</p>
+<p>The terms "Mainnet" and "Testnet" have the same meanings as in § 3.12 ‘Mainnet and Testnet’ <a class="ref" href="#protocol-networks">[protocol-networks]</a>.</p>
+</section>
+
+<section id="abstract">
+<h2>Abstract</h2>
+<p>With ZIP 213 <a class="ref" href="#zip-0213">[zip-0213]</a>, the ability to shield coinbase outputs was added. An unfortunate side effect of this change was that consensus became dependent on the details of note encryption. As a result, the specification and the implementation of consensus rules became more complex than necessary.</p>
+<p>In this ZIP, note encryption is separated from consensus. For this separation, this ZIP has a requirement that coinbase outputs for v6 and later transaction versions are not encrypted. The separation will be complete when earlier transaction versions are not valid on the network any more. This will probably occur in a later network upgrade.</p>
+</section>
+
+<section id="motivation">
+<h2>Motivation</h2>
+<p>In the original design of Zcash, the consensus protocol was carefully kept separate from the details of note encryption. This property was kept through these network upgrades:</p>
+<ul>
+<li>Overwinter</li>
+<li>Sapling</li>
+<li>Blossom</li>
+</ul>
+<p>With this property, the consensus protocol has less complexity and a smaller attack surface. Also, with this property, changes to note encryption can possibly occur outside network upgrades.</p>
+<p>ZIP 213 <a class="ref" href="#zip-0213">[zip-0213]</a> has changes for shielded coinbase outputs. These changes were deployed in the Heartwood network upgrade. As a result of these changes, the consensus protocol became dependent on note encryption. With these changes, a requirement was added: it <span class="kw" data-bcp14="must" tabindex="0">must</span> be possible to decrypt Sapling and Orchard outputs in coinbase transactions with a sequence of 32 zero bytes as the outgoing viewing key.</p>
+<p>The effect of this change on complexity was not noticed. This effect became clear during the design of ZIP 212 <a class="ref" href="#zip-0212">[zip-0212]</a> for the Heartwood network upgrade. For a time, there were separate and slightly different implementations of note decryption for the consensus checks: one in <code>zcashd</code>, and one in <code>librustzcash</code>. Before the implementations were made consistent, a chain fork between <code>zcashd</code> and <code>zebrad</code> was possible as a result of this difference.</p>
+<p>With this ZIP, the consensus protocol again has the design property that was originally intended.</p>
+</section>
+
+<section id="requirements">
+<h2>Requirements</h2>
+<p>The consensus rule change of this ZIP <span class="kw" data-bcp14="must" tabindex="0">must</span> have this result from transaction version 6 onward: the implementation and the specification of shielded coinbase outputs are independent of note encryption.</p>
+</section>
+
+<section id="specification">
+<h2>Specification</h2>
+
+<section id="changes-to-the-zcash-protocol-specification">
+<h3>Changes to the Zcash Protocol Specification</h3>
+<p>In § 5.4.3 'Symmetric Encryption', change the name \(Sym\) to \(NoteSym\). Also add this text:</p>
+<blockquote>
+<p><span class="verbatim">Let </span>\(\mathsf{NullSym.}\mathbf{K} := \mathbb{B}^{[256]}\)<span class="verbatim">, </span>\(\mathsf{NullSym.}\mathbf{P} := \mathbb{B^Y}^{\mathbb{N}}\)<span class="verbatim">, and </span>\(\mathsf{NullSym.}\mathbf{C} := \mathbb{B^Y}^{\mathbb{N}}\)<span class="verbatim">.</span></p>
+<p><span class="verbatim">Let </span>\(\mathsf{NullSym.Encrypt_K}(\mathsf{P}) := \mathsf{P} \,||\, [0x00]^{16}\)<span class="verbatim">.</span></p>
+<p><span class="verbatim">Define </span>\(\mathsf{NullSym.Decrypt_K}(\mathsf{C})\)<span class="verbatim"> as follows:</span></p>
+<ul>
+<li><span class="verbatim">If the last 16 bytes of </span>\(\mathsf{C}\)<span class="verbatim"> are not </span>\([0x00]^{16}\)<span class="verbatim">, return </span>\(\bot\)<span class="verbatim">. Otherwise discard those 16 bytes and return the remaining prefix of </span>\(\mathsf{C}\)<span class="verbatim">.</span></li>
+</ul>
+<p><span class="verbatim">Note: These definitions intentionally ignore the key; </span>\(\mathsf{NullSym}\)<span class="verbatim"> is not a secure authenticated encryption scheme. It MUST be used only for notes in shielded coinbase outputs, which are intended to be visible as cleartext.</span></p>
+</blockquote>
+<p>In § 4.20 'In-band secret distribution (Sapling and Orchard)', replace this text:</p>
+<blockquote>
+<p><span class="verbatim">let </span>\(\mathsf{Sym}\)<span class="verbatim"> be the encryption scheme instantiated in § 5.4.3 'Symmetric Encryption'.</span></p>
+</blockquote>
+<p>Put this text in its place:</p>
+<blockquote>
+<p><span class="verbatim">let </span>\(\mathsf{NoteSym}\)<span class="verbatim"> and </span>\(\mathsf{NullSym}\)<span class="verbatim"> be as instantiated in § 5.4.3 'Symmetric Encryption'.</span></p>
+<p><span class="verbatim">[Pre-NU7] let </span>\(\mathsf{Sym}\)<span class="verbatim"> be </span>\(\mathsf{NoteSym}\)<span class="verbatim">.</span></p>
+<p><span class="verbatim">[NU7 onward] if the note to be decrypted is in an output of a version 6 or later coinbase transaction, let </span>\(\mathsf{Sym}\)<span class="verbatim"> be </span>\(\mathsf{NullSym}\)<span class="verbatim">, otherwise let it be </span>\(\mathsf{NoteSym}\)<span class="verbatim">.</span></p>
+</blockquote>
+<p>These changes apply in the same way to Mainnet and Testnet.</p>
+<p class="note">TODO: Specify the handling of the <code>ephemeralKey</code> field.</p>
+</section>
+</section>
+
+<section id="deployment">
+<h2>Deployment</h2>
+<p>The proposal is to deploy this ZIP with the next change of the transaction version. The assumption is that this next version is v6 <a class="ref" href="#zip-0230">[zip-0230]</a>.</p>
+</section>
+
+<section id="reference-implementation">
+<h2>Reference implementation</h2>
+<p>TBD.</p>
+</section>
+
+<section id="acknowledgements">
+<h2>Acknowledgements</h2>
+<p>The author thanks Jack Grigg and Kris Nuttycombe for the discussions that led to the submission of this ZIP.</p>
+</section>
+
+<section id="references" class="verbatim">
+<h2>References</h2>
+<dl class="refs">
+<dt id="BCP14">[BCP14]</dt>
+<dd><a href="https://www.rfc-editor.org/info/bcp14">Information on BCP 14 — "RFC 2119: Key words for use in RFCs to Indicate Requirement Levels" and "RFC 8174: Ambiguity of Uppercase vs Lowercase in RFC 2119 Key Words"</a></dd>
+<dt id="protocol">[protocol]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf">Zcash Protocol Specification, Version 2025.6.2 or later [NU6.1]</a></dd>
+<dt id="protocol-networks">[protocol-networks]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#networks">Zcash Protocol Specification, Version 2025.6.2 [NU6.1]. Section 3.12: Mainnet and Testnet</a></dd>
+<dt id="zip-0200">[zip-0200]</dt>
+<dd><a href="zip-0200.html">ZIP 200: Network Upgrade Mechanism</a></dd>
+<dt id="zip-0212">[zip-0212]</dt>
+<dd><a href="zip-0212.html">ZIP 212: Allow Recipient to Derive Ephemeral Secret from Note Plaintext</a></dd>
+<dt id="zip-0213">[zip-0213]</dt>
+<dd><a href="zip-0213.html">ZIP 213: Shielded Coinbase</a></dd>
+<dt id="zip-0230">[zip-0230]</dt>
+<dd><a href="zip-0230.html">ZIP 230: Version 6 Transaction Format</a></dd>
+</dl>
+</section>
+</main>
+<footer>
+<p>Applied Zcash is a community site. Anyone can propose a change. The <a href="https://github.com/appliedzcash/appliedzcash.com">source</a> is on GitHub.</p>
+<p class="licenses">This page is unofficial. It has the license of its source document: <a href="LICENSES.txt">licenses</a>. Code: <a href="https://github.com/appliedzcash/appliedzcash.com/blob/main/LICENSE">0BSD</a>.</p>
+</footer>
+</body>
+</html>

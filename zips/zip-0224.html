@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="ste-source" content="zips/zip-0224.rst@c41951cc43">
+<title>ZIP 224: Orchard Shielded Protocol (STE) | Applied Zcash</title>
+<meta name="description" content="ZIP 224: Orchard Shielded Protocol, in Simplified Technical English. This page is an unofficial version. The source document is the normative text.">
+<link rel="canonical" href="https://appliedzcash.com/zips/zip-0224.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Applied Zcash">
+<meta property="og:title" content="ZIP 224: Orchard Shielded Protocol (STE)">
+<meta property="og:description" content="ZIP 224: Orchard Shielded Protocol, in Simplified Technical English. This page is an unofficial version. The source document is the normative text.">
+<meta property="og:url" content="https://appliedzcash.com/zips/zip-0224.html">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:image" content="https://appliedzcash.com/images/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Applied Zcash: build apps on Zcash">
+<meta name="twitter:image:alt" content="Applied Zcash: build apps on Zcash">
+<meta name="theme-color" content="#f6f4ee" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0f1011" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="../images/mark.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../images/apple-touch-icon.png">
+<link rel="stylesheet" href="katex/katex.min.css">
+<script defer src="katex/katex.min.js"></script>
+<script defer src="katex/auto-render.min.js" onload="renderMathInElement(document.body);"></script>
+<script defer src="context.js"></script>
+<link rel="preload" href="../fonts/source-serif-4.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../styles/main.css">
+<script type="module" src="../scripts/site.js"></script>
+</head>
+<body class="ste">
+<a class="skip" href="#main">Go to the content</a>
+<header>
+<a class="site-name" href="../"><svg class="mark" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="1.75" /><circle cx="15.25" cy="15.25" r="2.75" /></svg>Applied Zcash</a>
+<nav><a href="../basics/">Basics</a> <a href="../patterns/">Patterns</a> <a href="../wishlist/">Wishlist</a> <a href="https://github.com/appliedzcash/appliedzcash.com">GitHub</a></nav>
+</header>
+<main id="main">
+<nav aria-label="Breadcrumb">
+<a href="../reference/">Reference</a> / <a href="index.html">ZIPs in Simplified Technical English</a>
+</nav>
+<p class="ste-note">This page is an unofficial Simplified Technical English version of ZIP 224. The <a href="https://zips.z.cash/zip-0224">source ZIP</a> is the normative text. Read the <a href="rules.html">writing rules</a> to understand the marked words.</p>
+
+<h1>ZIP 224: Orchard Shielded Protocol</h1>
+
+<pre>ZIP: 224
+Title: Orchard Shielded Protocol
+Owners: Daira-Emma Hopwood &lt;daira@jacaranda.org&gt;
+        Jack Grigg &lt;thestr4d@gmail.com&gt;
+        Sean Bowe &lt;ewillbefull@gmail.com&gt;
+        Kris Nuttycombe &lt;kris@nutty.land&gt;
+Original-Authors: Ying Tong Lai
+Status: Final
+Category: Consensus
+Created: 2021-02-27
+License: MIT
+Discussions-To: &lt;https://github.com/zcash/zips/issues/435&gt;</pre>
+
+<section id="terminology">
+<h2>Terminology</h2>
+<p>On this page, STE words are in the place of the BCP 14 key words of the source. Refer to the <a href="rules.html#keywords">key word table</a>.</p>
+<p>The terms "Testnet" and "Mainnet" have the meaning in Section 3.12 of the Zcash Protocol Specification <a class="ref" href="#protocol-networks">[protocol-networks]</a>.</p>
+</section>
+
+<section id="abstract">
+<h2>Abstract</h2>
+<p>In this document, we propose the Orchard shielded protocol. The definition of a new shielded pool is in this protocol. The pool has spending keys and payment addresses that are suitable for future scalability improvements.</p>
+</section>
+
+<section id="motivation">
+<h2>Motivation</h2>
+<p>At this time, Zcash has two active shielded protocols and associated shielded pools:</p>
+<ul>
+<li>The Sprout shielded protocol is based on the Zerocash paper, with improvements and security fixes <a class="ref" href="#protocol-differences">[protocol-differences]</a>. As of February 2021, it is a "closing" shielded pool. Nobody can send new ZEC into it.</li>
+<li>The Sapling shielded protocol has many improvements to functionality, and its performance is better by orders of magnitude. As of February 2021, it is the "active" shielded pool.</li>
+</ul>
+<p>Both of these shielded protocols have two issues:</p>
+<ul>
+<li>Sprout and Sapling are incompatible with known efficient scalability techniques. A cycle of elliptic curves is necessary for recursive zero-knowledge proofs that are suitable for deployment in a block chain like Zcash. A recursive proof is a proof that includes the verification of an earlier instance of itself along with new state. Elliptic curves are not used in the Sprout protocol. Thus it is inherently inefficient to implement the Sprout protocol inside a circuit. Curves are used in the Sapling protocol, but no known way exists to construct an efficient curve cycle (or a path to one) for these curves.</li>
+<li>The Sprout and Sapling circuits are implemented with a proving system (Groth16). A "trusted setup" is necessary for this proving system. The circuit parameters are a Structured Reference String (SRS) with hidden structure. If the hidden structure is known, it can be used to create fake proofs and thus counterfeit funds. In practice, the parameters are generated with a multiparty computation (MPC). If at least one participant was honest and not compromised, the hidden structure is unrecoverable. The MPCs themselves improved over the years. Zcash had 6 participants in the Sprout MPC, and approximately 90 per round in the Sapling MPC two years later <a class="ref" href="#zcash-paramgen">[zcash-paramgen]</a>. But the generation of these parameters is still a point of risk within the protocol. For example, the original proving system for the Sprout circuit (BCTV14) had a bug. Because of this bug, the Sprout shielded protocol was vulnerable to counterfeiting <a class="ref" href="#bctv14-vuln">[bctv14-vuln]</a>. To resolve this vulnerability, it was necessary to change the proving system and run a new MPC.</li>
+</ul>
+<p>Thus we want to deploy a new shielded protocol. The protocol has a design around a curve cycle. Its proving system is suitable for recursion, and an SRS is not necessary.</p>
+</section>
+
+<section id="specification">
+<h2>Specification</h2>
+<p>The Orchard protocol <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be implemented as specified in the Zcash Protocol Specification <a class="ref" href="#protocol-orchard">[protocol-orchard]</a>.</p>
+<p>The design of the Orchard protocol is largely the same as the design of the Sapling protocol. Thus we give here a list of differences. The list has references to their normative specifications and to the associated design rationale.</p>
+
+<section id="curves">
+<h3>Curves</h3>
+<p>In the Orchard protocol, the Pallas / Vesta curve cycle is in the place of BLS12-381 and its embedded curve Jubjub:</p>
+<ul>
+<li>Pallas is the "application curve". The Orchard protocol itself is implemented on this curve (compare Jubjub).</li>
+<li>Vesta is the "circuit curve". Its scalar field is the base field of Pallas. This field is the "word" type. The circuit is implemented over this type (compare BLS12-381).</li>
+</ul>
+<aside class="context">
+<p class="context-label">Context</p>
+<p>Pallas and Vesta are short Weierstrass curves of prime order, and Jubjub is a complete twisted Edwards curve. In the Orchard circuit, the prover calculates Sinsemilla with incomplete addition on Pallas. In an exceptional case of this addition, the prover can control the output. But from such a case, a prover can calculate a discrete logarithm relation on Pallas, and this calculation is assumed to be infeasible.</p>
+<p class="context-src verbatim">From: <a href="https://www.youtube.com/watch?v=rUMVoXjrUBk">Zcash Brasil, Protocol Study #5: Merkle Trees and How the Chain Remembers</a></p>
+</aside>
+<p>We use the "simplified SWU" algorithm to define an infallible \(\mathsf{GroupHash}\). This is in the place of the fallible BLAKE2s-based mechanism of Sapling. The intention is to follow (version 10 of) the IETF hash-to-curve Internet Draft <a class="ref" href="#ietf-hash-to-curve">[ietf-hash-to-curve]</a>. But the protocol specification has precedence if a discrepancy exists.</p>
+<p>The curve cycle is an explicit design choice. In this ZIP, only half of the cycle is in use (Pallas is an embedded curve of Vesta). Future protocol updates are expected to use the full cycle.</p>
+<ul>
+<li>Curve specifications: <a class="ref" href="#protocol-pallasandvesta">[protocol-pallasandvesta]</a></li>
+<li>\(\mathsf{GroupHash}\): <a class="ref" href="#protocol-concretegrouphashpallasandvesta">[protocol-concretegrouphashpallasandvesta]</a></li>
+<li>Supporting evidence: <a class="ref" href="#pasta-evidence">[pasta-evidence]</a></li>
+</ul>
+</section>
+
+<section id="proving-system">
+<h3>Proving system</h3>
+<p>The proving system of Orchard is Halo 2 <a class="ref" href="#halo2-proving-system">[halo2-proving-system]</a>, with the PLONKish arithmetization <a class="ref" href="#halo2-arithmetization">[halo2-arithmetization]</a>. These are in the place of Groth16 and R1CS.</p>
+<aside class="context">
+<p class="context-label">Context</p>
+<p>Halo 2 has no trusted setup, so Orchard has no multiparty computation for its parameters. The halo2 library generates the parameters for a circuit implementation on the fly, and parameter files are unnecessary.</p>
+<p class="context-src verbatim">From: <a href="https://www.youtube.com/watch?v=rcCHNY6A6zo">Zcash Brasil, Protocol Study #6: Proving Without Revealing</a></p>
+</aside>
+<p>The support of Halo 2 for recursive proofs is not used in this ZIP. Future protocol updates are expected to use this support.</p>
+</section>
+
+<section id="circuit">
+<h3>Circuit</h3>
+<p>Orchard has a single circuit for both spends and outputs, similar to Sprout. An "action" contains both a single (possibly dummy) note that is spent, and a single (possibly dummy) note that is created.</p>
+<aside class="context">
+<p class="context-label">Context</p>
+<p>In Sapling, a Spend and an Output have different statements and different proofs. An Orchard Action has the function of one Spend and one Output, with one statement. Only the number of Actions is visible in the transaction. The numbers of real spent notes and real created notes stay hidden, because each Action can contain a dummy note.</p>
+<p class="context-src verbatim">From: <a href="https://www.youtube.com/watch?v=ZmA57p318rI">Zcash Brasil, Protocol Study #4: Transactions Unpacked</a></p>
+</aside>
+<aside class="context">
+<p class="context-label">Context</p>
+<p>A dummy spent note has the value 0, and the wallet makes it with a random spending key. The wallet also supplies a dummy Merkle path for this note. In the Action statement, the Merkle path check applies only to a note with a nonzero value.</p>
+<p class="context-src verbatim">From: <a href="https://www.youtube.com/watch?v=cFwhlhIxQek">Zcash Brasil, Protocol Study #7: Sending, Receiving, and Scanning</a></p>
+</aside>
+<p>An Orchard transaction contains a "bundle" of actions, and a single Halo 2 proof. This proof applies to all of the actions in the bundle.</p>
+<ul>
+<li>Action description: <a class="ref" href="#protocol-actions">[protocol-actions]</a></li>
+<li>Circuit statement: <a class="ref" href="#protocol-actionstatement">[protocol-actionstatement]</a></li>
+<li>Design rationale: <a class="ref" href="#orchard-actions">[orchard-actions]</a></li>
+</ul>
+<aside class="context">
+<p class="context-label">Context</p>
+<p>The pre-NU6.2 Orchard Action circuit had a soundness bug in its variable-base scalar multiplication gadget, with a risk of balance violation. The bug was in the circuit implementation, and the specified Action statement was correct. The corrected circuit was deployed at NU6.2 with a different verifying key. A verifier checks a proof from before NU6.2 only with the old key, and a later proof only with the corrected key.</p>
+<p class="context-src verbatim">From: <a href="https://www.youtube.com/watch?v=rcCHNY6A6zo">Zcash Brasil, Protocol Study #6: Proving Without Revealing</a></p>
+</aside>
+</section>
+
+<section id="commitments">
+<h3>Commitments</h3>
+<p>The Orchard protocol has commitment schemes that are equivalent to Sapling. For non-homomorphic commitments, Orchard has the PLONKish-efficient Sinsemilla in the place of Bowe–Hopwood Pedersen hashes.</p>
+<ul>
+<li>Sinsemilla hash function: <a class="ref" href="#protocol-concretesinsemillahash">[protocol-concretesinsemillahash]</a></li>
+<li>Sinsemilla commitments: <a class="ref" href="#protocol-concretesinsemillacommit">[protocol-concretesinsemillacommit]</a></li>
+<li>Design rationale: <a class="ref" href="#orchard-commitments">[orchard-commitments]</a></li>
+</ul>
+</section>
+
+<section id="commitment-tree">
+<h3>Commitment tree</h3>
+<p>Orchard has a commitment tree structure that is identical to Sapling, except that we instantiate it with Sinsemilla instead of a Bowe–Hopwood Pedersen hash.</p>
+<aside class="context">
+<p class="context-label">Context</p>
+<p>In Sapling and Orchard, the hash input of each internal node contains the layer number, for domain separation between layers. An unused leaf has a fixed value: 1 for Sapling and 2 for Orchard. This value is outside the range of the Sapling and Orchard note commitment functions. For Sprout, the unused leaf value is a sequence of zero bits, and it is assumed infeasible to find a note with this commitment.</p>
+<p class="context-src verbatim">From: <a href="https://www.youtube.com/watch?v=rUMVoXjrUBk">Zcash Brasil, Protocol Study #5: Merkle Trees and How the Chain Remembers</a></p>
+</aside>
+<ul>
+<li>Design rationale and considered alternatives: <a class="ref" href="#orchard-tree">[orchard-tree]</a></li>
+</ul>
+</section>
+
+<section id="keys-and-addresses">
+<h3>Keys and addresses</h3>
+<p>Orchard keys and payment addresses are structurally similar to Sapling, with these changes:</p>
+<ul>
+<li>The proof authorizing key is removed, and \(\mathsf{nk}\) is now a field element.</li>
+<li>\(\mathsf{ivk}\) is calculated as a Sinsemilla commitment instead of a BLAKE2s output. The full viewing key has an additional component, \(\mathsf{rivk}\). This component is the randomizer for this commitment.</li>
+<li>\(\mathsf{ovk}\) is derived from \(\mathsf{fvk}\), instead of being a component of the spending key.</li>
+<li>Now, the result of each diversifier is a valid payment address.</li>
+</ul>
+<aside class="context">
+<p class="context-label">Context</p>
+<p>In Sprout, the JoinSplit statement contains the spend authority check, so the prover uses the spending key. Sapling has a separate spend authorization signature, so a hardware wallet can authorize a spend and a different party can make the proof. In Sapling, the proving party uses the proof authorizing key \((\mathsf{ak}, \mathsf{nsk})\), and in Orchard it uses \(\mathsf{ak}\) and \(\mathsf{nk}\). With \(\mathsf{ak}\) and \(\mathsf{nk}\), the proving party can recognize the spent and received notes of the spender.</p>
+<p class="context-src verbatim">From: <a href="https://www.youtube.com/watch?v=gLqT_0B4tSU">Zcash Brasil, Protocol Walkthrough §1.1–1.2</a></p>
+</aside>
+<aside class="context">
+<p class="context-label">Context</p>
+<p>A diversified base is a group hash of the diversifier, so its discrete logarithm relative to other generators is unknown. In Sapling, the group hash output is \(\bot\) for some diversifiers, and the wallet then selects a different diversifier. In Orchard, the group hash output is always a point, and a fixed point is used in the place of the identity point. The unlinkability of diversified addresses depends on the Decisional Diffie-Hellman assumption.</p>
+<p class="context-src verbatim">From: <a href="https://www.youtube.com/watch?v=-3LaLTL4RFY">Zcash Brasil, Protocol Study #9: Hashes, Curves and PRFs</a>; <a href="https://www.youtube.com/watch?v=DcmdZw9yyFg">Zcash Brasil, Protocol Study #3: Notes, commitments and nullifiers</a></p>
+</aside>
+<p>No Bech32 encoding is defined for an individual Orchard item of these types:</p>
+<ul>
+<li>A shielded payment address.</li>
+<li>An incoming viewing key.</li>
+<li>A full viewing key.</li>
+</ul>
+<p>Instead we define unified payment addresses and viewing keys in <a class="ref" href="#zip-0316">[zip-0316]</a>. Orchard spending keys are encoded with Bech32m as specified in <a class="ref" href="#protocol-orchardspendingkeyencoding">[protocol-orchardspendingkeyencoding]</a>.</p>
+<p>Orchard keys <span class="kw" data-bcp14="may" tabindex="0">can</span> be derived in a hierarchical deterministic (HD) manner. We do not adapt the Sapling HD mechanism from ZIP 32 to Orchard. Instead, we define a hardened-only derivation mechanism (similar to Sprout).</p>
+<ul>
+<li>Key components diagram: <a class="ref" href="#protocol-addressesandkeys">[protocol-addressesandkeys]</a></li>
+<li>Key components specification: <a class="ref" href="#protocol-orchardkeycomponents">[protocol-orchardkeycomponents]</a></li>
+<li>Encodings: <a class="ref" href="#protocol-orchardpaymentaddrencoding">[protocol-orchardpaymentaddrencoding]</a> <a class="ref" href="#protocol-orchardinviewingkeyencoding">[protocol-orchardinviewingkeyencoding]</a> <a class="ref" href="#protocol-orchardfullviewingkeyencoding">[protocol-orchardfullviewingkeyencoding]</a> <a class="ref" href="#protocol-orchardspendingkeyencoding">[protocol-orchardspendingkeyencoding]</a></li>
+<li>HD key derivation specification: <a class="ref" href="#zip-0032">[zip-0032]</a></li>
+<li>Design rationale: <a class="ref" href="#orchard-keys">[orchard-keys]</a></li>
+</ul>
+</section>
+
+<section id="notes">
+<h3>Notes</h3>
+<p>Orchard notes have the structure \((addr, v, \text{ρ}, \text{φ}, \mathsf{rcm})\). \(\text{ρ}\) is set to the nullifier of the spent note in the same action. Thus \(\text{ρ}\) is unique. \(\text{φ}\) and \(\mathsf{rcm}\) are derived from a random seed (as with Sapling after ZIP 212 <a class="ref" href="#zip-0212">[zip-0212]</a>).</p>
+<ul>
+<li>Orchard notes: <a class="ref" href="#protocol-notes">[protocol-notes]</a></li>
+</ul>
+<aside class="context">
+<p class="context-label">Context</p>
+<p>Nodes reject a repeated nullifier, so the nullifier of the spent note is unique. Thus the uniqueness of \(\text{ρ}\) is a consensus property and is independent of cryptographic assumptions. In Sapling, the wallet calculates \(\text{ρ}\) from the note commitment and the note position in the tree. Thus a Sapling wallet can calculate a nullifier only after a block includes the note.</p>
+<p class="context-src verbatim">From: <a href="https://www.youtube.com/watch?v=q-AS5IpnycU">Zcash Brasil, Protocol Study #3.5: Notes, commitments and nullifiers</a></p>
+</aside>
+</section>
+
+<section id="nullifiers">
+<h3>Nullifiers</h3>
+<p>Nullifiers for Orchard notes are calculated as:</p>
+<p>\(\mathsf{nf} = [F_{\mathsf{nk}}(\text{ρ}) + \text{φ} \pmod{p}] \,\mathcal{G} + \mathsf{cm}\)</p>
+<p>In this expression, \(F\) is instantiated with Poseidon, and \(\mathcal{G}\) is a fixed independent base.</p>
+<ul>
+<li>Poseidon: <a class="ref" href="#protocol-poseidonhash">[protocol-poseidonhash]</a></li>
+<li>Design rationale and considered alternatives: <a class="ref" href="#orchard-nullifiers">[orchard-nullifiers]</a></li>
+</ul>
+<aside class="context">
+<p class="context-label">Context</p>
+<p>The Sapling nullifier PRF is BLAKE2s, and the Orchard nullifier PRF is Poseidon. Poseidon is defined over the Pallas base field. This field is also the word type of the Orchard circuit. Primitives that are efficient in the Orchard arithmetization are one motivation of this ZIP (refer to Additional Rationale).</p>
+<p class="context-src verbatim">From: <a href="https://www.youtube.com/watch?v=Mujr-zvg6cw">Zcash Brasil, Protocol Study #9: Hashes, Curves and PRFs, Part 2</a></p>
+</aside>
+</section>
+
+<section id="signatures">
+<h3>Signatures</h3>
+<p>The signature scheme of Orchard is RedPallas (RedDSA instantiated with the Pallas curve). It is in the place of RedJubjub of Sapling (RedDSA instantiated with the Jubjub curve).</p>
+<ul>
+<li>RedPallas: <a class="ref" href="#protocol-concretereddsa">[protocol-concretereddsa]</a></li>
+</ul>
+</section>
+</section>
+
+<section id="additional-rationale">
+<h2>Additional Rationale</h2>
+<p>The primary motivator for the proposal of a new shielded protocol and pool is the necessity to migrate spend authority to a recursion-friendly curve. Spend authority in the Sapling shielded pool is rooted in the Jubjub curve. But no known way exists to construct an efficient curve cycle (or a path to one) from either Jubjub or BLS12-381.</p>
+<p>Recursion-friendliness is a design goal, but we do not propose a recursive protocol in this ZIP. To deploy an entire scaling solution in a single network upgrade is a risky endeavour with a lot of moving parts. We focus only on the components that make a recursive protocol possible (namely the curve cycle and the proving system). Thus we can start the migration of value to a scalable protocol before we deploy the scalable protocol itself.</p>
+<p>The remainder of the changes that we make relative to Sapling have two motivations. The first is to simplify the Sapling protocol (and fix deficiencies). The second is to use protocol primitives that are more efficient in the UltraPLONK arithmetization.</p>
+</section>
+
+<section id="security-and-privacy-considerations">
+<h2>Security and Privacy Considerations</h2>
+<p>In this ZIP, we define a new shielded pool. As with Sapling, in the Orchard protocol only Orchard notes can be spent. The movement of ZEC into or out of the Orchard pool occurs through the \(\mathsf{valueBalanceOrchard}\) transaction field. This has the following considerations:</p>
+<ul>
+<li>The Orchard pool is a separate anonymity set from the Sprout and Sapling pools. The new pool starts with zero notes (as Sapling did at its deployment). But with transactions within Orchard, the size of the anonymity set increases more rapidly than with Sapling, because of the arity-hiding nature of Orchard actions.</li>
+<li>A "transparent turnstile" is created by the \(\mathsf{valueBalanceOrchard}\) field. This turnstile, combined with the consensus checks that the balance of each pool cannot be negative, has two effects. Potential counterfeiting bugs in the Orchard protocol or implementation stay within the Orchard pool. Similarly, potential counterfeiting bugs in existing shielded pools cannot cause inflation of the Orchard pool.</li>
+<li>If a sender spends funds in the Orchard pool to a non-Orchard address, the value of the transaction is revealed. This is a necessary side-effect of the transparent turnstile. But this side-effect can be mitigated if the majority of shielded activity is migrated to the Orchard pool and these transactions become a minority. <span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> wallets convey within their transaction creation UX that amounts are revealed in these situations.
+<ul>
+<li><span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> wallets take steps to migrate their user bases to store funds uniformly within the Orchard pool. Best practices for wallet handling of multiple pools are in a later ZIP <a class="ref" href="#zip-0315">[zip-0315]</a>.</li>
+</ul>
+</li>
+</ul>
+</section>
+
+<section id="test-vectors">
+<h2>Test Vectors</h2>
+<ul>
+<li><a href="https://github.com/zcash-hackworks/zcash-test-vectors/pull/14">https://github.com/zcash-hackworks/zcash-test-vectors/pull/14</a></li>
+</ul>
+</section>
+
+<section id="reference-implementation">
+<h2>Reference Implementation</h2>
+<ul>
+<li><a href="https://github.com/zcash/halo2">https://github.com/zcash/halo2</a></li>
+<li><a href="https://github.com/zcash/orchard">https://github.com/zcash/orchard</a></li>
+</ul>
+</section>
+
+<section id="deployment">
+<h2>Deployment</h2>
+<p>This ZIP is proposed to activate with Network Upgrade 5.</p>
+</section>
+
+<section id="references" class="verbatim">
+<h2>References</h2>
+<dl class="refs">
+<dt id="BCP14">[BCP14]</dt>
+<dd><a href="https://www.rfc-editor.org/info/bcp14">Information on BCP 14 — "RFC 2119: Key words for use in RFCs to Indicate Requirement Levels" and "RFC 8174: Ambiguity of Uppercase vs Lowercase in RFC 2119 Key Words"</a></dd>
+<dt id="zcash-paramgen">[zcash-paramgen]</dt>
+<dd><a href="https://z.cash/technology/paramgen/">Parameter Generation</a></dd>
+<dt id="bctv14-vuln">[bctv14-vuln]</dt>
+<dd><a href="https://electriccoin.co/blog/zcash-counterfeiting-vulnerability-successfully-remediated/">Zcash Counterfeiting Vulnerability Successfully Remediated</a></dd>
+<dt id="protocol-orchard">[protocol-orchard]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf">Zcash Protocol Specification, Version 2021.2.16 or later [NU5 proposal]</a></dd>
+<dt id="protocol-networks">[protocol-networks]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#networks">Zcash Protocol Specification, Version 2021.2.16 [NU5 proposal]. Section 3.12: Mainnet and Testnet</a></dd>
+<dt id="protocol-addressesandkeys">[protocol-addressesandkeys]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#addressesandkeys">Zcash Protocol Specification, Version 2021.2.16 [NU5 proposal]. Section 3.1: Payment Addresses and Keys</a></dd>
+<dt id="protocol-notes">[protocol-notes]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#notes">Zcash Protocol Specification, Version 2021.2.16 [NU5 proposal]. Section 3.2: Notes</a></dd>
+<dt id="protocol-actions">[protocol-actions]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#actions">Zcash Protocol Specification, Version 2021.2.16 [NU5 proposal]. Section 3.7: Action Transfers and their Descriptions</a></dd>
+<dt id="protocol-actionstatement">[protocol-actionstatement]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#actionstatement">Zcash Protocol Specification, Version 2021.2.16 [NU5 proposal]. Section 4.17.4: Action Statement (Orchard)</a></dd>
+<dt id="protocol-orchardkeycomponents">[protocol-orchardkeycomponents]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#orchardkeycomponents">Zcash Protocol Specification, Version 2021.2.16 [NU5 proposal]. Section 4.2.3: Orchard Key Components</a></dd>
+<dt id="protocol-concretesinsemillahash">[protocol-concretesinsemillahash]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#concretesinsemillahash">Zcash Protocol Specification, Version 2021.2.16 [NU5 proposal]. Section 5.4.1.9: Sinsemilla Hash Function</a></dd>
+<dt id="protocol-poseidonhash">[protocol-poseidonhash]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#poseidonhash">Zcash Protocol Specification, Version 2021.2.16 [NU5 proposal]. Section 5.4.1.10: PoseidonHash Function</a></dd>
+<dt id="protocol-concretereddsa">[protocol-concretereddsa]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#concretereddsa">Zcash Protocol Specification, Version 2021.2.16 [NU5 proposal]. Section 5.4.7: RedDSA, RedJubjub, and RedPallas</a></dd>
+<dt id="protocol-concretesinsemillacommit">[protocol-concretesinsemillacommit]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#concretesinsemillacommit">Zcash Protocol Specification, Version 2021.2.16 [NU5 proposal]. Section 5.4.8.4: Sinsemilla commitments</a></dd>
+<dt id="protocol-pallasandvesta">[protocol-pallasandvesta]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#pallasandvesta">Zcash Protocol Specification, Version 2021.2.16 [NU5 proposal]. Section 5.4.9.6: Pallas and Vesta</a></dd>
+<dt id="protocol-concretegrouphashpallasandvesta">[protocol-concretegrouphashpallasandvesta]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#concretegrouphashpallasandvesta">Zcash Protocol Specification, Version 2021.2.16 [NU5 proposal]. Section 5.4.9.8: Group Hash into Pallas and Vesta</a></dd>
+<dt id="protocol-orchardpaymentaddrencoding">[protocol-orchardpaymentaddrencoding]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#orchardpaymentaddrencoding">Zcash Protocol Specification, Version 2021.2.16 [NU5 proposal]. Section 5.6.4.2: Orchard Raw Payment Addresses</a></dd>
+<dt id="protocol-orchardinviewingkeyencoding">[protocol-orchardinviewingkeyencoding]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#orchardinviewingkeyencoding">Zcash Protocol Specification, Version 2021.2.16 [NU5 proposal]. Section 5.6.4.3: Orchard Raw Incoming Viewing Keys</a></dd>
+<dt id="protocol-orchardfullviewingkeyencoding">[protocol-orchardfullviewingkeyencoding]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#orchardfullviewingkeyencoding">Zcash Protocol Specification, Version 2021.2.16 [NU5 proposal]. Section 5.6.4.4: Orchard Raw Full Viewing Keys</a></dd>
+<dt id="protocol-orchardspendingkeyencoding">[protocol-orchardspendingkeyencoding]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#orchardspendingkeyencoding">Zcash Protocol Specification, Version 2021.2.16 [NU5 proposal]. Section 5.6.4.5: Orchard Spending Keys</a></dd>
+<dt id="protocol-differences">[protocol-differences]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#differences">Zcash Protocol Specification, Version 2021.2.16. Section 8: Differences from the Zerocash paper</a></dd>
+<dt id="halo2-arithmetization">[halo2-arithmetization]</dt>
+<dd><a href="https://zcash.github.io/halo2/concepts/arithmetization.html">The halo2 Book: 1.2 PLONKish Arithmetization</a></dd>
+<dt id="halo2-proving-system">[halo2-proving-system]</dt>
+<dd><a href="https://zcash.github.io/halo2/design/proving-system.html">The halo2 Book: 3.1. Proving system</a></dd>
+<dt id="orchard-keys">[orchard-keys]</dt>
+<dd><a href="https://zcash.github.io/orchard/design/keys.html">The Orchard Book: 3.1. Keys and addresses</a></dd>
+<dt id="orchard-actions">[orchard-actions]</dt>
+<dd><a href="https://zcash.github.io/orchard/design/actions.html">The Orchard Book: 3.2. Actions</a></dd>
+<dt id="orchard-commitments">[orchard-commitments]</dt>
+<dd><a href="https://zcash.github.io/orchard/design/commitments.html">The Orchard Book: 3.3. Commitments</a></dd>
+<dt id="orchard-tree">[orchard-tree]</dt>
+<dd><a href="https://zcash.github.io/orchard/design/commitment-tree.html">The Orchard Book: 3.4. Commitment tree</a></dd>
+<dt id="orchard-nullifiers">[orchard-nullifiers]</dt>
+<dd><a href="https://zcash.github.io/orchard/design/nullifiers.html">The Orchard Book: 3.5. Nullifiers</a></dd>
+<dt id="zip-0032">[zip-0032]</dt>
+<dd><a href="zip-0032.html">ZIP 32: Shielded Hierarchical Deterministic Wallets</a></dd>
+<dt id="zip-0212">[zip-0212]</dt>
+<dd><a href="zip-0212.html">ZIP 212: Allow Recipient to Derive Sapling Ephemeral Secret from Note Plaintext</a></dd>
+<dt id="zip-0315">[zip-0315]</dt>
+<dd><a href="zip-0315.html">ZIP 315: Best Practices for Wallet Handling of Multiple Pools</a></dd>
+<dt id="zip-0316">[zip-0316]</dt>
+<dd><a href="zip-0316.html">ZIP 316: Unified Addresses and Unified Viewing Keys</a></dd>
+<dt id="ietf-hash-to-curve">[ietf-hash-to-curve]</dt>
+<dd><a href="https://www.ietf.org/archive/id/draft-irtf-cfrg-hash-to-curve-10.html">draft-irtf-cfrg-hash-to-curve-10: Hashing to Elliptic Curves</a></dd>
+<dt id="pasta-evidence">[pasta-evidence]</dt>
+<dd><a href="https://github.com/zcash/pasta">Pallas/Vesta supporting evidence</a></dd>
+</dl>
+</section>
+</main>
+<footer>
+<p>Applied Zcash is a community site. Anyone can propose a change. The <a href="https://github.com/appliedzcash/appliedzcash.com">source</a> is on GitHub.</p>
+<p class="licenses">This page is unofficial. It has the license of its source document: <a href="LICENSES.txt">licenses</a>. Code: <a href="https://github.com/appliedzcash/appliedzcash.com/blob/main/LICENSE">0BSD</a>.</p>
+</footer>
+</body>
+</html>

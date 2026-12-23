@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="ste-source" content="zips/zip-0202.rst@c41951cc43">
+<title>ZIP 202: Version 3 Transaction Format for Overwinter (STE) | Applied Zcash</title>
+<meta name="description" content="ZIP 202: Version 3 Transaction Format for Overwinter, in Simplified Technical English. This page is an unofficial version. The source document is the normative text.">
+<link rel="canonical" href="https://appliedzcash.com/zips/zip-0202.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Applied Zcash">
+<meta property="og:title" content="ZIP 202: Version 3 Transaction Format for Overwinter (STE)">
+<meta property="og:description" content="ZIP 202: Version 3 Transaction Format for Overwinter, in Simplified Technical English. This page is an unofficial version. The source document is the normative text.">
+<meta property="og:url" content="https://appliedzcash.com/zips/zip-0202.html">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:image" content="https://appliedzcash.com/images/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Applied Zcash: build apps on Zcash">
+<meta name="twitter:image:alt" content="Applied Zcash: build apps on Zcash">
+<meta name="theme-color" content="#f6f4ee" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0f1011" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="../images/mark.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../images/apple-touch-icon.png">
+<link rel="preload" href="../fonts/source-serif-4.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../styles/main.css">
+<script type="module" src="../scripts/site.js"></script>
+</head>
+<body class="ste">
+<a class="skip" href="#main">Go to the content</a>
+<header>
+<a class="site-name" href="../"><svg class="mark" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="1.75" /><circle cx="15.25" cy="15.25" r="2.75" /></svg>Applied Zcash</a>
+<nav><a href="../basics/">Basics</a> <a href="../patterns/">Patterns</a> <a href="../wishlist/">Wishlist</a> <a href="https://github.com/appliedzcash/appliedzcash.com">GitHub</a></nav>
+</header>
+<main id="main">
+<nav aria-label="Breadcrumb">
+<a href="../reference/">Reference</a> / <a href="index.html">ZIPs in Simplified Technical English</a>
+</nav>
+<p class="ste-note">This page is an unofficial Simplified Technical English version of ZIP 202. The <a href="https://zips.z.cash/zip-0202">source ZIP</a> is the normative text. Read the <a href="rules.html">writing rules</a> to understand the marked words.</p>
+
+<h1>ZIP 202: Version 3 Transaction Format for Overwinter</h1>
+
+<pre>ZIP: 202
+Title: Version 3 Transaction Format for Overwinter
+Owners: Daira-Emma Hopwood &lt;daira@jacaranda.org&gt;
+Original-Authors: Simon Liu
+Status: Final
+Category: Consensus
+Created: 2018-01-10
+License: MIT</pre>
+
+<section id="terminology">
+<h2>Terminology</h2>
+<p>On this page, STE words are in the place of the BCP 14 key words of the source. Refer to the <a href="rules.html#keywords">key word table</a>.</p>
+<p>In this document, these terms have the definitions in ZIP 200 <a class="ref" href="#zip-0200">[zip-0200]</a>:</p>
+<ul>
+<li>"consensus branch"</li>
+<li>"network upgrade"</li>
+<li>"consensus rule change"</li>
+</ul>
+<p>In this document, the term "Overwinter" has the definition in ZIP 201 <a class="ref" href="#zip-0201">[zip-0201]</a>.</p>
+</section>
+
+<section id="abstract">
+<h2>Abstract</h2>
+<p>This ZIP contains the definition of a new transaction format. This format is necessary for Network Upgrade Mechanism <a class="ref" href="#zip-0200">[zip-0200]</a> and Transaction Expiry <a class="ref" href="#zip-0203">[zip-0203]</a>.</p>
+</section>
+
+<section id="motivation">
+<h2>Motivation</h2>
+<p>At its launch, Zcash had support for the version 1 transactions of upstream Bitcoin. Zcash also had a definition of a new version 2 transaction format. The version 2 format has additional fields that are necessary for shielded transactions.</p>
+<table>
+<tr><th>Version</th><th>Field</th><th>Description</th><th>Type</th></tr>
+<tr><td>&gt;= 1</td><td><code>version</code></td><td>positive value</td><td><code>int32</code></td></tr>
+<tr><td>&gt;= 1</td><td><code>tx_in_count</code></td><td>variable-length integer</td><td><code>compactSize</code></td></tr>
+<tr><td>&gt;= 1</td><td><code>tx_in</code></td><td>list of inputs</td><td><code>vector</code></td></tr>
+<tr><td>&gt;= 1</td><td><code>tx_out_count</code></td><td>variable-length integer</td><td><code>compactSize</code></td></tr>
+<tr><td>&gt;= 1</td><td><code>tx_out</code></td><td>list of outputs</td><td><code>vector</code></td></tr>
+<tr><td>&gt;= 1</td><td><code>lock_time</code></td><td>block height or timestamp</td><td><code>uint32</code></td></tr>
+<tr><td>&gt;= 2</td><td><code>nJoinSplit</code></td><td>variable-length integer</td><td><code>compactSize</code></td></tr>
+<tr><td>&gt;= 2</td><td><code>vJoinSplit</code></td><td>list of joinsplits</td><td><code>vector</code></td></tr>
+<tr><td>&gt;= 2</td><td><code>joinSplitPubKey</code></td><td>joinsplit_sig public key</td><td>32 bytes</td></tr>
+<tr><td>&gt;= 2</td><td><code>joinSplitSig</code></td><td>signature</td><td>64 bytes</td></tr>
+</table>
+<p>A new transaction format is necessary for these purposes:</p>
+<ul>
+<li>To give support for safe network upgrades, as specified in Network Upgrade Mechanism <a class="ref" href="#zip-0200">[zip-0200]</a>.</li>
+<li>To give replay protection between pre-Overwinter and Overwinter consensus branches during network upgrades.</li>
+<li>To give replay protection between different consensus branches after Overwinter.</li>
+<li>To let a consensus branch have support for more than one transaction version format.</li>
+<li>To make sure that parsers parse transaction formats uniquely across parallel consensus branches.</li>
+<li>To give support for transaction expiry <a class="ref" href="#zip-0203">[zip-0203]</a>.</li>
+</ul>
+</section>
+
+<section id="specification">
+<h2>Specification</h2>
+
+<section id="transaction-format-version-3">
+<h3>Transaction format version 3</h3>
+<p>There is a new version 3 transaction format for Overwinter.</p>
+<p>The version 3 format is different from the version 2 format in these ways:</p>
+<ul>
+<li>The header (the first four bytes, little-endian encoded):
+<ul>
+<li><code>fOverwintered</code> flag: bit 31, <span class="kw" data-bcp14="must" tabindex="0">must</span> be set</li>
+<li><code>nVersion</code>: bits 30-0, positive integer</li>
+</ul>
+</li>
+<li><code>nVersionGroupId</code></li>
+<li><code>nExpiryHeight</code></li>
+</ul>
+<table>
+<tr><th>Version</th><th>Field</th><th>Description</th><th>Type</th></tr>
+<tr><td>&gt;= 3</td><td>header</td><td>contains:
+<ul>
+<li><code>fOverwintered</code> flag (bit 31, always set)</li>
+<li><code>nVersion</code> (bits 30-0)</li>
+</ul>
+</td><td><code>uint32</code></td></tr>
+<tr><td>&gt;= 3</td><td><code>nVersionGroupId</code></td><td>version group ID (not zero)</td><td><code>uint32</code></td></tr>
+<tr><td>&gt;= 1</td><td><code>tx_in_count</code></td><td>variable-length integer</td><td><code>compactSize</code></td></tr>
+<tr><td>&gt;= 1</td><td><code>tx_in</code></td><td>list of inputs</td><td><code>vector</code></td></tr>
+<tr><td>&gt;= 1</td><td><code>tx_out_count</code></td><td>variable-length integer</td><td><code>compactSize</code></td></tr>
+<tr><td>&gt;= 1</td><td><code>tx_out</code></td><td>list of outputs</td><td><code>vector</code></td></tr>
+<tr><td>&gt;= 1</td><td><code>lock_time</code></td><td>block height or timestamp</td><td><code>uint32</code></td></tr>
+<tr><td>&gt;= 3</td><td><code>expiryHeight</code></td><td>block height</td><td><code>uint32</code></td></tr>
+<tr><td>&gt;= 2</td><td><code>nJoinSplit</code></td><td>variable-length integer</td><td><code>compactSize</code></td></tr>
+<tr><td>&gt;= 2</td><td><code>vJoinSplit</code></td><td>list of joinsplits</td><td><code>vector</code></td></tr>
+<tr><td>&gt;= 2</td><td><code>joinSplitPubKey</code></td><td>joinsplit_sig public key</td><td>32 bytes</td></tr>
+<tr><td>&gt;= 2</td><td><code>joinSplitSig</code></td><td>signature</td><td>64 bytes</td></tr>
+</table>
+</section>
+
+<section id="header-field">
+<h3>Header Field</h3>
+<p>The first four bytes of pre-Overwinter transactions and of Overwinter transactions are little-endian encoded.</p>
+<p>Version 1 transaction (txid <a href="https://blockchair.com/zcash/transaction/5c6ba844e1ca1c8083cd53e29971bd82f1f9eea1f86c1763a22dd4ca183ae061">5c6ba844e1ca1c8083cd53e29971bd82f1f9eea1f86c1763a22dd4ca183ae061</a>):</p>
+<ul>
+<li>It starts with the little-endian byte sequence [0x01, 0x00, 0x00, 0x00].</li>
+<li>This sequence is deserialized as a 32-bit signed integer with a decimal value of 1.</li>
+</ul>
+<p>Version 2 transaction (txid <a href="https://blockchair.com/zcash/transaction/4435bf8064e74f01262cb1725fd9b53e600fa285950163fd961bed3a64260d8b">4435bf8064e74f01262cb1725fd9b53e600fa285950163fd961bed3a64260d8b</a>):</p>
+<ul>
+<li>It starts with the little-endian byte sequence [0x02, 0x00, 0x00, 0x00].</li>
+<li>This sequence is deserialized as a 32-bit signed integer with a decimal value of 2.</li>
+</ul>
+<p>For the transaction parsers of Zcash versions before Overwinter, it is necessary that the transaction version number is positive. This is also true for the transaction parsers of most other Bitcoin forks.</p>
+<p>In the version 3 transaction format, the first four bytes of a serialized transaction are the 32-bit header. The header has two fields, as shown in the table above:</p>
+<ul>
+<li>A 1-bit <code>fOverwintered</code> flag. This flag <span class="kw" data-bcp14="must" tabindex="0">must</span> be set.</li>
+<li>A 31-bit unsigned int for the version.</li>
+</ul>
+<p>Pre-Overwinter parsers deserialize these four bytes as a 32-bit signed integer. With two's complement integers, the sign of an integer (positive or negative) depends on its most significant bit. When the Overwinter flag is set, the transaction version is negative. Thus pre-Overwinter parsers reject the transaction as invalid. The result is transaction replay protection between pre-Overwinter implementations and Overwinter implementations.</p>
+<p>The example that follows is for a serialized version 3 transaction.</p>
+<p>Pre-Overwinter parser:</p>
+<ul>
+<li>The data starts with this little-endian byte sequence: [0x03, 0x00, 0x00, 0x80].</li>
+<li>The parser deserializes the data as a 32-bit signed integer.
+<ul>
+<li>The hexadecimal value is 0x80000003 (the most significant bit is set).</li>
+<li>The decimal value is -2147483645.</li>
+</ul>
+</li>
+</ul>
+<p>Pre-Overwinter parsers expect a positive value for the version, such as 1 or 2. Thus they reject the Overwinter transaction as invalid.</p>
+<p>Overwinter parser:</p>
+<ul>
+<li>The data starts with this little-endian byte sequence: [0x03, 0x00, 0x00, 0x80].</li>
+<li>The parser deserializes the data as a 32-bit unsigned integer.
+<ul>
+<li>The binary value is 0b10000000000000000000000000000011.</li>
+</ul>
+</li>
+<li>The parser divides the 32 bits into two fields:
+<ul>
+<li>The <code>fOverwintered</code> flag (bit 31) as a boolean. The parser expects that this flag is set.</li>
+<li>The version (bits 30 - bit 0) as an unsigned integer. The parser expects a decimal value of 3.</li>
+</ul>
+</li>
+</ul>
+<p>Overwinter parsers accept the transaction as valid, because the most significant bit of the header is set. The parser can mask off (unset) the most significant bit to get the transaction version number:</p>
+<pre>0x80000003 &amp; 0x7FFFFFFF = 0x00000003 = 3</pre>
+</section>
+
+<section id="version-group-id">
+<h3>Version Group ID</h3>
+<p>The version group ID is an identifier of type <code>uint32</code>. This identifier is:</p>
+<ul>
+<li>non-zero</li>
+<li>random</li>
+<li>unique</li>
+</ul>
+<p>The version group ID is assigned to a transaction format version, or to a group of soft-forking transaction format versions. With the version group ID, it is easier for nodes to see the difference between consensus branches that have the same version number.</p>
+<p>That is, with this ID, an implementation on one branch of the network does not try to parse transactions intended for a different consensus branch. This is applicable when the transactions have the same format version number but their specifications are different. For example, Zcash and a clone of Zcash can each define a custom v3 transaction format. But each has its own unique version group ID. Thus they can reject v3 transactions that have unknown version group IDs.</p>
+<p>The transaction format is uniquely defined by the combination of the transaction version and the version group ID, <code>nVersion || nVersionGroupId</code>. Thus parsers can reject the transactions that are from outside the chain of the implementation and that they cannot parse.</p>
+<p>For some new transaction versions, a network upgrade is necessary. By convention, the expectation is that a new unique version group ID is assigned to such a transaction version.</p>
+<p>But some new transaction versions can be correctly parsed according to the format of a previous version. That is, such a transaction version only has changes of these types:</p>
+<ul>
+<li>restrictions on the format</li>
+<li>definitions of fields that were reserved before, and that old parsers can safely ignore</li>
+</ul>
+<p>For such a transaction version, the same version group ID <span class="kw" data-bcp14="MAY" tabindex="0">can</span> be used again.</p>
+</section>
+
+<section id="expiry-height">
+<h3>Expiry Height</h3>
+<p>The definition of the expiry height field is in the Transaction Expiry ZIP <a class="ref" href="#zip-0203">[zip-0203]</a>. This field contains a block height. After that block height, the transaction cannot be mined.</p>
+</section>
+
+<section id="transaction-validation">
+<h3>Transaction Validation</h3>
+<p>A valid Overwinter transaction intended for Zcash <span class="kw" data-bcp14="MUST" tabindex="0">must</span> have:</p>
+<ul>
+<li>version number 3; and</li>
+<li>version group ID 0x03C48270; and</li>
+<li>the <code>fOverwintered</code> flag set.</li>
+</ul>
+<p>Overwinter validators <span class="kw" data-bcp14="MUST" tabindex="0">must</span> reject a transaction for a violation of the consensus rules if:</p>
+<ul>
+<li>the <code>fOverwintered</code> flag is not set; or</li>
+<li>the version group ID is unknown; or</li>
+<li>the version number is unknown.</li>
+</ul>
+<p>In the validation of version 3 transactions, the signature validation process from the Transaction Signature Validation for Overwinter ZIP <a class="ref" href="#zip-0143">[zip-0143]</a> <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be used.</p>
+</section>
+</section>
+
+<section id="implementation">
+<h2>Implementation</h2>
+<p>The comments and code samples in this section apply to the reference C++ implementation of Zcash. Other implementations <span class="kw" data-bcp14="may" tabindex="0">can</span> be different.</p>
+
+<section id="transaction-version">
+<h3>Transaction Version</h3>
+<p>The transaction version stays a positive value. On the main Zcash chain, transaction versions continue to be in ascending order, by convention.</p>
+<p>Tests can continue to check that forwards-compatible transaction fields exist. To do this, the tests check the transaction version with comparison operators:</p>
+<pre>if (tx.nVersion &gt;= 2) {
+    for (int js = 0; js &lt; joinsplits; js++) {
+        ...
+    }
+}</pre>
+<p>During serialization or deserialization of v3 transactions, the version group ID <span class="kw" data-bcp14="must" tabindex="0">must</span> also be checked. The reason is that the transaction is possibly intended for a consensus branch that has a different format for its version 3 transaction:</p>
+<pre>if (tx.nVersion == 3 &amp;&amp; tx.nVersionGroupId == OVERWINTER_VERSION_GROUP_ID) {
+    auto expiryHeight = tx.nExpiryHeight;
+}</pre>
+<p>Tests can continue to set the version to zero as an error condition:</p>
+<pre>mtx.nVersion = 0</pre>
+</section>
+
+<section id="overwinter-validation">
+<h3>Overwinter Validation</h3>
+<p>To test if the format of an Overwinter transaction is v3 or not:</p>
+<pre>if (tx.fOverwintered &amp;&amp; tx.nVersion == 3) {
+    // Valid v3 format transaction
+}</pre>
+<p>This is only a test that the format of the transaction agrees with the v3 specification above.</p>
+<p>To test if the format of an Overwinter transaction is v3 and if the transaction itself is intended for the chain of the implementation:</p>
+<pre>if (tx.fOverwintered &amp;&amp;
+    tx.nVersionGroupId == OVERWINTER_VERSION_GROUP_ID) &amp;&amp;
+    tx.nVersion == 3) {
+    // Valid v3 format transaction intended for this client's chain
+}</pre>
+<p>The expectation is that this test that includes <code>nVersionGroupId</code> is only necessary during the creation or deserialization of a transaction. For example, this is when the system receives an external transaction.</p>
+<p>But it is possible that a clone of Zcash uses the same version group ID and passes the conditional.</p>
+<p>In the end, an implementation can find if a transaction is truly intended for its chain or not. To do this, the implementation follows the signature validation process from the Transaction Signature Validation for Overwinter ZIP <a class="ref" href="#zip-0143">[zip-0143]</a>.</p>
+</section>
+</section>
+
+<section id="deployment">
+<h2>Deployment</h2>
+<p>This ZIP is deployed with the Overwinter network upgrade. The proposal for the activation height is in <a class="ref" href="#zip-0201">[zip-0201]</a>.</p>
+</section>
+
+<section id="backwards-compatibility">
+<h2>Backwards compatibility</h2>
+<p>With this ZIP, there is intentionally a change that is known as a "bilateral consensus rule change" <a class="ref" href="#zip-0200">[zip-0200]</a>. This change is between pre-Overwinter implementations and Overwinter-compatible implementations. To use this new transaction format, it is necessary that all network participants upgrade their implementations to a compatible version in the upgrade window. Pre-Overwinter implementations treat Overwinter transactions as invalid.</p>
+<p>After the activation of Overwinter, Overwinter-compatible implementations reject version 1 and version 2 transactions. After that activation, they accept a transaction only if it has a supported transaction version number and a recognized version group ID.</p>
+</section>
+
+<section id="reference-implementation">
+<h2>Reference Implementation</h2>
+<p><a href="https://github.com/zcash/zcash/pull/2925">https://github.com/zcash/zcash/pull/2925</a></p>
+</section>
+
+<section id="references" class="verbatim">
+<h2>References</h2>
+<dl class="refs">
+<dt id="BCP14">[BCP14]</dt>
+<dd><a href="https://www.rfc-editor.org/info/bcp14">Information on BCP 14 — "RFC 2119: Key words for use in RFCs to Indicate Requirement Levels" and "RFC 8174: Ambiguity of Uppercase vs Lowercase in RFC 2119 Key Words"</a></dd>
+<dt id="zip-0143">[zip-0143]</dt>
+<dd><a href="zip-0143.html">ZIP 143: Transaction Signature Validation for Overwinter</a></dd>
+<dt id="zip-0200">[zip-0200]</dt>
+<dd><a href="zip-0200.html">ZIP 200: Network Upgrade Mechanism</a></dd>
+<dt id="zip-0201">[zip-0201]</dt>
+<dd><a href="zip-0201.html">ZIP 201: Network Handshaking for Overwinter</a></dd>
+<dt id="zip-0203">[zip-0203]</dt>
+<dd><a href="zip-0203.html">ZIP 203: Transaction Expiry</a></dd>
+</dl>
+</section>
+</main>
+<footer>
+<p>Applied Zcash is a community site. Anyone can propose a change. The <a href="https://github.com/appliedzcash/appliedzcash.com">source</a> is on GitHub.</p>
+<p class="licenses">This page is unofficial. It has the license of its source document: <a href="LICENSES.txt">licenses</a>. Code: <a href="https://github.com/appliedzcash/appliedzcash.com/blob/main/LICENSE">0BSD</a>.</p>
+</footer>
+</body>
+</html>

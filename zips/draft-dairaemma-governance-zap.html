@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="ste-source" content="zips/draft-dairaemma-governance-zap.md@c41951cc43">
+<title>Zcash Adoption Pool (ZAP) (STE) | Applied Zcash</title>
+<meta name="description" content="Zcash Adoption Pool (ZAP), in Simplified Technical English. This page is an unofficial version. The source document is the normative text.">
+<link rel="canonical" href="https://appliedzcash.com/zips/draft-dairaemma-governance-zap.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Applied Zcash">
+<meta property="og:title" content="Zcash Adoption Pool (ZAP) (STE)">
+<meta property="og:description" content="Zcash Adoption Pool (ZAP), in Simplified Technical English. This page is an unofficial version. The source document is the normative text.">
+<meta property="og:url" content="https://appliedzcash.com/zips/draft-dairaemma-governance-zap.html">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:image" content="https://appliedzcash.com/images/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Applied Zcash: build apps on Zcash">
+<meta name="twitter:image:alt" content="Applied Zcash: build apps on Zcash">
+<meta name="theme-color" content="#f6f4ee" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0f1011" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="../images/mark.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../images/apple-touch-icon.png">
+<link rel="preload" href="../fonts/source-serif-4.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../styles/main.css">
+<script type="module" src="../scripts/site.js"></script>
+</head>
+<body class="ste">
+<a class="skip" href="#main">Go to the content</a>
+<header>
+<a class="site-name" href="../"><svg class="mark" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="1.75" /><circle cx="15.25" cy="15.25" r="2.75" /></svg>Applied Zcash</a>
+<nav><a href="../basics/">Basics</a> <a href="../patterns/">Patterns</a> <a href="../wishlist/">Wishlist</a> <a href="https://github.com/appliedzcash/appliedzcash.com">GitHub</a></nav>
+</header>
+<main id="main">
+<nav aria-label="Breadcrumb">
+<a href="../reference/">Reference</a> / <a href="index.html">ZIPs in Simplified Technical English</a>
+</nav>
+<p class="ste-note">This page is an unofficial Simplified Technical English version of the ZIP draft "Zcash Adoption Pool (ZAP)". The <a href="https://zips.z.cash/draft-dairaemma-governance-zap">source ZIP</a> is the normative text. Read the <a href="rules.html">writing rules</a> to understand the marked words.</p>
+
+<h1>Zcash Adoption Pool (ZAP)</h1>
+
+<pre>ZIP: Unassigned
+Title: Zcash Adoption Pool (ZAP)
+Owners: Daira-Emma Hopwood &lt;daira@jacaranda.org&gt;
+        Violet Rollergirl
+Credits: Blake Benthall (@emersonian)
+         Mylo Bennett
+         Alison Stevenson
+         Arya
+         @vaspholdings
+Status: Draft
+Category: Consensus Process
+Created: 2026-10-30
+License: MIT
+Discussions-To: &lt;https://forum.zcashcommunity.com/t/zcash-adoption-pool-zap/58656&gt;
+Pull-Request: &lt;https://github.com/zcash/zips/pull/1431&gt;</pre>
+
+<section id="terminology">
+<h2>Terminology</h2>
+<p>On this page, STE words are in the place of the BCP 14 key words of the source. Refer to the <a href="rules.html#keywords">key word table</a>.</p>
+<p>The terms "Mainnet" and "Testnet" have the definitions that are in the Zcash protocol specification <a class="ref" href="#protocol-networks">[protocol-networks]</a>.</p>
+<p>These terms have the definitions that are in ZIP 1015 <a class="ref" href="#zip-1015">[zip-1015]</a>:</p>
+<ul>
+<li>"Zcash Community Grants" (or "ZCG")</li>
+<li>"ZCG Committee"</li>
+<li>"Deferred Dev Fund Lockbox"</li>
+</ul>
+<p>The terms "Protocol-defined Ecosystem Funding" and "Coinholder-Controlled Fund" have the definitions that are in ZIP 1016 <a class="ref" href="#zip-1016">[zip-1016]</a>.</p>
+<p>"ZEC" is the native currency of Zcash on Mainnet.</p>
+<p>"Adoption" is an increase in the number of natural persons who hold ZEC directly or transact directly in ZEC on the Zcash network.</p>
+<p>A "stakeholder" is a party whose routine economic activity depends on the continued operation of the Zcash network.</p>
+<p>A "disbursement chain" is the sequence of ZEC transfers from a ZAP grant. The sequence has these parts, in this order:</p>
+<ol>
+<li>First, the transfer to the "grant recipient" of the grant.</li>
+<li>Then, the transfers through zero or more "intermediary recipients".</li>
+<li>Then, the transfers to one or more "end recipients" (who are natural persons).</li>
+</ol>
+<p>A "computational attack" is a costly effort. The target of the effort is the consensus network of Zcash networks (usually Mainnet). The effort is denominated in:</p>
+<ul>
+<li>hashrate,</li>
+<li>hardware, or</li>
+<li>energy.</li>
+</ul>
+<p>A "political attack" is a costly effort. The target of the effort is the ability of the Zcash network to be used by any natural person. The effort is denominated in capital of these types:</p>
+<ul>
+<li>legislative,</li>
+<li>regulatory,</li>
+<li>legal,</li>
+<li>reputational, or</li>
+<li>market-access.</li>
+</ul>
+<p>Examples of political attacks include:</p>
+<ul>
+<li>the delisting of ZEC from popular currency exchanges</li>
+<li>the deplatforming of developers or infrastructure</li>
+<li>hostile legislation</li>
+<li>smear campaigns</li>
+</ul>
+</section>
+
+<section id="abstract">
+<h2>Abstract</h2>
+<p>A portion of Protocol-defined Ecosystem Funding is allocated to Zcash Community Grants (ZCG). That portion is reaffirmed, and it is bound to its objective that is stated in ZIP 1015 <a class="ref" href="#zip-1015-zcg">[zip-1015-zcg]</a>. This is consistent with an increase of adoption that is as broad as possible.</p>
+<p>The store of funds for this purpose is renamed to "Zcash Adoption Pool".</p>
+<p>In the definition of adoption, the inherent value of adoption as protection from political attacks is recognized. Thus it is made clear that adoption is a critical property of Zcash operation. This property <span class="kw" data-bcp14="must" tabindex="0">must</span> be increased, and accelerated.</p>
+<p>A viable assessment criterion is specified for grants that are disbursed from the ZAP.</p>
+</section>
+
+<section id="motivation">
+<h2>Motivation</h2>
+<p>This is specified in ZIP 1015:</p>
+<blockquote class="verbatim">
+<p>The stream allocated to Zcash Community Grants (ZCG) is intended to fund independent teams entering the Zcash ecosystem, to perform major ongoing development (or other work) for the public good of the Zcash ecosystem, to the extent that such teams are available and effective. The ZCG Committee is given the discretion to allocate funds not only to major grants, but also to a diverse range of projects that advance the usability, security, privacy, and adoption of Zcash, including community programs, dedicated resources, and other projects of varying sizes.</p>
+</blockquote>
+<p>Funding is necessary for many projects that are in compliance with these criteria.</p>
+
+<section id="threatmodel">
+<h3>Threat model</h3>
+<p>Zcash is a privacy-preserving payment network. As such a network, Zcash is subject to both computational attacks and political attacks. In the historical record of privacy technologies in general, political attacks are the more frequent. They are often also the more effective.</p>
+<p>Of the Zcash block subsidy, 80% is allocated against computational attack through the miner reward. In contrast, the <code>FS_FPF_ZCG_H3</code> stream is only 8%. This stream is the native allocation that is most directly a response to political attack. This ZIP does not include a change to the size of the stream. This ZIP contains a record of the gap. It also contains a definition of the purpose of the stream, as a guide for future ZIPs that are a response to the gap.</p>
+<p>It is not necessary for political adversaries to be intentionally hostile to cause significant harm to Zcash. Political adversaries act as follows:</p>
+<ul>
+<li>Regulators act to keep control of settlement.</li>
+<li>Payment incumbents act to keep their margin.</li>
+<li>Competing networks act to get market share.</li>
+<li>Legislators act on their interpretation of the preferences of their most visible or most vocal constituencies.</li>
+</ul>
+<p>Each of them will act against Zcash at any time when that action is cheap in relation to the benefit that they see in it. Thus the objective of the network is not the persuasion of any one actor. The objective is also not unanimity in the set of actors that have investments in the network. The objective is to increase the costs that political adversaries <span class="kw" data-bcp14="must" tabindex="0">must</span> pay to rationally start political attacks.</p>
+<p>Political attacks are not the only threat to the integrity of Zcash. There were two critical soundness vulnerabilities in the zero-knowledge proofs of the network <a class="ref" href="#bctv14-vuln">[bctv14-vuln]</a> <a class="ref" href="#zip-0257">[zip-0257]</a>. There is no reason to believe that either of these vulnerabilities was exploited. But if they were exploited, counterfeiting in the Sprout and Orchard shielded pools was a possible result.</p>
+<p>There were also many vulnerabilities in node implementations. Denial of service or consensus divergence (a "chain fork") was a possible result of these vulnerabilities <a class="ref" href="#zip-0256">[zip-0256]</a>. All of this is a sign of the complexity that the protocol and its implementations have at this time.</p>
+<p>Because of the <span class="raleway">Ironwood</span> formalization effort <a class="ref" href="#ironwood-book">[ironwood-book]</a>, our confidence in the Orchard protocol is much greater. But that effort cannot be a single event, and it cannot be restricted to Orchard/Ironwood. A sustained effort to keep assurance and to increase the commitment to it is essential. Additional funding will be necessary for that effort.</p>
+</section>
+
+<section id="defensestrategy">
+<h3>Defense strategy</h3>
+<p>An adversary is deterred when the cost of its aim is greater than the benefit. For a given attack, the cost for political adversaries is bounded by stakeholder concentrations. Attacks are cheap when stakeholders are concentrated in:</p>
+<ul>
+<li>one exchange,</li>
+<li>one jurisdiction,</li>
+<li>one developer organization, or</li>
+<li>one sector.</li>
+</ul>
+<p>Such a concentration is a single point where effort can be applied, and at bounded cost.</p>
+<p>Attacks become expensive as stakeholders are distributed across an increasing count of:</p>
+<ul>
+<li>jurisdictions,</li>
+<li>sectors, and</li>
+<li>political alignments.</li>
+</ul>
+<p>The reason is that the removal of any single stakeholder is then not sufficient to be a successful attack. Such an attack is an attack on the availability of the network as a whole, or on access to it. In other words, Zcash survives.</p>
+<p>The most costly political attacks are against stakeholders who have these two properties:</p>
+<ul>
+<li>Shielded settlement is an operational requirement for them, and not only a preference.</li>
+<li>They are also outside the reach of the adversary.</li>
+</ul>
+<p>Such stakeholders oppose their own removal with their own resources, and not with any portion of the block subsidy. In contrast, that same cost is near zero for parties who have no economic dependency on the Zcash network at this time. Their stated preferences do not change this.</p>
+<p>Through adoption, the party with no economic dependency on Zcash becomes a stakeholder of Zcash. Also, with adoption this occurs at the lowest cost, before the adversary selects its attack.</p>
+<p>Thus increased and accelerated adoption is direct security for Zcash against political attack.</p>
+<p>Also, people will not adopt a currency that they do not have confidence in. That confidence is related to the robustness of the currency against both political attacks and technical attacks. Effective defense is important in its own right. Thus, with effective defense, an obstacle to adoption also becomes smaller. As a result, political security becomes stronger, in a virtuous circle.</p>
+</section>
+
+<section id="background">
+<h3>Background</h3>
+<p>During all of the history of the Zcash project, there were periodic calls to stop support for independent teams that enter the Zcash ecosystem. These calls had different forms and many arguments. But at no time in the history of Zcash was there a lack of use cases for programmes and initiatives that use shielded ZEC.</p>
+<p>The most recent of such calls are based on a reading of "development" that is restricted to protocol engineering. This reading is inconsistent with the text of ZIP 1015 that is quoted in <a href="#motivation">Motivation</a> above. It is also inconsistent with the documented intent of ZIP 1015. That intent stayed the same in ZIP 1016. Notably, these calls did not include any change to the Coinholder-Controlled Fund. In practice, if these calls are followed, the result is a substantial shift of power toward large holders.</p>
+<p>With such a shift, the vulnerability of Zcash to political attack only increases. As outlined in the model above, the dependency graph becomes narrower when allocation authority is concentrated in any single class of participant. The number of dependencies that an adversary <span class="kw" data-bcp14="must" tabindex="0">must</span> remove to capture Zcash then also decreases.</p>
+<p>This is true for large holders and for the grant committee equally. We do not argue that the grant committee is a perfect mechanism to disburse funds for the purpose of accelerating adoption. We argue only that it probably disburses funds <em>differently</em> from the preferences of large coinholders. That is its strength: the breadth of allocations is in fact a security property of Zcash, and not a distributional preference.</p>
+<p>Another such argument is as follows. Development work can be funded through other means, such as private equity. Thus, in this argument, it <span class="verbatim">"should"</span> be funded only in that way. In this argument, there is no consideration of the fact that capital from an external principal has an external exit condition ("kicking away the ladder"). ZAP is a source of funding that is less vulnerable to that problem.</p>
+<p>This ZIP is about the programmes that private capital did <em>not</em> fund. The position of this ZIP is that the two funding sources are complementary (Protocol-defined Ecosystem Funding streams and external private capital).</p>
+<p>In particular, the grants that come from the Coinholder-Controlled Fund at this time are retrospective. Because of this, these grants have a bias toward parties that have the capital to do work speculatively. Insurance is not a solution for this. Some parties have less capital at the start, or come from groups that are subject to prejudice or social disfavour, or both. Such parties are much less likely to be able to find others who accept the risk of no payment.</p>
+<p>Finally, note that ZEC holders are also the principal beneficiaries of adoption: velocity and breadth of distribution are the inputs to liquidity. Liquidity is what holders are exposed to. For future ZIPs where holder interests and adoption interests are treated as opposed, the authors advise this: <span class="kw" data-bcp14="should" tabindex="0">evaluate</span> such ZIPs skeptically against the threat model and the cost model that are defined above.</p>
+</section>
+</section>
+
+<section id="privacyimplications">
+<h2>Privacy Implications</h2>
+<p>For a privacy-preserving payment network, the measurement of adoption can easily suppress realized adoption. It also actively decreases the speed of adoption. The <a href="#assessingadoption">Assessing adoption</a> section contains a discussion of the consequences for the assessment of grant evidence. It also contains a discussion of the consequences for the collection of information to assess grant effectiveness.</p>
+</section>
+
+<section id="requirements">
+<h2>Requirements</h2>
+<p>All requirements of ZIP 1015 continue to apply. In particular:</p>
+<ul>
+<li>There is a well-defined, publicly agreed process for evaluation and community feedback on grant proposals.</li>
+<li>Each use of Deferred Dev Fund Lockbox funds is consistent with the purpose that is specified in <a class="ref" href="#zip-1015-lockbox">[zip-1015-lockbox]</a>: <span class="verbatim">"funding grants to ecosystem participants"</span>.</li>
+</ul>
+<p>In addition, funds that are disbursed through the Zcash Adoption Pool are intended to be used for an explicit purpose. This purpose is to accelerate Zcash and ZEC adoption as defined above. The means for this are either further disbursement, or the funding of development, in a broad sense, that directly increases adoption.</p>
+</section>
+
+<section id="non-requirements">
+<h2>Non-requirements</h2>
+<p>These items are not requirements:</p>
+<ul>
+<li>Unanimity among stakeholders.</li>
+<li>Any change to the amount or duration of the <code>FS_FPF_ZCG_H3</code> stream.</li>
+<li>Categorization of grant recipients. (The criterion is defined by its mechanism, and not by the identity of the recipient.)</li>
+</ul>
+</section>
+
+<section id="specification">
+<h2>Specification</h2>
+<p>For avoidance of doubt, the <code>FS_FPF_ZCG_H3</code> funding stream <span class="kw" data-bcp14="SHALL" tabindex="0">must</span> continue at its existing value and for the duration specified in ZIP 214 Revision 3 <a class="ref" href="#zip-0214">[zip-0214]</a>. This applies to Mainnet and Testnet.</p>
+<p>These three names change:</p>
+<ul>
+<li>The pool of funds that is associated with this stream <span class="kw" data-bcp14="SHALL" tabindex="0">must</span> be renamed to "Zcash Adoption Pool" ("ZAP").</li>
+<li>The grant programme that is used to disburse the pool <span class="kw" data-bcp14="SHALL" tabindex="0">must</span> be renamed to "Zcash Adoption Pool Grants" ("ZAP Grants").</li>
+<li>The ZCG Committee <span class="kw" data-bcp14="SHALL" tabindex="0">must</span> be renamed to "Zcash Adoption Pool Committee" ("ZAP Committee").</li>
+</ul>
+<p>Thus assets that are associated with Zcash Community Grants (past, present, or future) become assets of the Zcash Adoption Pool. ZIPs 1015 and 1016 <a class="ref" href="#zip-1015">[zip-1015]</a> <a class="ref" href="#zip-1016">[zip-1016]</a> contain requirements on the administration of these assets. Those requirements stay the same.</p>
+<p>Before the ZAP Committee approves a ZAP Grant, it <span class="kw" data-bcp14="MUST" tabindex="0">must</span> get reasonable confidence of this, on the evidence in the application: funds that are disbursed through that ZAP Grant will be used for the explicit purpose of accelerating adoption as defined above. That is, the funds will be further disbursed, or will be used to fund development that is intended to accelerate adoption. This explicitly includes these possibilities:</p>
+<ul>
+<li>educational initiatives</li>
+<li>legal defense</li>
+<li>assurance efforts (for the protocol, nodes, infrastructure, wallets, and other items)</li>
+<li>other adoption-focused technical development</li>
+</ul>
+<p>"Development" is intended to be interpreted as broadly as possible. The purpose is to extend the scope of adoption programmes beyond what is otherwise likely to be funded from other sources.</p>
+<p>As stated earlier, the existing constraints that are defined by ZIP 1015 and 1016 continue to apply. These include the constraints on grants of indefinite duration. This specifically means that <span class="kw" data-bcp14="SHOULD" tabindex="0">we recommend that</span> the ZAP Committee periodically reviews grants that were previously approved for indefinite funding. The purpose of these reviews is for such grants to continue to receive disbursements from the Zcash Adoption Pool. <span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> such reviews for indefinite grants occur on a schedule that the ZAP Committee considers to be applicable.</p>
+<p><span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> the ZAP Committee publishes non-normative assessment guidance. This includes guidance on the recipient categories that are expected to contribute most to adoption. Such guidance is not part of this ZIP.</p>
+
+<section id="assessingadoption">
+<h3>Assessing adoption</h3>
+<p>If the proceeds of a grant stop at the grant recipient, a maximum of one stakeholder is added. If the proceeds are transferred onward in ZEC, one stakeholder is added at each hop:</p>
+<pre>ZAP -&gt; grant recipient -&gt; [intermediary recipient(s)] -&gt; end recipient(s)</pre>
+<p>Thus the expected contribution of a grant is proportional to the expected number of different parties in its disbursement chain. <span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span>, in the assessment, weight is given to these two items, on the evidence in the application:</p>
+<ul>
+<li>the expected fan-out of the chain</li>
+<li>the proportion of recipients for whom shielded ZEC is an operational requirement</li>
+</ul>
+<p>The metric to assess adoption is distinct shielded receives, and not transaction count. With outflows, for example ZEC-to-BTC swaps, the transaction count increases but the chain ends. (The ZEC goes to a market maker, and that is not counted as new adoption.) Thus <span class="kw" data-bcp14="SHOULD" tabindex="0">we recommend that</span>, in the assessment, receipt metrics (external-asset-to-shielded-ZEC, and preferably shielded-ZEC-to-shielded-ZEC) are ranked above each of these:</p>
+<ul>
+<li>spend metrics,</li>
+<li>balance held, or</li>
+<li>undifferentiated transaction count.</li>
+</ul>
+<p>The point here is not that off-ramps are not useful. The point is that their use does not by itself contribute to the acceleration of Zcash adoption or ZEC adoption.</p>
+<p>It is recognized that the benefit of a grant to adoption as defined above <span class="kw" data-bcp14="may" tabindex="0">can</span> be quite indirect. For example, it is hard to assess these items directly on the basis of distinct shielded receives:</p>
+<ul>
+<li>a protocol assurance or research effort,</li>
+<li>funding of legal defense, or</li>
+<li>the development of localization or accessibility features that can expand the user populations that are able to use Zcash.</li>
+</ul>
+<p>In such cases, a plausible, well-founded argument that the grant is expected to contribute to the acceleration of adoption is sufficient.</p>
+<p>For a privacy-preserving payment network, the measurement of adoption can easily suppress realized adoption. It also actively decreases the speed of adoption. Thus <span class="kw" data-bcp14="SHOULD NOT" tabindex="0">we recommend that</span> this criterion is not interpreted to make evidence of any of these types necessary:</p>
+<ul>
+<li>evidence that it is not realistically possible to get,</li>
+<li>evidence whose collection decreases adoption,</li>
+<li>evidence whose collection compromises the privacy of a recipient (grant, intermediary, or end), or</li>
+<li>evidence whose collection can interfere with the effectiveness of other adoption efforts.</li>
+</ul>
+<p>These requirements apply to the collection of information on intermediary recipients or end recipients:</p>
+<ul>
+<li>The collection <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be limited to what is necessary to reasonably assess grant effectiveness.</li>
+<li>The information <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be aggregated or otherwise anonymized.</li>
+<li>The collection <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be done only with the informed consent of the parties concerned.</li>
+</ul>
+</section>
+</section>
+
+<section id="rationale">
+<h2>Rationale</h2>
+<p>Because no consensus changes are necessary to achieve the goals of this ZIP draft, none are made. The authors believe that it is necessary to explicitly reaffirm some of the current rules of ZIPs 1015, 1016, and 214. They believe this although such a reaffirmation is possibly redundant. This has two purposes. The first purpose is to show the difference between this ZIP draft and other concurrent proposals. The second purpose is to remove possible misconceptions about this ZIP draft that appeared in discussions on the Zcash Community Forum.</p>
+
+<section id="otherproposals">
+<h3>Other proposals</h3>
+<p>The ZIP draft <code>draft-mcgee-future-dev-legal-defense-fund</code> <a class="ref" href="#draft-mcgee-future-dev-legal-defense-fund">[draft-mcgee-future-dev-legal-defense-fund]</a> contains a proposal to end the <code>FS_FPF_ZCG_H3</code> funding stream. It also contains a requirement that ZCG sends 50,000 ZEC to the Network Sustainability Mechanism (NSM). This amount is approximately 55% of the current treasury of ZCG. The argument of that ZIP draft for this apparently depends primarily on the fact that ZCG has approximately 91,453 ZEC of unspent funds (as of October 21, 2026).</p>
+<p>It is not clear to us why unspent funds in the treasury of ZCG are a problem relative to these funds:</p>
+<ul>
+<li>the much larger amount of unspent funds in the Coinholder-Controlled Fund</li>
+<li>the initially unspendable funds in the NSM</li>
+</ul>
+<p>Funds in the NSM are unspendable at least until they are diverted to new issuance. That diversion starts in February 2031 <a class="ref" href="#zip-0237">[zip-0237]</a>. After that, the increase in miner rewards that is caused by the 50,000 ZEC is initially 0.006875 ZEC per block. This is 2.64% of the scheduled block subsidy of 0.26041666 ZEC after the third halving <a class="ref" href="#zip-0218">[zip-0218]</a>. This increase becomes smaller over time.</p>
+<p>Thus the primary effects of <code>draft-mcgee-future-dev-legal-defense-fund</code> are these:</p>
+<ul>
+<li>To take 50,000 ZEC away from the ZCG treasury, and from the projects that can be funded by it.</li>
+<li>To put future funds from the 8% stream in a lockbox. This lockbox has no disbursement mechanism until <span class="verbatim">"a future ZIP decides how it is spent"</span>.</li>
+</ul>
+<p>A different proposal, <code>draft-howard-wind-down-zcg</code> (zips#1423) <a class="ref" href="#draft-howard-wind-down-zcg">[draft-howard-wind-down-zcg]</a>, goes further. Under that proposal, the ZCG is fully shut down for new grants. All of its treasury is also removed from it, after current grant obligations.</p>
+<p>Under our ZIP draft, that money stays available, as necessary, to projects that are consistent with accelerating the adoption of Zcash and ZEC. As stated earlier, this explicitly includes:</p>
+<ul>
+<li>educational initiatives</li>
+<li>legal defense</li>
+<li>assurance efforts</li>
+<li>other adoption-focused technical development</li>
+</ul>
+<p>It is not expected, and it is not necessary, that this money is spent immediately. The authors of this ZIP draft believe that prudent management of the funds in the Zcash Adoption Pool is a matter for the ZAP Committee. They believe that it is not something to be dictated by a ZIP. The reason is that it depends heavily on market conditions and on the grant applications that are actually sent.</p>
+</section>
+
+<section id="inclusivityisessentialtozcashgovernance">
+<h3>Inclusivity is essential to Zcash governance</h3>
+<p>Sometimes it is necessary to speak plainly and on the record. During this governance debate, the Owners of this ZIP faced considerable hostility and antipathy to who we are. We are both trans women, and one of us is a sex worker. At times, other participants in the debate insisted that it be conducted primarily on X, or assumed that participation on X is a minimum condition.</p>
+<p>But X is not a safe platform for trans women, and especially not for trans sex workers. It is literally impossible for either of us to participate there and not have the replies swamped by hate speech.</p>
+<p>X also has literal limits on speech for users who do not pay. Also, replies cannot be read by a person who is not logged into an account. This issue has a particular effect on sex workers and invested constituencies with interests in financial privacy and Zcash. They are routinely banned from the platform, or they <span class="kw" data-bcp14="must" tabindex="0">must</span> self-censor to prevent that result.</p>
+<p>Thus we support <code>draft-emersonian-zcash-town-square</code> <a class="ref" href="#draft-emersonian-zcash-town-square">[draft-emersonian-zcash-town-square]</a>. Under that ZIP draft, the Zcash Community Forum is affirmed as the official venue for discussion of:</p>
+<ul>
+<li>Zcash governance,</li>
+<li>funding, and</li>
+<li>protocol direction.</li>
+</ul>
+<p>Under that ZIP draft, it is also a requirement that certain announcements on other platforms are cross-posted to that Forum within 24 hours. These are announcements by the Executives and Official Accounts of funded organizations. As a result, it becomes practical for some participants in Zcash governance discussions to follow all turns in the debate. These are the participants who face an inordinate level of hate on other platforms (especially on X, but not only on X).</p>
+<p>A stronger stance against hate speech in future Zcash governance debates will be critical to the integrity and inclusivity of that governance. Thus it will also be critical to the integrity and inclusivity of the Zcash community and network. We are profoundly disappointed that this is apparently not obvious to so many others in the Zcash community. You did not support us.</p>
+</section>
+</section>
+
+<section id="acknowledgements">
+<h2>Acknowledgements</h2>
+<p>The authors thank the attendees of the Zcon7 conference for the discussions that led to this ZIP draft. The authors also thank the organizers of the conference for the space to discuss it in person.</p>
+</section>
+
+<section id="references" class="verbatim">
+<h2>References</h2>
+<dl class="refs">
+<dt id="BCP14">[BCP14]</dt>
+<dd><a href="https://www.rfc-editor.org/info/bcp14">Information on BCP 14 — "RFC 2119: Key words for use in RFCs to Indicate Requirement Levels" and "RFC 8174: Ambiguity of Uppercase vs Lowercase in RFC 2119 Key Words"</a></dd>
+<dt id="protocol-networks">[protocol-networks]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#networks">Zcash Protocol Specification, Version 2026.9.0 [NU7]. Section 3.12: Mainnet and Testnet</a></dd>
+<dt id="zip-0214">[zip-0214]</dt>
+<dd><a href="zip-0214.html">ZIP 214: Consensus rules for a Zcash Development Fund</a></dd>
+<dt id="zip-0218">[zip-0218]</dt>
+<dd><a href="zip-0218.html">ZIP 218: 25-second Block Target Spacing</a></dd>
+<dt id="zip-0237">[zip-0237]</dt>
+<dd><a href="zip-0237.html">ZIP 237: Network Sustainability Mechanism: Halving-Preserving Issuance</a></dd>
+<dt id="zip-0256">[zip-0256]</dt>
+<dd><a href="zip-0256.html">ZIP 256: Deployment of Consensus Bug Fixes Between NU6.1 and NU6.2</a></dd>
+<dt id="zip-0257">[zip-0257]</dt>
+<dd><a href="zip-0257.html">ZIP 257: Deployment of the Orchard Temporary Vulnerability Mitigation and NU6.2 Network Upgrade</a></dd>
+<dt id="zip-1015">[zip-1015]</dt>
+<dd><a href="zip-1015.html">ZIP 1015: Block Subsidy Allocation for Non-Direct Development Funding</a></dd>
+<dt id="zip-1015-zcg">[zip-1015-zcg]</dt>
+<dd><a href="zip-1015.html#zcash-community-grants-zcg">ZIP 1015: Block Subsidy Allocation for Non-Direct Development Funding — Zcash Community Grants</a></dd>
+<dt id="zip-1015-lockbox">[zip-1015-lockbox]</dt>
+<dd><a href="zip-1015.html#lockbox">ZIP 1015: Block Subsidy Allocation for Non-Direct Development Funding — Lockbox</a></dd>
+<dt id="zip-1016">[zip-1016]</dt>
+<dd><a href="zip-1016.html">ZIP 1016: Community and Coinholder Funding Model</a></dd>
+<dt id="draft-mcgee-future-dev-legal-defense-fund">[draft-mcgee-future-dev-legal-defense-fund]</dt>
+<dd><a href="draft-mcgee-future-dev-legal-defense-fund.html">draft-mcgee-future-dev-legal-defense-fund: Future Dev and Legal Defense Fund Lockbox, and Removal of ZCG Funds to the Network Sustainability Mechanism</a></dd>
+<dt id="draft-howard-wind-down-zcg">[draft-howard-wind-down-zcg]</dt>
+<dd><a href="https://github.com/zcash/zips/pull/1423">draft-howard-wind-down-zcg: Winding Down Zcash Community Grants and Removal of ZCG Funds to the Network Sustainability Mechanism (zcash/zips#1423)</a></dd>
+<dt id="draft-emersonian-zcash-town-square">[draft-emersonian-zcash-town-square]</dt>
+<dd><a href="draft-emersonian-zcash-town-square.html">draft-emersonian-zcash-town-square: The Zcash Town Square: Official Discussion and Announcement Cross-Posting</a></dd>
+<dt id="bctv14-vuln">[bctv14-vuln]</dt>
+<dd><a href="https://zodl.com/zcash-counterfeiting-vulnerability-successfully-remediated/">ECC Blog, February 2019: Zcash Counterfeiting Vulnerability Successfully Remediated</a></dd>
+<dt id="ironwood-book">[ironwood-book]</dt>
+<dd><a href="https://zcash.github.io/ironwood/" class="raleway">The Ironwood Book</a></dd>
+</dl>
+</section>
+</main>
+<footer>
+<p>Applied Zcash is a community site. Anyone can propose a change. The <a href="https://github.com/appliedzcash/appliedzcash.com">source</a> is on GitHub.</p>
+<p class="licenses">This page is unofficial. It has the license of its source document: <a href="LICENSES.txt">licenses</a>. Code: <a href="https://github.com/appliedzcash/appliedzcash.com/blob/main/LICENSE">0BSD</a>.</p>
+</footer>
+</body>
+</html>

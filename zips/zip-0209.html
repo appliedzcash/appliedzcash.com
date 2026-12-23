@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="ste-source" content="zips/zip-0209.rst@c41951cc43">
+<title>ZIP 209: Prohibit Out-of-Range Chain Value Pool Balances (STE) | Applied Zcash</title>
+<meta name="description" content="ZIP 209: Prohibit Out-of-Range Chain Value Pool Balances, in Simplified Technical English. This page is an unofficial version. The source document is the normative text.">
+<link rel="canonical" href="https://appliedzcash.com/zips/zip-0209.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Applied Zcash">
+<meta property="og:title" content="ZIP 209: Prohibit Out-of-Range Chain Value Pool Balances (STE)">
+<meta property="og:description" content="ZIP 209: Prohibit Out-of-Range Chain Value Pool Balances, in Simplified Technical English. This page is an unofficial version. The source document is the normative text.">
+<meta property="og:url" content="https://appliedzcash.com/zips/zip-0209.html">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:image" content="https://appliedzcash.com/images/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Applied Zcash: build apps on Zcash">
+<meta name="twitter:image:alt" content="Applied Zcash: build apps on Zcash">
+<meta name="theme-color" content="#f6f4ee" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0f1011" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="../images/mark.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../images/apple-touch-icon.png">
+<link rel="stylesheet" href="katex/katex.min.css">
+<script defer src="katex/katex.min.js"></script>
+<script defer src="katex/auto-render.min.js" onload="renderMathInElement(document.body);"></script>
+<script defer src="context.js"></script>
+<link rel="preload" href="../fonts/source-serif-4.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../styles/main.css">
+<script type="module" src="../scripts/site.js"></script>
+</head>
+<body class="ste">
+<a class="skip" href="#main">Go to the content</a>
+<header>
+<a class="site-name" href="../"><svg class="mark" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="1.75" /><circle cx="15.25" cy="15.25" r="2.75" /></svg>Applied Zcash</a>
+<nav><a href="../basics/">Basics</a> <a href="../patterns/">Patterns</a> <a href="../wishlist/">Wishlist</a> <a href="https://github.com/appliedzcash/appliedzcash.com">GitHub</a></nav>
+</header>
+<main id="main">
+<nav aria-label="Breadcrumb">
+<a href="../reference/">Reference</a> / <a href="index.html">ZIPs in Simplified Technical English</a>
+</nav>
+<p class="ste-note">This page is an unofficial Simplified Technical English version of ZIP 209. The <a href="https://zips.z.cash/zip-0209">source ZIP</a> is the normative text. Read the <a href="rules.html">writing rules</a> to understand the marked words.</p>
+
+<h1>ZIP 209: Prohibit Out-of-Range Chain Value Pool Balances</h1>
+
+<pre>ZIP: 209
+Title: Prohibit Out-of-Range Chain Value Pool Balances
+Owners: Sean Bowe &lt;ewillbefull@gmail.com&gt;
+        Daira-Emma Hopwood &lt;daira@jacaranda.org&gt;
+Status: Final
+Category: Consensus
+Created: 2019-02-25
+License: MIT</pre>
+
+<section id="terminology">
+<h2>Terminology</h2>
+<p>On this page, STE words are in the place of the BCP 14 key words of the source. Refer to the <a href="rules.html#keywords">key word table</a>.</p>
+<p>The terms "block chain" and "network upgrade" have the definitions in <a class="ref" href="#zip-0200">[zip-0200]</a>.</p>
+<p>The "Sprout chain value pool balance" for a block chain is the difference between two sums. The first sum is the sum of all <code>vpub_old</code> fields for transactions in the block chain. The second sum is the sum of all <code>vpub_new</code> fields for transactions in the block chain. The balance is the first sum minus the second sum.</p>
+<p>The "Sapling chain value pool balance" for a block chain is the negation of a sum. This sum is the sum of all <code>valueBalanceSapling</code> fields for transactions in the block chain.</p>
+<p>The "Orchard chain value pool balance" for a block chain is the negation of a sum. This sum is the sum of all <code>valueBalanceOrchard</code> fields for transactions in the block chain. (Before NU5 activation, the Orchard chain value pool balance is zero.)</p>
+<p>The "Ironwood chain value pool balance" for a block chain is the negation of a sum. This sum is the sum of all <code>valueBalanceIronwood</code> fields for transactions in the block chain. (Before NU6.3 activation, the Ironwood chain value pool balance is zero.)</p>
+<p>The terms "Testnet" and "Mainnet" have the definitions in section 3.12 of the Zcash Protocol Specification <a class="ref" href="#protocol-networks">[protocol-networks]</a>.</p>
+</section>
+
+<section id="abstract">
+<h2>Abstract</h2>
+<p>This ZIP contains a change to the consensus rules. With this change, blocks that result in a negative shielded chain value pool balance are prohibited. Blocks that result in a total supply greater than \(\mathsf{MAX\_MONEY}\) zatoshi are also prohibited.</p>
+</section>
+
+<section id="motivation">
+<h2>Motivation</h2>
+<p>Nodes can monitor two values for each of these <em>chain value pools</em>:</p>
+<ul>
+<li><em>Sprout</em></li>
+<li><em>Sapling</em></li>
+<li><em>Orchard</em></li>
+<li><em>Ironwood</em></li>
+</ul>
+<p>The first value is the total value of notes that are shielded to the pool. The second value is the total value of notes that are unshielded from the pool. If, for a pool, the total value that is unshielded is greater than the total value that was shielded, a balance violation occurred. This violation is in the related shielded transaction protocol.</p>
+<p>It is better if the nodes of the network reject the blocks that result in this balance violation. But at this time, nodes do nothing when such an event occurs. Thus chain rollbacks and other disruption <span class="kw" data-bcp14="may" tabindex="0">can</span> be necessary for remediation.</p>
+<aside class="context">
+<p class="context-label">Context</p>
+<p>The BCTV14 proving system had a soundness vulnerability, and a balance violation was possible before Sapling activation. The Orchard Action circuit before NU6.2 also had a soundness bug, and a balance violation was possible. With this rule, the damage from such a bug is limited to the value in the affected pool. \(\mathsf{MAX\_MONEY}\) is \(2.1 \cdot 10^{15}\) zatoshi, that is, 21 million ZEC.</p>
+<p class="context-src verbatim">From: <a href="https://www.youtube.com/watch?v=rcCHNY6A6zo">Zcash Brasil, Protocol Study #6: Proving Without Revealing</a>; <a href="https://zips.z.cash/protocol/protocol.pdf#constants">Zcash Protocol Specification, Constants</a></p>
+</aside>
+</section>
+
+<section id="specification">
+<h2>Specification</h2>
+<p>This section applies to the chain value pool balances of these pools:</p>
+<ul>
+<li><em>Sprout</em></li>
+<li><em>Sapling</em></li>
+<li><em>Orchard</em></li>
+<li><em>Ironwood</em></li>
+<li><em>transparent</em></li>
+<li><em>deferred development fund</em></li>
+</ul>
+<p>The acceptance of a block results in a new block chain. If one or more of these balances becomes negative in that block chain, all nodes <span class="kw" data-bcp14="MUST" tabindex="0">must</span> reject the block as invalid.</p>
+<p>The total supply is the sum of these chain value pool balances, calculated with no possibility of overflow. The acceptance of a block results in a new block chain. If the total supply becomes greater than \(\mathsf{MAX\_MONEY}\) zatoshis in that block chain, all nodes <span class="kw" data-bcp14="MUST" tabindex="0">must</span> reject the block as invalid.</p>
+<p>Nodes <span class="kw" data-bcp14="MAY" tabindex="0">can</span> relay transactions even if one or more of them cannot be mined because of the restriction above.</p>
+</section>
+
+<section id="deployment">
+<h2>Deployment</h2>
+<p>This consensus rule is not deployed as part of a network upgrade as defined in ZIP-200 <a class="ref" href="#zip-0200">[zip-0200]</a>. There is no mechanism for the network to synchronize the enforcement of this rule. Instead, <span class="kw" data-bcp14="SHOULD" tabindex="0">we recommend that</span> all nodes start to enforce this consensus rule at the acceptance of this ZIP.</p>
+<p>There is a risk in the time before all nodes on the network start to enforce this consensus rule. The risk is that miners mine one or more blocks that are prohibited by this rule. Such blocks can result in network fragmentation. This event is considered to be so unlikely that the benefits of earlier enforcement of this consensus rule are much larger than the risk.</p>
+<p>This specification was deployed in zcashd v2.0.4 for Testnet, and in zcashd v2.0.5 for Mainnet. The application to the <em>Orchard chain value pool balance</em> is deployed from NU5 activation <a class="ref" href="#zip-0252">[zip-0252]</a>. A change was deployed as described in <a class="ref" href="#zip-0256">[zip-0256]</a>. With this change, the rules that zcashd applies are more strict. The application to the <em>Ironwood chain value pool balance</em> is deployed from NU6.3 activation <a class="ref" href="#zip-0258">[zip-0258]</a>.</p>
+</section>
+
+<section id="references" class="verbatim">
+<h2>References</h2>
+<dl class="refs">
+<dt id="BCP14">[BCP14]</dt>
+<dd><a href="https://www.rfc-editor.org/info/bcp14">Information on BCP 14 — "RFC 2119: Key words for use in RFCs to Indicate Requirement Levels" and "RFC 8174: Ambiguity of Uppercase vs Lowercase in RFC 2119 Key Words"</a></dd>
+<dt id="protocol-networks">[protocol-networks]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#networks">Zcash Protocol Specification, Version 2021.2.16 or later. Section 3.12: Mainnet and Testnet</a></dd>
+<dt id="zip-0200">[zip-0200]</dt>
+<dd><a href="zip-0200.html">ZIP 200: Network Upgrade Mechanism</a></dd>
+<dt id="zip-0252">[zip-0252]</dt>
+<dd><a href="zip-0252.html">ZIP 252: Deployment of the NU5 Network Upgrade</a></dd>
+<dt id="zip-0256">[zip-0256]</dt>
+<dd><a href="zip-0256.html">ZIP 256: Deployment of Consensus Bug Fixes Between NU6.1 and NU6.2</a></dd>
+<dt id="zip-0258">[zip-0258]</dt>
+<dd><a href="zip-0258.html">ZIP 258: Deployment of the NU6.3 Network Upgrade</a></dd>
+</dl>
+</section>
+</main>
+<footer>
+<p>Applied Zcash is a community site. Anyone can propose a change. The <a href="https://github.com/appliedzcash/appliedzcash.com">source</a> is on GitHub.</p>
+<p class="licenses">This page is unofficial. It has the license of its source document: <a href="LICENSES.txt">licenses</a>. Code: <a href="https://github.com/appliedzcash/appliedzcash.com/blob/main/LICENSE">0BSD</a>.</p>
+</footer>
+</body>
+</html>

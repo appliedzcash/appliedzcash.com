@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="ste-source" content="zips/zip-0214.rst@c41951cc43">
+<title>ZIP 214: Consensus rules for a Zcash Development Fund (STE) | Applied Zcash</title>
+<meta name="description" content="ZIP 214: Consensus rules for a Zcash Development Fund, in Simplified Technical English. This page is an unofficial version. The source document is the normative text.">
+<link rel="canonical" href="https://appliedzcash.com/zips/zip-0214.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Applied Zcash">
+<meta property="og:title" content="ZIP 214: Consensus rules for a Zcash Development Fund (STE)">
+<meta property="og:description" content="ZIP 214: Consensus rules for a Zcash Development Fund, in Simplified Technical English. This page is an unofficial version. The source document is the normative text.">
+<meta property="og:url" content="https://appliedzcash.com/zips/zip-0214.html">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:image" content="https://appliedzcash.com/images/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Applied Zcash: build apps on Zcash">
+<meta name="twitter:image:alt" content="Applied Zcash: build apps on Zcash">
+<meta name="theme-color" content="#f6f4ee" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0f1011" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="../images/mark.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../images/apple-touch-icon.png">
+<link rel="stylesheet" href="katex/katex.min.css">
+<script defer src="katex/katex.min.js"></script>
+<script defer src="katex/auto-render.min.js" onload="renderMathInElement(document.body);"></script>
+<link rel="preload" href="../fonts/source-serif-4.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../styles/main.css">
+<script type="module" src="../scripts/site.js"></script>
+</head>
+<body class="ste">
+<a class="skip" href="#main">Go to the content</a>
+<header>
+<a class="site-name" href="../"><svg class="mark" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="1.75" /><circle cx="15.25" cy="15.25" r="2.75" /></svg>Applied Zcash</a>
+<nav><a href="../basics/">Basics</a> <a href="../patterns/">Patterns</a> <a href="../wishlist/">Wishlist</a> <a href="https://github.com/appliedzcash/appliedzcash.com">GitHub</a></nav>
+</header>
+<main id="main">
+<nav aria-label="Breadcrumb">
+<a href="../reference/">Reference</a> / <a href="index.html">ZIPs in Simplified Technical English</a>
+</nav>
+<p class="ste-note">This page is an unofficial Simplified Technical English version of ZIP 214. The <a href="https://zips.z.cash/zip-0214">source ZIP</a> is the normative text. Read the <a href="rules.html">writing rules</a> to understand the marked words.</p>
+
+<h1>ZIP 214: Consensus rules for a Zcash Development Fund</h1>
+
+<pre>ZIP: 214
+Title: Consensus rules for a Zcash Development Fund
+Owners: Daira-Emma Hopwood &lt;daira@jacaranda.org&gt;
+        Kris Nuttycombe &lt;kris@nutty.land&gt;
+Status: [Revision 0: Canopy, Revision 1: NU6, Revision 2: NU6.1, Revision 3: NU7] Final
+Category: Consensus
+Created: 2020-02-28
+Last-Updated: 2026-10-13
+License: MIT
+Discussions-To: &lt;https://forum.zcashcommunity.com/t/community-sentiment-polling-results-nu4-and-draft-zip-1014/35560&gt;</pre>
+
+<section id="terminology">
+<h2>Terminology</h2>
+<p>On this page, STE words are in the place of the BCP 14 key words of the source. Refer to the <a href="rules.html#keywords">key word table</a>.</p>
+<p>The term "Zcash" in this document has the same meaning as in the Zcash Trademark Donation and License Agreement <a class="ref" href="#trademark">[trademark]</a> (or its successor agreement), while that agreement is in effect. After that agreement ends, the term "Zcash" means the continuations of the same Mainnet and Testnet block chains, as determined by social consensus.</p>
+<p>In this document, the term "network upgrade" has the same meaning as in ZIP 200 <a class="ref" href="#zip-0200">[zip-0200]</a>. It also has the same meaning as in the Zcash Trademark Donation and License Agreement <a class="ref" href="#trademark">[trademark]</a> (or its successor agreement), while that agreement is in effect.</p>
+<p>In this document, the term "block subsidy" has the same meaning as in section 3.10 of the Zcash Protocol Specification <a class="ref" href="#protocol-subsidyconcepts">[protocol-subsidyconcepts]</a>.</p>
+<p>In this document, the term "halving" has the same meaning as in section 7.8 of the Zcash Protocol Specification <a class="ref" href="#protocol-subsidies">[protocol-subsidies]</a>.</p>
+<p>In this document, these terms have the same meaning as in ZIP 1014 <a class="ref" href="#zip-1014">[zip-1014]</a>:</p>
+<ul>
+<li>"Bootstrap Project" (or "BP")</li>
+<li>"Electric Coin Company" (or "ECC")</li>
+<li>"Zcash Foundation" (or "ZF")</li>
+<li>"Major Grants"</li>
+<li>"BP slice"</li>
+<li>"ZF slice"</li>
+<li>"MG slice"</li>
+</ul>
+<p>In this document, the terms "Zcash Community Grants" (or "ZCG") and "Financial Privacy Foundation" (or "FPF") have the same meaning as in ZIP 1015 <a class="ref" href="#zip-1015">[zip-1015]</a>.</p>
+<p>The terms "Testnet" and "Mainnet" have the same meaning as in section 3.12 of the Zcash Protocol Specification <a class="ref" href="#protocol-networks">[protocol-networks]</a>.</p>
+<p>The terms below have these meanings:</p>
+<dl>
+<dt>Blossom</dt>
+<dd>The code name for the third Zcash network upgrade. Another name for this network upgrade is Network Upgrade 2.</dd>
+<dt>Canopy</dt>
+<dd>The code name for the fifth Zcash network upgrade. Another name for this network upgrade is Network Upgrade 4.</dd>
+<dt>NU6</dt>
+<dd>The code name for the seventh Zcash network upgrade. Another name for this network upgrade is Network Upgrade 6.</dd>
+<dt>NU6.1</dt>
+<dd>The code name for the network upgrade that is deployed by ZIP 255 <a class="ref" href="#zip-0255">[zip-0255]</a>.</dd>
+<dt>NU7</dt>
+<dd>The code name for the network upgrade that is deployed by ZIP 259 <a class="ref" href="#zip-0259">[zip-0259]</a>.</dd>
+</dl>
+</section>
+
+<section id="abstract">
+<h2>Abstract</h2>
+<p><a href="#revision-0">Revision 0</a> of this ZIP contains consensus rule changes. These changes are an interpretation of the proposed structure of the Zcash Development Fund. The fund was enacted in Network Upgrade 4, and it lasted for 4 years.</p>
+<p><a href="#revision-1">Revision 1</a> of this ZIP contains consensus rule changes that relate to the funding of Zcash development with block subsidies. These changes were enacted at Network Upgrade 6. They last for 1 year.</p>
+<p><a href="#revision-2">Revision 2</a> of this ZIP contains consensus rule changes that relate to the funding of Zcash development with block subsidies. These changes were enacted at Network Upgrade 6.1. They last for 3 years.</p>
+<p><a href="#revision-3">Revision 3</a> of this ZIP contains consensus rule changes that relate to the change of the target block spacing to 25 seconds in ZIP 218 <a class="ref" href="#zip-0218">[zip-0218]</a>. These changes are enacted at Network Upgrade 7. In Revision 3, the <a href="#revision-2">Revision 2</a> funding streams still end at the third halving. Also, in Revision 3, the recipient address of <code>FS_FPF_ZCG_H3</code> is updated, as specified in ZIP 2008 <a class="ref" href="#zip-2008">[zip-2008]</a>.</p>
+</section>
+
+<section id="applicability">
+<h2>Applicability</h2>
+<p>This ZIP applies to the Zcash Mainnet and Testnet. We do not intend it to apply to other block chains that use Zcash technology.</p>
+</section>
+
+<section id="motivation">
+<h2>Motivation</h2>
+<p>The motivation for the Zcash Development Fund itself is in ZIP 1014 <a class="ref" href="#zip-1014">[zip-1014]</a> and ZIP 1015 <a class="ref" href="#zip-1015">[zip-1015]</a>. These ZIPs contain high-level descriptions of the intended structure of the funds.</p>
+<p>An important motivation to write the consensus rules in a separate ZIP is to avoid unintended changes to ZIPs 1014 and 1015. These parties already agreed on ZIPs 1014 and 1015:</p>
+<ul>
+<li>ECC</li>
+<li>ZF</li>
+<li>the Zcash community</li>
+</ul>
+<p>With the separate ZIP, it is easier to assess critically if the consensus rule changes agree accurately with the intent of ZIPs 1014 and 1015.</p>
+</section>
+
+<section id="requirements">
+<h2>Requirements</h2>
+<p>The primary requirement of this ZIP is this: to make the changes to consensus rules that are necessary and sufficient to implement the intent of ZIPs 1014 and 1015.</p>
+<p>Funding is distributed by the Zcash Development Fund in ZEC from block subsidies on Mainnet. <span class="kw" data-bcp14="should" tabindex="0">We recommend that</span> this ZIP also contains these items for Testnet:</p>
+<ul>
+<li>the corresponding rules</li>
+<li>the corresponding addresses</li>
+<li>the corresponding activation height</li>
+</ul>
+<p>The purpose is to make testing and auditing of the design and implementation possible within sufficient lead time before activation on Mainnet.</p>
+</section>
+
+<section id="non-requirements">
+<h2>Non-requirements</h2>
+<p>This ZIP has no requirement to enforce the provisions of ZIP 1014 or ZIP 1015 that are not implementable by Zcash consensus rules.</p>
+</section>
+
+<section id="specification">
+<h2>Specification</h2>
+
+<section id="revisions">
+<h3>Revisions</h3>
+<ul>
+<li id="revision-0">Revision 0: This revision is the initial version of this specification. The Zcash community agreed on it in ZIP 1014 <a class="ref" href="#zip-1014">[zip-1014]</a>.</li>
+<li id="revision-1">Revision 1: In this revision, the funding streams are defined to start at the second halving of Zcash. They last for one year. This was agreed on in ZIP 1015 <a class="ref" href="#zip-1015">[zip-1015]</a>.</li>
+<li id="revision-2">Revision 2: In this revision, the funding streams are defined to start at the end height of the <a href="#revision-1">Revision 1</a> funding streams. They last for three years. This was agreed on in ZIP 1016 <a class="ref" href="#zip-1016">[zip-1016]</a>.</li>
+<li id="revision-3">Revision 3: In this revision, the <a href="#revision-2">Revision 2</a> funding streams stay active until the third halving under the 25-second target block spacing of ZIP 218 <a class="ref" href="#zip-0218">[zip-0218]</a>. Also, the recipient address of the <code>FS_FPF_ZCG_H3</code> funding stream is updated, as specified in ZIP 2008 <a class="ref" href="#zip-2008">[zip-2008]</a>.</li>
+</ul>
+</section>
+
+<section id="activation">
+<h3>Activation</h3>
+<p>The height of the first halving was changed to block height 1046400 <a class="ref" href="#zip-0208">[zip-0208]</a> by the Blossom network upgrade. This was a consequence of the decrease in the target block spacing from 150 seconds to 75 seconds.</p>
+<p>As specified in ZIP 1014, the Zcash Development Fund starts at the first halving. Thus the activation height of Canopy on Mainnet <span class="kw" data-bcp14="SHALL" tabindex="0">must</span> be 1046400.</p>
+<p><a href="#revision-0">Revision 0</a> of ZIP 207 <a class="ref" href="#zip-0207">[zip-0207]</a> <span class="kw" data-bcp14="SHALL" tabindex="0">must</span> be activated in Canopy.</p>
+<p>As specified in ZIP 1015, the funding streams of that ZIP start at the second halving. Thus the activation height of NU6 on Mainnet <span class="kw" data-bcp14="SHALL" tabindex="0">must</span> be 2726400.</p>
+<p><a href="#revision-1">Revision 1</a> of ZIP 207 <a class="ref" href="#zip-0207">[zip-0207]</a> <span class="kw" data-bcp14="SHALL" tabindex="0">must</span> be activated in NU6.</p>
+<p>For <a href="#revision-3">Revision 3</a>, the NU7 activation height \(A\) on each network <span class="kw" data-bcp14="SHALL" tabindex="0">must</span> be a multiple of 3. The activation heights are assigned in ZIP 259 <a class="ref" href="#zip-0259">[zip-0259]</a>.</p>
+<p>As specified in ZIP 207 <a class="ref" href="#zip-0207">[zip-0207]</a>, a funding stream is active for a span of blocks. The span includes the block at the start height of the funding stream. It excludes the block at the end height of the funding stream.</p>
+</section>
+
+<section id="funding-streams">
+<h3>Funding Streams</h3>
+<p>As of <a href="#revision-0">Revision 0</a>, these funding streams are defined for Mainnet:</p>
+<table>
+<tr><th>Stream</th><th>Numerator</th><th>Denominator</th><th>Start height</th><th>End height</th></tr>
+<tr><td><code>FS_ZIP214_BP</code></td><td>7</td><td>100</td><td>1046400</td><td>2726400</td></tr>
+<tr><td><code>FS_ZIP214_ZF</code></td><td>5</td><td>100</td><td>1046400</td><td>2726400</td></tr>
+<tr><td><code>FS_ZIP214_MG</code></td><td>8</td><td>100</td><td>1046400</td><td>2726400</td></tr>
+</table>
+<p>As of <a href="#revision-0">Revision 0</a>, these funding streams are defined for Testnet:</p>
+<table>
+<tr><th>Stream</th><th>Numerator</th><th>Denominator</th><th>Start height</th><th>End height</th></tr>
+<tr><td><code>FS_ZIP214_BP</code></td><td>7</td><td>100</td><td>1028500</td><td>2796000</td></tr>
+<tr><td><code>FS_ZIP214_ZF</code></td><td>5</td><td>100</td><td>1028500</td><td>2796000</td></tr>
+<tr><td><code>FS_ZIP214_MG</code></td><td>8</td><td>100</td><td>1028500</td><td>2796000</td></tr>
+</table>
+<p>As of <a href="#revision-1">Revision 1</a>, these additional streams are defined for Mainnet:</p>
+<table>
+<tr><th>Stream</th><th>Numerator</th><th>Denominator</th><th>Start height</th><th>End height</th></tr>
+<tr><td><code>FS_FPF_ZCG</code></td><td>8</td><td>100</td><td>2726400</td><td>3146400</td></tr>
+<tr><td><code>FS_DEFERRED</code></td><td>12</td><td>100</td><td>2726400</td><td>3146400</td></tr>
+</table>
+<p>As of <a href="#revision-1">Revision 1</a>, these additional streams are defined for Testnet:</p>
+<table>
+<tr><th>Stream</th><th>Numerator</th><th>Denominator</th><th>Start height</th><th>End height</th></tr>
+<tr><td><code>FS_FPF_ZCG</code></td><td>8</td><td>100</td><td>2976000</td><td>3396000</td></tr>
+<tr><td><code>FS_DEFERRED</code></td><td>12</td><td>100</td><td>2976000</td><td>3396000</td></tr>
+</table>
+<p>As of <a href="#revision-2">Revision 2</a>, these additional streams are defined for Mainnet:</p>
+<table>
+<tr><th>Stream</th><th>Numerator</th><th>Denominator</th><th>Start height</th><th>End height</th></tr>
+<tr><td><code>FS_FPF_ZCG_H3</code></td><td>8</td><td>100</td><td>3146400</td><td>4406400</td></tr>
+<tr><td><code>FS_CCF_H3</code></td><td>12</td><td>100</td><td>3146400</td><td>4406400</td></tr>
+</table>
+<p>As of <a href="#revision-2">Revision 2</a>, these additional streams are defined for Testnet:</p>
+<table>
+<tr><th>Stream</th><th>Numerator</th><th>Denominator</th><th>Start height</th><th>End height</th></tr>
+<tr><td><code>FS_FPF_ZCG_H3</code></td><td>8</td><td>100</td><td>3536500</td><td>4476000</td></tr>
+<tr><td><code>FS_CCF_H3</code></td><td>12</td><td>100</td><td>3536500</td><td>4476000</td></tr>
+</table>
+<p>As of <a href="#revision-3">Revision 3</a>, the end height of each <a href="#revision-2">Revision 2</a> funding stream on each network <span class="kw" data-bcp14="SHALL" tabindex="0">must</span> be this value: \(\mathsf{HeightForHalving}(3)\) as defined in ZIP 207 <a class="ref" href="#zip-0207">[zip-0207]</a>, calculated with the post-NU7 \(\mathsf{Halving}\) function of ZIP 218 <a class="ref" href="#zip-0218">[zip-0218]</a>.</p>
+<p>From NU7 activation on that network, this change is in effect. These values of each stream stay as specified above:</p>
+<ul>
+<li>the start height</li>
+<li>the numerator</li>
+<li>the denominator</li>
+</ul>
+<p>The end height is exclusive, as specified in ZIP 207 <a class="ref" href="#zip-0207">[zip-0207]</a>.</p>
+<p>For a network where NU7 activates before the third halving, let \(A\) be its NU7 activation height. Also let \(H_3\) be the pre-NU7 third halving height (4406400 on Mainnet or 4476000 on Testnet). The new end height is \(A + 3 \cdot (H_3 - A)\).</p>
+<p>For these networks, this expression is equivalent to \(\mathsf{HeightForHalving}(3)\) under ZIP 218. If NU7 activates at or after \(H_3\), an expired funding stream is not made active again by this revision.</p>
+<p>On Mainnet, the NU7 activation height \(A = 3543405\) is assigned in ZIP 259 <a class="ref" href="#zip-0259">[zip-0259]</a>. Thus the new end height of <code>FS_FPF_ZCG_H3</code> and <code>FS_CCF_H3</code> on Mainnet is \(3543405 + 3 \cdot (4406400 - 3543405) = 6132390\).</p>
+<p>On Testnet, the NU7 activation height \(A = 4465026\) is assigned in ZIP 259 <a class="ref" href="#zip-0259">[zip-0259]</a>. Thus the new end height of <code>FS_FPF_ZCG_H3</code> and <code>FS_CCF_H3</code> on Testnet is \(4465026 + 3 \cdot (4476000 - 4465026) = 4497948\).</p>
+<p>The value of each stream at a post-NU7 height <span class="kw" data-bcp14="SHALL" tabindex="0">must</span> continue to be calculated separately, with these two items: the floor operation in ZIP 207 <a class="ref" href="#zip-0207">[zip-0207]</a> and the post-NU7 \(\mathsf{BlockSubsidy}\) of ZIP 218 <a class="ref" href="#zip-0218">[zip-0218]</a>.</p>
+<p>No fractional zatoshi is paid or carried forward. In particular, when the post-NU7 block subsidy is 52083333 zatoshi before the third halving, the payment to <code>FS_FPF_ZCG_H3</code> is 4166666 zatoshi per block. The payment to <code>FS_CCF_H3</code> is 6249999 zatoshi per block.</p>
+<p>As of <a href="#revision-3">Revision 3</a>, the NU7 \(\mathsf{AddressPeriod}\) definition in Revision 2 of ZIP 207 <a class="ref" href="#zip-0207">[zip-0207]</a> <span class="kw" data-bcp14="SHALL" tabindex="0">must</span> be used in the \(\mathsf{AddressIndex}\) and \(\mathsf{Address}\) calculations for <code>FS_FPF_ZCG_H3</code>. If NU7 activates partway through an address period, the remaining block count of that period is tripled. Each later period lasts 105000 blocks. At the 25-second target block spacing, each period has approximately its previous wall-clock duration and funding amount, subject to per-block rounding.</p>
+<p>Notes for <a href="#revision-0">Revision 0</a>:</p>
+<ul>
+<li>The block heights of the halvings are different on Testnet and on Mainnet. The reason is the different activation heights of the Blossom network upgrade. The target block spacing was changed by the Blossom network upgrade. The end height of these funding streams corresponds to the second halving on each network.</li>
+<li>On Testnet, the activation height of Canopy is before the first halving. Thus the rules above have this consequence for Testnet: initially, the amount sent to each Zcash Development Fund recipient address has double the number of currency units of the corresponding initial amount on Mainnet. This applies before Testnet block height 1116000. The amount then decreases to the same number of currency units as on Mainnet, from Testnet block heights 1116000 (inclusive) to 2796000 (exclusive).</li>
+</ul>
+<p>Notes for <a href="#revision-1">Revision 1</a>:</p>
+<ul>
+<li>On Mainnet, the new funding streams start at the second halving. On Testnet, the second halving was before the introduction of the new funding streams. For both new funding streams on each network, the duration of the funding stream is approximately the number of blocks in one year.</li>
+</ul>
+</section>
+
+<section id="dev-fund-recipient-addresses-for-revision-0">
+<h3>Dev Fund Recipient Addresses for Revision 0</h3>
+<p>The parties are ECC (on behalf of BP) and ZF. The requirement that follows applies to each of Testnet and Mainnet.</p>
+<p>Before this ZIP is deployed in a node implementation with the activation height set for that network, each party <span class="kw" data-bcp14="SHALL" tabindex="0">must</span> generate sequences of recipient addresses.</p>
+<p>These addresses are used for each stream in each funding period:</p>
+<ul>
+<li>ECC <span class="kw" data-bcp14="SHALL" tabindex="0">must</span> generate the addresses for the <code>FS_ZIP214_BP</code> funding stream. On Mainnet, this stream corresponds to the <strong>BP slice</strong>.</li>
+<li>ZF <span class="kw" data-bcp14="SHALL" tabindex="0">must</span> generate the addresses for the <code>FS_ZIP214_ZF</code> and <code>FS_ZIP214_MG</code> funding streams. On Mainnet, these streams correspond to the <strong>ZF slice</strong> and the <strong>MG slice</strong> respectively.</li>
+</ul>
+<p>Within each stream, the addresses <span class="kw" data-bcp14="MAY" tabindex="0">can</span> be independent, or they <span class="kw" data-bcp14="MAY" tabindex="0">can</span> be repeated between funding periods. <span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> each party considers the operational security issues that relate to a potential compromise of the associated spending keys.</p>
+<p>Funds that are sent to each Mainnet funding stream <span class="kw" data-bcp14="SHALL" tabindex="0">must</span> be governed by all the requirements on the corresponding slice specified in ZIP 1014 <a class="ref" href="#zip-1014">[zip-1014]</a>.</p>
+<p>No requirements are imposed on the use of funds that are sent to Testnet funding streams.</p>
+
+<section id="direct-grant-option">
+<h4>Direct-grant option</h4>
+<p>ZIP 1014 contained a "direct-grant option". With this option, some portion of the <strong>MG slice</strong> <span class="kw" data-bcp14="may" tabindex="0">can</span> be assigned directly to the grantee(s), if ECC and ZF both agree before Canopy activation. Then ZF does not accept and disburse this portion. <a class="ref" href="#zip-1014">[zip-1014]</a> But this option was never used.</p>
+</section>
+</section>
+
+<section id="mainnet-recipient-addresses-for-revision-0">
+<h3>Mainnet Recipient Addresses for Revision 0</h3>
+<p>In this section and the sections that follow, <code>FS_X.AddressList</code> is the sequence <code>FundingStream[FS_X].Addresses</code> of ZIP 207 <a class="ref" href="#zip-0207">[zip-0207]</a>. The index of this sequence starts at 0. (In the protocol specification, the same sequence has the name <code>fs.Recipients</code>, and its index starts at 1. <a class="ref" href="#protocol-fundingstreams">[protocol-fundingstreams]</a>)</p>
+<pre>FS_ZIP214_BP.AddressList[0..47] = [
+  "t3LmX1cxWPPPqL4TZHx42HU3U5ghbFjRiif",
+  "t3Toxk1vJQ6UjWQ42tUJz2rV2feUWkpbTDs",
+  "t3ZBdBe4iokmsjdhMuwkxEdqMCFN16YxKe6",
+  "t3ZuaJziLM8xZ32rjDUzVjVtyYdDSz8GLWB",
+  "t3bAtYWa4bi8VrtvqySxnbr5uqcG9czQGTZ",
+  "t3dktADfb5Rmxncpe1HS5BRS5Gcj7MZWYBi",
+  "t3hgskquvKKoCtvxw86yN7q8bzwRxNgUZmc",
+  "t3R1VrLzwcxAZzkX4mX3KGbWpNsgtYtMntj",
+  "t3ff6fhemqPMVujD3AQurxRxTdvS1pPSaa2",
+  "t3cEUQFG3KYnFG6qYhPxSNgGi3HDjUPwC3J",
+  "t3WR9F5U4QvUFqqx9zFmwT6xFqduqRRXnaa",
+  "t3PYc1LWngrdUrJJbHkYPCKvJuvJjcm85Ch",
+  "t3bgkjiUeatWNkhxY3cWyLbTxKksAfk561R",
+  "t3Z5rrR8zahxUpZ8itmCKhMSfxiKjUp5Dk5",
+  "t3PU1j7YW3fJ67jUbkGhSRto8qK2qXCUiW3",
+  "t3S3yaT7EwNLaFZCamfsxxKwamQW2aRGEkh",
+  "t3eutXKJ9tEaPSxZpmowhzKhPfJvmtwTEZK",
+  "t3gbTb7brxLdVVghSPSd3ycGxzHbUpukeDm",
+  "t3UCKW2LrHFqPMQFEbZn6FpjqnhAAbfpMYR",
+  "t3NyHsrnYbqaySoQqEQRyTWkjvM2PLkU7Uu",
+  "t3QEFL6acxuZwiXtW3YvV6njDVGjJ1qeaRo",
+  "t3PdBRr2S1XTDzrV8bnZkXF3SJcrzHWe1wj",
+  "t3ZWyRPpWRo23pKxTLtWsnfEKeq9T4XPxKM",
+  "t3he6QytKCTydhpztykFsSsb9PmBT5JBZLi",
+  "t3VWxWDsLb2TURNEP6tA1ZSeQzUmPKFNxRY",
+  "t3NmWLvZkbciNAipauzsFRMxoZGqmtJksbz",
+  "t3cKr4YxVPvPBG1mCvzaoTTdBNokohsRJ8n",
+  "t3T3smGZn6BoSFXWWXa1RaoQdcyaFjMfuYK",
+  "t3gkDUe9Gm4GGpjMk86TiJZqhztBVMiUSSA",
+  "t3eretuBeBXFHe5jAqeSpUS1cpxVh51fAeb",
+  "t3dN8g9zi2UGJdixGe9txeSxeofLS9t3yFQ",
+  "t3S799pq9sYBFwccRecoTJ3SvQXRHPrHqvx",
+  "t3fhYnv1S5dXwau7GED3c1XErzt4n4vDxmf",
+  "t3cmE3vsBc5xfDJKXXZdpydCPSdZqt6AcNi",
+  "t3h5fPdjJVHaH4HwynYDM5BB3J7uQaoUwKi",
+  "t3Ma35c68BgRX8sdLDJ6WR1PCrKiWHG4Da9",
+  "t3LokMKPL1J8rkJZvVpfuH7dLu6oUWqZKQK",
+  "t3WFFGbEbhJWnASZxVLw2iTJBZfJGGX73mM",
+  "t3L8GLEsUn4QHNaRYcX3EGyXmQ8kjpT1zTa",
+  "t3PgfByBhaBSkH8uq4nYJ9ZBX4NhGCJBVYm",
+  "t3WecsqKDhWXD4JAgBVcnaCC2itzyNZhJrv",
+  "t3ZG9cSfopnsMQupKW5v9sTotjcP5P6RTbn",
+  "t3hC1Ywb5zDwUYYV8LwhvF5rZ6m49jxXSG5",
+  "t3VgMqDL15ZcyQDeqBsBW3W6rzfftrWP2yB",
+  "t3LC94Y6BwLoDtBoK2NuewaEbnko1zvR9rm",
+  "t3cWCUZJR3GtALaTcatrrpNJ3MGbMFVLRwQ",
+  "t3YYF4rPLVxDcF9hHFsXyc5Yq1TFfbojCY6",
+  "t3XHAGxRP2FNfhAjxGjxbrQPYtQQjc3RCQD"
+]
+
+FS_ZIP214_ZF.AddressList[0..47] = ["t3dvVE3SQEi7kqNzwrfNePxZ1d4hUyztBA1"] * 48
+
+FS_ZIP214_MG.AddressList[0..47] = ["t3XyYW8yBFRuMnfvm5KLGFbEVz25kckZXym"] * 48</pre>
+<p>That is, <code>FS_ZIP214_ZF.AddressList</code> and <code>FS_ZIP214_MG.AddressList</code> for Mainnet each have 48 repetitions of the same address.</p>
+</section>
+
+<section id="mainnet-recipients-for-revision-1">
+<h3>Mainnet Recipients for Revision 1</h3>
+<pre>FS_FPF_ZCG.AddressList[0..11] = ["t3cFfPt1Bcvgez9ZbMBFWeZsskxTkPzGCow"] * 12
+FS_DEFERRED = DEFERRED_POOL as defined in ZIP 207</pre>
+</section>
+
+<section id="mainnet-recipients-for-revision-2-and-revision-3">
+<h3>Mainnet Recipients for Revision 2 and Revision 3</h3>
+<pre>N = FundingStream[FS_FPF_ZCG_H3].AddressIndex(NU7ActivationHeight - 1) + 1
+FS_FPF_ZCG_H3.AddressList[0..N-1] = ["t3cFfPt1Bcvgez9ZbMBFWeZsskxTkPzGCow"] * N
+FS_FPF_ZCG_H3.AddressList[N..35] = ["t1MkHnkxVjNpNbCrSs3AJ8J7ZSp6NTYiUcG"] * (36 - N)
+FS_CCF_H3 = DEFERRED_POOL as defined in ZIP 207</pre>
+<p>The length of the <a href="#revision-2">Revision 2</a> address list is still valid under <a href="#revision-3">Revision 3</a>. For the last active block, the address index is still 35, because NU7 activated during the <a href="#revision-2">Revision 2</a> funding stream.</p>
+<p class="note">Note: The addresses <code>FS_FPF_ZCG_H3.AddressList[N..35]</code> were changed in <a href="#revision-3">Revision 3</a> by the NU7 network upgrade in ZIP 2008 <a class="ref" href="#zip-2008">[zip-2008]</a>.</p>
+</section>
+
+<section id="testnet-recipient-addresses-for-revision-0">
+<h3>Testnet Recipient Addresses for Revision 0</h3>
+<pre>FS_ZIP214_BP.AddressList[0..50] = [
+  "t26ovBdKAJLtrvBsE2QGF4nqBkEuptuPFZz",
+  "t26ovBdKAJLtrvBsE2QGF4nqBkEuptuPFZz",
+  "t26ovBdKAJLtrvBsE2QGF4nqBkEuptuPFZz",
+  "t26ovBdKAJLtrvBsE2QGF4nqBkEuptuPFZz",
+  "t2NNHrgPpE388atmWSF4DxAb3xAoW5Yp45M",
+  "t2VMN28itPyMeMHBEd9Z1hm6YLkQcGA1Wwe",
+  "t2CHa1TtdfUV8UYhNm7oxbzRyfr8616BYh2",
+  "t2F77xtr28U96Z2bC53ZEdTnQSUAyDuoa67",
+  "t2ARrzhbgcpoVBDPivUuj6PzXzDkTBPqfcT",
+  "t278aQ8XbvFR15mecRguiJDQQVRNnkU8kJw",
+  "t2Dp1BGnZsrTXZoEWLyjHmg3EPvmwBnPDGB",
+  "t2KzeqXgf4ju33hiSqCuKDb8iHjPCjMq9iL",
+  "t2Nyxqv1BiWY1eUSiuxVw36oveawYuo18tr",
+  "t2DKFk5JRsVoiuinK8Ti6eM4Yp7v8BbfTyH",
+  "t2CUaBca4k1x36SC4q8Nc8eBoqkMpF3CaLg",
+  "t296SiKL7L5wvFmEdMxVLz1oYgd6fTfcbZj",
+  "t29fBCFbhgsjL3XYEZ1yk1TUh7eTusB6dPg",
+  "t2FGofLJXa419A76Gpf5ncxQB4gQXiQMXjK",
+  "t2ExfrnRVnRiXDvxerQ8nZbcUQvNvAJA6Qu",
+  "t28JUffLp47eKPRHKvwSPzX27i9ow8LSXHx",
+  "t2JXWPtrtyL861rFWMZVtm3yfgxAf4H7uPA",
+  "t2QdgbJoWfYHgyvEDEZBjHmgkr9yNJff3Hi",
+  "t2QW43nkco8r32ZGRN6iw6eSzyDjkMwCV3n",
+  "t2DgYDXMJTYLwNcxighQ9RCgPxMVATRcUdC",
+  "t2Bop7dg33HGZx3wunnQzi2R2ntfpjuti3M",
+  "t2HVeEwovcLq9RstAbYkqngXNEsCe2vjJh9",
+  "t2HxbP5keQSx7p592zWQ5bJ5GrMmGDsV2Xa",
+  "t2TJzUg2matao3mztBRJoWnJY6ekUau6tPD",
+  "t29pMzxmo6wod25YhswcjKv3AFRNiBZHuhj",
+  "t2QBQMRiJKYjshJpE6RhbF7GLo51yE6d4wZ",
+  "t2F5RqnqguzZeiLtYHFx4yYfy6pDnut7tw5",
+  "t2CHvyZANE7XCtg8AhZnrcHCC7Ys1jJhK13",
+  "t2BRzpMdrGWZJ2upsaNQv6fSbkbTy7EitLo",
+  "t2BFixHGQMAWDY67LyTN514xRAB94iEjXp3",
+  "t2Uvz1iVPzBEWfQBH1p7NZJsFhD74tKaG8V",
+  "t2CmFDj5q6rJSRZeHf1SdrowinyMNcj438n",
+  "t2ErNvWEReTfPDBaNizjMPVssz66aVZh1hZ",
+  "t2GeJQ8wBUiHKDVzVM5ZtKfY5reCg7CnASs",
+  "t2L2eFtkKv1G6j55kLytKXTGuir4raAy3yr",
+  "t2EK2b87dpPazb7VvmEGc8iR6SJ289RywGL",
+  "t2DJ7RKeZJxdA4nZn8hRGXE8NUyTzjujph9",
+  "t2K1pXo4eByuWpKLkssyMLe8QKUbxnfFC3H",
+  "t2TB4mbSpuAcCWkH94Leb27FnRxo16AEHDg",
+  "t2Phx4gVL4YRnNsH3jM1M7jE4Fo329E66Na",
+  "t2VQZGmeNomN8c3USefeLL9nmU6M8x8CVzC",
+  "t2RicCvTVTY5y9JkreSRv3Xs8q2K67YxHLi",
+  "t2JrSLxTGc8wtPDe9hwbaeUjCrCfc4iZnDD",
+  "t2Uh9Au1PDDSw117sAbGivKREkmMxVC5tZo",
+  "t2FDwoJKLeEBMTy3oP7RLQ1Fihhvz49a3Bv",
+  "t2FY18mrgtb7QLeHA8ShnxLXuW8cNQ2n1v8",
+  "t2L15TkDYum7dnQRBqfvWdRe8Yw3jVy9z7g"
+]
+
+FS_ZIP214_ZF.AddressList[0..50] = ["t27eWDgjFYJGVXmzrXeVjnb5J3uXDM9xH9v"] * 51
+
+FS_ZIP214_MG.AddressList[0..50] = ["t2Gvxv2uNM7hbbACjNox4H6DjByoKZ2Fa3P"] * 51</pre>
+<p>That is, <code>FS_ZIP214_ZF.AddressList</code> and <code>FS_ZIP214_MG.AddressList</code> for Testnet each have 51 repetitions of the same address.</p>
+</section>
+
+<section id="testnet-recipients-for-revision-1">
+<h3>Testnet Recipients for Revision 1</h3>
+<pre>FS_FPF_ZCG.AddressList[0..12] = ["t2HifwjUj9uyxr9bknR8LFuQbc98c3vkXtu"] * 13
+FS_DEFERRED = DEFERRED_POOL as defined in ZIP 207</pre>
+</section>
+
+<section id="testnet-recipients-for-revision-2">
+<h3>Testnet Recipients for Revision 2</h3>
+<pre>FS_FPF_ZCG_H3.AddressList[0..26] = ["t2HifwjUj9uyxr9bknR8LFuQbc98c3vkXtu"] * 27
+FS_CCF_H3 = DEFERRED_POOL as defined in ZIP 207</pre>
+<p>The <a href="#revision-2">Revision 2</a> address list is still valid under <a href="#revision-3">Revision 3</a>. For the last active block, the address index is still 26, because NU7 activated during the <a href="#revision-2">Revision 2</a> funding stream.</p>
+</section>
+</section>
+
+<section id="rationale-for-revision-0">
+<h2>Rationale for Revision 0</h2>
+<p>The rationale for ZF to generate the addresses for the <code>FS_ZIP214_MG</code> funding stream is this: ZF is the financial recipient of the <strong>MG slice</strong>, as specified in ZIP 1014. <a class="ref" href="#zip-1014">[zip-1014]</a></p>
+<p>It is specified that the same parties as on Mainnet generate the recipient addresses for Testnet. The purpose is to let each party practice its security procedures.</p>
+<p>It was judged that a mechanism to update funding stream definitions at a time other than a network upgrade is not necessary. Such a mechanism is for these cases: a security breach or changes to direct grant recipients.</p>
+</section>
+
+<section id="deployment">
+<h2>Deployment</h2>
+<p><a href="#revision-0">Revision 0</a> of this ZIP was deployed with Canopy. <a class="ref" href="#zip-0251">[zip-0251]</a></p>
+<p><a href="#revision-1">Revision 1</a> of this ZIP was deployed with NU6. <a class="ref" href="#zip-0253">[zip-0253]</a></p>
+<p><a href="#revision-2">Revision 2</a> of this ZIP was deployed with NU6.1. <a class="ref" href="#zip-0255">[zip-0255]</a></p>
+<p><a href="#revision-3">Revision 3</a> of this ZIP was deployed with NU7. <a class="ref" href="#zip-0259">[zip-0259]</a></p>
+</section>
+
+<section id="reference-implementation">
+<h2>Reference Implementation</h2>
+<ul>
+<li>Zebra (<a href="#revision-3">Revision 3</a>): <a class="ref" href="#zebra-11527">[zebra-11527]</a> <a class="ref" href="#zebra-11529">[zebra-11529]</a></li>
+</ul>
+</section>
+
+<section id="change-history">
+<h2>Change History</h2>
+
+<section id="2026-10-20">
+<h3>2026-10-20</h3>
+<ul>
+<li>We stated the Mainnet end height of the Revision 2 funding streams under Revision 3, from the Mainnet NU7 activation height.</li>
+</ul>
+</section>
+
+<section id="2026-10-13">
+<h3>2026-10-13</h3>
+<ul>
+<li>We added the reference implementation of Revision 3.</li>
+<li>We defined the code names that are used for the network upgrades. We related the address-list notation to ZIP 207 and to the protocol specification. We corrected these items:
+<ul>
+<li>the citations</li>
+<li>the tense</li>
+<li>the markup</li>
+</ul>
+</li>
+</ul>
+</section>
+
+<section id="2026-09-30">
+<h3>2026-09-30</h3>
+<ul>
+<li>We stated the Testnet end height of the Revision 2 funding streams under Revision 3, from the Testnet NU7 activation height.</li>
+<li>We applied ZIP 2008 <a class="ref" href="#zip-2008">[zip-2008]</a> to Revision 3 of this ZIP.</li>
+</ul>
+</section>
+
+<section id="2026-09-24">
+<h3>2026-09-24</h3>
+<ul>
+<li>We added Revision 3 for these purposes:
+<ul>
+<li>to keep the existing funding streams active until the third halving under ZIP 218</li>
+<li>to clarify the rounding of their values</li>
+<li>to keep the address-period duration under 25-second blocks</li>
+</ul>
+The NU7 activation height must be a multiple of 3.</li>
+</ul>
+</section>
+
+<section id="2025-10-14">
+<h3>2025-10-14</h3>
+<ul>
+<li>We updated Revision 2 to set the <code>FS_FPF_ZCG_H3</code> Mainnet address.</li>
+</ul>
+</section>
+
+<section id="2025-08-19">
+<h3>2025-08-19</h3>
+<ul>
+<li>We released Revision 2.</li>
+</ul>
+</section>
+
+<section id="2024-10-31">
+<h3>2024-10-31</h3>
+<ul>
+<li>We released Revision 1.</li>
+</ul>
+</section>
+
+<section id="2024-09-26">
+<h3>2024-09-26</h3>
+<ul>
+<li>We updated Revision 1 to set the <code>FS_FPF_ZCG</code> Mainnet address.</li>
+</ul>
+</section>
+
+<section id="2024-08-26">
+<h3>2024-08-26</h3>
+<ul>
+<li>We added a draft of Revision 1.</li>
+</ul>
+</section>
+
+<section id="2020-11-03">
+<h3>2020-11-03</h3>
+<ul>
+<li>We updated Revision 0 to set the Mainnet funding stream addresses.</li>
+</ul>
+</section>
+
+<section id="2020-05-30">
+<h3>2020-05-30</h3>
+<ul>
+<li>We released Revision 0.</li>
+</ul>
+</section>
+</section>
+
+<section id="references" class="verbatim">
+<h2>References</h2>
+<dl class="refs">
+<dt id="bcp14">[BCP14]</dt>
+<dd><a href="https://www.rfc-editor.org/info/bcp14">Information on BCP 14 — "RFC 2119: Key words for use in RFCs to Indicate Requirement Levels" and "RFC 8174: Ambiguity of Uppercase vs Lowercase in RFC 2119 Key Words"</a></dd>
+<dt id="protocol-subsidyconcepts">[protocol-subsidyconcepts]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#subsidyconcepts">Zcash Protocol Specification, Version 2026.8.0 [NU6.3]. Section 3.10: Block Subsidy, Funding Streams, and Founders’ Reward</a></dd>
+<dt id="protocol-networks">[protocol-networks]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#networks">Zcash Protocol Specification, Version 2026.8.0 [NU6.3]. Section 3.12: Mainnet and Testnet</a></dd>
+<dt id="protocol-subsidies">[protocol-subsidies]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#subsidies">Zcash Protocol Specification, Version 2026.8.0 [NU6.3]. Section 7.8: Calculating Block Subsidy, Funding Streams, Lockbox Disbursement, and Founders’ Reward</a></dd>
+<dt id="protocol-fundingstreams">[protocol-fundingstreams]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#fundingstreams">Zcash Protocol Specification, Version 2026.8.0 [NU6.3]. Section 7.10: Payment of Funding Streams, Deferred Lockbox, and Lockbox Disbursement</a></dd>
+<dt id="trademark">[trademark]</dt>
+<dd><a href="https://electriccoin.co/wp-content/uploads/2019/11/Final-Consolidated-Version-ECC-Zcash-Trademark-Transfer-Documents-1.pdf">Zcash Trademark Donation and License Agreement</a></dd>
+<dt id="zip-0200">[zip-0200]</dt>
+<dd><a href="zip-0200.html">ZIP 200: Network Upgrade Mechanism</a></dd>
+<dt id="zip-0207">[zip-0207]</dt>
+<dd><a href="zip-0207.html">ZIP 207: Funding Streams</a></dd>
+<dt id="zip-0208">[zip-0208]</dt>
+<dd><a href="zip-0208.html">ZIP 208: Shorter Block Target Spacing</a></dd>
+<dt id="zip-0218">[zip-0218]</dt>
+<dd><a href="zip-0218.html">ZIP 218: 25-second Block Target Spacing</a></dd>
+<dt id="zip-0251">[zip-0251]</dt>
+<dd><a href="zip-0251.html">ZIP 251: Deployment of the Canopy Network Upgrade</a></dd>
+<dt id="zip-0253">[zip-0253]</dt>
+<dd><a href="zip-0253.html">ZIP 253: Deployment of the NU6 Network Upgrade</a></dd>
+<dt id="zip-0255">[zip-0255]</dt>
+<dd><a href="zip-0255.html">ZIP 255: Deployment of the NU6.1 Network Upgrade</a></dd>
+<dt id="zip-0259">[zip-0259]</dt>
+<dd><a href="zip-0259.html">ZIP 259: Deployment of the NU7 Network Upgrade</a></dd>
+<dt id="zip-1014">[zip-1014]</dt>
+<dd><a href="zip-1014.html">ZIP 1014: Establishing a Dev Fund for ECC, ZF, and Major Grants</a></dd>
+<dt id="zip-1015">[zip-1015]</dt>
+<dd><a href="zip-1015.html">ZIP 1015: Block Subsidy Allocation for Non-Direct Development Funding</a></dd>
+<dt id="zip-1016">[zip-1016]</dt>
+<dd><a href="zip-1016.html">ZIP 1016: Community and Coinholder Funding Model</a></dd>
+<dt id="zip-2008">[zip-2008]</dt>
+<dd><a href="zip-2008.html">ZIP 2008: Update to FS_FPF_ZCG_H3 address list</a></dd>
+<dt id="zebra-11527">[zebra-11527]</dt>
+<dd><a href="https://github.com/ZcashFoundation/zebra/pull/11527">Zebra PR 11527: feat(nu7)!: prepare ZIP 259 deployment and ZIP 2008 payouts</a></dd>
+<dt id="zebra-11529">[zebra-11529]</dt>
+<dd><a href="https://github.com/ZcashFoundation/zebra/pull/11529">Zebra PR 11529: feat(consensus)!: implement NU7 spacing, funding schedules, and shielded limits</a></dd>
+</dl>
+</section>
+</main>
+<footer>
+<p>Applied Zcash is a community site. Anyone can propose a change. The <a href="https://github.com/appliedzcash/appliedzcash.com">source</a> is on GitHub.</p>
+<p class="licenses">This page is unofficial. It has the license of its source document: <a href="LICENSES.txt">licenses</a>. Code: <a href="https://github.com/appliedzcash/appliedzcash.com/blob/main/LICENSE">0BSD</a>.</p>
+</footer>
+</body>
+</html>

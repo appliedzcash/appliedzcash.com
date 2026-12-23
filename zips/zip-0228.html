@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="ste-source" content="zips/zip-0228.rst@c41951cc43">
+<title>ZIP 228: Asset Swaps for Zcash Shielded Assets (STE) | Applied Zcash</title>
+<meta name="description" content="ZIP 228: Asset Swaps for Zcash Shielded Assets, in Simplified Technical English. This page is an unofficial version. The source document is the normative text.">
+<link rel="canonical" href="https://appliedzcash.com/zips/zip-0228.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Applied Zcash">
+<meta property="og:title" content="ZIP 228: Asset Swaps for Zcash Shielded Assets (STE)">
+<meta property="og:description" content="ZIP 228: Asset Swaps for Zcash Shielded Assets, in Simplified Technical English. This page is an unofficial version. The source document is the normative text.">
+<meta property="og:url" content="https://appliedzcash.com/zips/zip-0228.html">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:image" content="https://appliedzcash.com/images/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Applied Zcash: build apps on Zcash">
+<meta name="twitter:image:alt" content="Applied Zcash: build apps on Zcash">
+<meta name="theme-color" content="#f6f4ee" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0f1011" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="../images/mark.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../images/apple-touch-icon.png">
+<link rel="stylesheet" href="katex/katex.min.css">
+<script defer src="katex/katex.min.js"></script>
+<script defer src="katex/auto-render.min.js" onload="renderMathInElement(document.body);"></script>
+<link rel="preload" href="../fonts/source-serif-4.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../styles/main.css">
+<script type="module" src="../scripts/site.js"></script>
+</head>
+<body class="ste">
+<a class="skip" href="#main">Go to the content</a>
+<header>
+<a class="site-name" href="../"><svg class="mark" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="1.75" /><circle cx="15.25" cy="15.25" r="2.75" /></svg>Applied Zcash</a>
+<nav><a href="../basics/">Basics</a> <a href="../patterns/">Patterns</a> <a href="../wishlist/">Wishlist</a> <a href="https://github.com/appliedzcash/appliedzcash.com">GitHub</a></nav>
+</header>
+<main id="main">
+<nav aria-label="Breadcrumb">
+<a href="../reference/">Reference</a> / <a href="index.html">ZIPs in Simplified Technical English</a>
+</nav>
+<p class="ste-note">This page is an unofficial Simplified Technical English version of ZIP 228. The <a href="https://zips.z.cash/zip-0228">source ZIP</a> is the normative text. Read the <a href="rules.html">writing rules</a> to understand the marked words.</p>
+
+<h1>ZIP 228: Asset Swaps for Zcash Shielded Assets</h1>
+
+<pre>ZIP: 228
+Title: Asset Swaps for Zcash Shielded Assets
+Owners: Antoine Rondelet &lt;antoine@qed-it.com&gt;
+        Pablo Kogan &lt;pablo@qed-it.com&gt;
+        Vivek Arte &lt;vivek@qed-it.com&gt;
+        Alexey Koren &lt;alexey@qed-it.com&gt;
+        Constance Beguier &lt;constance@qed-it.com&gt;
+        Daira-Emma Hopwood &lt;daira@jacaranda.org&gt;
+        Jack Grigg &lt;thestr4d@gmail.com&gt;
+Credits: Daniel Benarroch
+         Aurelien Nicolas
+Status: Draft
+Created: TBD
+License: MIT
+Category: Consensus
+Discussions-To: &lt;https://github.com/zcash/zips/issues/776&gt;
+Pull-Request: &lt;https://github.com/zcash/zips/pull/780&gt;</pre>
+
+<section id="terminology">
+<h2>Terminology</h2>
+<p>On this page, STE words are in the place of the BCP 14 key words of the source. Refer to the <a href="rules.html#keywords">key word table</a>.</p>
+<p>The definition of the term "network upgrade" in this document is in ZIP 200 <a class="ref" href="#zip-0200">[zip-0200]</a>.</p>
+<p>The definitions of the terms "Orchard" and "Action" in this document are in ZIP 224 <a class="ref" href="#zip-0224">[zip-0224]</a>.</p>
+<p>The definitions of the terms "Asset", "Custom Asset" and "Asset Base" in this document are in ZIP 227 <a class="ref" href="#zip-0227">[zip-0227]</a>.</p>
+<p>We define these additional terms:</p>
+<dl>
+<dt>Swap</dt>
+<dd>A Swap is the exchange of a quantity (q) of asset A for a quantity (q') of asset B.</dd>
+<dt>Swap Order</dt>
+<dd>A Swap Order (or Order) is a unilateral intent for the exchange of a quantity (q) of asset A for a quantity (q') of asset B. Refer to <a href="#specification-swap-orders">Specification: Swap Orders</a> for more details. In this document, the abbreviation of Swap Order is SO. We use a different subscript for each Swap Order, for example \(\mathsf{SO}_i\) and \(\mathsf{SO}_j\).</dd>
+<dt>Matching</dt>
+<dd>Two Orders match when the "bid" of one Order is the "offer" of the other Order. In the process of Matching Orders together, Orders are put into pairs that match. Refer to <a href="#clob-and-matching-policies">CLOB and Matching Policies</a> for more details.</dd>
+<dt>Swap Bundle</dt>
+<dd>A Swap Bundle (or Bundle) is the association of two or more Swap Orders that match. That is, a Bundle is the result of the Matching operation. Swap Bundles are a representation of the execution of Swap Orders by the Matcher. A Swap Bundle is to be sent to the block chain for settlement. Refer to <a href="#specification-protocol-changes">Specification: Protocol Changes</a> for more information.</dd>
+<dt>Action Group</dt>
+<dd>An Action Group is a group of OrchardZSA Actions (refer to <a class="ref" href="#zip-0224">[zip-0224]</a> for the definition) that have the same tuple \((\mathsf{rt}, \mathsf{enableSpends}, \mathsf{enableOutputs}, \mathsf{enableZSA}, \mathsf{nAGExpiryHeight})\). In this ZIP, we use the name "Orchard Commons" for this common tuple. Refer to <a href="#specification-protocol-changes">Specification: Protocol Changes</a> for more information.</dd>
+</dl>
+</section>
+
+<section id="abstract">
+<h2>Abstract</h2>
+<p>Asset Swaps for Zcash Shielded Assets (ZSA) are new in this ZIP. ZIP 227 <a class="ref" href="#zip-0227">[zip-0227]</a> and ZIP 226 <a class="ref" href="#zip-0226">[zip-0226]</a> are the base of this ZIP. The transaction format encoding from ZIP 230 <a class="ref" href="#zip-0230">[zip-0230]</a> is used. With ZSA Swaps, the process to trade assets in the Zcash ecosystem is simpler. Trading also depends less on centralized exchanges.</p>
+</section>
+
+<section id="motivation">
+<h2>Motivation</h2>
+<p>With ZIP 227 and ZIP 226, Zcash has the ability to do these operations on Custom Assets:</p>
+<ul>
+<li>Issue.</li>
+<li>Transfer.</li>
+<li>Burn.</li>
+</ul>
+<p>Thus the Zcash chain has multi-asset support. Because of this support, applications such as asset swaps are possible. With asset swaps, users can trade assets on Zcash and do not use centralized exchanges. An important point is that, with ZSA Swaps, users will be able to keep full custody of their funds while they trade their assets.</p>
+<p>Think of the number of "DeFi/smart contract hacks" and of the bankrupt exchanges that managed user funds incorrectly. In that context, a secure and privacy-preserving procedure for users to trade, while they stay in control of their funds, is a very large improvement. It is an improvement on the status quo of (privacy preserving) cryptocurrencies. Asset Swaps for ZSA is one more milestone. With this milestone, a very large number of use cases can become possible in the Zcash ecosystem.</p>
+</section>
+
+<section id="overview">
+<h2>Overview</h2>
+<p>With the proposed protocol, trading parties in a peer-to-peer setting can send (and/or receive) Swap Orders through off-chain communication. If the Orders of the parties match, the Orders can be included together in Swap Bundles and then settled on the Zcash block chain. (That is, the applicable Assets are exchanged between the trading parties.)</p>
+<figure>
+<img src="zip-0228-matcher-p2p.png" alt="The P2P setting, where two traders swap Assets between themselves." width="1000" style="max-width: 100%; height: auto;">
+<figcaption>The P2P setting, where two traders swap Assets between themselves.</figcaption>
+</figure>
+<p>An important problem is related to Swap Orders that match. Such Swap Orders <span class="kw" data-bcp14="may" tabindex="0">can</span> contain Actions and Zero Knowledge Proofs that are generated with different block chain states and different roots of note commitment trees. In the current (NU5) protocol, each Orchard bundle contains a set of Actions and Proofs that are generated with a single anchor/Merkle root.</p>
+<p>The concept of an Action Group is new in this ZIP. Its purpose is to make it possible to combine Actions and Proofs from different block chain states. An Action Group is a group of Actions and Proofs that are generated with a common commitment tree root. Thus it is possible to create a single Zcash transaction from different sets of Actions and Proofs. These sets can be generated with different anchors and block chain states.</p>
+<p>With this transaction structure based on Action Groups, a wide range of use cases can be built on Zcash. Some examples are:</p>
+<ul>
+<li>P2P ZSA Swaps.</li>
+<li>Zcash transaction relays.</li>
+<li>ZSA Swaps through a centralized Matcher.</li>
+</ul>
+<p>(More details are below the <a href="#matchers">Matchers</a> heading in the <a href="#other-considerations">Other Considerations</a> section of this ZIP.)</p>
+</section>
+
+<section id="specification-protocol-changes">
+<h2>Specification: Protocol Changes</h2>
+<p>For the most part, the protocol is the same as the OrchardZSA Protocol that is in ZIP 226 <a class="ref" href="#zip-0226">[zip-0226]</a> and ZIP 227 <a class="ref" href="#zip-0227">[zip-0227]</a>. This section contains the changes to the protocol. The specification of the structure of Swap Orders (that are sent off-chain) is in the next section, <a href="#specification-swap-orders">Specification: Swap Orders</a>.</p>
+
+<section id="v1-signature-digest">
+<h3>v1 Signature Digest</h3>
+<p>Versioning for SIGHASH algorithms is new in ZIP 246 <a class="ref" href="#zip-0246">[zip-0246]</a>. We define the <strong>v1 Signature Digest</strong> for an Action Group as the output of the <code>orchard_action_groups_digest</code> for that Action Group.</p>
+</section>
+
+<section id="spend-authorization-signature-changes">
+<h3>Spend Authorization Signature Changes</h3>
+<p>The spend authorization signature is calculated as specified in Section 4.15 of the protocol specification <a class="ref" href="#protocol-spendauthsig">[protocol-spendauthsig]</a>, with one exception. The exception is that the signature is generated over a v1 Signature Digest. The definition of the v1 Signature Digest is above.</p>
+</section>
+
+<section id="binding-signature-changes">
+<h3>Binding Signature Changes</h3>
+<p>The binding signature is generated with the Orchard Binding Signature scheme. It is a signature over the v0 Signature Digest that is defined in ZIP 246 <a class="ref" href="#zip-0246">[zip-0246]</a>. The signing key is \(\mathsf{bsk}\), and its calculation is given below.</p>
+<p>The party that does the matching has some Swap Orders \(\mathsf{SO}_i\). Each of these Swap Orders contains a \(\mathsf{bsk}_i\). To generate the \(\mathsf{bsk}\) for the binding signature, the party adds the \(\mathsf{bsk}_i\) values of the Swap Orders that are matched into the Swap Bundle. For example, if Swap Orders \(\mathsf{SO}_i\) and \(\mathsf{SO}_j\) are matched, then the \(\mathsf{bsk} = \mathsf{bsk}_i + \mathsf{bsk}_j\). The consensus check stays the same, with these updated values. The binding signature is verified against the value commitments of all Actions in all Action Groups.</p>
+</section>
+
+<section id="swap-bundle">
+<h3>Swap Bundle</h3>
+<p>In the V6 transaction format <a class="ref" href="#zip-0230-transaction-format">[zip-0230-transaction-format]</a>, Actions <a class="ref" href="#protocol-actions">[protocol-actions]</a> are in groups that are named <strong>Action Groups</strong>. These items are the characteristics of an Action Group:</p>
+<ul>
+<li>The anchors.</li>
+<li><code>flagsOrchard</code>.</li>
+<li><code>nAGExpiryHeight</code>.</li>
+</ul>
+<p>We continue to use the same transaction format. The consensus rules are updated. The requirement that there is only one Action Group for each transaction is removed. The Spend Authorization Signatures for an Action Group in the Swap Bundle are signatures over a <a href="#v1-signature-digest">v1 Signature Digest</a>, as specified above. A Swap Bundle is then a set of two or more Action Groups. Refer to the figure below.</p>
+<figure>
+<img src="zip-0228-swap-bundle.png" alt="An example Zcash transaction with a Swap Bundle (simplified, for reference only)." width="1000" style="max-width: 100%; height: auto;">
+<figcaption>An example Zcash transaction with a Swap Bundle (simplified, for reference only).</figcaption>
+</figure>
+</section>
+
+<section id="consensus-rule-changes">
+<h3>Consensus Rule Changes</h3>
+<p>Transaction verification is an iteration over all Action Groups, and the Actions that they contain are verified. The spend authorization signature for each Action <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be a valid \(\mathsf{SpendAuthSig^{Orchard}}\) signature over the v1 Signature Digest for the Action Group of that Action. The validating key for this signature <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be \(\mathsf{rk}\). It is also necessary to check the time limit during verification. Specifically, the consensus rule becomes as follows. If one or more checks fail, the transaction <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be rejected.</p>
+<ul>
+<li>For all \(\mathsf{AG}\) in <code>vActionGroupsOrchard</code>, do these steps:
+<ul>
+<li>Check that \(\mathsf{AG}.\mathtt{nAGExpiryHeight} \leq \mathsf{current\ block\ height}\).</li>
+<li>Calculate \(\mathtt{v1\_sig\_digest} := \mathtt{orchard\_action\_groups\_digest}(\mathsf{AG})\).</li>
+<li>For (\(i = 0\); \(i &lt; \mathsf{AG}.\mathtt{nActionsOrchard}\); \(i++\)), do these steps:
+<ul>
+<li>Check the result of ZKAction.Verify on the proof \(\mathsf{AG}.\mathtt{proofsOrchard}[i]\).</li>
+<li>Check \(\mathsf{SpendAuthSig.Validate}(\mathsf{AG}.\mathtt{vActionsOrchard}[i].\mathsf{rk}, \mathtt{v1\_sig\_digest}, \mathsf{AG}.\mathtt{vSpendAuthSigsOrchard}[i])\).</li>
+</ul>
+</li>
+</ul>
+</li>
+</ul>
+</section>
+
+<section id="fees">
+<h3>Fees</h3>
+<p>Each Swap Order can contain an Action for the payment of fees (in ZEC). The fees can go to both the matcher and the network. We call the fees for the matcher Matcher Fees. We call the fees for the network Miner Fees. We describe these two types of fees below:</p>
+
+<section id="matcher-fees">
+<h4>Matcher Fees</h4>
+<p>These are the fees that are paid to the party that does the matching. A party that creates a Swap Order includes a Fee Action in the Action Group Description of that Swap Order. The Fee Action is an addition to the details of the desired Swap operation (refer to <a href="#specification-swap-orders">Specification: Swap Orders</a>).</p>
+<p>During the creation of the Swap Bundle, the Matcher creates an additional Action Group. With this Action Group, the Matcher transfers a part of the fees in the Fee Action to an address that the Matcher controls. Thus, when the Swap Bundle is settled on the chain, the two parties swap Assets and the Matcher Fees are transferred to the Matcher. The Matcher is free to take any amount of such fees. But if the remaining fees (these are the Miner Fees) are too low, then it is possible that the transaction is not mined.</p>
+<p>Note that if the Matcher is the second of the two parties, then an additional Action Group to transfer the Matcher Fees is not necessary. The reason is that the second party can include the Fee Action in their own Action Group.</p>
+</section>
+
+<section id="miner-fees">
+<h4>Miner Fees</h4>
+<p>These are the fees that are paid to miners for the inclusion of the transaction in a block. Miner fees are applicable at the time of settlement of the Swap Bundle on the chain. The logic of these fees stays the same as in the OrchardZSA Protocol. They are paid as the ZEC amount that is necessary to balance the transaction.</p>
+</section>
+</section>
+
+<section id="rationale-for-protocol-changes">
+<h3>Rationale for Protocol Changes</h3>
+<p>We give the reasons for the different design choices here, in different sections.</p>
+
+<section id="rationale-for-action-groups">
+<h4>Rationale for Action Groups</h4>
+<p>In the Zcash protocol that was deployed in NU5, the anchor is not included in the Action Description. It is included only one time in the full transaction. Two Orders with Actions that two traders generated can be bundled together. In this case, these two traders <span class="kw" data-bcp14="may" tabindex="0">can</span> use different anchors \(\mathsf{rt}^{\mathsf{Orchard}}\) (among others) to generate the ZK proofs in their Orders.</p>
+<p>As a result, to create Swap Bundles from matched Swap Orders, it is necessary to give the anchors of both Swap Orders in the transaction. This is necessary so that nodes can verify the transaction completely on-chain.</p>
+<p>The Action Groups abstraction has the same function as the inclusion of the tuple (Merkle Root (\(\mathsf{rt}\)), <code>enableSpend</code>, <code>enableOutputs</code>) in each Action object. But the Action Groups abstraction is more efficient. With this abstraction, multiple actions and an expiry height can be bound together and cannot be separated. With this abstraction, there is less duplication of information in the transaction object. Thus it is more efficient in bandwidth.</p>
+</section>
+
+<section id="rationale-for-expiry-height">
+<h4>Rationale for Expiry Height</h4>
+<p>With an <code>nAGExpiryHeight</code> parameter in the Action Group object (or in the Action object), senders of Orders can set some expiry parameters on their orders. The purpose is to prevent an indefinite option for trading counterparties on the trade intents of the senders. If an order cannot expire, it <span class="kw" data-bcp14="may" tabindex="0">can</span> stay on the order book of the Matcher for a very long time. As a result, the rest of the market can get a very good trading opportunity. The base of this opportunity is the changes in the market values of the Assets in an Order that is not yet matched.</p>
+<p>When senders set an expiry height for their Swap Orders, this problem decreases. The expiry height is also a protection for the senders of Swap Orders.</p>
+<p>The <code>nAGExpiryHeight</code> is an integer. Its value is the maximum block height for the inclusion of a given Action Group on the chain. Thus the expiry height is truly a time limit for settlement, not for execution. This difference is important because, in our example, execution occurs off-chain on the Matcher and settlement occurs on the chain.</p>
+<p>(That is, with a Matcher that creates bundles and matches Swap Orders together, the lifecycle of the trade has one more step. Execution and settlement are also decoupled. Without the Matcher, they occur at the same time, on-chain.)</p>
+<p>Thus, if we want the expiry height to be part of the validity checks of a transaction on Zcash, there is a condition. It is necessary to treat the expiry height as a settlement parameter and not as an execution parameter.</p>
+<p>As a result, it is plausible that the party that does the matching, and sends it for settlement, will not match some orders. These are orders with an <code>nAGExpiryHeight</code> so near that it is possible that they are not settled on time. The cause is the expected delay between the matching and the inclusion in a block.</p>
+</section>
+
+<section id="rationale-for-v1-signature-digests-and-spend-authorization-signature-changes">
+<h4>Rationale for v1 Signature Digests and Spend Authorization Signature Changes</h4>
+<p>In the OrchardZSA protocol, each Action includes a Spend Authorization Signature <a class="ref" href="#protocol-spendauthsig">[protocol-spendauthsig]</a>. With this signature, a specific spend instruction is bound to a specific transaction, and replay attacks are prevented. But in the context of Asset Swaps, there are two problems. Because of these problems, this mechanism cannot be used with no changes.</p>
+<ul>
+<li>The SIGHASH is a hash over a full consensus-compliant transaction object. A Swap Order is a trade intent, and the party that does the matching uses it to form a valid bundle/transaction. Thus the sender of the Swap Order cannot calculate a v0 SIGHASH as specified in ZIP 246. This trader does not know all the transaction fields in advance. These fields are set when the full bundle transaction is formed and sent to the chain.</li>
+</ul>
+<p>To make sure that the time limit is not malleable, the sender signs the information in the Action Group of the Order. The <code>orchard_action_groups_digest</code> contains all the information that is in a Swap Order. This is why we use it for the v1 Signature Digest. Because the Spend Authorization Signature of the sender is unforgeable, the expiry height and other fields of received orders are non-malleable during order matching.</p>
+<p>This approach is natural and agrees with the goal of the protocol. When the contents of the Action Group are signed together, the "terms" of the Order cannot be changed. Thus the party that does the matching and settlement gets only one authority. This is the authority to match the Order with other Orders to create a valid transaction. This party does not get custody of the Assets in the Order.</p>
+</section>
+
+<section id="rationale-for-binding-signature-changes">
+<h4>Rationale for Binding Signature Changes</h4>
+<p>One possible exploit of the protocol by a malicious matcher is to break the atomicity of Swap Orders. To do this, the matcher forms bundles with only the Fee Actions of a Swap Order. In this case, the matcher relays the "fee paying instructions" on chain and does not execute the actual trade.</p>
+<p>We include \(\mathsf{bsk}\) values in each Swap Order, and we build the transaction \(\mathsf{bsk}\) from these values as specified in the <a href="#binding-signature-changes">Binding Signature Changes</a> section. Thus we prevent this malicious behavior. To spend a subset of the Actions in a Swap Order, it is necessary for the matcher to extract some values. These values are the individual \(\mathsf{rcv}\) values of specific commitments that are used in the Actions of the Order.</p>
+<p>\(\mathsf{bsk}\) is a modular addition of random field elements. Thus it is not possible to extract specific values without additional context. Thus the Action Groups in the transaction are "bound together" by \(\mathsf{bsk}\). As a result, selective extraction of specific Actions in a Swap Order by a malicious matcher is prevented.</p>
+</section>
+
+<section id="rationale-for-matcher-fees">
+<h4>Rationale for Matcher Fees</h4>
+<p>The Matcher Fees are an incentive for the Matcher to search through the unmatched Swap Orders and to create Swap Bundles from Orders that match. We continue to use ZEC for these fees also, for two reasons. The benefit of an arbitrary Asset to a third-party matcher is not clear. With such an Asset, the Matcher is also exposed to the traded assets. The use of ZEC is also a simple compensation for the expense of the Miner Fee.</p>
+</section>
+</section>
+</section>
+
+<section id="specification-swap-orders">
+<h2>Specification: Swap Orders</h2>
+<p>We specify the structure of a Swap Order here. Note that this is not a change to the Zcash protocol specification, because these Swap Orders are exchanged off-chain.</p>
+<table>
+<tr><th>Bytes</th><th>Name</th><th>Data Type</th><th>Description</th></tr>
+<tr><td><code>40</code></td><td><code>ProposedInput</code></td><td><code>SwapIO</code></td><td>The input of the Swap Order.</td></tr>
+<tr><td><code>40</code></td><td><code>DesiredOutput</code></td><td><code>SwapIO</code></td><td>The output of the Swap Order.</td></tr>
+<tr><td><code>32</code></td><td><code>bsk</code></td><td><code>byte[32]</code></td><td>The binding signature key. This key corresponds to the sum of all the \(\mathsf{rcv}\) values of commitments in the Order.</td></tr>
+<tr><td><code>varies</code></td><td><code>SwapActionGroup</code></td><td><code>ActionGroupDescription</code></td><td>The description of the Action Group that corresponds to the desired Swap operation. It <span class="kw" data-bcp14="must" tabindex="0">must</span> contain a minimum of two Actions: the Swap Action and the Fee Action.</td></tr>
+</table>
+<p>The <code>SwapIO</code> data type is used for the input and the output of a Swap Order.</p>
+<table>
+<tr><th>Bytes</th><th>Name</th><th>Data Type</th><th>Description</th></tr>
+<tr><td><code>32</code></td><td><code>asset_base</code></td><td><code>byte[32]</code></td><td>The Asset Base <a class="ref" href="#zip-0227-assetbase">[zip-0227-assetbase]</a> of the input/output of the Swap Order.</td></tr>
+<tr><td><code>8</code></td><td><code>qty</code></td><td><code>uint64</code></td><td>The quantity of the Asset that is proposed in the Swap Order. The representation of this Asset is <code>asset_base</code>.</td></tr>
+</table>
+
+<section id="rationale-for-swap-orders">
+<h3>Rationale for Swap Orders</h3>
+<p>The reason for the introduction of Swap Orders that are transmitted off-chain is that the Actions that involve any given ZSA are shielded. Thus, to trade ZSAs and create Action Groups that match, parties <span class="kw" data-bcp14="must" tabindex="0">must</span> communicate the details of their trade intent off-chain.</p>
+<p>The Swap Order is the construct that parties use to reveal necessary information about the content of their offer. The senders of Orders spend their notes (input) that are denominated in an Asset \(\mathsf{A}_1\). They create a note for themselves, to receive the desired amount of a different Asset \(\mathsf{A}_2\).</p>
+<p>The Order senders do not know in advance with whom their orders will be matched. Thus they do not know, in advance, who is the recipient of the funds that they offer to swap. As a result, they cannot create notes for a recipient other than themselves. To form an Order, the sender <span class="kw" data-bcp14="must" tabindex="0">must</span> generate Actions with output notes and related commitments. For these output notes and commitments, the sender <span class="kw" data-bcp14="must" tabindex="0">must</span> use their own diversifier \(\mathsf{d}\) and diversified transmission key \(\mathsf{pk_d}\) <a class="ref" href="#protocol-notes">[protocol-notes]</a>.</p>
+<p>Each Order can be seen as an "incomplete" OrchardZSA transaction to oneself. This transaction is unbalanced with respect to each ZSA AssetBase. Each Order only "becomes valid" in the context of a Swap Bundle. The total value of this Swap Bundle is balanced across Asset Bases (that is, the two Orders balance each other).</p>
+<p>ZIP 226 <a class="ref" href="#zip-0226">[zip-0226]</a> is the base of this ZIP. It contains changes to the NU5 circuit for the support of different Assets. In the structure of ZIP 226, the input and output notes of the OrchardZSA Action <span class="kw" data-bcp14="must" tabindex="0">must</span> have the same Asset Base. The same idea continues in this ZIP, that is, the manipulation of a single Asset Base for each Action. Thus it is expected that Swap Orders usually have a minimum of three Actions:</p>
+<ul>
+<li>One Action for the Proposed Asset.</li>
+<li>One Action for the Desired Asset.</li>
+<li>One Action for the fees (\(\mathsf{ZEC}\)).</li>
+</ul>
+</section>
+</section>
+
+<section id="security-and-privacy-considerations">
+<h2>Security and Privacy Considerations</h2>
+
+<section id="protection-against-replay-attacks">
+<h3>Protection Against Replay attacks</h3>
+<p>Our change is that the spend authorization signature is over the v1 Signature Digest and not over the v0 SIGHASH. We examine if replay attacks become possible as a result of this change.</p>
+<p>This is prevented by the use of the v0 SIGHASH in the binding signature. An adversary can try to extract an Action Group and its related Spend Authorization Signature from a transaction on the network. The purpose is to replay it in a different transaction. This can be detrimental to the matcher, because their bundle can become invalid (if the replayed Action Group is included first on-chain).</p>
+<p>But it will also be necessary for the adversary to be able to generate a binding signature on their replayed transaction. This is not possible if the adversary does not know the \(\mathsf{bsk}\) that is related to the replayed Action Group. The \(\mathsf{bsk}\) is sent in the Swap Order. It is assumed that the Swap Order is communicated over a secure channel off-chain between the parties. Thus replay attacks are not possible.</p>
+</section>
+
+<section id="non-malleability-of-the-expiry-height">
+<h3>Non-Malleability of the Expiry Height</h3>
+<p>We give protection against the malleation of the <code>nAGExpiryHeight</code> field by a malicious matching party. To do this, we include the expiry height in the v1 Signature Digest that is signed with the Spend Authorization Signature (refer to <a href="#rationale-for-expiry-height">Rationale for Expiry Height</a> for more details). The security of the Spend Authorization Signature and the collision resistance of the BLAKE2b-256 hash then have this result: the expiry height stays the same as the expiry height that the creator of the Swap Order specified.</p>
+</section>
+</section>
+
+<section id="other-considerations">
+<h2>Other Considerations</h2>
+
+<section id="matchers">
+<h3>Matchers</h3>
+<p>The description of the Swap protocol above is for the peer-to-peer setting between parties. But other use cases are also possible with the protocol, such as transaction relays and centralized matching services. Matchers make this possible.</p>
+<p>Matchers are entities (or a network of entities) that run an Order Matching process. This Matching process (that is, an instance of a computer program) does the Matching operation on a set of received Orders. The Matcher makes Bundles from Orders and then sends them on-chain for settlement.</p>
+<p>The figures below are sketches of some possibilities that are supported.</p>
+<figure>
+<img src="zip-0228-matcher-scenario-1.png" alt="Scenario 1: The order matching process is run on a single machine (i.e the Matcher is one machine used by User A and User B to swap)." width="600" style="max-width: 100%; height: auto;">
+<figcaption>Scenario 1: The order matching process is run on a single machine. (That is, the Matcher is one machine that User A and User B use to swap.)</figcaption>
+</figure>
+<figure>
+<img src="zip-0228-matcher-scenario-2.png" alt="Scenario 2: The order matching process is run via multiple machines (they could be connected on a network)." width="600" style="max-width: 100%; height: auto;">
+<figcaption>Scenario 2: The order matching process is run through multiple machines (they can be connected on a network).</figcaption>
+</figure>
+
+<section id="high-level-logic-for-order-matching">
+<h4>High-level logic for Order Matching</h4>
+<p>The Order Matching is an off-chain procedure, and thus is out of scope for this ZIP. The logic will depend on the Matcher, but we assume that it has the three high-level steps that are given below. We also assume that the Matcher gets a fee (paid in ZEC) for its service. We also assume that Orders are matched perfectly (that is, there is no partial fulfilment of a Swap Order).</p>
+
+<section id="receive-the-swap-order-and-perform-order-matching">
+<h5>Receive the Swap Order and Perform Order Matching</h5>
+<p>The Matcher <span class="kw" data-bcp14="must" tabindex="0">must</span> be able to receive incoming Swap Orders from traders who want to use it to Swap ZSAs. We make these assumptions:</p>
+<ul>
+<li>Market participants can discover a Matcher (for example, it has a website).</li>
+<li>Traders can send Orders to the Matcher (for example, through a secure 1-to-1 communication channel).</li>
+<li>A Matcher defines its own logic to process the received Swap Orders.</li>
+</ul>
+<p>Examples of such logic are:</p>
+<ul>
+<li>A set of validity checks to run on the received Swap Orders, for example to prevent DoS attacks (refer to <a href="#denial-of-service-dos-prevention">Denial-of-Service (DoS) Prevention</a>). If the verification of a Swap Order fails, the Swap Order is rejected.</li>
+<li>A set of operations to manage the valid Swap Orders that wait to be matched. For example, this can include a set of data structures and operations to manage a mempool/CLOB, and other items. The management of the mempool/CLOB is in accordance with a selected ordering policy (refer to <a href="#clob-and-matching-policies">CLOB and Matching Policies</a> for more details).</li>
+</ul>
+</section>
+
+<section id="create-swap-bundles-and-send-on-chain">
+<h5>Create Swap Bundles and Send on-chain</h5>
+<p>This step is a set of operations that has a Swap Bundle as its result. The input is a set of matched Orders (refer to the previous step). The Swap Bundle is to be sent on-chain as a Zcash transaction for settlement.</p>
+</section>
+</section>
+</section>
+
+<section id="clob-and-matching-policies">
+<h3>CLOB and Matching Policies</h3>
+<p>The primary model for the Matcher-based trading protocol for ZSA is CLOB-based execution <a class="ref" href="#clob">[clob]</a>. It is assumed that the Matcher does these operations:</p>
+<ul>
+<li>It receives Swap Orders.</li>
+<li>It adds the Swap Orders to a data structure and puts them in order there.</li>
+<li>It matches the Swap Orders when their terms align.</li>
+</ul>
+<p>In general, a CLOB is sorted first by price and second by the time when the Matcher receives an order.</p>
+<p>We can identify different procedures to "consume" the CLOB, that is, to match Swap Orders together:</p>
+<ul>
+<li>Match on exactly the same quantities for proposed and desired assets. The check is: (\(\mathsf{SO}_i.\mathsf{qty}(A_1) = \mathsf{SO}_j.\mathsf{qty}(A_2)\) and \(\mathsf{SO}_i.\mathsf{qty}(A_2) = \mathsf{SO}_j.\mathsf{qty}(A_1)\))</li>
+<li>Match on the same price (the quantities can be different). The check is: \(\mathsf{SO}_i.\mathsf{price}(A_1) = \mathsf{SO}_j.\mathsf{price}(A_1)\)</li>
+<li>Match on a price window (for example, pass a "slippage parameter", \(\epsilon\)). The check is: \(\mathsf{SO}_i.\mathsf{price}(A_1) = \mathsf{SO}_j.\mathsf{price}(A_1) \pm \epsilon\)</li>
+</ul>
+<p>Each of these policies has advantages and disadvantages. Each policy is an indication of a different trading environment. For example, partial fills for Swap Orders <span class="kw" data-bcp14="may" tabindex="0">can</span> be possible with Policy 2 and Policy 3, but not with Policy 1 (refer to <a href="#limitation-partial-fills">Limitation: Partial Fills</a> for more discussion on partial fills). The selection of an applicable matching policy is very important, because it has a large effect on the trading experience on the system.</p>
+<p>The selection of a rigid policy can have one of two results. One result <span class="kw" data-bcp14="may" tabindex="0">can</span> be a protocol with little use (users stay on existing trading venues). The other result <span class="kw" data-bcp14="may" tabindex="0">can</span> be that users are forced to interact with the protocol in a manner that harms and compromises their on-chain privacy. (For example, users consolidate funds on chain to trade through the Matcher, and leak much information in the process.)</p>
+<p>Thus it is very important to design a protocol with flexibility as a goal, to keep information leakage to a minimum. But it is also fundamental for liquidity consolidation on the system.</p>
+</section>
+
+<section id="limitation-partial-fills">
+<h3>Limitation: Partial Fills</h3>
+<p>In this ZIP, <strong>we assume that orders are matched perfectly</strong>, and we do not support partial fills. But in practice, partial fills are available to the users of modern CLOBs. With partial fills, trades with prices that match can be matched even if the quantities do not align perfectly.</p>
+<p>It is difficult to offer partial fills without strong assumptions on the Matcher or on the availability of traders. An example of an assumption on the Matcher is "The Matcher is a market maker that takes the other side of each trade". An example of an assumption on the availability of traders is "Traders stay online and stay connected to the Matcher to split their orders on-demand".</p>
+<p>This is especially in conflict with the protocol in this ZIP. The reason is that the Matcher is non-custodian and thus only manipulates commitments and notes. These commitments and notes are generated before the matching occurs. Traders commit to values, and it <span class="kw" data-bcp14="may" tabindex="0">can</span> be necessary to change these values in the future. The change is to align the values with the matching operation of the Matcher (done at a later time).</p>
+<p>Some of the possible solutions for this are:</p>
+<ul>
+<li>The use of standard denomination for orders.</li>
+<li>The inclusion of a special flag "partialFill = true". From this flag, the Matcher knows that the trader agrees to stay online to split orders on demand.</li>
+<li>The existence of a third party Market Maker that supplies liquidity to the many ZSA pairs that are traded on the system.</li>
+</ul>
+<p>All of these proposals have their advantages and disadvantages. More study and discussion of them are necessary.</p>
+</section>
+
+<section id="denial-of-service-dos-prevention">
+<h3>Denial-of-Service (DoS) Prevention</h3>
+<p>The implementation of a fee mechanism is not sufficient for DoS prevention. In fact, when a Swap Order contains a fee, it is not certain that this fee is payable. A trader, Alice, can promise to pay 1000 ZEC, but this promise has no value unless it can be verified. The same applies to fees.</p>
+<p>The Matcher <span class="kw" data-bcp14="must" tabindex="0">must</span> be able to do quick validity checks on Swap Orders. The purpose is to estimate the probability that the Swap Orders form valid Swap Bundles when matched. This includes the verification that traders are able to pay the fees that they <span class="kw" data-bcp14="must" tabindex="0">must</span> pay as part of the protocol. From these checks, the Matcher gets some guarantees of the validity of the components of the Swap Order.</p>
+<p>Some helpful checks for this purpose will be:</p>
+<ul>
+<li>Verification of the nullifiers: "Does the order spend notes that were already spent?" (It is possible that a query to the chain is necessary for this.)</li>
+<li>Verification of the ZKPs: "Does the order contain valid Actions?"</li>
+<li>Verification of the \(\mathsf{rcv}\) values and other extra data that are attached to the Swap Order.</li>
+<li>Verification of the expiry height: "Did the order expire?"</li>
+<li>Verification of the fee payment: "Does the Order contain a valid amount for fees?"</li>
+</ul>
+</section>
+</section>
+
+<section id="test-vectors">
+<h2>Test Vectors</h2>
+<ul class="verbatim">
+<li>LINK TBD</li>
+</ul>
+</section>
+
+<section id="reference-implementation">
+<h2>Reference Implementation</h2>
+<ul class="verbatim">
+<li>LINK TBD</li>
+<li>LINK TBD</li>
+</ul>
+</section>
+
+<section id="deployment">
+<h2>Deployment</h2>
+<p>The proposal is to activate this ZIP in a future network upgrade.</p>
+</section>
+
+<section id="source-errata">
+<h2>Source errata</h2>
+<p>The source has one typo in math. This page has the repaired form:</p>
+<ul>
+<li>In <a href="#consensus-rule-changes">Consensus Rule Changes</a>, the line of the inner loop contains <code class="erratum">$i &lt; \mathsf{AG}.\mathtt{nActionsOrchard}; $i++$</code> (source line 134). The math delimiter at the end of the loop condition is not there. On this page, the loop condition is the expression \(i &lt; \mathsf{AG}.\mathtt{nActionsOrchard}\).</li>
+</ul>
+</section>
+
+<section id="references" class="verbatim">
+<h2>References</h2>
+<dl class="refs">
+<dt id="RFC2119">[RFC2119]</dt>
+<dd><a href="https://www.rfc-editor.org/rfc/rfc2119.html">RFC 2119: Key words for use in RFCs to Indicate Requirement Levels</a></dd>
+<dt id="zip-0200">[zip-0200]</dt>
+<dd><a href="zip-0200.html">ZIP 200: Network Upgrade Mechanism</a></dd>
+<dt id="zip-0224">[zip-0224]</dt>
+<dd><a href="zip-0224.html">ZIP 224: Orchard</a></dd>
+<dt id="zip-0226">[zip-0226]</dt>
+<dd><a href="zip-0226.html">ZIP 226: Transfer and Burn of Zcash Shielded Assets</a></dd>
+<dt id="zip-0226-circuit-statement">[zip-0226-circuit-statement]</dt>
+<dd><a href="zip-0226.html#circuit-statement">ZIP 226: Transfer and Burn of Zcash Shielded Assets - Circuit Statement</a></dd>
+<dt id="zip-0227">[zip-0227]</dt>
+<dd><a href="zip-0227.html">ZIP 227: Issuance of Zcash Shielded Assets</a></dd>
+<dt id="zip-0227-assetbase">[zip-0227-assetbase]</dt>
+<dd><a href="zip-0227.html#specification-asset-identifier-asset-uuid-and-asset-base">ZIP 227: Issuance of Zcash Shielded Assets - Specification: Asset Identifier</a></dd>
+<dt id="zip-0230">[zip-0230]</dt>
+<dd><a href="zip-0230.html">ZIP 230: Version 6 Transaction Format</a></dd>
+<dt id="zip-0230-transaction-format">[zip-0230-transaction-format]</dt>
+<dd><a href="zip-0230.html#transaction-format">ZIP 230: Version 6 Transaction Format - Transaction Format</a></dd>
+<dt id="zip-0244-orchard-digest">[zip-0244-orchard-digest]</dt>
+<dd><a href="zip-0244.html#t-4-orchard-digest">ZIP 244: Transaction Identifier Non-Malleability: T4. orchard_digest</a></dd>
+<dt id="zip-0246">[zip-0246]</dt>
+<dd><a href="zip-0246.html">ZIP 246: Digests for the Version 6 Transaction Format</a></dd>
+<dt id="protocol-notes">[protocol-notes]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#notes">Zcash Protocol Specification, Version 2024.5.1 [NU6]. Section 3.2: Notes</a></dd>
+<dt id="protocol-actions">[protocol-actions]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#actions">Zcash Protocol Specification, Version 2024.5.1 [NU6]. Section 3.7: Action Transfers and their Descriptions</a></dd>
+<dt id="protocol-spendauthsig">[protocol-spendauthsig]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#spendauthsig">Zcash Protocol Specification, Version 2024.5.1. Section 4.15: Spend Authorization Signature (Sapling and Orchard)</a></dd>
+<dt id="protocol-txnencoding">[protocol-txnencoding]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#txnencoding">Zcash Protocol Specification, Version 2024.5.1. Section 7.1: Transaction Encoding and Consensus</a></dd>
+<dt id="clob">[clob]</dt>
+<dd><a href="https://www.risk.net/definition/central-limit-order-book-clob">Central Limit Order Book Definition - Risk.net</a></dd>
+</dl>
+</section>
+</main>
+<footer>
+<p>Applied Zcash is a community site. Anyone can propose a change. The <a href="https://github.com/appliedzcash/appliedzcash.com">source</a> is on GitHub.</p>
+<p class="licenses">This page is unofficial. It has the license of its source document: <a href="LICENSES.txt">licenses</a>. Code: <a href="https://github.com/appliedzcash/appliedzcash.com/blob/main/LICENSE">0BSD</a>.</p>
+</footer>
+</body>
+</html>

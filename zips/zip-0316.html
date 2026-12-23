@@ -1,0 +1,957 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="ste-source" content="zips/zip-0316.rst@c41951cc43">
+<title>ZIP 316: Unified Addresses and Unified Viewing Keys (STE) | Applied Zcash</title>
+<meta name="description" content="ZIP 316: Unified Addresses and Unified Viewing Keys, in Simplified Technical English. This page is an unofficial version. The source document is the normative text.">
+<link rel="canonical" href="https://appliedzcash.com/zips/zip-0316.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Applied Zcash">
+<meta property="og:title" content="ZIP 316: Unified Addresses and Unified Viewing Keys (STE)">
+<meta property="og:description" content="ZIP 316: Unified Addresses and Unified Viewing Keys, in Simplified Technical English. This page is an unofficial version. The source document is the normative text.">
+<meta property="og:url" content="https://appliedzcash.com/zips/zip-0316.html">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:image" content="https://appliedzcash.com/images/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Applied Zcash: build apps on Zcash">
+<meta name="twitter:image:alt" content="Applied Zcash: build apps on Zcash">
+<meta name="theme-color" content="#f6f4ee" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0f1011" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="../images/mark.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../images/apple-touch-icon.png">
+<link rel="stylesheet" href="katex/katex.min.css">
+<script defer src="katex/katex.min.js"></script>
+<script defer src="katex/auto-render.min.js" onload="renderMathInElement(document.body);"></script>
+<link rel="preload" href="../fonts/source-serif-4.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../styles/main.css">
+<script type="module" src="../scripts/site.js"></script>
+</head>
+<body class="ste">
+<a class="skip" href="#main">Go to the content</a>
+<header>
+<a class="site-name" href="../"><svg class="mark" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="1.75" /><circle cx="15.25" cy="15.25" r="2.75" /></svg>Applied Zcash</a>
+<nav><a href="../basics/">Basics</a> <a href="../patterns/">Patterns</a> <a href="../wishlist/">Wishlist</a> <a href="https://github.com/appliedzcash/appliedzcash.com">GitHub</a></nav>
+</header>
+<main id="main">
+<nav aria-label="Breadcrumb">
+<a href="../reference/">Reference</a> / <a href="index.html">ZIPs in Simplified Technical English</a>
+</nav>
+<p class="ste-note">This page is an unofficial Simplified Technical English version of ZIP 316. The <a href="https://zips.z.cash/zip-0316">source ZIP</a> is the normative text. Read the <a href="rules.html">writing rules</a> to understand the marked words.</p>
+
+<h1>ZIP 316: Unified Addresses and Unified Viewing Keys</h1>
+
+<pre>ZIP: 316
+Title: Unified Addresses and Unified Viewing Keys
+Owners: Daira-Emma Hopwood &lt;daira@jacaranda.org&gt;
+        Nathan Wilcox &lt;nathan@shieldedlabs.net&gt;
+        Jack Grigg &lt;thestr4d@gmail.com&gt;
+        Sean Bowe &lt;ewillbefull@gmail.com&gt;
+        Kris Nuttycombe &lt;kris@nutty.land&gt;
+Original-Authors: Greg Pfeil
+                  Ying Tong Lai
+Credits: Taylor Hornby
+         Stephen Smith
+Status: [Revision 0] Active, [Revision 1] Withdrawn, [Revision 2] Draft
+Category: Standards / RPC / Wallet
+Created: 2021-04-07
+License: MIT
+Discussions-To: &lt;https://github.com/zcash/zips/issues/482&gt;</pre>
+
+<section id="terminology">
+<h2>Terminology</h2>
+<p>On this page, STE words are in the place of the BCP 14 key words of the source. Refer to the <a href="rules.html#keywords">key word table</a>.</p>
+<p>These terms have the meanings that follow:</p>
+<dl>
+<dt>Recipient</dt>
+<dd>A wallet or other software that can receive transfers of assets (for example, ZEC). In the future, such software can possibly also receive other state changes that are transaction-based.</dd>
+<dt>Producer</dt>
+<dd>A wallet or other software that can create an Address or a Viewing Key. A Producer that can create an Address is usually also a Recipient.</dd>
+<dt>Consumer</dt>
+<dd>A wallet or other software that can use an Address or Viewing Key that is given to it.</dd>
+<dt>Sender</dt>
+<dd>A wallet or other software that can send transfers of assets. A Sender can also send other side effects to consensus state that <span class="kw" data-bcp14="may" tabindex="0">can</span> be defined in the future. Senders are a subset of Consumers.</dd>
+<dt>Receiver</dt>
+<dd>The information that is necessary to transfer an asset to a Recipient that generated that Receiver with a specific Transfer Protocol. Each Receiver is related, with no ambiguity, to one specific Receiver Type. The identifier of a Receiver Type is an integer Typecode.</dd>
+<dt>Receiver Encoding</dt>
+<dd>An encoding of a Receiver as a byte sequence.</dd>
+<dt>Viewing Key</dt>
+<dd>The information that is necessary to see information about payments to an Address. For a Full Viewing Key, this also includes information about payments from an Address. An Incoming Viewing Key can be derived from a Full Viewing Key. An Address can be derived from an Incoming Viewing Key.</dd>
+<dt>Viewing Key Encoding</dt>
+<dd>An encoding of a Viewing Key as a byte sequence.</dd>
+<dt>Metadata Encoding</dt>
+<dd>An encoding of metadata that is not a Receiver or Viewing Key. But this metadata <span class="kw" data-bcp14="may" tabindex="0">can</span> have an effect on the interpretation of the full Unified Address/Viewing Key.</dd>
+<dt>Item</dt>
+<dd>One of these encodings:
+<ul>
+<li>A Receiver Encoding.</li>
+<li>A Viewing Key Encoding.</li>
+<li>A Metadata Encoding.</li>
+</ul>
+</dd>
+<dt>Legacy Address</dt>
+<dd>One of these Addresses:
+<ul>
+<li>A Transparent Address.</li>
+<li>A Sprout Address.</li>
+<li>A Sapling Address.</li>
+</ul>
+</dd>
+<dt>Unified Address (or UA)</dt>
+<dd>A Unified Address is a combination of multiple Receiver Items and, optionally, Metadata Items.</dd>
+<dt>Unified Full Viewing Key (or UFVK)</dt>
+<dd>A Unified Full Viewing Key is a combination of multiple Full Viewing Key Items and, optionally, Metadata Items.</dd>
+<dt>Unified Incoming Viewing Key (or UIVK)</dt>
+<dd>A Unified Incoming Viewing Key is a combination of multiple Incoming Viewing Key Items and, optionally, Metadata Items.</dd>
+<dt>Unified Viewing Key (or UVK)</dt>
+<dd>A Unified Full Viewing Key or a Unified Incoming Viewing Key.</dd>
+<dt>Address</dt>
+<dd>A Legacy Address or a Unified Address.</dd>
+<dt>Transfer Protocol</dt>
+<dd>A specification of how a Sender can transfer assets to a Recipient. An example is the Transfer Protocol for a Sapling Receiver. It is the subset of the Zcash protocol that is necessary to transfer ZEC successfully with Sapling Spend/Output Transfers. These transfers are specified in the Zcash Protocol Specification. (One Zcash transaction can contain transfers of multiple Transfer Protocols. For example, both the Transparent and the Sapling Transfer Protocols are necessary for a t→z transaction that shields to the Sapling pool.)</dd>
+<dt>Unified String Encoding</dt>
+<dd>An encoding of a UA/UVK as a US-ASCII string. It is intended for display and transfer by Zcash end-users, or for internal use by Zcash-related software.</dd>
+<dt>Unified QR Encoding</dt>
+<dd>An encoding of a UA/UVK as a QR code. It is intended for display and transfer by Zcash end-users in situations where the usability advantages of a 2D bar code <span class="kw" data-bcp14="may" tabindex="0">can</span> be applicable.</dd>
+<dt>Address Encoding</dt>
+<dd>The encoding of an Address that is visible externally (for example, as a string of characters or a QR code).</dd>
+<dt>Unix Epoch Time</dt>
+<dd>An integer that is a UTC time in seconds relative to the Unix Epoch of 1970-01-01T00:00:00Z.</dd>
+</dl>
+<p>The notation of the Zcash protocol specification <a class="ref" href="#protocol-notation">[protocol-notation]</a> is used for these items:</p>
+<ul>
+<li>Sequences.</li>
+<li>Conversions.</li>
+<li>Arithmetic operations.</li>
+</ul>
+</section>
+
+<section id="abstract">
+<h2>Abstract</h2>
+<p>This ZIP contains the definition of Unified Addresses. A Unified Address is a bundle of Zcash Addresses of different types that can be shown as one Address Encoding. This ZIP also contains the definition of Unified Viewing Keys. Unified Viewing Keys have a similar function for Zcash viewing keys.</p>
+</section>
+
+<section id="motivation">
+<h2>Motivation</h2>
+<p>Up to and including the Canopy network upgrade, Zcash had support for these Payment Address types:</p>
+<ul>
+<li>Transparent Addresses (P2PKH and P2SH)</li>
+<li>Sprout Addresses</li>
+<li>Sapling Addresses</li>
+</ul>
+<p>Each of these types has its own Address Encodings, as a string and as a QR code. (The QR code can be derived from the string encoding, as described in <a class="ref" href="#protocol-addressandkeyencoding">[protocol-addressandkeyencoding]</a>. Thus, for many purposes, it is sufficient to think about the string encoding only.)</p>
+<p>With the Orchard proposal <a class="ref" href="#zip-0224">[zip-0224]</a>, there is a new Address type, Orchard Addresses.</p>
+<p>There is a difficulty when new Address Encodings are defined for each Address type. It is then necessary for end-users to know about the different types. In particular, it is necessary for them to know the types that a given Consumer or Recipient supports. It <span class="kw" data-bcp14="may" tabindex="0">can</span> be necessary for users to generate Addresses of different types explicitly and to distribute encodings of them again. The users do this to make sure that transfers are completed successfully. The result is significant friction and cognitive overhead in the understanding and use of Zcash.</p>
+<p>The goals for a Unified Address standard are as follows:</p>
+<ul>
+<li>Make coordination between Recipients and Consumers simpler. To do this, remove complexity from the negotiation of Address types.</li>
+<li>Supply a “bridging mechanism”, so that shielded wallets can interact successfully with conformant Transparent-Only wallets.</li>
+<li>Let older conformant wallets interact seamlessly with newer wallets.</li>
+<li>Let users of newer wallets upgrade to newer transaction technologies and/or pools. At the same time, keep seamless interactions with counterparties that use older wallets.</li>
+<li>Make it easier for wallets to have more sophisticated responsibilities for the shielding and/or migration of user funds.</li>
+<li>Let wallets possibly develop new transfer mechanisms without changes to the underlying protocol.</li>
+<li>Support abstractions that correspond to a Unified Address and that have the functionality of Full Viewing Keys and Incoming Viewing Keys.</li>
+<li>Give forward compatibility that is standard for all wallets across a range of possible future features. Some possible examples are:
+<ul>
+<li>Layer 2 features.</li>
+<li>Cross-chain interoperability and bridging.</li>
+<li>Decentralized exchange.</li>
+</ul>
+</li>
+<li>Make it possible to include Metadata Items in Unified Addresses/Viewing Keys, to give future extensibility.</li>
+<li><span class="kw" data-bcp14="should" tabindex="0">Make sure that</span> the standard operates well for Zcash today and for possible future upgrades. Also anticipate even wider use cases in the future, for example cross-chain functionality.</li>
+</ul>
+</section>
+
+<section id="requirements">
+<h2>Requirements</h2>
+
+<section id="overview">
+<h3>Overview</h3>
+<p>A Unified Address contains multiple methods for payment to the wallet of a Recipient. The wallet of the Sender can then select the method of payment non-interactively.</p>
+<p>It is important that any wallet can support Unified Addresses. This is true even when that wallet supports only a subset of payment methods for receiving and/or sending.</p>
+<p>The Unified Address standard has some characteristics that are similar to Payment Request URIs <a class="ref" href="#zip-0321">[zip-0321]</a> and similar schemes. But the standard is orthogonal to them. In Payment Requests, addresses are encoded as alphanumeric strings. Thus no change to ZIP 321 is necessary to use Unified Addresses in Payment Requests.</p>
+</section>
+
+<section id="concepts">
+<h3>Concepts</h3>
+<p>Wallets use a model <em>Interaction Flow</em>, as follows:</p>
+<ol>
+<li>A Producer <em>generates</em> an Address.</li>
+<li>The Producer <em>encodes</em> the Address.</li>
+<li>The Producer wallet or human user <em>distributes</em> this Address Encoding. Distribution mechanisms are out of scope for this ZIP.</li>
+<li>A Consumer wallet or user <em>imports</em> the Address Encoding through one of a variety of mechanisms:
+<ul>
+<li>QR code scanning,</li>
+<li>Payment URIs,</li>
+<li>cut-and-paste, or</li>
+<li>“in-band” protocols like <code>Reply-To</code> memos.</li>
+</ul>
+</li>
+<li>A Consumer wallet <em>decodes</em> the Address Encoding and does validity checks.</li>
+<li>If the Consumer wallet is a Sender, it can do a transfer of ZEC (or other assets or protocol state changes) to the Address. Possibly, the wallet does this transfer at a later time.</li>
+</ol>
+<p>Encodings of the same Address <span class="kw" data-bcp14="may" tabindex="0">can</span> be distributed zero or more times through different means. Zero or more Consumers <span class="kw" data-bcp14="may" tabindex="0">can</span> import Addresses. Zero or more of those Consumers (that are Senders) <span class="kw" data-bcp14="may" tabindex="0">can</span> do a Transfer. One Sender <span class="kw" data-bcp14="may" tabindex="0">can</span> do multiple Transfers during a period of time from one import.</p>
+<p>Steps 1 to 5 inclusive also apply to Interaction Flows for Unified Full Viewing Keys and Unified Incoming Viewing Keys.</p>
+</section>
+
+<section id="addresses">
+<h3>Addresses</h3>
+<p>A Unified Address (or UA for short) is a combination of one or more Receivers.</p>
+<p>New Transport Protocols can be introduced to the Zcash protocol after Unified Addresses are standardized. In that case, <span class="kw" data-bcp14="should" tabindex="0">we recommend that</span> they have new Receiver Types but <em>not</em> different Address types outside of the UA standard. A compelling reason is necessary to deviate from the standard. This is because the benefits of UAs come precisely from their applicability across all new protocol upgrades.</p>
+<p>For <a href="#revision-2">Revision 2</a>, users <span class="kw" data-bcp14="must" tabindex="0">must</span> be able to see visually the difference between two types of addresses. The first type has a risk that information leaks on-chain as a result of a transfer. The second type has no such risks, with the exception of pool-crossing amounts. Pool-crossing amounts are accepted leakage in the UA design. The purpose is to get the desired wallet compatibility properties.</p>
+</section>
+
+<section id="receivers">
+<h3>Receivers</h3>
+<p>Each wallet <span class="kw" data-bcp14="must" tabindex="0">must</span> correctly <em>parse</em> encodings of a Unified Address or Unified Viewing Key that contain unrecognised Items.</p>
+<p>A wallet <span class="kw" data-bcp14="may" tabindex="0">can</span> process unrecognised Items for usability or diagnostic purposes. To do this, the wallet tells the user that the Items are present, or gives similar information.</p>
+</section>
+
+<section id="transport-encoding">
+<h3>Transport Encoding</h3>
+<p>The Unified String Encoding is “opaque” to human readers. A human reader <em>cannot</em> visually identify the Receivers or Receiver Types that are present in it.</p>
+<p>The Unified String Encoding is resilient against:</p>
+<ul>
+<li>typos,</li>
+<li>transcription errors,</li>
+<li>cut-and-paste errors,</li>
+<li>truncation, or</li>
+<li>other likely UX hazards.</li>
+</ul>
+<p>There is a well-defined Unified QR Encoding of a Unified Address (or UFVK or UIVK) as a QR code. The QR codes that are the result of this encoding are reasonably compact and robust.</p>
+<p>There is a well-defined transformation, in each direction, between the Unified QR Encoding and the Unified String Encoding of a given UA/UVK.</p>
+<p>The Unified String Encoding can be put into ZIP-321 Payment URIs <a class="ref" href="#zip-0321">[zip-0321]</a> and general URIs, and this causes no parse ambiguities.</p>
+<p>The encoding <span class="kw" data-bcp14="must" tabindex="0">must</span> have support for a sufficient number of Recipient Types, so that reasonable future expansion is possible.</p>
+<p>With the encoding, all wallets <span class="kw" data-bcp14="must" tabindex="0">must</span> be able to parse out unrecognised Receiver Types safely and correctly, sufficiently well to ignore them.</p>
+</section>
+
+<section id="transfers">
+<h3>Transfers</h3>
+<p>When the Sender does a Transfer, the Sender selects a Receiver through a Selection process.</p>
+<p>In Selection for a valid UA, the Sender <span class="kw" data-bcp14="must" tabindex="0">must</span> treat each unrecognised Item as if it is absent. There is an exception: Items with typecodes in the <span class="verbatim">MUST-understand</span> range <span class="kw" data-bcp14="may" tabindex="0">must not</span> be ignored. The Sender <span class="kw" data-bcp14="must" tabindex="0">must</span> reject addresses that contain <span class="verbatim">MUST-understand</span> Items that the Sender does not recognise.</p>
+<ul>
+<li>This property is crucial for forward compatibility. The purpose is to make sure that users who upgrade to newer protocols / UAs can continue to interact smoothly with older wallets.</li>
+<li>This property is crucial to let wallets that support only older shielded protocols interact with newer shielded wallets. Thus a disincentive to adopt newer shielded wallets is removed.</li>
+<li>Because of this property, wallets can also upgrade to newer shielded protocol support and not get counterparty UAs again. If the wallets get the UAs again, the disruption to the user flow and usability is minimal.</li>
+</ul>
+</section>
+
+<section id="experimental-usage">
+<h3>Experimental Usage</h3>
+<p>Unified Addresses and Unified Viewing Keys <span class="kw" data-bcp14="must" tabindex="0">must</span> be able to include Receivers and Viewing Keys of experimental types, possibly together with non-experimental ones. These experimental Receivers or Viewing Keys <span class="kw" data-bcp14="must" tabindex="0">must</span> be used only by wallets whose users explicitly opted into the corresponding experiment.</p>
+</section>
+
+<section id="viewing-keys">
+<h3>Viewing Keys</h3>
+<p>A Unified Full Viewing Key can be used in a way that is similar to a Full Viewing Key. A Unified Incoming Viewing Key can be used in a way that is similar to an Incoming Viewing Key. Full Viewing Keys and Incoming Viewing Keys are described in the Zcash Protocol Specification <a class="ref" href="#protocol">[protocol]</a>.</p>
+<p>This paragraph is about a Transparent P2PKH Address that is derived according to BIP 32 <a class="ref" href="#bip-0032">[bip-0032]</a> and BIP 44 <a class="ref" href="#bip-0044">[bip-0044]</a>. For a given BIP 44 account, the nearest equivalent to a Full Viewing Key or Incoming Viewing Key is an extended public key. The section “Extended keys” of BIP 32 contains the definition of an extended public key. Thus <span class="kw" data-bcp14="should" tabindex="0">we recommend that</span> UFVKs and UIVKs can include such extended public keys.</p>
+<p><span class="kw" data-bcp14="should" tabindex="0">We recommend that</span> a wallet supports the derivation of a UIVK from a UFVK, and of a Unified Address from a UIVK.</p>
+</section>
+
+<section id="open-issues-and-known-concerns">
+<h3>Open Issues and Known Concerns</h3>
+<p>The privacy effects of transparent or cross-pool transactions, and the related UX issues, will be the subject of ZIP 315 (in preparation).</p>
+</section>
+</section>
+
+<section id="specification">
+<h2>Specification</h2>
+
+<section id="revisions">
+<h3>Revisions</h3>
+<ul>
+<li id="revision-0">Revision 0: This is the initial version of this specification.</li>
+<li id="revision-1">Revision 1 (Withdrawn): Revision 1 was a proposal for a variant of this specification. The variant was similar to the specification for <a href="#revision-2">Revision 2</a> addresses that have the <code>tu</code> Human-Readable Part. There was <a href="https://forum.zcashcommunity.com/t/unified-addresses-composition/51024/7">opposition from the community</a>, because it was difficult to see the privacy implications when a user shares such an address. Revision 1 was withdrawn. For details, refer to <a href="https://github.com/zcash/zips/blob/4acf32ac6db409d93041c463880dad6df83875e1/zips/zip-0316.rst">the previously proposed specification</a>.</li>
+<li id="revision-2">Revision 2: This version has support for <a class="verbatim" href="#must-understand-typecodes">MUST-understand Typecodes</a> and <a href="#address-expiration-metadata">Address Expiration Metadata</a>. It has two new variants of Unified Addresses:
+<ul>
+<li><code>zu</code> addresses. It is prohibited for these addresses to contain transparent receivers.</li>
+<li><code>tu</code> addresses. In these addresses, metadata items can be added to transparent receivers.</li>
+</ul>
+<p>For Unified Viewing Keys, this version has these changes:</p>
+<ul>
+<li>The encoding prefixes are <code>uvf</code> for Unified Full Viewing Keys and <code>uvi</code> for Unified Incoming Viewing Keys.</li>
+<li>The restriction that a UVK <span class="kw" data-bcp14="must" tabindex="0">must</span> contain a minimum of one shielded Item is removed.</li>
+<li>Support for <a href="#p2sh-viewing-key-items">P2SH Viewing Key Items</a>, with BIP 388 wallet policies <a class="ref" href="#bip-0388">[bip-0388]</a>, is added.</li>
+</ul>
+</li>
+</ul>
+<p>A Revision 0 UA/UVK and a Revision 2 UA/UVK have different Human-Readable Parts, as follows.</p>
+<p>Let <em>addr_prefix</em> be:</p>
+<ul>
+<li>“<code>u</code>”, if this is a UA or UVK before <a href="#revision-2">Revision 2</a>;</li>
+<li>“<code>zu</code>”, if this is a shielded-only UA of <a href="#revision-2">Revision 2</a> or later.</li>
+<li>“<code>tu</code>”, if this is a UA of <a href="#revision-2">Revision 2</a> or later that can contain transparent Items.</li>
+</ul>
+<p>The Human-Readable Parts of Unified Addresses are as follows. (Human-Readable Parts are defined in <a class="ref" href="#bip-0350">[bip-0350]</a>.)</p>
+<ul>
+<li><em>addr_prefix</em>, for Unified Addresses on Mainnet;</li>
+<li><em>addr_prefix</em> || “<code>test</code>”, for Unified Addresses on Testnet.</li>
+</ul>
+<p>Let <em>ivk_prefix</em> be:</p>
+<ul>
+<li>“<code>uivk</code>” before <a href="#revision-2">Revision 2</a>;</li>
+<li>“<code>uvi</code>” for <a href="#revision-2">Revision 2</a> or later.</li>
+</ul>
+<p>Let <em>fvk_prefix</em> be:</p>
+<ul>
+<li>“<code>uview</code>” before <a href="#revision-2">Revision 2</a>;</li>
+<li>“<code>uvf</code>” for <a href="#revision-2">Revision 2</a> or later.</li>
+</ul>
+<p>The Human-Readable Parts of Unified Viewing Keys are as follows:</p>
+<ul>
+<li><em>ivk_prefix</em> for Unified Incoming Viewing Keys on Mainnet;</li>
+<li><em>ivk_prefix</em> || “<code>test</code>” for Unified Incoming Viewing Keys on Testnet;</li>
+<li><em>fvk_prefix</em> for Unified Full Viewing Keys on Mainnet;</li>
+<li><em>fvk_prefix</em> || “<code>test</code>” for Unified Full Viewing Keys on Testnet.</li>
+</ul>
+</section>
+
+<section id="encoding-of-unified-addresses">
+<h3>Encoding of Unified Addresses</h3>
+<p>We do not define a Bech32 string encoding of Orchard Shielded Payment Addresses. Instead, we define a Unified Address format. In this format, a set of Receivers of different types can be encoded. Thus the Consumer of a Unified Address can select the Receiver of the best type that it supports. The result is a better user experience as new Receiver Types are added in the future.</p>
+<p>Assume that we have a set of one or more Receiver Encodings for different types. That is, the set <span class="kw" data-bcp14="may" tabindex="0">can</span> optionally contain one Receiver of each of the Receiver Types in this fixed Priority List:</p>
+<ul>
+<li>Typecode \(\mathtt{0x03}\) — an Orchard raw address as defined in <a class="ref" href="#protocol-orchardpaymentaddrencoding">[protocol-orchardpaymentaddrencoding]</a>;</li>
+<li>Typecode \(\mathtt{0x02}\) — a Sapling raw address as defined in <a class="ref" href="#protocol-saplingpaymentaddrencoding">[protocol-saplingpaymentaddrencoding]</a>;</li>
+<li>Typecode \(\mathtt{0x01}\) — a Transparent P2SH address, <em>or</em> Typecode \(\mathtt{0x00}\) — a Transparent P2PKH address.</li>
+</ul>
+<p>The specification of an experiment <span class="kw" data-bcp14="MAY" tabindex="0">can</span> include additions to the Priority List above. This applies if, and only if, the user of a Producer or Consumer wallet explicitly opts into that experiment as described in <a href="#experimental-usage">Experimental Usage</a>. <span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> such additions agree with the intent to prefer more recent shielded protocols.</p>
+<p>We say that a Receiver Type is “preferred” over a different Receiver Type when it is earlier in this Priority List. (This is the Priority List with the changes from experiments, if there are such changes.)</p>
+<p>The Sender of a payment to a Unified Address <span class="kw" data-bcp14="MUST" tabindex="0">must</span> use the Receiver of the most preferred Receiver Type that it supports from the set.</p>
+<p>For example, think of a wallet that supports the sending of funds to Orchard Receivers. This wallet does not support sending to any Receiver Type that is preferred over Orchard. If that wallet gets a UA that includes an Orchard Receiver and possibly other Receivers, it <span class="kw" data-bcp14="MUST" tabindex="0">must</span> send to the Orchard Receiver.</p>
+<p>The raw encoding of a Unified Address is a concatenation of \((\mathtt{typecode}, \mathtt{length}, \mathtt{addr})\) encodings of the constituent Receivers, in ascending order of Typecode:</p>
+<ul>
+<li>\(\mathtt{typecode} : \mathtt{compactSize}\) — the Typecode from the Priority List above;</li>
+<li>\(\mathtt{length} : \mathtt{compactSize}\) — the length in bytes of \(\mathtt{addr}\);</li>
+<li>\(\mathtt{addr} : \mathtt{byte[length]}\) — the Receiver Encoding.</li>
+</ul>
+<p>The values of the \(\mathtt{typecode}\) and \(\mathtt{length}\) fields <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be less than or equal to \(\mathtt{0x2000000}\). (In practice, the limit for \(\mathtt{length}\) is smaller, because of the limitation on the total length of encodings that is described below.)</p>
+<p>A Receiver Encoding is one of these:</p>
+<ul>
+<li>the raw encoding of a Shielded Payment Address, or</li>
+<li>the \(160\)-bit script hash of a P2SH address <a class="ref" href="#P2SH">[P2SH]</a>, or</li>
+<li>the \(160\)-bit validating key hash of a P2PKH address <a class="ref" href="#P2PKH">[P2PKH]</a>.</li>
+</ul>
+<p>Let <code>padding</code> be the Human-Readable Part of the Unified Address in US-ASCII, padded to 16 bytes with zero bytes. We append <code>padding</code> to the concatenated encodings. Then we apply the \(\mathsf{F4Jumble}\) algorithm as described in <a href="#jumbling">Jumbling</a>. (The total length of encodings <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be a maximum of \(\ell^\mathsf{MAX}_M - 16\) bytes, so that the limitation on the \(\mathsf{F4Jumble}\) input size is met. \(\ell^\mathsf{MAX}_M\) is defined in <a href="#jumbling">Jumbling</a>.)</p>
+<p>Then the output is encoded with Bech32m <a class="ref" href="#bip-0350">[bip-0350]</a>, and all length restrictions are ignored. Bech32m was selected over Bech32 because it is better for variable-length inputs.</p>
+<p>To decode a Unified Address Encoding, a Consumer <span class="kw" data-bcp14="MUST" tabindex="0">must</span> use this procedure:</p>
+<ol class="procedure">
+<li>Decode with Bech32m. Reject each address that has an incorrect checksum.</li>
+<li>Apply \(\mathsf{F4Jumble}^{-1}\). (A rejection can also occur at this step, if the input is not in the correct range of lengths.)</li>
+<li>Let <code>padding</code> be the Human-Readable Part, padded to 16 bytes as for encoding. If the result ends in <code>padding</code>, remove these 16 bytes. If not, reject.</li>
+<li>Parse the result as a raw encoding as described above. If it does not parse correctly, reject the full Unified Address.</li>
+</ol>
+<p>The Human-Readable Part is as specified for a Unified Address in <a href="#revisions">Revisions</a>.</p>
+<p>A wallet <span class="kw" data-bcp14="MAY" tabindex="0">can</span> let its user(s) configure the Receiver Types that it can send to. It <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> let the user(s) change the order of the Priority List that is used to select the Receiver Type. The exception is when the user(s) opt into experiments.</p>
+</section>
+
+<section id="encoding-of-unified-full-incoming-viewing-keys">
+<h3>Encoding of Unified Full/Incoming Viewing Keys</h3>
+<p>Unified Full or Incoming Viewing Keys are encoded and decoded in a way that is analogous to Unified Addresses. A Consumer <span class="kw" data-bcp14="MUST" tabindex="0">must</span> use the decoding procedure from the previous section. For Viewing Keys, a Consumer usually takes the union of the information from all the contained Receivers. Thus the Priority List that is defined in the previous section is not used.</p>
+<p>This paragraph applies to each FVK Type or IVK Type that is defined in this specification at this time. Its Typecode is the same as the Typecode of the corresponding Receiver Type in a Unified Address. Additional FVK Types and IVK Types <span class="kw" data-bcp14="MAY" tabindex="0">can</span> be defined in the future. These types will not necessarily have the same Typecode as the corresponding Unified Address.</p>
+<p>These FVK or IVK Encodings are used in the place of the \(\mathtt{addr}\) field:</p>
+<ul>
+<li>An Orchard FVK Encoding or Orchard IVK Encoding has Typecode \(\mathtt{0x03}\). It is the raw encoding of the Orchard Full Viewing Key or the Orchard Incoming Viewing Key, respectively.</li>
+<li>A Sapling FVK Encoding has Typecode \(\mathtt{0x02}\). It is the encoding of \((\mathsf{ak}, \mathsf{nk}, \mathsf{ovk}, \mathsf{dk})\) that is given by \(\mathsf{EncodeExtFVKParts}(\mathsf{ak}, \mathsf{nk}, \mathsf{ovk}, \mathsf{dk})\). \(\mathsf{EncodeExtFVKParts}\) is defined in <a class="ref" href="#zip-0032-sapling-helper-functions">[zip-0032-sapling-helper-functions]</a>. <span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> this encoding is derived from the Extended Full Viewing Key at the Account level of the ZIP 32 hierarchy.</li>
+<li>A Sapling IVK Encoding also has Typecode \(\mathtt{0x02}\). It is an encoding of \((\mathsf{dk}, \mathsf{ivk})\) that is given by \(\mathsf{dk}\,||\,\mathsf{I2LEOSP}_{256}(\mathsf{ivk})\). Note that a zero \(\mathsf{ivk}\) is not valid <a class="ref" href="#protocol-2025.6.0">[protocol-2025.6.0]</a>.</li>
+<li id="p2sh-viewing-key-items">For <a href="#revision-0">Revision 0</a>: Producers <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> include Typecode \(\mathtt{0x01}\) in a UFVK or UIVK. Consumers <span class="kw" data-bcp14="MUST" tabindex="0">must</span> treat Typecode \(\mathtt{0x01}\) as unrecognised.</li>
+<li>For <a href="#revision-2">Revision 2</a> and later, Producers <span class="kw" data-bcp14="MAY" tabindex="0">can</span> include a P2SH Viewing Key Item with Typecode \(\mathtt{0x01}\) in a UFVK or UIVK. A P2SH Viewing Key Item is the encoding of a BIP 388 wallet policy <a class="ref" href="#bip-0388">[bip-0388]</a>, as follows:
+<ul>
+<li>\(\mathtt{template\_len} : \mathtt{compactSize}\) — the length in bytes of the descriptor template.</li>
+<li>\(\mathtt{template} : \mathtt{byte[template\_len]}\) — a BIP 388 descriptor template <a class="ref" href="#bip-0388">[bip-0388]</a>, encoded as US-ASCII.</li>
+<li>\(\mathtt{n\_keys} : \mathtt{compactSize}\) — the number of key information entries.</li>
+<li>For each of the \(\mathtt{n\_keys}\) entries:
+<ul>
+<li>\(\mathtt{chaincode} : \mathtt{byte[32]}\) — the BIP 32 chain code.</li>
+<li>\(\mathtt{pubkey} : \mathtt{byte[33]}\) — the compressed public key in SEC1 encoding.</li>
+</ul>
+</li>
+</ul>
+<p>Key placeholders in the descriptor template have the <code>@N</code> notation that is defined in BIP 388. To keep the diversifiability properties of UVKs, the template in a UFVK <span class="kw" data-bcp14="MUST" tabindex="0">must</span> have the <code>/**</code> multipath notation for each key placeholder. (The meaning of this notation is the derivation of both external and internal addresses.) The template in a UIVK <span class="kw" data-bcp14="MUST" tabindex="0">must</span> have the <code>/*</code> notation instead. (The meaning of this notation is the derivation of external addresses only.)</p>
+<p>To make the key information vector for a UIVK, it is necessary to do an additional step of non-hardened derivation. This derivation is from the keys in the key information vector of the UFVK, with the external child path index (index 0). Producers <span class="kw" data-bcp14="MUST" tabindex="0">must</span> encode \(\mathsf{n\_keys}\) in a deterministic order. This order <span class="kw" data-bcp14="may" tabindex="0">can</span> be different for each template that is in use. For ZIP 48 keys, this order is lexicographic by chain code and pubkey.</p>
+<p>The number of <code>@N</code> key placeholders in the descriptor template <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be equal to \(\mathtt{n\_keys}\). Consumers <span class="kw" data-bcp14="MUST" tabindex="0">must</span> reject P2SH Viewing Key Items in each of these cases:</p>
+<ul>
+<li>This equality is not true.</li>
+<li>The descriptor template is not a valid BIP 388 descriptor template.</li>
+<li>The descriptor template does not satisfy the requirements above on the use of <code>/**</code> or <code>/*</code> multipath notation.</li>
+</ul>
+</li>
+<li>For Transparent P2PKH Addresses that are derived according to BIP 32 <a class="ref" href="#bip-0032">[bip-0032]</a> and BIP 44 <a class="ref" href="#bip-0044">[bip-0044]</a>, the FVK and IVK Encodings have Typecode \(\mathtt{0x00}\). The two Encodings are encodings of the chain code and public key \((\mathsf{c}, \mathsf{pk})\) that are given by \(\mathsf{c}\,||\,\mathsf{ser_P}(\mathsf{pk})\). (This is the same as the last 65 bytes of the extended public key format that is defined in section “Serialization format” of BIP 32 <a class="ref" href="#bip-0032-serialization-format">[bip-0032-serialization-format]</a>.) But the key in the FVK is the key at the Account level, that is, at path \(m / 44' / coin\_type' / account'\). The key in the IVK is the external (non-change) child key at the Change level, that is, at path \(m / 44' / coin\_type' / account' / 0\).</li>
+</ul>
+<p>The Human-Readable Part is as specified for a Unified Viewing Key in <a href="#revisions">Revisions</a>.</p>
+
+<section id="rationale-for-address-derivation">
+<h4>Rationale for address derivation</h4>
+<details>
+<summary class="verbatim">Click to show/hide</summary>
+<p>The purpose of the design of address derivation is to keep unlinkability between addresses that are derived from the same UIVK, as much as possible. (If the UA contains a Transparent P2PKH Address, this is only partially achieved. The reason is that the on-chain transaction graph can possibly be used to link transparent addresses.)</p>
+<p>Note that it <span class="kw" data-bcp14="may" tabindex="0">can</span> be difficult to keep this property for Metadata Items. <span class="kw" data-bcp14="should" tabindex="0">Take this into account</span> in the design of such Items.</p>
+</details>
+</section>
+</section>
+
+<section id="requirements-for-both-unified-addresses-and-unified-viewing-keys">
+<h3>Requirements for both Unified Addresses and Unified Viewing Keys</h3>
+<ul>
+<li>A Unified Address or Unified Viewing Key <span class="kw" data-bcp14="MUST" tabindex="0">must</span> contain a minimum of one non-metadata Item.</li>
+<li>A <a href="#revision-0">Revision 0</a> Unified Address <span class="kw" data-bcp14="MUST" tabindex="0">must</span> contain a minimum of one shielded Item (at this time, Typecodes \(\mathtt{0x02}\) and \(\mathtt{0x03}\)). Consumers <span class="kw" data-bcp14="MUST" tabindex="0">must</span> reject addresses that do not agree with this restriction.</li>
+<li>A <a href="#revision-2">Revision 2</a> Unified Address that is encoded with the <code>zu</code> prefix <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> contain any transparent Items (at this time, Typecodes \(\mathtt{0x00}\) and \(\mathtt{0x01}\)). Consumers <span class="kw" data-bcp14="MUST" tabindex="0">must</span> reject addresses that do not agree with this restriction.</li>
+<li>A <a href="#revision-0">Revision 0</a> Unified Viewing Key <span class="kw" data-bcp14="MUST" tabindex="0">must</span> contain a minimum of one shielded Item (at this time, Typecodes \(\mathtt{0x02}\) and \(\mathtt{0x03}\)). This requirement is removed for <a href="#revision-2">Revision 2</a> UVKs. Consumers <span class="kw" data-bcp14="MUST" tabindex="0">must</span> reject each UVK that does not agree with the restriction that applies to its Revision.</li>
+<li>The \(\mathtt{typecode}\) and \(\mathtt{length}\) fields are encoded as \(\mathtt{compactSize}\). <a class="ref" href="#Bitcoin-CompactSize">[Bitcoin-CompactSize]</a> (Existing Receiver Encodings and Viewing Key Encodings are all less than 256 bytes, and thus a one-byte length field is sufficient for them. But encodings for experimental types <span class="kw" data-bcp14="may" tabindex="0">can</span> be longer.)</li>
+<li>In one UA or UVK, <span class="kw" data-bcp14="SHOULD" tabindex="0">we recommend that</span> all HD-derived Receivers, FVKs, and IVKs represent an Address or Viewing Key for the same account. (This is the account as used in derivation at the ZIP 32 or BIP 44 Account level. For ZIP 48 <a class="ref" href="#zip-0048">[zip-0048]</a> and/or FROST <a class="ref" href="#zip-0312">[zip-0312]</a> UVKs, it is instead one set of signers that can generate independent addresses that correspond to that spending authority.) In the case of FROST, key material <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be derived according to the requirements of ZIPs 312 and 2005. In particular, this includes the "Usage with FROST" section of ZIP 2005 <a class="ref" href="#zip-2005-usagewithfrost">[zip-2005-usagewithfrost]</a>.</li>
+<li>For Transparent Addresses, the Receiver Encoding does not include the first two bytes of a raw encoding.</li>
+<li>Intentionally, no Typecode is defined for a Sprout Shielded Payment Address or Sprout Incoming Viewing Key. It is no longer possible to send funds into the Sprout chain value pool. (This is so since the activation of ZIP 211 in the Canopy network upgrade <a class="ref" href="#zip-0211">[zip-0211]</a>.) Thus such a Typecode is not generally useful.</li>
+<li><span class="kw" data-bcp14="RECOMMENDED" tabindex="0">We recommend that</span> Producers upgrade to understand and generate <a href="#revision-2">Revision 2</a> addresses as soon as possible.</li>
+<li>With the exception of <span class="verbatim">MUST-understand</span> Metadata Items, Consumers <span class="kw" data-bcp14="MUST" tabindex="0">must</span> ignore constituent Items with Typecodes that they do not recognise.</li>
+<li>Consumers <span class="kw" data-bcp14="MUST" tabindex="0">must</span> reject a Unified Address/Viewing Key in each of these cases:
+<ul>
+<li>The same Typecode occurs more than one time in it.</li>
+<li>It includes both P2SH and P2PKH Transparent Addresses.</li>
+<li>It contains only Metadata Items.</li>
+</ul>
+</li>
+<li>Consumers <span class="kw" data-bcp14="MUST" tabindex="0">must</span> reject Unified Addresses/Viewing Keys that have <em>any</em> constituent Item that does not agree with the validation requirements of its encoding. These requirements are specified in this ZIP and the Zcash Protocol Specification <a class="ref" href="#protocol">[protocol]</a>.</li>
+<li>Consumers <span class="kw" data-bcp14="MUST" tabindex="0">must</span> reject Unified Addresses/Viewing Keys whose constituent Items are not in ascending Typecode order. Note that this order is different from priority order. It has no effect on the Receiver in a Unified Address that <span class="kw" data-bcp14="should" tabindex="0">is the correct one</span> for a Sender to use.</li>
+<li>There <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> be additional bytes at the end of the raw encoding that cannot be interpreted as specified above.</li>
+<li>Sometimes the encoding of a Unified Address/Viewing Key is shown to a user in an abridged form because space is not sufficient. In that case, a minimum of the first 20 characters <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be included. With these characters, the user can see a sufficient part of the UA/UVK to defend against partial matching attacks. The cost of such attacks depends on the number of characters that the user is able to examine. For more commentary on this, refer to <a class="verbatim" href="#rationale-for-showing-at-least-the-first-20-characters">Rationale for showing at least the first 20 characters</a>.</li>
+</ul>
+
+<section id="rationale-for-dropping-the-at-least-one-shielded-item-restriction-for-uvks">
+<h4>Rationale for dropping the "at least one shielded Item" restriction for UVKs</h4>
+<details>
+<summary class="verbatim">Click to show/hide</summary>
+<p>The original rationale for this restriction was about the existing formats. These are the existing P2SH and P2PKH transparent-only address formats and the existing P2PKH extended public key format. These formats were sufficient to represent viewing keys with transparent Items. Also, the existing ecosystem already supported them.</p>
+<p>But from <a href="#revision-2">Revision 2</a>, there are uses for transparent-only UVKs that the existing formats do not include. In particular, with transparent-only UVKs, it is possible to represent viewing keys for P2SH addresses. This is an important use case now that ZIP 48 <a class="ref" href="#zip-0048">[zip-0048]</a> exists. Also, transparent-only viewing keys can have Metadata Items that represent expiration heights/dates, as described in <a href="#address-expiration-metadata">Address Expiration Metadata</a>. This is useful in the generation of <code>tu</code>-prefixed addresses.</p>
+</details>
+</section>
+
+<section id="rationale-for-removing-transparent-receivers-from-zu-unified-addresses">
+<h4>Rationale for removing Transparent Receivers from <code>zu</code> Unified Addresses</h4>
+<details>
+<summary class="verbatim">Click to show/hide</summary>
+<p>There was a common complaint about <a href="#revision-0">Revision 0</a> Unified Addresses. With some Unified Addresses, the receipt of transparent funds was possible, and with others it was not. A user had no way to see this difference visually. Transparent addresses have no privacy protection. When they were included in UAs, there was a risk of a fallback by Senders to transparent transfers, even when the Recipient supports shielded protocols.</p>
+<p>In the past, the <code>z</code> address prefix was a sign to the user. The sign was that no element of the recipient address caused information about the recipient to leak on-chain through transfers to that address. In <a href="#revision-2">Revision 2</a>, this property is restored.</p>
+<p>Transparent Items can still be in Unified Viewing Keys, because viewing keys have a different purpose. Their purpose is the observation of transaction activity across all pools, including transparent. With a UFVK or UIVK that includes a transparent component, the holder can derive transparent addresses for scanning purposes. The holder can also track transparent funds that are related to the same account.</p>
+</details>
+</section>
+
+<section id="rationale-for-item-ordering">
+<h4>Rationale for Item ordering</h4>
+<details>
+<summary class="verbatim">Click to show/hide</summary>
+<p>The rationale for the requirement that Items are in canonical order by Typecode is as follows. With this requirement, implementations can use an in-memory representation that has no order information. At the same time, the round-trip serialization of a UA/UVK stays the same (if the implementations keep unrecognised Items).</p>
+</details>
+</section>
+
+<section id="rationale-for-showing-at-least-the-first-20-characters">
+<h4>Rationale for showing at least the first 20 characters</h4>
+<details>
+<summary class="verbatim">Click to show/hide</summary>
+<p>If fewer than 20 characters of the String Encoding of a UA/UVK are shown, practical attacks can become possible. In such an attack, the adversary creates a different UA/UVK that matches in the characters that are shown. When a UA/UVK is abridged, it is better to show a prefix than some other part. There are two reasons:</p>
+<ul>
+<li>The user experience is more consistent across wallets.</li>
+<li>The security analysis of the cost of partial UA/UVK string matching attacks is more complicated if the compared characters include checksum characters.</li>
+</ul>
+<p>To analyze the difficulty of partial matching attacks, we <span class="kw" data-bcp14="must" tabindex="0">must</span> subtract the length of the HRP and the "1" separator from the 20 characters. The longest HRP that is defined for a Mainnet UA/UVK in this specification is "uview", for Revision 0 UFVKs. Thus in the worst case, only 14 characters of the jumbled Mainnet UA/UVK data are present. These 14 characters correspond to 70 bits. (We are not particularly concerned about attacks on Testnet UA/UVKs.)</p>
+<p>This implies that a partial matching attack is easier than the usual target security level of Zcash against classical attacks, \(2^{125}\). Note also that multi-target attacks are possible. Thus <span class="kw" data-bcp14="should" tabindex="0">we recommend that</span> 20 characters are considered an absolute minimum. Wallet implementors <span class="kw" data-bcp14="may" tabindex="0">can</span> show a larger number of initial characters for abridged UA/UVKs. Then users can defend against partial matching attacks up to a higher difficulty for the adversary.</p>
+<p>Note that if different sources show different substrings of a UA/UVK, users can compare only the characters that are common to all of these substrings. Thus only <em>initial</em> characters are useful to satisfy this requirement.</p>
+</details>
+</section>
+</section>
+
+<section id="adding-new-types">
+<h3>Adding new types</h3>
+<p>It is intended that new Receiver Types and Viewing Key Types are introduced as follows. <span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> a new type is introduced by a change to this ZIP or by a new ZIP, in accordance with the ZIP Process <a class="ref" href="#zip-0000">[zip-0000]</a>.</p>
+<p>For experimentation before the proposal of a ZIP, experimental types <span class="kw" data-bcp14="MAY" tabindex="0">can</span> be added with the reserved Typecodes \(\mathtt{0xFFFA}\) to \(\mathtt{0xFFFF}\) inclusive. Thus six simultaneous experiments are possible. They can be referred to as experiments A to F. This <span class="kw" data-bcp14="should" tabindex="0">is expected to be</span> sufficient, because experiments are expected to be reasonably short-term. If an experiment is not short-term, <span class="kw" data-bcp14="should" tabindex="0">we recommend that</span> it is either standardized in a ZIP or discontinued. (When it is standardized, it is also allocated a Typecode outside this reserved range.)</p>
+<p><span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> new types have the same distinction between FVK and IVK authority as existing types. That is, an FVK is intended to give access to see all transactions to and from the address. An IVK is intended to give access only to see incoming payments (as opposed to change).</p>
+</section>
+
+<section id="metadata-items">
+<h3>Metadata Items</h3>
+<p>Typecodes \(\mathtt{0xC0}\) to \(\mathtt{0xFC}\) inclusive are reserved to indicate Metadata Items that are not Receivers or Viewing Keys. These Items <span class="kw" data-bcp14="MAY" tabindex="0">can</span> have an effect on the full interpretation of the UA/UVK (for example, by the specification of an expiration date).</p>
+<p id="must-understand-typecodes">From <a href="#revision-2">Revision 2</a> of this ZIP, the subset of Metadata Typecodes in the range \(\mathtt{0xE0}\) to \(\mathtt{0xFC}\) inclusive is designated as "<span class="verbatim">MUST-understand</span>". If a Consumer cannot recognise the meaning of a Metadata Item with a Typecode in this range, it <span class="kw" data-bcp14="MUST" tabindex="0">must</span> treat the full UA/UVK as unsupported. It <span class="kw" data-bcp14="MUST" tabindex="0">must</span> not process the UA/UVK further.</p>
+<p>A <a href="#revision-0">Revision 0</a> UA/UVK <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> include any Metadata Items with a <span class="verbatim">MUST-understand</span> Typecode. (The Revision of a UA/UVK is determined by its HRP, as specified in <a href="#revisions">Revisions</a>.) A Consumer <span class="kw" data-bcp14="MUST" tabindex="0">must</span> reject as invalid each UA/UVK that does not agree with this requirement.</p>
+<p>Metadata Items are not Receivers. Thus a Sender <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> select them when it selects a Receiver to send to. Also, a Metadata Item is not a Viewing Key. Thus Metadata Items <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> give additional authority to see information about transactions.</p>
+<p><span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> new Metadata Types are introduced by a change to this ZIP or by a new ZIP, in accordance with the ZIP Process <a class="ref" href="#zip-0000">[zip-0000]</a>.</p>
+
+<section id="rationale-for-making-revision-0-ua-uvks-with-must-understand-typecodes-invalid">
+<h4>Rationale for making Revision 0 UA/UVKs with <span class="verbatim">MUST-understand</span> Typecodes invalid</h4>
+<details>
+<summary class="verbatim">Click to show/hide</summary>
+<p>Human-Readable Parts that start with “<code>zu</code>” are the mark of a <a href="#revision-2">Revision 2</a> UA/UVK. A Consumer that implements this ZIP before <a href="#revision-2">Revision 2</a> does not recognise these Human-Readable Parts. Thus, if a UA/UVK that includes <span class="verbatim">MUST-understand</span> Typecodes necessarily has these <a href="#revision-2">Revision 2</a> HRPs, the <span class="verbatim">MUST-understand</span> specification is correctly enforced even for such implementations.</p>
+</details>
+</section>
+</section>
+
+<section id="address-expiration-metadata">
+<h3>Address Expiration Metadata</h3>
+<p>From <a href="#revision-2">Revision 2</a>, Typecodes \(\mathtt{0xE0}\) and \(\mathtt{0xE1}\) are reserved for optional address expiry metadata. A producer <span class="kw" data-bcp14="MAY" tabindex="0">can</span> generate Unified Addresses that contain one, both or none of the Metadata Item Types that follow.</p>
+<p>The value of a \(\mathtt{0xE0}\) item <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be an unsigned 32-bit integer in little-endian order. This integer is the Address Expiry Height, a block height of the Zcash chain that is related to the UA/UVK. A Unified Address that contains metadata Typecode \(\mathtt{0xE0}\) <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be considered expired when the height of the Zcash chain is greater than this value.</p>
+<p>The value of a \(\mathtt{0xE1}\) item <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be an unsigned 64-bit integer in little-endian order. This integer is a Unix Epoch Time. In the text that follows, its name is the Address Expiry Time. A Unified Address that contains Metadata Typecode \(\mathtt{0xE1}\) <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be considered expired when the current time is after the Address Expiry Time.</p>
+<p>A Sender that supports <a href="#revision-2">Revision 2</a> of this specification <span class="kw" data-bcp14="MUST" tabindex="0">must</span> set a non-zero <code>nExpiryHeight</code> field in some transactions that it creates. These are the transactions that are sent to a Unified Address that has an Address Expiry Height. If the <code>nExpiryHeight</code> that the Sender usually creates is greater than the Address Expiry Height, the transaction <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> be sent. If only an Address Expiry Time is specified, <span class="kw" data-bcp14="SHOULD" tabindex="0">we recommend that</span> the Sender selects a value for <code>nExpiryHeight</code> as follows. With this value, the transaction expires a maximum of 24 hours after the current time. If both \(\mathtt{0xE0}\) and \(\mathtt{0xE1}\) Metadata Items are present, both restrictions apply.</p>
+<p>If a Sender sends to multiple Unified Addresses in the same transaction, all of the Address Expiry constraints from the individual addresses apply.</p>
+<p>This recommendation is for the error that a wallet shows to a user who tries to send to an expired address. <span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> this error includes a suggestion. The suggestion is that the user <span class="kw" data-bcp14="should" tabindex="0">tries</span> to get an address for the intended recipient that is valid at this time. A wallet <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> send to an address if it knows that the address is expired.</p>
+<p>There are no constraints from address expiration on the Producer of an address. A Producer <span class="kw" data-bcp14="MAY" tabindex="0">can</span> generate these addresses, in any combination:</p>
+<ul>
+<li>Multiple Unified Addresses that have the same Receivers but different expiration metadata.</li>
+<li>Any number of different Diversified Unified Addresses that have the same or different expiry metadata.</li>
+</ul>
+<p>Note that changes to metadata result in an address that is visually different. But such updated addresses are directly linkable to the original addresses, because they have the same Receivers.</p>
+<p>A UIVK can be derived from a UFVK that contains Typecodes \(\mathtt{0xE0}\) and/or \(\mathtt{0xE1}\). In that case, these Metadata Items <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be kept with no changes in the derived UIVK.</p>
+<p>This rule applies when a Unified Address is derived from a UFVK or UIVK that contains a Metadata Item with Typecode \(\mathtt{0xE0}\). The derived Unified Address <span class="kw" data-bcp14="MUST" tabindex="0">must</span> contain a Metadata Item with Typecode \(\mathtt{0xE0}\). The Address Expiry Height of the resulting address <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be less than or equal to the Expiry Height of the viewing key.</p>
+<p>This rule applies when a Unified Address is derived from a UFVK or UIVK that contains a Metadata Item with Typecode \(\mathtt{0xE1}\). The derived Unified Address <span class="kw" data-bcp14="MUST" tabindex="0">must</span> contain a Metadata Item with Typecode \(\mathtt{0xE1}\). The Address Expiry Time of the resulting address <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be less than or equal to the Expiry Time of the viewing key.</p>
+<p><span class="kw" data-bcp14="should" tabindex="0">We recommend that</span> Producers of Diversified Unified Addresses know that the expiration metadata can possibly be used to link addresses from the same source. Think of Diversified Unified Addresses that are derived from the same UIVK. Usually, if they contain only Sapling and/or Orchard Receivers and no Metadata Items, they are unlinkable as described in <a class="ref" href="#protocol-concretediversifyhash">[protocol-concretediversifyhash]</a>. This property is not true when Metadata Items are present.</p>
+<p>This recommendation is for the derivation of Unified Addresses from a UFVK or UIVK that contains expiry metadata. <span class="kw" data-bcp14="RECOMMENDED" tabindex="0">We recommend that</span> the Expiry Height and Expiry Time of each different address are different from those of the other addresses. The purpose is to decrease the probability that addresses <span class="kw" data-bcp14="may" tabindex="0">can</span> be linked through their expiry metadata.</p>
+
+<section id="rationale">
+<h4>Rationale</h4>
+<p>The intent of this specification is that Consumers of Unified Addresses <span class="kw" data-bcp14="must" tabindex="0">must</span> not send to expired addresses. If only an Address Expiry Time is specified, a transaction to the related address can be mined after the Address Expiry Time. This can occur in a 24-hour window after that time.</p>
+<p>The transaction <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> be sent when its <code>nExpiryHeight</code>, as usually created, is greater than the Address Expiry Height. The reason is to prevent unnecessary information leakage in that field about the address that was used as the destination. If, instead, a sender uses the expiry height to set the <code>nExpiryHeight</code> field directly, the expiry information of the destination address leaks. The destination address <span class="kw" data-bcp14="may" tabindex="0">can</span> then be identifiable.</p>
+<p>This paragraph is about a sender that honors an Address Expiry Time. <span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> the sender selects a <code>nExpiryHeight</code> that is expected to occur within 24 hours of the time of transaction creation. The reason for this recommendation is to make sure, when possible, that the expiry time is respected to within a day.</p>
+<p>Address Expiry Times are advisory and are not hard bounds, because computer clocks often disagree. But <span class="kw" data-bcp14="should" tabindex="0">do everything possible</span> so that a transaction expires and is not mined more than 24 hours after the expiry time of a recipient address. When chain height information is available to the Sender, a tighter bound is both permissible and advisable. A common expiry delta that many wallets use is 40 blocks from the current chain tip, as suggested in ZIP 203 <a class="ref" href="#zip-0203-default-expiry">[zip-0203-default-expiry]</a>.</p>
+</section>
+</section>
+
+<section id="viewing-key-birthday-height-metadata">
+<h3>Viewing Key Birthday Height Metadata</h3>
+<p>Typecode \(\mathtt{0xC0}\) is reserved for optional Viewing Key Birthday Height metadata. Only Unified Full Viewing Keys and Unified Incoming Viewing Keys can contain this Metadata Item Type.</p>
+<p>The value of a \(\mathtt{0xC0}\) item <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be an unsigned 32-bit integer in little-endian order. This integer is the Birthday Height of the UFVK or UIVK. The Birthday Height is the height of the first block that a user of the viewing key <span class="kw" data-bcp14="should" tabindex="0">scans</span> to detect funds. This block is on the Zcash chain that is related to the UFVK or UIVK.</p>
+<p>A Producer <span class="kw" data-bcp14="MAY" tabindex="0">can</span> include a \(\mathtt{0xC0}\) item in a UFVK or UIVK. Some addresses can be derived from the Items of the UFVK or UIVK. The applicable block is the earliest block that contains a transaction where funds are sent to any of these addresses. <span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> a Producer sets the Birthday Height to a height that is not greater than the height of the applicable block.</p>
+<p>A Producer <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> include a \(\mathtt{0xC0}\) item in a Unified Address. A Consumer <span class="kw" data-bcp14="MUST" tabindex="0">must</span> ignore a \(\mathtt{0xC0}\) item in a Unified Address.</p>
+<p>This paragraph applies to a UFVK or UIVK that contains both a \(\mathtt{0xC0}\) item and a \(\mathtt{0xE0}\) item. For such a UFVK or UIVK, the Producer <span class="kw" data-bcp14="MUST" tabindex="0">must</span> make sure that the Birthday Height is less than or equal to the Address Expiry Height. <span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> a Consumer rejects such a UFVK or UIVK as invalid if the Birthday Height is greater than the Address Expiry Height.</p>
+<p>This paragraph applies to a Consumer that scans the chain to detect funds for a UFVK or UIVK that contains a \(\mathtt{0xC0}\) item. <span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> such a Consumer starts to scan at the Birthday Height. The Consumer <span class="kw" data-bcp14="MAY" tabindex="0">can</span> start to scan at a lower height. If the Consumer starts to scan at a greater height, it is possible that it does not detect funds.</p>
+<p>A UIVK can be derived from a UFVK that contains a \(\mathtt{0xC0}\) item. In that case, <span class="kw" data-bcp14="SHOULD" tabindex="0">we recommend that</span> the \(\mathtt{0xC0}\) item is kept with no changes in the derived UIVK.</p>
+<p>If a Unified Address is derived from a UFVK or UIVK that contains a \(\mathtt{0xC0}\) item, that Unified Address <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> contain a \(\mathtt{0xC0}\) item.</p>
+
+<section id="rationale-for-viewing-key-birthday-height-metadata">
+<h4>Rationale for Viewing Key Birthday Height Metadata</h4>
+<details>
+<summary class="verbatim">Click to show/hide</summary>
+<p>A wallet that imports a viewing key without a birthday height <span class="kw" data-bcp14="must" tabindex="0">must</span> ask the user for a birthday height or scan from a conservative default. An example of such a default is the activation height of the oldest shielded protocol that is supported by the viewing key. A scan from such a default can be much longer than a scan from the actual birthday height. When the birthday height is in the viewing key, this cost is removed. Also, a different channel to send the birthday height is then not necessary. A Producer can also set a later Birthday Height when the earlier history of the viewing key is not applicable to its intended use.</p>
+<p>The birthday height has a Typecode outside the <span class="verbatim">MUST-understand</span> range, because a Consumer that ignores it stays correct. Such a Consumer scans from an earlier height. The cost of this is time, but the Consumer cannot miss funds as a result. With a <span class="verbatim">MUST-understand</span> Typecode, it is instead necessary for each existing Consumer to reject a viewing key that is usable in all other ways. Also, the use of such a Typecode in <a href="#revision-0">Revision 0</a> viewing keys is then prohibited.</p>
+<p>The birthday height is a description of a viewing key, not of a payment destination. A Sender has no use for it. If it is included in a Unified Address, each party that sees the address learns the approximate age of the wallet of the recipient. Thus it is prohibited in Unified Addresses.</p>
+<p>A Consumer ignores such an Item and does not reject the address, for two reasons. The Item has no effect on how a Sender uses the Receivers of the address. Also, rejection of the address does not undo the information leak. A holder of a viewing key can already see the heights of the transactions that are detected with the key. Thus, when the birthday height is included in the viewing key, such a holder learns little additional information.</p>
+<p>Each address that is derived from an expiring viewing key expires at or before the Address Expiry Height of the viewing key. Thus a conforming Sender does not send funds to it in a block above that height. With a Birthday Height greater than the Address Expiry Height, the instruction to the Consumer is to start to scan after all such transactions. Such a viewing key is inconsistent and is treated as invalid.</p>
+</details>
+</section>
+</section>
+
+<section id="typecode-registry">
+<h3>Typecode Registry</h3>
+<p>The table that follows contains the full range of Typecodes. For each Typecode, the table also contains the address types that can contain that Typecode. Typecode range entries in the table are end-inclusive.</p>
+<p>Producers <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> include Items with Typecodes that are prohibited for the address type that is produced. Producers <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> generate UA/UVKs that contain Items with typecodes that are Unassigned.</p>
+<p>The guiding principle for <code>zu</code> addresses is as follows. A <code>zu</code> address <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> contain any Items whose interpretation in transaction creation can have this result: an unprivileged observer of the chain can see the difference between two types of transactions. The first type is sent to addresses that contain such Items. The second type is sent to addresses that do not contain such Items.</p>
+<p>In contrast, a <code>tu</code> address <span class="kw" data-bcp14="MAY" tabindex="0">can</span> contain items whose interpretation in transaction creation can have the result that additional information leaks on-chain. Thus <span class="kw" data-bcp14="should" tabindex="0">we recommend that</span> a user who gives out a <code>tu</code> address knows this: the user <span class="kw" data-bcp14="may" tabindex="0">possibly</span> gives up some privacy in transactions that are received at that address.</p>
+<p>Some new Metadata Item types can be in some Unified Addresses, but <span class="kw" data-bcp14="should" tabindex="0">are not intended</span> to be in <code>zu</code> addresses. Such a type <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be assigned in the <span class="verbatim">MUST-understand</span> Metadata range.</p>
+<p>Wallets that opted into the corresponding experiment, as described in <a href="#experimental-usage">Experimental Usage</a>, can use Experimental Typecodes (\(\mathtt{0xFFFA}\) to \(\mathtt{0xFFFF}\)) at their discretion. For <code>zu</code> addresses, such wallets are responsible to make sure that the privacy properties of <code>zu</code> addresses are not compromised by the experiment.</p>
+<pre>+-------------------+--------------------------------------+----+--------+--------+
+| Typecode          | Description                          | R0 | R2 zu  | R2 tu  |
++===================+======================================+====+========+========+
+| 0x00              | Transparent P2PKH                    | ✅ | ❌     | ✅     |
++-------------------+--------------------------------------+----+--------+--------+
+| 0x01              | Transparent P2SH                     | ✅ | ❌     | ✅     |
++-------------------+--------------------------------------+----+--------+--------+
+| 0x02              | Sapling                              | ✅ | ✅     | ✅     |
++-------------------+--------------------------------------+----+--------+--------+
+| 0x03              | Orchard                              | ✅ | ✅     | ✅     |
++-------------------+--------------------------------------+----+--------+--------+
+| 0x04..=0xBF       | Unassigned                           | ❌ | ❌     | ❌     |
++-------------------+--------------------------------------+----+--------+--------+
+| 0xC0              | Viewing Key Birthday Height [2]      | ❌ | ❌     | ❌     |
++-------------------+--------------------------------------+----+--------+--------+
+| 0xC1..=0xDF       | Unassigned Non-MUST-understand       | ❌ | ❌     | ❌     |
++-------------------+--------------------------------------+----+--------+--------+
+| 0xE0              | Address Expiry Height                | ❌ | ✅     | ✅     |
++-------------------+--------------------------------------+----+--------+--------+
+| 0xE1              | Address Expiry Time                  | ❌ | ✅     | ✅     |
++-------------------+--------------------------------------+----+--------+--------+
+| 0xE2..=0xFC       | Unassigned MUST-understand Metadata  | ❌ | ❌     | ❌     |
++-------------------+--------------------------------------+----+--------+--------+
+| 0xFD..=0xFFF9     | Unassigned                           | ❌ | ❌     | ❌     |
++-------------------+--------------------------------------+----+--------+--------+
+| 0xFFFA..=0xFFFF   | Experimental                         | ✅ | [1]    | ✅     |
++-------------------+--------------------------------------+----+--------+--------+</pre>
+<p>[1] Refer to the note above about experimental typecodes in <code>zu</code> addresses.</p>
+<p>[2] Only UFVKs and UIVKs can contain this Typecode, as specified in <a href="#viewing-key-birthday-height-metadata">Viewing Key Birthday Height Metadata</a>.</p>
+<p>Additions to this registry are made through 2xxx-series ZIPs. The ZIP Editors will update this table when such a ZIP changes to <code>Proposed</code> status.</p>
+</section>
+
+<section id="deriving-internal-keys">
+<h3>Deriving Internal Keys</h3>
+<p>External addresses are suitable to give out to Senders. In addition to these, addresses for internal operations are usually necessary for a wallet. Examples of internal operations are change and auto-shielding.</p>
+<p>We want these properties for the viewing authority of both shielded and transparent key trees:</p>
+<ul>
+<li>A holder of an FVK can derive external and internal IVKs, and external and internal \(\mathsf{ovk}\) components.</li>
+<li>A holder of the external IVK cannot derive the internal IVK, or any of the \(\mathsf{ovk}\) components.</li>
+<li>A holder of the external \(\mathsf{ovk}\) component cannot derive the internal \(\mathsf{ovk}\) component, or any of the IVKs.</li>
+</ul>
+<p>For shielded keys, these properties are the result of the one-wayness of \(\mathsf{PRF^{expand}}\) and of \(\mathsf{CRH^{ivk}}\) or \(\mathsf{Commit^{ivk}}\) (for Sapling and Orchard respectively). The derivation of an internal shielded FVK from an external shielded FVK is specified in two sections of ZIP 32. These are the "Sapling internal key derivation" <a class="ref" href="#zip-0032-sapling-internal-key-derivation">[zip-0032-sapling-internal-key-derivation]</a> and "Orchard internal key derivation" <a class="ref" href="#zip-0032-orchard-internal-key-derivation">[zip-0032-orchard-internal-key-derivation]</a> sections.</p>
+<p>The transparent FVK \((\mathsf{c}, \mathsf{pk})\) is described in <a href="#encoding-of-unified-full-incoming-viewing-keys">Encoding of Unified Full/Incoming Viewing Keys</a>. To satisfy the properties above for transparent (P2PKH) keys, we derive the external and internal \(\mathsf{ovk}\) components from this FVK, as follows:</p>
+<ul>
+<li>Let \(I_\mathsf{ovk} = \mathsf{PRF^{expand}}_{\mathsf{LEOS2BSP}_{256}(\mathsf{c})}\big([\mathtt{0xd0}] \,||\, \mathsf{ser_P}(\mathsf{pk})\big)\) where \(\mathsf{ser_P}(pk)\) is \(33\) bytes, as specified in <a class="ref" href="#bip-0032-conventions">[bip-0032-conventions]</a>.</li>
+<li>Let \(\mathsf{ovk_{external}}\) be the first \(32\) bytes of \(I_\mathsf{ovk}\) and let \(\mathsf{ovk_{internal}}\) be the remaining \(32\) bytes of \(I_\mathsf{ovk}\).</li>
+</ul>
+<p>An external P2PKH FVK is an encoding of the chain code and public key at the Account level. Thus we can derive both external and internal child keys from it, as described in BIP 44 <a class="ref" href="#bip-0044-path-change">[bip-0044-path-change]</a>. It is possible to derive an internal P2PKH FVK from the external P2PKH FVK (that is, its parent) without the external spending key. The reason is that child derivation at the Change level is non-hardened.</p>
+<p>The P2SH FVK is described in <a href="#p2sh-viewing-key-items">P2SH Viewing Key Items</a>. From <a href="#revision-2">Revision 2</a>, to satisfy the properties above for transparent P2SH keys, we derive the external and internal \(\mathsf{ovk}\) components from this FVK, as follows:</p>
+<ul>
+<li>Let \(\mathsf{fvk\_ser}\) be the raw encoding of the P2SH Viewing Key Item. That is, it is the concatenation of these items, as specified in <a href="#p2sh-viewing-key-items">P2SH Viewing Key Items</a>:
+<ul>
+<li>\(\mathsf{template\_len}\),</li>
+<li>\(\mathsf{template}\),</li>
+<li>\(\mathsf{n\_keys}\), and</li>
+<li>the key information entries.</li>
+</ul>
+</li>
+<li>Let \(I_\mathsf{ovk} = \textsf{BLAKE2b-512}(\texttt{"ZIP316\_P2SH\_OVK\_"},\, \mathsf{fvk\_ser})\).</li>
+<li>Let \(\mathsf{ovk_{external}}\) be the first \(32\) bytes of \(I_\mathsf{ovk}\) and let \(\mathsf{ovk_{internal}}\) be the remaining \(32\) bytes of \(I_\mathsf{ovk}\).</li>
+</ul>
+<p>A P2SH FVK is an encoding of the keys, with their chain codes, at one level. From this level, both external and internal child keys can be derived. (This derivation is through the <code>/**</code> multipath notation in the descriptor template.) Thus we can derive both external and internal P2SH addresses without any spending key. This is possible because child derivation at the Change and Index levels is non-hardened.</p>
+</section>
+
+<section id="deriving-a-uivk-from-a-ufvk">
+<h3>Deriving a UIVK from a UFVK</h3>
+<p>As a consequence of the specification in <a class="verbatim" href="#must-understand-typecodes">MUST-understand Typecodes</a>, this rule applies from <a href="#revision-2">Revision 2</a> to a Consumer that derives a UIVK from a UFVK. The Consumer <span class="kw" data-bcp14="MUST" tabindex="0">must</span> understand the meaning of all "<span class="verbatim">MUST-understand</span>" Metadata Item Typecodes that are present in the UFVK.</p>
+<p>If the source UFVK is Revision 2, <span class="kw" data-bcp14="SHOULD" tabindex="0">we recommend that</span> the derived UIVK is Revision 2. If the source UFVK includes any <span class="verbatim">MUST-understand</span> Metadata Items, the derived UIVK <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be Revision 2.</p>
+<p>This paragraph applies to Metadata Items that the Consumer recognises. The processing of such an Item in the derivation of a UIVK is specified in the section or ZIP about that Item.</p>
+<p>These derivations are applied to each component FVK:</p>
+<ul>
+<li>For a Sapling FVK, get the corresponding Sapling IVK as specified in <a class="ref" href="#protocol-saplingkeycomponents">[protocol-saplingkeycomponents]</a>.</li>
+<li>For an Orchard FVK, get the corresponding Orchard IVK as specified in <a class="ref" href="#protocol-orchardkeycomponents">[protocol-orchardkeycomponents]</a>.</li>
+<li>For a Transparent P2PKH FVK, derive the child key with non-hardened index \(0\) as described in <a class="ref" href="#bip-0032-public-to-public">[bip-0032-public-to-public]</a>. The result is the corresponding Transparent P2PKH IVK.</li>
+<li>For a P2SH FVK (from <a href="#revision-2">Revision 2</a>), get the corresponding P2SH IVK as follows:
+<ol class="procedure">
+<li>Replace each occurrence of <code>/**</code> in the descriptor template with <code>/*</code>.</li>
+<li>For each key in the key information vector, derive the child key with non-hardened index \(0\) (external chain) as described in <a class="ref" href="#bip-0032-public-to-public">[bip-0032-public-to-public]</a>. Append \(0\) (non-hardened) to the derivation path of the key.</li>
+</ol>
+</li>
+</ul>
+<p>In each case, the Typecode stays the same as in the FVK.</p>
+<p>When a Consumer derives a UIVK from a UFVK, it <span class="kw" data-bcp14="MUST" tabindex="0">must</span> discard the Items that it does not recognise. It <span class="kw" data-bcp14="MUST" tabindex="0">must</span> also discard the Items that are specified in experiments that the user did not opt into (refer to <a href="#experimental-usage">Experimental Usage</a>). This applies also when such an Item is a Metadata Item that is not "<span class="verbatim">MUST-understand</span>".</p>
+</section>
+
+<section id="deriving-a-unified-address-from-a-uivk">
+<h3>Deriving a Unified Address from a UIVK</h3>
+<p>As a consequence of the specification in <a class="verbatim" href="#must-understand-typecodes">MUST-understand Typecodes</a>, this rule applies from <a href="#revision-2">Revision 2</a> to a Consumer that derives a Unified Address from a UIVK. The Consumer <span class="kw" data-bcp14="MUST" tabindex="0">must</span> understand the meaning of all "<span class="verbatim">MUST-understand</span>" Metadata Item Typecodes that are present in the UIVK.</p>
+<p>If the source UIVK is <a href="#revision-2">Revision 2</a>, <span class="kw" data-bcp14="SHOULD" tabindex="0">we recommend that</span> the derived Unified Address is Revision 2. If the source UIVK includes any <span class="verbatim">MUST-understand</span> Metadata Items, the derived Unified Address <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be Revision 2.</p>
+<p>This paragraph applies to Metadata Items that the Consumer recognises. The processing of such an Item in the derivation of a Unified Address is specified in the section or ZIP about that Item.</p>
+<p>To derive a Unified Address from a UIVK, it is necessary to select a diversifier index. This diversifier index <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be valid for all of the Viewing Key Types in the UIVK. That is:</p>
+<ul>
+<li>The diversifier that is generated from a Sapling diversifier index <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be valid, as defined in ZIP 32 section “Sapling diversifier derivation” <a class="ref" href="#zip-0032-sapling-diversifier-derivation">[zip-0032-sapling-diversifier-derivation]</a>.</li>
+<li>A Transparent diversifier index <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be in the range \(0\) to \(2^{31} - 1\) inclusive.</li>
+<li>There are no additional constraints on an Orchard diversifier index.</li>
+</ul>
+<p class="note">Note: It is <span class="kw" data-bcp14="may" tabindex="0">possible</span> that a diversifier index of 0 does not generate a valid Sapling diversifier (with probability \(1/2\)). Some wallets always generate a Transparent P2PKH address at diversifier index 0. (Some of these wallets did this before the deployment of ZIP 316, or do this in violation of the requirement above. Others do not include a Sapling component in their UAs.)</p>
+<p class="note">Thus <em>all</em> Zcash wallets <span class="kw" data-bcp14="MUST" tabindex="0">must</span> assume that there <span class="kw" data-bcp14="may" tabindex="0">can</span> be transparent funds related to diversifier index 0 for each ZIP 32 account. This applies if the wallets support Unified Addresses or not. It applies even in cases where the wallet implementation does not generate a Unified Address with that index for a given account. This is necessary to make sure that the recovery of funds is reliable if key material is imported between wallets.</p>
+<p>These derivations are applied to each component IVK with the diversifier index:</p>
+<ul>
+<li>For a Sapling IVK, get the corresponding Sapling Receiver as specified in <a class="ref" href="#protocol-saplingkeycomponents">[protocol-saplingkeycomponents]</a>.</li>
+<li>For an Orchard IVK, get the corresponding Orchard Receiver as specified in <a class="ref" href="#protocol-orchardkeycomponents">[protocol-orchardkeycomponents]</a>.</li>
+<li>For a Transparent P2PKH IVK, use the diversifier index as a BIP 44 child key index at the Index level <a class="ref" href="#bip-0044-path-index">[bip-0044-path-index]</a>. With this index, derive the corresponding Transparent P2PKH Receiver. Non-hardened (public) derivation <a class="ref" href="#bip-0032-public-to-public">[bip-0032-public-to-public]</a> <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be used, as is usual for derivations below the BIP 44 Account level. It is assumed that the IVK corresponds to the extended public key for the external (non-change) element of the path. That is, if the UIVK was created correctly, the BIP 44 path of the Transparent P2PKH Receiver is \(m / 44' / \mathit{coin\_type\kern0.05em'} / \mathit{account\kern0.1em'} / 0 / \mathit{diversifier\_index}\).</li>
+<li>From <a href="#revision-2">Revision 2</a>, for a Transparent P2SH IVK, get the corresponding P2SH Receiver as follows:
+<ol class="procedure">
+<li>For each key in the key information vector, derive the child key at the diversifier index. Use non-hardened BIP 32 public derivation <a class="ref" href="#bip-0032-public-to-public">[bip-0032-public-to-public]</a>.</li>
+<li>To instantiate the descriptor template, replace each <code>@N</code> placeholder with the corresponding derived public key. Evaluate the resulting output descriptor <a class="ref" href="#bip-0380">[bip-0380]</a> to get the output script. Calculate the HASH160 of the serialized script to make the P2SH Receiver Encoding.</li>
+</ol>
+</li>
+</ul>
+<p>When a Consumer derives a Unified Address from a UIVK, it <span class="kw" data-bcp14="MUST" tabindex="0">must</span> discard the Items that it does not recognise. It <span class="kw" data-bcp14="MUST" tabindex="0">must</span> also discard the Items that are specified in experiments that the user did not opt into (refer to <a href="#experimental-usage">Experimental Usage</a>). This applies also when such an Item is a Metadata Item that is not "<span class="verbatim">MUST-understand</span>".</p>
+<p>For discussion of the possible linking of Diversified Unified Addresses through their metadata, refer to <a href="#address-expiration-metadata">Address Expiration Metadata</a>.</p>
+</section>
+
+<section id="usage-of-outgoing-viewing-keys">
+<h3>Usage of Outgoing Viewing Keys</h3>
+<p>When a Sender creates a transaction where Sapling or Orchard notes are created, it uses an outgoing viewing key to encrypt an outgoing ciphertext. This is described in <a class="ref" href="#protocol-saplingsend">[protocol-saplingsend]</a> and <a class="ref" href="#protocol-orchardsend">[protocol-orchardsend]</a>. With decryption with the outgoing viewing key, it is possible to recover the sent note plaintext. This plaintext includes:</p>
+<ul>
+<li>the destination address,</li>
+<li>the amount, and</li>
+<li>the memo.</li>
+</ul>
+<p>The intention is that this outgoing viewing key <span class="kw" data-bcp14="should" tabindex="0">is</span> related to the source of the funds.</p>
+<p>But in <a class="ref" href="#protocol-saplingsend">[protocol-saplingsend]</a> and <a class="ref" href="#protocol-orchardsend">[protocol-orchardsend]</a>, the specification of the <span class="kw" data-bcp14="should" tabindex="0">correct</span> outgoing viewing key to use is left somewhat open. In particular, it was unclear if transfers <span class="kw" data-bcp14="should" tabindex="0">are</span> considered to be sent from an address, or from a ZIP 32 account <a class="ref" href="#zip-0032-specification-wallet-usage">[zip-0032-specification-wallet-usage]</a>. Because of the adoption of multiple shielded protocols that have support for outgoing viewing keys (that is, Sapling and Orchard), this question is more complicated. This is because, from NU5 activation, nothing at the consensus level prevents a wallet from spending both Sapling and Orchard notes in the same transaction. (Recommendations about wallet usage of multiple pools will be given in ZIP 315 <a class="ref" href="#zip-0315">[zip-0315]</a>.)</p>
+<p>Here we refine the protocol specification, so that the viewing authority for UFVKs can be determined more precisely.</p>
+<p>A Sender tries to determine a "sending Account" for each transfer. The preferred approach is that a sending Account is specified directly through the API that is used to do the transfer. If no sending Account is specified in this way, this condition applies: the Sender can be certain that all funds used in the transfer are from addresses related to some Account. If this condition is true, <span class="kw" data-bcp14="SHOULD" tabindex="0">we recommend that</span> the Sender treats that Account as the sending Account. If not, the sending Account is undetermined.</p>
+<p>The Sender also determines a "preferred sending protocol". This is one of "transparent", "Sapling", or "Orchard". It corresponds to the most preferred Receiver Type of any funds sent in the transaction. (The preference order is given in <a href="#encoding-of-unified-addresses">Encoding of Unified Addresses</a>.)</p>
+<p>If the sending Account is determined, <span class="kw" data-bcp14="SHOULD" tabindex="0">we recommend that</span> the Sender uses the external or internal \(\mathsf{ovk}\) of the full viewing key for that Account (that is, at the ZIP 32 Account level). The selection of external or internal depends on the type of transfer. The \(\mathsf{ovk}\) is as specified by the preferred sending protocol.</p>
+<p>If the sending Account is undetermined, <span class="kw" data-bcp14="SHOULD" tabindex="0">we recommend that</span> the Sender selects one of the addresses that funds are sent from. The selection is limited to addresses for the preferred sending protocol (for example, the first address for that protocol). <span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> the Sender then uses the external or internal \(\mathsf{ovk}\) of the full viewing key for that address. The selection of external or internal depends on the type of transfer.</p>
+</section>
+
+<section id="jumbling">
+<h3>Jumbling</h3>
+<p>Security goal (<strong>near second preimage resistance</strong>):</p>
+<ul>
+<li>An adversary gets \(q\) Unified Addresses/Viewing Keys that were generated honestly.</li>
+<li>The attack goal is to produce a “partially colliding” valid Unified Address/Viewing Key that:
+<ol type="a">
+<li>has a string encoding that matches the string encoding of <em>one of</em> the input Addresses/Viewing Keys on some subset of characters (to be concrete, think of the first \(n\) and last \(m\) characters, up to some bound on \(n+m\));</li>
+<li>is controlled by the adversary (to be concrete, the adversary knows <em>a minimum of one</em> of the private keys of the constituent Addresses).</li>
+</ol>
+</li>
+</ul>
+<p>Security goal (<strong>nonmalleability</strong>):</p>
+<ul>
+<li>In this variant, part b) above is replaced as follows. The meaning of the new Address/Viewing Key is “usefully” different from the meaning of the Address/Viewing Key that it is based on. This is true although the adversary does not know any of the private keys. For example, assume that it is possible to delete a shielded constituent Address from a UA and leave only a Transparent Address. That is a significant malleability attack.</li>
+</ul>
+
+<section id="discussion">
+<h4>Discussion</h4>
+<p>There is a generic brute force attack against near second preimage resistance. The adversary generates UAs / UVKs at random with known keys, until one has an encoding that partially collides with one of the \(q\) targets. It <span class="kw" data-bcp14="may" tabindex="0">can</span> be possible to improve this attack through the use of properties of checksums and other items.</p>
+<p>Because of the generic attack, the achievable security has an upper bound. Let \(w\) be the work to produce and verify a UA/UVK, and let \(c\) be the size of the character set. Then the cost of the generic attack is \(\sim \frac{w \cdot c^{n+m}}{q}\).</p>
+<p>There is also a generic brute force attack against nonmalleability. The adversary changes the target UA/UVK slightly and calculates the corresponding decoding. The adversary does this again and again until the decoding is valid and also useful to the adversary. (For example, as a result of the decoding, the Sender uses a Transparent Address.) With \(w\) defined as above, the cost is \(w/p\). Here \(p\) is the probability that a random decoding has the necessary form.</p>
+</section>
+
+<section id="solution">
+<h4>Solution</h4>
+<p>We use an unkeyed 4-round Feistel construction to approximate a random permutation. (As explained below, 3 rounds are not sufficient.)</p>
+<p>Let \(H_i\) be a hash personalized by \(i\), with maximum output length \(\ell_H\) bytes. Let \(G_i\) be a XOF (a hash function with extendable output length) based on \(H\), personalized by \(i\).</p>
+<p>Define \(\ell^\mathsf{MAX}_M = (2^{16} + 1) \cdot \ell_H\). For the instantiation with BLAKE2b that is defined below, \(\ell^\mathsf{MAX}_M = 4194368\).</p>
+<p>For an input \(M\) of length \(\ell_M\) bytes such that \(38 \leq \ell_M \leq \ell^\mathsf{MAX}_M\), define \(\mathsf{F4Jumble}(M)\) by:</p>
+<ol class="procedure">
+<li>Let \(\ell_L = \mathsf{min}(\ell_H, \mathsf{floor}(\ell_M/2))\).</li>
+<li>Let \(\ell_R = \ell_M - \ell_L\).</li>
+<li>Split \(M\) into \(a\) of length \(\ell_L\) bytes and \(b\) of length \(\ell_R\) bytes.</li>
+<li>Let \(x = b \oplus G_0(a)\).</li>
+<li>Let \(y = a \oplus H_0(x)\).</li>
+<li>Let \(d = x \oplus G_1(y)\).</li>
+<li>Let \(c = y \oplus H_1(d)\).</li>
+<li>Return \(c \,||\, d\).</li>
+</ol>
+<p>We get the inverse function \(\mathsf{F4Jumble}^{-1}\) in the usual way for a Feistel construction. To do this, we use the fact that \(r = p \oplus q\) implies \(p = r \oplus q\).</p>
+<p>The first argument to BLAKE2b below is the personalization.</p>
+<p>We instantiate \(H_i(u)\) by \(\mathsf{BLAKE2b‐}(8\ell_L)(\texttt{“UA\_F4Jumble\_H”} \,||\,\) \([i, 0, 0], u),\) with \(\ell_H = 64\).</p>
+<p>We instantiate \(G_i(u)\) as the first \(\ell_R\) bytes of the concatenation of \([\mathsf{BLAKE2b‐}512(\texttt{“UA\_F4Jumble\_G”} \,||\, [i] \,||\,\) \(\mathsf{I2LEOSP}_{16}(j), u) \textsf{ for } j \textsf{ from}\) \(0 \textsf{ up to } \mathsf{ceiling}(\ell_R/\ell_H)-1]\).</p>
+<figure>
+<img src="zip-0316-f4.png" alt="Diagram of 4-round unkeyed Feistel construction" width="372">
+<figcaption>Diagram of 4-round unkeyed Feistel construction</figcaption>
+</figure>
+<p>(In practice, the lengths \(\ell_L\) and \(\ell_R\) are approximately the same until \(\ell_M\) is larger than \(128\) bytes.)</p>
+</section>
+
+<section id="usage-for-unified-addresses-ufvks-and-uivks">
+<h4>Usage for Unified Addresses, UFVKs, and UIVKs</h4>
+<p>To prevent the generic attack against nonmalleability, some redundancy in the encoding is necessary. Thus the Producer of a Unified Address, UFVK, or UIVK appends the HRP, padded to 16 bytes with zero bytes, to the raw encoding. Then the Producer applies \(\mathsf{F4Jumble}\) before it encodes the result with Bech32m.</p>
+<p>The Consumer rejects each Bech32m-decoded byte sequence that is less than 38 bytes or greater than \(\ell^\mathsf{MAX}_M\) bytes. For all other byte sequences, it applies \(\mathsf{F4Jumble}^{-1}\). It rejects each result that does not end in the expected 16-byte padding. Then it removes these 16 bytes and parses the result.</p>
+</section>
+
+<section id="rationale-for-length-restrictions">
+<h4>Rationale for length restrictions</h4>
+<details>
+<summary class="verbatim">Click to show/hide</summary>
+<p>The minimum input length to \(\mathsf{F4Jumble}^{-1}\) is 38 bytes. With this minimum, the minimum size of a UA/UVK Item encoding can be 22 bytes, including the typecode and length. The 16 bytes of padding are taken into account. Thus a UA that contains only a Transparent P2PKH Receiver is possible:</p>
+<ul>
+<li>Transparent P2PKH Receiver Item:
+<ul>
+<li>1-byte typecode</li>
+<li>1-byte encoding of length</li>
+<li>20-byte transparent address hash</li>
+</ul>
+</li>
+</ul>
+<p>\(\ell^\mathsf{MAX}_M\) bytes is the largest input/output size supported by \(\mathsf{F4Jumble}\).</p>
+<p>It is thus possible to have only a Transparent P2PKH Receiver. This is consistent with the removal of the requirement to have a minimum of one shielded Item in Revision 2 UA/UVKs (<a href="#rationale-for-dropping-the-at-least-one-shielded-item-restriction-for-uvks">refer to the rationale</a>).</p>
+<p>Note that in Revision 0 of this ZIP, the specified minimum input length to \(\mathsf{F4Jumble}^{-1}\) was 48 bytes. Think of a byte sequence of length between 22 and 31 bytes inclusive (after removal of the 16-byte padding). It was not possible to parse such a byte sequence to a set of UA/UVK Item Encodings that was valid in Revision 0.</p>
+<p>Thus the difference between the 38-byte and 48-byte restrictions is not observable. The only possible effect is on the error that is reported. Thus a Consumer that supports Revision 2 of this specification <span class="kw" data-bcp14="MAY" tabindex="0">can</span> apply the 48-byte or the 38-byte minimum to Revision 0 UA/UVKs.</p>
+</details>
+</section>
+
+<section id="heuristic-analysis">
+<h4>Heuristic analysis</h4>
+<p>A 3-round unkeyed Feistel, as shown, is not sufficient:</p>
+<figure>
+<img src="zip-0316-f3.png" alt="Diagram of 3-round unkeyed Feistel construction" width="372">
+<figcaption>Diagram of 3-round unkeyed Feistel construction</figcaption>
+</figure>
+<p>Assume that an adversary has a target input/output pair \((a \,||\, b, c \,||\, d)\), and that the input to \(H_0\) is \(x\). If we fix \(x\), we can get a different pair \(((a \oplus t) \,||\, b', (c \oplus t) \,||\, d')\) such that \(a \oplus t\) is close to \(a\) and \(c \oplus t\) is close to \(c\). (\(\!b'\) and \(d'\) are not close to \(b\) and \(d\), but that is not necessarily a condition for a valid attack.)</p>
+<p>With a 4-round Feistel, this attack and similar attacks do not succeed. Define \(x\) and \(y\) as the intermediate values in the first diagram above:</p>
+<ul>
+<li>if \((x', y')\) are fixed to the same values as \((x, y)\), then \((a', b', c', d') = (a, b, c, d)\);</li>
+<li>if \(x' = x\) but \(y' \neq y\), then the adversary is able to introduce a controlled \(\oplus\)-difference \(a \oplus a' = y \oplus y'\). But the other three pieces \((b, c, d)\) are all randomized, and that is sufficient;</li>
+<li>if \(y' = y\) but \(x' \neq x\), then the adversary is able to introduce a controlled \(\oplus\)-difference \(d \oplus d' = x \oplus x'\). But the other three pieces \((a, b, c)\) are all randomized, and that is sufficient;</li>
+<li>if \(x' \neq x\) and \(y' \neq y\), all four pieces are randomized.</li>
+</ul>
+<p>Note that the size of each piece is a minimum of 19 bytes.</p>
+<p>It is possible to make an attack more expensive if the work that a Producer does is made more expensive. (This does not necessarily increase the work that the Consumer does.) But it <span class="kw" data-bcp14="may" tabindex="0">can</span> be necessary to produce Unified Addresses on constrained computing platforms. Thus this was not considered to be beneficial overall.</p>
+<p>The padding contains the HRP so that the HRP has the same protection against malleation as the rest of the address. This <span class="kw" data-bcp14="may" tabindex="0">can</span> help against cross-network attacks, or attacks where addresses are confused with viewing keys.</p>
+</section>
+
+<section id="efficiency">
+<h4>Efficiency</h4>
+<p>The cost is dominated by 4 BLAKE2b compressions for \(\ell_M \leq 128\) bytes. A Revision 0 UA that contains a Transparent Address, a Sapling Address, and an Orchard Address has \(\ell_M = 128\) bytes. A UA that contains a Sapling Address and an Orchard Address has \(\ell_M = 106\) bytes.</p>
+<p>For longer UAs (when other Receiver Types are added) or UVKs, the cost increases. For example, it is 6 BLAKE2b compressions for \(128 &lt; \ell_M \leq 192\), and 10 BLAKE2b compressions for \(192 &lt; \ell_M \leq 256\). The maximum cost in the defined range of the algorithm is 196608 BLAKE2b compressions, at \(\ell_M = \ell^\mathsf{MAX}_M\) bytes.</p>
+<p>For a naïve implementation of the \(\mathsf{F4Jumble}^{-1}\) function, approximately \(\ell_M\) bytes plus the size of a BLAKE2b hash state are necessary. But it is possible to decrease this. To do so, stream the \(d\) part of the jumbled encoding three times from a device that is less memory-constrained. It is essential that the streamed value of \(d\) is the same on each pass. This can be verified with a Message Authentication Code (with a key that only the Consumer holds) or a collision-resistant hash function.</p>
+<p>After the first pass of \(d\), the implementation is able to calculate \(y\). After the second pass, it is able to calculate \(a\). With the third pass, it is able to calculate and incrementally parse \(b\). The maximum memory usage during this process is 128 bytes plus two BLAKE2b hash states.</p>
+<p>This streaming implementation of \(\mathsf{F4Jumble}^{-1}\) is quite complicated. Thus we do not make it mandatory for all Consumers to support streaming. Some Consumer implementations cannot support UAs / UVKs up to the maximum length. Such an implementation <span class="kw" data-bcp14="MUST" tabindex="0">must</span> still support UAs / UVKs with \(\ell_M\) of a minimum of \(256\) bytes. Note that, in effect, there are thus two conformance levels to this specification. A full implementation supports UAs / UVKs up to the maximum length.</p>
+</section>
+
+<section id="dependencies">
+<h4>Dependencies</h4>
+<p>BLAKE2b, with personalization and variable output length, is the only external dependency.</p>
+</section>
+
+<section id="related-work">
+<h4>Related work</h4>
+<p class="verbatim"><a href="https://www.iacr.org/cryptodb/data/paper.php?pubkey=218">Eliminating Random Permutation Oracles in the Even–Mansour Cipher</a></p>
+<ul>
+<li>The argument of this paper is that a 4-round unkeyed Feistel is sufficient to replace a random permutation in the Even–Mansour cipher construction.</li>
+</ul>
+<p class="verbatim"><a href="https://www.iacr.org/archive/crypto2000/18800377/18800377.pdf">On the Round Security of Symmetric-Key Cryptographic Primitives</a></p>
+<p><a href="https://www.cl.cam.ac.uk/~rja14/Papers/bear-lion.pdf">LIONESS</a> is a 4-round unbalanced Feistel cipher with a similar structure.</p>
+</section>
+</section>
+</section>
+
+<section id="reference-implementation">
+<h2>Reference implementation</h2>
+<p>Revision 0:</p>
+<ul>
+<li><a href="https://github.com/zcash/librustzcash/pull/352">https://github.com/zcash/librustzcash/pull/352</a></li>
+<li><a href="https://github.com/zcash/librustzcash/pull/416">https://github.com/zcash/librustzcash/pull/416</a></li>
+</ul>
+<p>Revision 1 (Withdrawn):</p>
+<ul>
+<li><a href="https://github.com/zcash/librustzcash/pull/1135">https://github.com/zcash/librustzcash/pull/1135</a></li>
+</ul>
+<p>Revision 2 (Draft):</p>
+<ul>
+<li><a href="https://github.com/zcash/librustzcash/pull/2199">https://github.com/zcash/librustzcash/pull/2199</a></li>
+</ul>
+</section>
+
+<section id="acknowledgements">
+<h2>Acknowledgements</h2>
+<p>The authors thank these persons for discussions on the subject of Unified Addresses and Unified Viewing Keys:</p>
+<ul class="verbatim">
+<li>Benjamin Winston</li>
+<li>Zooko Wilcox</li>
+<li>Francisco Gindre</li>
+<li>Marshall Gaucher</li>
+<li>Joseph Van Geffen</li>
+<li>Brad Miller</li>
+<li>Deirdre Connolly</li>
+<li>Teor</li>
+<li>Eran Tromer</li>
+<li>Conrado Gouvêa</li>
+<li>Marek Bielik</li>
+</ul>
+</section>
+
+<section id="changelog">
+<h2>Changelog</h2>
+<p>Originally, <a href="#revision-1">Revision 1</a> of this specification contained the definition of addresses with capabilities essentially equivalent to the <code>tu</code> encoding that is specified in <a href="#revision-2">Revision 2</a>. But the community rejected this specification. The grounds were as follows. It <span class="kw" data-bcp14="should" tabindex="0">is important that</span> users can get some sense, by visual inspection, of the privacy implications of an address that they share. In general, unified addresses are an obstacle to this.</p>
+<p>In <a href="#revision-2">Revision 2</a>, the <code>zu</code> and <code>tu</code> prefixes are proposed to give such visual distinguishability. At the same time, the benefits related to support for protocol upgrades and expiry metadata are kept for both shielded-only and transparent-transfer-permitting address types.</p>
+</section>
+
+<section id="source-errata">
+<h2>Source errata</h2>
+<p>The source has this typo. This page has the repaired form.</p>
+<ul>
+<li>Line 545: <code class="erratum">\mathsf{n_keys}</code> has no backslash before the underscore.</li>
+</ul>
+</section>
+
+<section id="references" class="verbatim">
+<h2>References</h2>
+<dl class="refs">
+<dt id="BCP14">[BCP14]</dt>
+<dd><a href="https://www.rfc-editor.org/info/bcp14">Information on BCP 14 — "RFC 2119: Key words for use in RFCs to Indicate Requirement Levels" and "RFC 8174: Ambiguity of Uppercase vs Lowercase in RFC 2119 Key Words"</a></dd>
+<dt id="protocol">[protocol]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf">Zcash Protocol Specification, Version 2023.4.0 or later</a></dd>
+<dt id="protocol-notation">[protocol-notation]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#notation">Zcash Protocol Specification, Version 2023.4.0. Section 2: Notation</a></dd>
+<dt id="protocol-saplingkeycomponents">[protocol-saplingkeycomponents]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#saplingkeycomponents">Zcash Protocol Specification, Version 2023.4.0. Section 4.2.2: Sapling Key Components</a></dd>
+<dt id="protocol-orchardkeycomponents">[protocol-orchardkeycomponents]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#orchardkeycomponents">Zcash Protocol Specification, Version 2023.4.0. Section 4.2.3: Orchard Key Components</a></dd>
+<dt id="protocol-saplingsend">[protocol-saplingsend]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#saplingsend">Zcash Protocol Specification, Version 2023.4.0. Section 4.7.2: Sending Notes (Sapling)</a></dd>
+<dt id="protocol-orchardsend">[protocol-orchardsend]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#orchardsend">Zcash Protocol Specification, Version 2023.4.0. Section 4.7.3: Sending Notes (Orchard)</a></dd>
+<dt id="protocol-concretediversifyhash">[protocol-concretediversifyhash]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#concretediversifyhash">Zcash Protocol Specification, Version 2023.4.0. Section 5.4.1.6: DiversifyHash^Sapling and DiversifyHash^Orchard Hash Functions</a></dd>
+<dt id="protocol-addressandkeyencoding">[protocol-addressandkeyencoding]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#addressandkeyencoding">Zcash Protocol Specification, Version 2023.4.0. Section 5.6: Encodings of Addresses and Keys</a></dd>
+<dt id="protocol-saplingpaymentaddrencoding">[protocol-saplingpaymentaddrencoding]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#saplingpaymentaddrencoding">Zcash Protocol Specification, Version 2023.4.0. Section 5.6.3.1: Sapling Payment Addresses</a></dd>
+<dt id="protocol-orchardpaymentaddrencoding">[protocol-orchardpaymentaddrencoding]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#orchardpaymentaddrencoding">Zcash Protocol Specification, Version 2023.4.0. Section 5.6.4.2: Orchard Raw Payment Addresses</a></dd>
+<dt id="protocol-orchardinviewingkeyencoding">[protocol-orchardinviewingkeyencoding]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#orchardinviewingkeyencoding">Zcash Protocol Specification, Version 2023.4.0. Section 5.6.4.3: Orchard Raw Incoming Viewing Keys</a></dd>
+<dt id="protocol-orchardfullviewingkeyencoding">[protocol-orchardfullviewingkeyencoding]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#orchardfullviewingkeyencoding">Zcash Protocol Specification, Version 2023.4.0. Section 5.6.4.4: Orchard Raw Full Viewing Keys</a></dd>
+<dt id="protocol-2025.6.0">[protocol-2025.6.0]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#2025.6.0">Zcash Protocol Specification, Version 2025.6.0 [NU6.1 proposal]. Section 10: Change History — 2025.6.0</a></dd>
+<dt id="zip-0000">[zip-0000]</dt>
+<dd><a href="zip-0000.html">ZIP 0: ZIP Process</a></dd>
+<dt id="zip-0032-sapling-helper-functions">[zip-0032-sapling-helper-functions]</dt>
+<dd><a href="zip-0032.html#sapling-helper-functions">ZIP 32: Shielded Hierarchical Deterministic Wallets — Sapling helper functions</a></dd>
+<dt id="zip-0032-sapling-extfvk">[zip-0032-sapling-extfvk]</dt>
+<dd><a href="zip-0032.html#sapling-extended-full-viewing-keys">ZIP 32: Shielded Hierarchical Deterministic Wallets — Sapling extended full viewing keys</a></dd>
+<dt id="zip-0032-sapling-diversifier-derivation">[zip-0032-sapling-diversifier-derivation]</dt>
+<dd><a href="zip-0032.html#sapling-diversifier-derivation">ZIP 32: Shielded Hierarchical Deterministic Wallets — Sapling diversifier derivation</a></dd>
+<dt id="zip-0032-sapling-internal-key-derivation">[zip-0032-sapling-internal-key-derivation]</dt>
+<dd><a href="zip-0032.html#sapling-internal-key-derivation">ZIP 32: Shielded Hierarchical Deterministic Wallets — Sapling internal key derivation</a></dd>
+<dt id="zip-0032-orchard-child-key-derivation">[zip-0032-orchard-child-key-derivation]</dt>
+<dd><a href="zip-0032.html#orchard-child-key-derivation">ZIP 32: Shielded Hierarchical Deterministic Wallets — Orchard child key derivation</a></dd>
+<dt id="zip-0032-orchard-internal-key-derivation">[zip-0032-orchard-internal-key-derivation]</dt>
+<dd><a href="zip-0032.html#orchard-internal-key-derivation">ZIP 32: Shielded Hierarchical Deterministic Wallets — Orchard internal key derivation</a></dd>
+<dt id="zip-0032-specification-wallet-usage">[zip-0032-specification-wallet-usage]</dt>
+<dd><a href="zip-0032.html#specification-wallet-usage">ZIP 32: Shielded Hierarchical Deterministic Wallets — Specification: Wallet usage</a></dd>
+<dt id="zip-0032-sapling-key-path">[zip-0032-sapling-key-path]</dt>
+<dd><a href="zip-0032.html#sapling-key-path">ZIP 32: Shielded Hierarchical Deterministic Wallets — Sapling key path</a></dd>
+<dt id="zip-0032-orchard-key-path">[zip-0032-orchard-key-path]</dt>
+<dd><a href="zip-0032.html#orchard-key-path">ZIP 32: Shielded Hierarchical Deterministic Wallets — Orchard key path</a></dd>
+<dt id="zip-0048">[zip-0048]</dt>
+<dd><a href="zip-0048.html">ZIP 48: Transparent Multisig Wallets</a></dd>
+<dt id="zip-0203-default-expiry">[zip-0203-default-expiry]</dt>
+<dd><a href="zip-0203.html#changes-for-blossom">ZIP 203: Transaction Expiry — Changes for Blossom</a></dd>
+<dt id="zip-0211">[zip-0211]</dt>
+<dd><a href="zip-0211.html">ZIP 211: Disabling Addition of New Value to the Sprout Chain Value Pool</a></dd>
+<dt id="zip-0224">[zip-0224]</dt>
+<dd><a href="zip-0224.html">ZIP 224: Orchard Shielded Protocol</a></dd>
+<dt id="zip-0312">[zip-0312]</dt>
+<dd><a href="zip-0312.html">ZIP 312: FROST for Spend Authorization Multisignatures</a></dd>
+<dt id="zip-0315">[zip-0315]</dt>
+<dd><a href="zip-0315.html">ZIP 315: Best Practices for Wallet Handling of Multiple Pools</a></dd>
+<dt id="zip-0321">[zip-0321]</dt>
+<dd><a href="zip-0321.html">ZIP 321: Payment Request URIs</a></dd>
+<dt id="zip-2005-usagewithfrost">[zip-2005-usagewithfrost]</dt>
+<dd><a href="zip-2005.html#usagewithfrost">ZIP 2005: Orchard Quantum Recoverability — Usage with FROST</a></dd>
+<dt id="bip-0032">[bip-0032]</dt>
+<dd><a href="https://github.com/bitcoin/bips/blob/master/bip-0032.mediawiki">BIP 32: Hierarchical Deterministic Wallets</a></dd>
+<dt id="bip-0032-conventions">[bip-0032-conventions]</dt>
+<dd><a href="https://github.com/bitcoin/bips/blob/master/bip-0032.mediawiki#conventions">BIP 32: Hierarchical Deterministic Wallets — Conventions</a></dd>
+<dt id="bip-0032-key-identifiers">[bip-0032-key-identifiers]</dt>
+<dd><a href="https://github.com/bitcoin/bips/blob/master/bip-0032.mediawiki#key-identifiers">BIP 32: Hierarchical Deterministic Wallets — Key identifiers</a></dd>
+<dt id="bip-0032-serialization-format">[bip-0032-serialization-format]</dt>
+<dd><a href="https://github.com/bitcoin/bips/blob/master/bip-0032.mediawiki#serialization-format">BIP 32: Hierarchical Deterministic Wallets — Serialization Format</a></dd>
+<dt id="bip-0032-public-to-public">[bip-0032-public-to-public]</dt>
+<dd><a href="https://github.com/bitcoin/bips/blob/master/bip-0032.mediawiki#public-parent-key--public-child-key">BIP 32: Hierarchical Deterministic Wallets — Child key derivation (CKD) functions: Public parent key → public child key</a></dd>
+<dt id="bip-0044">[bip-0044]</dt>
+<dd><a href="https://github.com/bitcoin/bips/blob/master/bip-0044.mediawiki">BIP 44: Multi-Account Hierarchy for Deterministic Wallets</a></dd>
+<dt id="bip-0044-path-change">[bip-0044-path-change]</dt>
+<dd><a href="https://github.com/bitcoin/bips/blob/master/bip-0044.mediawiki#change">BIP 44: Multi-Account Hierarchy for Deterministic Wallets — Path levels: Change</a></dd>
+<dt id="bip-0044-path-index">[bip-0044-path-index]</dt>
+<dd><a href="https://github.com/bitcoin/bips/blob/master/bip-0044.mediawiki#index">BIP 44: Multi-Account Hierarchy for Deterministic Wallets — Path levels: Index</a></dd>
+<dt id="bip-0350">[bip-0350]</dt>
+<dd><a href="https://github.com/bitcoin/bips/blob/master/bip-0350.mediawiki">BIP 350: Bech32m format for v1+ witness addresses</a></dd>
+<dt id="bip-0380">[bip-0380]</dt>
+<dd><a href="https://github.com/bitcoin/bips/blob/master/bip-0380.mediawiki">BIP 380: Output Script Descriptors General Operation</a></dd>
+<dt id="bip-0388">[bip-0388]</dt>
+<dd><a href="https://github.com/bitcoin/bips/blob/master/bip-0388.mediawiki">BIP 388: Wallet Policies for Descriptor Wallets</a></dd>
+<dt id="P2PKH">[P2PKH]</dt>
+<dd><a href="https://developer.bitcoin.org/devguide/transactions.html#p2pkh-script-validation">Transactions: P2PKH Script Validation — Bitcoin Developer Guide</a></dd>
+<dt id="P2SH">[P2SH]</dt>
+<dd><a href="https://developer.bitcoin.org/devguide/transactions.html#pay-to-script-hash-p2sh">Transactions: P2SH Scripts — Bitcoin Developer Guide</a></dd>
+<dt id="Bitcoin-CompactSize">[Bitcoin-CompactSize]</dt>
+<dd><a href="https://en.bitcoin.it/wiki/Protocol_documentation#Variable_length_integer">Variable length integer. Bitcoin Wiki</a></dd>
+</dl>
+</section>
+</main>
+<footer>
+<p>Applied Zcash is a community site. Anyone can propose a change. The <a href="https://github.com/appliedzcash/appliedzcash.com">source</a> is on GitHub.</p>
+<p class="licenses">This page is unofficial. It has the license of its source document: <a href="LICENSES.txt">licenses</a>. Code: <a href="https://github.com/appliedzcash/appliedzcash.com/blob/main/LICENSE">0BSD</a>.</p>
+</footer>
+</body>
+</html>

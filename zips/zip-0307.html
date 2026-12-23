@@ -1,0 +1,582 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="ste-source" content="zips/zip-0307.rst@c41951cc43">
+<title>ZIP 307: Light Client Protocol for Payment Detection (STE) | Applied Zcash</title>
+<meta name="description" content="ZIP 307: Light Client Protocol for Payment Detection, in Simplified Technical English. This page is an unofficial version. The source document is the normative text.">
+<link rel="canonical" href="https://appliedzcash.com/zips/zip-0307.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Applied Zcash">
+<meta property="og:title" content="ZIP 307: Light Client Protocol for Payment Detection (STE)">
+<meta property="og:description" content="ZIP 307: Light Client Protocol for Payment Detection, in Simplified Technical English. This page is an unofficial version. The source document is the normative text.">
+<meta property="og:url" content="https://appliedzcash.com/zips/zip-0307.html">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:image" content="https://appliedzcash.com/images/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Applied Zcash: build apps on Zcash">
+<meta name="twitter:image:alt" content="Applied Zcash: build apps on Zcash">
+<meta name="theme-color" content="#f6f4ee" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0f1011" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="../images/mark.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../images/apple-touch-icon.png">
+<link rel="stylesheet" href="katex/katex.min.css">
+<script defer src="katex/katex.min.js"></script>
+<script defer src="katex/auto-render.min.js" onload="renderMathInElement(document.body);"></script>
+<link rel="preload" href="../fonts/source-serif-4.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../styles/main.css">
+<script type="module" src="../scripts/site.js"></script>
+</head>
+<body class="ste">
+<a class="skip" href="#main">Go to the content</a>
+<header>
+<a class="site-name" href="../"><svg class="mark" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="1.75" /><circle cx="15.25" cy="15.25" r="2.75" /></svg>Applied Zcash</a>
+<nav><a href="../basics/">Basics</a> <a href="../patterns/">Patterns</a> <a href="../wishlist/">Wishlist</a> <a href="https://github.com/appliedzcash/appliedzcash.com">GitHub</a></nav>
+</header>
+<main id="main">
+<nav aria-label="Breadcrumb">
+<a href="../reference/">Reference</a> / <a href="index.html">ZIPs in Simplified Technical English</a>
+</nav>
+<p class="ste-note">This page is an unofficial Simplified Technical English version of ZIP 307. The <a href="https://zips.z.cash/zip-0307">source ZIP</a> is the normative text. Read the <a href="rules.html">writing rules</a> to understand the marked words.</p>
+
+<h1>ZIP 307: Light Client Protocol for Payment Detection</h1>
+
+<pre>ZIP: 307
+Title: Light Client Protocol for Payment Detection
+Owners: Jack Grigg &lt;thestr4d@gmail.com&gt;
+        Daira-Emma Hopwood &lt;daira@jacaranda.org&gt;
+Original-Authors: George Tankersley
+Credits: Matthew Green
+Category: Standards / Ecosystem
+Status: Draft
+Created: 2018-09-17
+License: MIT</pre>
+
+<section id="terminology">
+<h2>Terminology</h2>
+<p>On this page, STE words are in the place of the BCP 14 key words of the source. Refer to the <a href="rules.html#keywords">key word table</a>.</p>
+<p>The terms that follow have these meanings:</p>
+<dl>
+<dt>Light client</dt>
+<dd>A client that is not a full participant in the network of Zcash peers. It can send and receive payments, but it does not store or validate a copy of the block chain.</dd>
+</dl>
+</section>
+
+<section id="abstract">
+<h2>Abstract</h2>
+<p>This ZIP contains the definition of a protocol for a Zcash light client that supports Sapling shielded transactions.</p>
+</section>
+
+<section id="motivation">
+<h2>Motivation</h2>
+<p>To send or receive shielded payments at this time, a client <span class="kw" data-bcp14="must" tabindex="0">must</span> be a full node that participates in the Zcash network. For this, an amount of these available resources is necessary:</p>
+<ul>
+<li>bandwidth</li>
+<li>space</li>
+<li>processing power</li>
+</ul>
+<p>That amount <span class="kw" data-bcp14="may" tabindex="0">can</span> be unsuitable for some classes of user. This light client protocol is a solution for that problem. The protocol is applicable to these types of machine (for example, mobile phones):</p>
+<ul>
+<li>low-power machines</li>
+<li>bandwidth-conscious machines</li>
+<li>machines that are limited in other ways</li>
+</ul>
+</section>
+
+<section id="high-level-design">
+<h2>High-Level Design</h2>
+<p>A Zcash light client system has three logical components:</p>
+<ul>
+<li><strong>Zcash node</strong> that supplies chain state and is a root of trust for the system.</li>
+<li><strong>Proxy server</strong> that extracts block chain data from zcashd, to store and serve that data in a lower-bandwidth format.</li>
+<li><strong>Light client</strong> that subscribes to the stream from a proxy server and uses that data to update its own view of the chain state. The light client <span class="kw" data-bcp14="MAY" tabindex="0">can</span> be attached to a wallet backend that tracks particular Sapling notes.</li>
+</ul>
+<figure>
+<img src="zip-0307-arch.png" alt="Outline of the light wallet architecture" width="687" style="max-width: 100%; height: auto;">
+<figcaption>Outline of the light wallet architecture</figcaption>
+</figure>
+</section>
+
+<section id="security-model">
+<h2>Security Model</h2>
+<p>In this model, we propose <strong>payment detection privacy</strong> as our main security goal. That is, the goal is that the proxy <span class="kw" data-bcp14="should" tabindex="0">does not</span> learn the transactions (received from the block chain) that are addressed to a particular light wallet. If we also assume network privacy (through Tor or a similar system), the goal is also that the proxy <span class="kw" data-bcp14="should" tabindex="0">cannot</span> link different connections or queries to the same wallet.</p>
+<p>In particular, the combination of the underlying Zcash node and the proxy is assumed to be "honest but curious". This combination is trusted to give a correct view of the current best chain state. It is also trusted to transmit queries and responses faithfully.</p>
+<p>How to spend notes privately is not a subject of this ZIP.</p>
+</section>
+
+<section id="compact-stream-format">
+<h2>Compact Stream Format</h2>
+<p>A key observation in this protocol is about the current zcashd encrypted field. This field is several hundred bytes long, because it includes a transaction “memo”. It is necessary to download this full field. The result is a large bandwidth cost for each light wallet. A light wallet <span class="kw" data-bcp14="may" tabindex="0">can</span> be a limited mobile device on a restricted-bandwidth plan.</p>
+<p>More efficient techniques can be developed in the future. But for the moment, we propose to ignore the memo field during payment detection. Also, we can ignore all information that is not directly applicable to a Sapling shielded transaction.</p>
+<p>A <strong>compact block</strong> is a package of ONLY the data from a block that is necessary to:</p>
+<ol>
+<li>Detect a payment to your shielded Sapling address</li>
+<li>Detect a spend of your shielded Sapling notes</li>
+<li>Update your witnesses to generate new Sapling spend proofs.</li>
+</ol>
+<p>A compact block and its component compact transactions are encoded on the wire in the Protocol Buffers <a class="ref" href="#protocolbuffers">[protocolbuffers]</a> format that follows:</p>
+<pre>message BlockID {
+     uint64 blockHeight = 1;
+     bytes blockHash = 2;
+}
+
+message CompactBlock {
+    BlockID id = 1;
+    repeated CompactTx vtx = 3;
+}
+
+message CompactTx {
+    uint64 txIndex = 1;
+    bytes txHash = 2;
+
+    repeated CompactSpend spends = 3;
+    repeated CompactOutput outputs = 4;
+}
+
+message CompactSpend {
+    bytes nf = 1;
+}
+
+message CompactOutput {
+    bytes cmu = 1;
+    bytes epk = 2;
+    bytes ciphertext = 3;
+}</pre>
+
+<section id="encoding-details">
+<h3>Encoding Details</h3>
+<p>These items are encoded as specified in the Zcash protocol specification:</p>
+<ul>
+<li><code>blockHash</code></li>
+<li><code>txHash</code></li>
+<li><code>nf</code></li>
+<li><code>cmu</code></li>
+<li><code>epk</code></li>
+</ul>
+<p>The output descriptions and the spend descriptions are handled differently. The details are in the sections that follow.</p>
+</section>
+
+<section id="output-compression">
+<h3>Output Compression</h3>
+<p>In the normal Zcash protocol, the output ciphertext is the AEAD-encrypted form of a <em>note plaintext</em> <a class="ref" href="#protocol-notept">[protocol-notept]</a>:</p>
+<table class="verbatim">
+<tr><td>8-bit 0x01</td><td>88-bit d</td><td>64-bit v</td><td>256-bit rseed</td><td>memo (512 bytes) + tag (16 bytes)</td></tr>
+</table>
+<p>To detect their transactions, a recipient trial-decrypts this ciphertext. On a full node that has the full block chain, the primary cost is computational.</p>
+<p>But for light clients, there is also a bandwidth cost: the light client <span class="kw" data-bcp14="must" tabindex="0">must</span> receive each ciphertext on the block chain from the server (or network node) that it is connected to. The result is a total of 580 bytes for each output that <span class="kw" data-bcp14="must" tabindex="0">must</span> be streamed to the client (in addition to the 32-byte ephemeral public key).</p>
+<p>But to detect payments only, not all of that data is necessary. The first 52 bytes of the ciphertext contain the contents and the opening of the note commitment. That is all of the data that is necessary to spend the note and to verify that the note is spendable. If we ignore the memo and the authentication tag, these items stay for each output:</p>
+<ul>
+<li>a 32-byte ephemeral public key</li>
+<li>the 32-byte note commitment</li>
+<li>only the first 52 bytes of the ciphertext</li>
+</ul>
+<p>These are the items that are necessary to decrypt and verify a note, and to spend it. The total is 116 bytes for each output. This is an 80% decrease in bandwidth use.</p>
+<p>But if we skip the full ciphertext, we can no longer calculate the authentication tag for the full ciphertext. Thus it will be necessary to do something different to validate the integrity of the decrypted note plaintext.</p>
+<p>The note commitment is sent outside the ciphertext. It is also authenticated by the binding signature over the full transaction. Thus the note commitment is a sufficient check on the validity of the decrypted plaintext (if you trust the entity that assembles transactions). For this reason, we calculate the note commitment again from the decrypted plaintext. If the recalculated commitment is equal to the commitment in the output, we accept the note as valid and spendable.</p>
+</section>
+
+<section id="spend-compression">
+<h3>Spend Compression</h3>
+<p>Remember that a full Sapling Spend description is 384 bytes long <a class="ref" href="#protocol-spendencodingandconsensus">[protocol-spendencodingandconsensus]</a>:</p>
+<table class="verbatim">
+<tr><th>Bytes</th><th>Name</th><th>Type</th></tr>
+<tr><td>32</td><td>cv</td><td>char[32]</td></tr>
+<tr><td>32</td><td>anchor</td><td>char[32]</td></tr>
+<tr><td>32</td><td>nullifier</td><td>char[32]</td></tr>
+<tr><td>32</td><td>rk</td><td>char[32]</td></tr>
+<tr><td>192</td><td>zkproof</td><td>char[192]</td></tr>
+<tr><td>64</td><td>spendAuthSig</td><td>char[64]</td></tr>
+</table>
+<p>The only part that is necessary for detection is the nullifier. With the nullifier, a light client can detect when one of its own notes is spent. Thus it is necessary to take only 32 bytes of each Spend. This is a 90% improvement in bandwidth use.</p>
+</section>
+</section>
+
+<section id="proxy-operation">
+<h2>Proxy operation</h2>
+<p>The purpose of the proxy is to supply a scalable and bandwidth-efficient interface between a Zcash node and any number of light clients. To do this, the proxy parses a blockwise stream of transactions from the node and converts them into the compact format described above.</p>
+<p><em>The details of the API described below <span class="kw" data-bcp14="may" tabindex="0">can</span> be different from the implementation.</em></p>
+<p>The proxy supplies the API that follows to clients:</p>
+<pre>service CompactTxStreamer {
+    rpc GetLatestBlock(ChainSpec) returns (BlockID) {}
+    rpc GetBlock(BlockID) returns (CompactBlock) {}
+    rpc GetBlockRange(RangeFilter) returns (stream CompactBlock) {}
+    rpc GetTransaction(TxFilter) returns (FullTransaction) {}
+}
+
+// Remember that proto3 fields are all optional.
+
+// Someday we may want to specify e.g. a particular chain fork.
+message ChainSpec {}
+
+
+// A BlockID message contains identifiers to select a block: either a
+// height or a hash.
+message BlockID {
+    uint64 blockHeight = 1;
+    bytes blockHash = 2;
+}
+
+
+message RangeFilter {
+    BlockID start = 1;
+    BlockID end = 2;
+}
+
+// A TxFilter contains the information needed to identify a particular
+// transaction: either a block and an index, or a direct transaction hash.
+message TxFilter {
+    BlockID blockID = 1;
+    uint64 txIndex = 2;
+    bytes txHash = 3;
+}</pre>
+</section>
+
+<section id="client-operation">
+<h2>Client operation</h2>
+<p>Light clients get compact blocks from one or more proxy servers. The light clients then process the compact blocks locally to update their view of the block chain. Here, we consider only one proxy server, without loss of generality.</p>
+
+<section id="local-processing">
+<h3>Local processing</h3>
+<p>Assume that a light client received a <code>CompactBlock</code> at block height \(\mathsf{height}\) from a proxy server, in height-sequential order. The light client can process this <code>CompactBlock</code> in four ways:</p>
+
+<section id="scanning-for-relevant-transactions">
+<h4>Scanning for relevant transactions</h4>
+<p>The light client can trial-decrypt each <code>CompactOutput</code> in the <code>CompactBlock</code> against a set of Sapling incoming viewing keys. The procedure to trial-decrypt a <code>CompactOutput</code> \((\mathtt{cmu}, \mathtt{ephemeralKey}, \mathsf{ciphertext})\) with an incoming viewing key \(\mathsf{ivk}\) is slightly different from the standard decryption process <a class="ref" href="#protocol-saplingdecryptivk">[protocol-saplingdecryptivk]</a> (all constants and algorithms are as defined there):</p>
+<ol class="procedure">
+<li>Let \(\mathsf{epk} = \mathsf{abst}_{\mathbb{J}}(\mathtt{ephemeralKey})\).</li>
+<li>If \(\mathsf{epk} = \bot\), return \(\bot\).</li>
+<li>Let \(\mathsf{sharedSecret} = \mathsf{KA^{Sapling}.Agree}(\mathsf{ivk}, \mathsf{epk})\).</li>
+<li>Let \(K^{\mathsf{enc}} = \mathsf{KDF^{Sapling}}(\mathsf{sharedSecret}, \mathtt{ephemeralKey})\).</li>
+<li>Let \(P^{\mathsf{enc}} = \mathsf{ChaCha20.Decrypt}_{K^{\mathsf{enc}}}(\mathsf{ciphertext})\).</li>
+<li>Extract \(\mathbf{np} = (\mathsf{leadByte}, \mathsf{d}, \mathsf{v}, \mathsf{rseed})\) from \(P^{\mathsf{enc}}\).</li>
+<li>[Pre-Canopy] If \(\mathsf{leadByte} \neq 0x01\), return \(\bot\).</li>
+<li>[Pre-Canopy] Let \(\mathsf{\underline{rcm}} = \mathsf{rseed}\).</li>
+<li>[Canopy onward] If \(\mathsf{height} &lt; \mathsf{CanopyActivationHeight} + \mathsf{ZIP212GracePeriod}\) and \(\mathsf{leadByte} \not\in \{ \mathtt{0x01}, \mathtt{0x02} \}\), return \(\bot\).</li>
+<li>[Canopy onward] If \(\mathsf{height} \geq \mathsf{CanopyActivationHeight} + \mathsf{ZIP212GracePeriod}\) and \(\mathsf{leadByte} \neq \mathtt{0x02}\), return \(\bot\).</li>
+<li>[Canopy onward] Let \(\mathsf{\underline{rcm}} = \begin{cases}\mathsf{rseed}, &amp;\textsf{if } \mathsf{leadByte} = \mathtt{0x01} \\ \mathsf{ToScalar}(\mathsf{PRF^{expand}_{rseed}}([5])), &amp;\textsf{otherwise}\end{cases}\).</li>
+<li>Let \(\mathsf{rcm} = \mathsf{LEOS2IP}_{256}(\mathsf{\underline{rcm}})\) and \(\mathsf{g_d} = \mathsf{DiversifyHash}(\mathsf{d})\).</li>
+<li>If \(\mathsf{rcm} \geq r_{\mathbb{J}}\) or \(\mathsf{g_d} = \bot\), return \(\bot\).</li>
+<li>[Canopy onward] If \(\mathsf{leadByte} \neq \mathtt{0x01}\):
+<ol>
+<li>Let \(\mathsf{esk} = \mathsf{ToScalar}(\mathsf{PRF^{expand}_{rseed}}([4]))\).</li>
+<li>If \(\mathsf{repr}_{\mathbb{J}}(\mathsf{KA^{Sapling}.DerivePublic}(\mathsf{esk}, \mathsf{g_d})) \neq \mathtt{ephemeralKey}\), return \(\bot\).</li>
+</ol>
+</li>
+<li>Let \(\mathsf{pk_d} = \mathsf{KA^{Sapling}.DerivePublic}(\mathsf{ivk}, \mathsf{g_d})\).</li>
+<li>Let \(\mathsf{cm}_u' = \mathsf{Extract}_{\mathbb{J}^{(r)}}(\mathsf{NoteCommit^{Sapling}_{rcm}}(\mathsf{repr}_{\mathbb{J}}(\mathsf{g_d}), \mathsf{repr}_{\mathbb{J}}(\mathsf{pk_d}), \mathsf{v}))\).</li>
+<li>If \(\mathsf{LEBS2OSP}_{256}(\mathsf{cm}_u') \neq \mathtt{cmu}\), return \(\bot\).</li>
+<li>Return \(\mathbf{np}\).</li>
+</ol>
+</section>
+
+<section id="creating-and-updating-note-witnesses">
+<h4>Creating and updating note witnesses</h4>
+<p><code>CompactBlocks</code> are received in height order, and the order of the transactions in them is preserved. Thus the <em>cmu</em> values in each <code>CompactOutput</code> can be appended in sequence to an incremental Merkle tree of depth 32. The purpose is to keep a local copy of the Sapling note commitment tree. <a class="ref" href="#protocol-merkletree">[protocol-merkletree]</a> This local copy can then be used to create incremental witnesses for each unspent note that the light client tracks. <a class="ref" href="#incremental-witness">[incremental-witness]</a> An incremental witness updated to height <code>X</code> corresponds to a Merkle path from the note to the Sapling commitment tree anchor for block <code>X</code>. <a class="ref" href="#protocol-merklepath">[protocol-merklepath]</a></p>
+<p>Let <code>tree</code> be the Sapling note commitment tree at height <code>X-1</code>. Let <code>note_witnesses</code> be the incremental witnesses for the unspent notes that were detected up to height <code>X-1</code>. When the <code>CompactBlock</code> at height <code>X</code> is received:</p>
+<ol class="procedure">
+<li>For each <code>CompactTx</code> in <code>CompactBlock</code>:
+<ol>
+<li>For each <code>CompactOutput</code> (<em>cmu</em>, <em>epk</em>, <em>ciphertext</em>) in <code>CompactBlock</code>:
+<ol>
+<li>Append <code>cmu</code> to <code>tree</code>.</li>
+<li>For <code>witness</code> in <code>note_witnesses</code>:
+<ol>
+<li>Append <code>cmu</code> to <code>witness</code>.</li>
+</ol>
+</li>
+<li>If <code>ciphertext</code> contains an applicable note, create an incremental witness from <code>tree</code> and append it to <code>note_witnesses</code>.</li>
+</ol>
+</li>
+</ol>
+</li>
+</ol>
+<p>Incremental Merkle trees cannot be rewound. Thus <span class="kw" data-bcp14="should" tabindex="0">we recommend that</span> the light client caches both the Sapling note commitment tree and the per-note incremental witnesses for recent block heights. Cache management is implementation-dependent. But a cache size of 100 is reasonable, because no full Zcash node will roll back the chain by more than 100 blocks.</p>
+</section>
+
+<section id="detecting-spends">
+<h4>Detecting spends</h4>
+<p>The <code>CompactSpend</code> entries can be checked against known local nullifiers. An example use of this check is to make sure that a transaction was received by the network and mined.</p>
+</section>
+
+<section id="block-header-validation">
+<h4>Block header validation</h4>
+<p><em>This section contains a proposed enhancement that is only partially implemented: at this time, only</em> <code>prevHash</code> <em>is checked.</em></p>
+<p>If the <code>CompactBlock</code> for height <code>X</code> contains a block header, the light client can validate the block header in a way similar to SPV clients <a class="ref" href="#spv-clients">[spv-clients]</a>. To do this, the light client does these checks:</p>
+<ul>
+<li><code>version &gt;= MIN_BLOCK_VERSION</code></li>
+<li><code>prevHash == prevBlock.id.blockHash</code>, where <code>prevBlock</code> is the previous <code>CompactBlock</code> that was received (at height <code>X-1</code>).</li>
+<li><code>finalSaplingRoot</code> is equal to the root of the Sapling note commitment tree after each <code>cmu</code> in the <code>CompactBlock</code> is appended in order.</li>
+<li>The Equihash solution is valid.</li>
+<li><code>targetFromBits(bits) != 0 &amp;&amp; targetFromBits(bits) &lt;= powLimit</code>.</li>
+<li>If the last 27 <code>CompactBlocks</code> all have block headers, <code>bits</code> is set correctly according to the difficulty adjustment algorithm.</li>
+<li><code>toLittleEndian(blockHash) &lt;= targetFromBits(bits)</code>.</li>
+</ul>
+<p>A <code>CompactBlock</code> that fails one or more of these checks <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be discarded. If the <code>CompactBlock</code> was received as part of a <code>GetBlockRange</code> call, the call <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be aborted.</p>
+<p>With block header validation, light clients have some assurance that the <code>CompactOutputs</code> sent to them are truly from valid blocks that were mined. The strongest possible assurance is available when all block headers are synchronised. The cost of this is bandwidth and storage.</p>
+<p>By default, <code>CompactBlocks</code> contain <code>CompactTxs</code> only for transactions that contain Sapling spends or outputs. Thus <code>CompactBlocks</code> do not contain sufficient information to validate that the received transaction IDs correspond to the transaction tree root in the block header. This does not have a significant effect on light client security: light clients directly depend only on <code>CompactOutputs</code>, and these can be authenticated through block header validation. If a transaction ID is used in a <code>GetTransaction</code> call, <span class="kw" data-bcp14="SHOULD" tabindex="0">we recommend that</span> the returned transaction is checked against the corresponding <code>CompactOutputs</code>. This check is in addition to the verification of the transaction signatures.</p>
+</section>
+
+<section id="potential-extensions">
+<h4>Potential extensions</h4>
+<p>A possible trivial extension (with a related bandwidth cost) is to transmit empty <code>CompactTxs</code> that correspond to the transactions that do not contain Sapling spends or outputs. A possible, more complex extension is to send the inner nodes in the transaction trees that correspond to non-Sapling-relevant subtrees. The bandwidth that is necessary for the more complex extension is strictly less than for the trivial extension. These extensions are not defined at this time.</p>
+</section>
+</section>
+
+<section id="client-server-interaction">
+<h3>Client-server interaction</h3>
+<p>We can divide the usual client-server interaction into four different phases:</p>
+<pre>Phase   Client                Server
+=====   ============================
+  A     GetLatestBlock ------------&gt;
+
+        &lt;---------------- BlockID(X)
+
+        GetBlock(X) ---------------&gt;
+
+        &lt;----------- CompactBlock(X)
+
+            ===
+
+  B     GetLatestBlock ------------&gt;
+
+        &lt;---------------- BlockID(Y)
+
+        GetBlockRange(X, Y) -------&gt;
+
+        &lt;--------- CompactBlock(X)
+        &lt;--------- CompactBlock(X+1)
+        &lt;--------- CompactBlock(X+2)
+                        ...
+        &lt;--------- CompactBlock(Y-1)
+        &lt;--------- CompactBlock(Y)
+
+            ===
+
+  C     GetTransaction(X+4, 7) ----&gt;
+
+        &lt;--- FullTransaction(X+4, 7)
+
+        GetTransaction(X+9, 2) ----&gt;
+
+        &lt;--- FullTransaction(X+9, 2)
+
+            ===
+
+  D     GetLatestBlock ------------&gt;
+
+        &lt;---------------- BlockID(Z)
+
+        GetBlockRange(Y, Z) -------&gt;
+
+        &lt;--------- CompactBlock(Y)
+        &lt;--------- CompactBlock(Y+1)
+        &lt;--------- CompactBlock(Y+2)
+                        ...
+        &lt;--------- CompactBlock(Z-1)
+        &lt;--------- CompactBlock(Z)</pre>
+<p><strong>Phase A:</strong> The light client starts up for the first time.</p>
+<ul>
+<li>The light client queries the server to fetch the most recent block <code>X</code>.</li>
+<li>The light client queries the commitment tree state for block <code>X</code>.
+<ul>
+<li>Or, it is necessary that the light client sets <code>X</code> to the block height of Sapling activation. The purpose is that the full commitment tree is sent to the light client. [TODO: Decide the alternative to specify.]</li>
+</ul>
+</li>
+<li>Shielded addresses that the light client creates will not have applicable transactions in this block or in an earlier block.</li>
+</ul>
+<p><strong>Phase B:</strong> The light client updates its local chain view for the first time.</p>
+<ul>
+<li>The light client queries the server to fetch the most recent block <code>Y</code>.</li>
+<li>The light client then does a block range query to fetch each block between <code>X</code> (inclusive) and <code>Y</code> (inclusive).</li>
+<li>The light client checks the block at height <code>X</code>, to make sure that the received <code>blockHash</code> agrees with its cached copy. The light client then discards the block with no further processing.
+<ul>
+<li>An inconsistency means that block <code>X</code> was orphaned during a chain reorg.</li>
+</ul>
+</li>
+<li>When the light client receives each later <code>CompactBlock</code>, it:
+<ul>
+<li>Validates the block header if it is present.</li>
+<li>Scans the <code>CompactBlock</code> to find applicable transactions for addresses that were generated after <code>X</code> was fetched. (These are likely to be the first transactions that involve those addresses.) If notes are detected, the light client:
+<ul>
+<li>Generates incremental witnesses for the notes, and continues to update them.</li>
+<li>Scans for the nullifiers of the notes, from that block onward.</li>
+</ul>
+</li>
+</ul>
+</li>
+</ul>
+<p><strong>Phase C:</strong> The light client detected some notes and showed them. The user interaction was a request to <span class="kw" data-bcp14="should" tabindex="0">fetch</span> the corresponding full transactions.</p>
+<ul>
+<li>The light client queries the server for each transaction that it wants to fetch.</li>
+</ul>
+<p><strong>Phase D:</strong> The user spent some notes. The light client updates its local chain view some time later.</p>
+<ul>
+<li>The light client queries the server to fetch the most recent block <code>Z</code>.</li>
+<li>The light client then does a block range query to fetch each block between <code>Y</code> (inclusive) and <code>Z</code> (inclusive).</li>
+<li>The light client checks the block at height <code>Y</code>, to make sure that the received <code>blockHash</code> agrees with its cached copy. The light client then discards the block with no further processing.
+<ul>
+<li>An inconsistency means that block <code>Y</code> was orphaned during a chain reorg.</li>
+</ul>
+</li>
+<li>When the light client receives each later <code>CompactBlock</code>, it:
+<ul>
+<li>Validates the block header if it is present.</li>
+<li>Updates the incremental witnesses for known notes.</li>
+<li>Scans for known nullifiers. The corresponding notes are marked as spent at that height, and they are excluded from later witness updates.</li>
+<li>Scans for applicable transactions for addresses that were generated after <code>Y</code> was fetched. These transactions are handled as in phase B.</li>
+</ul>
+</li>
+</ul>
+
+<section id="importing-a-pre-existing-seed">
+<h4>Importing a pre-existing seed</h4>
+<p>Phase A of the interaction includes the assumption that shielded addresses created by the light client were never used before. This assumption is not valid if the light client is initialised with a seed that it did not generate (for example, a seed from an earlier backup). In this case, phase A changes as follows:</p>
+<p><strong>Phase A:</strong> The light client starts up for the first time.</p>
+<ul>
+<li>The light client sets <code>X</code> to the block height of Sapling activation.
+<ul>
+<li>Shielded addresses created by any light client cannot have applicable transactions before Sapling activation.</li>
+</ul>
+</li>
+</ul>
+</section>
+</section>
+
+<section id="block-privacy-via-bucketing">
+<h3>Block privacy via bucketing</h3>
+<p><em>This section contains a proposed enhancement that is not implemented.</em></p>
+<p>In the interaction above, at the start of each synchronisation phase (B and D), the server learns the block height that the light client previously synchronised to. This is an information leak under our security model (if we assume network privacy). We can decrease the information leakage if we "bucket" the start point of each synchronisation. With this method, we can also handle most chain reorgs at the same time.</p>
+<p>Let <code>⌊X⌋ = X - (X % N)</code> be the value of <code>X</code> rounded down to some multiple of the bucket size <code>N</code>. The synchronisation phases from the interaction above change as follows:</p>
+<pre>Phase   Client                Server
+=====   ============================
+  B     GetLatestBlock ------------&gt;
+
+        &lt;---------------- BlockID(Y)
+
+        GetBlockRange(⌊X⌋, Y) -----&gt;
+
+        &lt;-------- CompactBlock(⌊X⌋)
+        &lt;-------- CompactBlock(⌊X⌋+1)
+        &lt;-------- CompactBlock(⌊X⌋+2)
+                        ...
+        &lt;-------- CompactBlock(Y-1)
+        &lt;-------- CompactBlock(Y)
+
+            ===
+
+  D     GetLatestBlock ------------&gt;
+
+        &lt;---------------- BlockID(Z)
+
+        GetBlockRange(⌊Y⌋, Z) -----&gt;
+
+        &lt;-------- CompactBlock(⌊Y⌋)
+        &lt;-------- CompactBlock(⌊Y⌋+1)
+                        ...
+        &lt;-------- CompactBlock(Z-1)
+        &lt;-------- CompactBlock(Z)</pre>
+<p><strong>Phase B:</strong> The light client updates its local chain view for the first time.</p>
+<ul>
+<li>The light client queries the server to fetch the most recent block <code>Y</code>.</li>
+<li>The light client then does a block range query to fetch each block between <code>⌊X⌋</code> (inclusive) and <code>Y</code> (inclusive).</li>
+<li>The light client checks the blocks between <code>⌊X⌋</code> and <code>X</code>, to make sure that the received <code>blockHash</code> agrees with its chain view for each height. The light client then discards these blocks with no further processing.
+<ul>
+<li>If an inconsistency is detected at height <code>Q</code>, the light client:
+<ul>
+<li>Sets <code>X = Q-1</code>.</li>
+<li>Discards all local blocks with height <code>&gt;= Q</code>.</li>
+<li>Rolls back the state of all local transactions to height <code>Q-1</code> (and un-mines them as necessary).</li>
+</ul>
+</li>
+</ul>
+</li>
+<li>Blocks between <code>X+1</code> and <code>Y</code> are processed as before.</li>
+</ul>
+<p><strong>Phase D:</strong> The user spent some notes. The light client updates its local chain view some time later.</p>
+<ul>
+<li>The light client queries the server to fetch the most recent block <code>Z</code>.</li>
+<li>The light client then does a block range query to fetch each block between <code>⌊Y⌋</code> (inclusive) and <code>Z</code> (inclusive).</li>
+<li>The light client checks the blocks between <code>⌊Y⌋</code> and <code>Y</code>, to make sure that the received <code>blockHash</code> agrees with its chain view for each height. The light client then discards these blocks with no further processing.
+<ul>
+<li>If an inconsistency is detected at height <code>R</code>, the light client:
+<ul>
+<li>Sets <code>Y = R-1</code>.</li>
+<li>Discards all local blocks with height <code>&gt;= R</code>.</li>
+<li>Rolls back these parts of the local state to height <code>R-1</code>:
+<ul>
+<li>All local transactions (the light client un-mines them as necessary).</li>
+<li>All tracked nullifiers (the light client unspends or discards them as necessary).</li>
+<li>All incremental witnesses (caching strategies are not included in this ZIP).</li>
+</ul>
+</li>
+</ul>
+</li>
+</ul>
+</li>
+<li>Blocks between <code>Y+1</code> and <code>Z</code> are processed as before.</li>
+</ul>
+</section>
+
+<section id="transaction-privacy">
+<h3>Transaction privacy</h3>
+<p>From the synchronisation phases, the light client gets sufficient information to:</p>
+<ul>
+<li>determine accurate address balances</li>
+<li>show when funds were received or spent</li>
+<li>spend any unspent notes</li>
+</ul>
+<p>Synchronisation occurs through a broadcast medium. Thus no information is leaked about the transactions that the light client is interested in.</p>
+<p>But for access to other components of a transaction, it will be necessary for the light client to download the full transaction. Two examples of such components are the memo fields for received notes and the outgoing ciphertexts. The outgoing ciphertexts are necessary to recover spend information during the import of a wallet seed.</p>
+<p><span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> the light client also downloads many uninteresting transactions, to obscure the exact transactions of interest. If the light client fetches a single full transaction (interesting or not) from a block, <span class="kw" data-bcp14="SHOULD" tabindex="0">we recommend that</span> it downloads all transactions in that block. The light client <span class="kw" data-bcp14="MUST" tabindex="0">must</span> tell the user that their privacy will decrease if full transactions are fetched.</p>
+</section>
+</section>
+
+<section id="reference-implementation">
+<h2>Reference Implementation</h2>
+<p>This ZIP is supported by a set of libraries and reference code. The Electric Coin Company made these available.</p>
+</section>
+
+<section id="source-errata">
+<h2>Source errata</h2>
+<p>The source has this typo. This page has the repaired form.</p>
+<ul>
+<li>Line 276: <code class="erratum">\mathsf{height} &lt; \mathsf{CanopyActivationHeight} + \mathsf{ZIP212GracePeriod}</code> is the same condition as on line 275. Thus, in the source, the lead byte \(\mathtt{0x01}\) is always rejected during the grace period, and no lead byte check applies after it. The repaired form has \(\geq\), as in the definition of the valid lead bytes in the protocol specification.</li>
+</ul>
+</section>
+
+<section id="references" class="verbatim">
+<h2>References</h2>
+<dl class="refs">
+<dt id="BCP14">[BCP14]</dt>
+<dd><a href="https://www.rfc-editor.org/info/bcp14">Information on BCP 14 — "RFC 2119: Key words for use in RFCs to Indicate Requirement Levels" and "RFC 8174: Ambiguity of Uppercase vs Lowercase in RFC 2119 Key Words"</a></dd>
+<dt id="protocol-merkletree">[protocol-merkletree]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#merkletree">Zcash Protocol Specification, Version 2025.6.1 [NU6.1]. Section 3.8: Note Commitment Trees</a></dd>
+<dt id="protocol-merklepath">[protocol-merklepath]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#merklepath">Zcash Protocol Specification, Version 2025.6.1 [NU6.1]. Section 4.9: Merkle Path Validity</a></dd>
+<dt id="protocol-saplingdecryptivk">[protocol-saplingdecryptivk]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#saplingdecryptivk">Zcash Protocol Specification, Version 2025.6.1 [NU6.1]. Section 4.20.2: Decryption using an Incoming Viewing Key (Sapling)</a></dd>
+<dt id="protocol-notept">[protocol-notept]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#notept">Zcash Protocol Specification, Version 2025.6.1 [NU6.1]. Section 5.5: Encodings of Note Plaintexts and Memo Fields</a></dd>
+<dt id="protocol-spendencodingandconsensus">[protocol-spendencodingandconsensus]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#spendencodingandconsensus">Zcash Protocol Specification, Version 2025.6.1 [NU6.1]. Section 7.3: Spend Description Encoding and Consensus</a></dd>
+<dt id="protocol-outputencodingandconsensus">[protocol-outputencodingandconsensus]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#outputencodingandconsensus">Zcash Protocol Specification, Version 2025.6.1 [NU6.1]. Section 7.4: Output Description Encoding and Consensus</a></dd>
+<dt id="zip-0212">[zip-0212]</dt>
+<dd><a href="zip-0212.html">ZIP 212: Allow Recipient to Derive Sapling Ephemeral Secret from Note Plaintext</a></dd>
+<dt id="protocolbuffers">[protocolbuffers]</dt>
+<dd><a href="https://developers.google.com/protocol-buffers/">Protocol Buffers documentation</a></dd>
+<dt id="incremental-witness">[incremental-witness]</dt>
+<dd><a href="https://github.com/zcash/librustzcash/blob/master/zcash_primitives/src/merkle_tree.rs">zcash_primitives Rust crate — merkle_tree.rs</a></dd>
+<dt id="spv-clients">[spv-clients]</dt>
+<dd><a href="https://en.bitcoin.it/wiki/Scalability#Simplified_payment_verification">Bitcoin Wiki: Scalability — Simplified payment verification</a></dd>
+</dl>
+</section>
+</main>
+<footer>
+<p>Applied Zcash is a community site. Anyone can propose a change. The <a href="https://github.com/appliedzcash/appliedzcash.com">source</a> is on GitHub.</p>
+<p class="licenses">This page is unofficial. It has the license of its source document: <a href="LICENSES.txt">licenses</a>. Code: <a href="https://github.com/appliedzcash/appliedzcash.com/blob/main/LICENSE">0BSD</a>.</p>
+</footer>
+</body>
+</html>

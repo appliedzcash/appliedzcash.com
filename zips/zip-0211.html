@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="ste-source" content="zips/zip-0211.rst@c41951cc43">
+<title>ZIP 211: Disabling Addition of New Value to the Sprout Chain Value Pool (STE) | Applied Zcash</title>
+<meta name="description" content="ZIP 211: Disabling Addition of New Value to the Sprout Chain Value Pool, in Simplified Technical English. This page is an unofficial version. The source document is the normative text.">
+<link rel="canonical" href="https://appliedzcash.com/zips/zip-0211.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Applied Zcash">
+<meta property="og:title" content="ZIP 211: Disabling Addition of New Value to the Sprout Chain Value Pool (STE)">
+<meta property="og:description" content="ZIP 211: Disabling Addition of New Value to the Sprout Chain Value Pool, in Simplified Technical English. This page is an unofficial version. The source document is the normative text.">
+<meta property="og:url" content="https://appliedzcash.com/zips/zip-0211.html">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:image" content="https://appliedzcash.com/images/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Applied Zcash: build apps on Zcash">
+<meta name="twitter:image:alt" content="Applied Zcash: build apps on Zcash">
+<meta name="theme-color" content="#f6f4ee" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0f1011" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="../images/mark.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../images/apple-touch-icon.png">
+<script defer src="context.js"></script>
+<link rel="preload" href="../fonts/source-serif-4.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../styles/main.css">
+<script type="module" src="../scripts/site.js"></script>
+</head>
+<body class="ste">
+<a class="skip" href="#main">Go to the content</a>
+<header>
+<a class="site-name" href="../"><svg class="mark" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="1.75" /><circle cx="15.25" cy="15.25" r="2.75" /></svg>Applied Zcash</a>
+<nav><a href="../basics/">Basics</a> <a href="../patterns/">Patterns</a> <a href="../wishlist/">Wishlist</a> <a href="https://github.com/appliedzcash/appliedzcash.com">GitHub</a></nav>
+</header>
+<main id="main">
+<nav aria-label="Breadcrumb">
+<a href="../reference/">Reference</a> / <a href="index.html">ZIPs in Simplified Technical English</a>
+</nav>
+<p class="ste-note">This page is an unofficial Simplified Technical English version of ZIP 211. The <a href="https://zips.z.cash/zip-0211">source ZIP</a> is the normative text. Read the <a href="rules.html">writing rules</a> to understand the marked words.</p>
+
+<h1>ZIP 211: Disabling Addition of New Value to the Sprout Chain Value Pool</h1>
+
+<pre>ZIP: 211
+Title: Disabling Addition of New Value to the Sprout Chain Value Pool
+Owners: Daira-Emma Hopwood &lt;daira@jacaranda.org&gt;
+Credits: Sean Bowe
+Status: Final
+Category: Consensus
+Created: 2019-03-29
+License: MIT</pre>
+
+<section id="terminology">
+<h2>Terminology</h2>
+<p>On this page, STE words are in the place of the BCP 14 key words of the source. Refer to the <a href="rules.html#keywords">key word table</a>.</p>
+<p>In this document, the term "network upgrade" has the same meaning as in ZIP 200. <a class="ref" href="#zip-0200">[zip-0200]</a></p>
+<p>In this document, the "Sprout shielded protocol" is the shielded payment protocol that was defined at the launch of the Zcash network.</p>
+<p>In this document, the "Sapling shielded protocol" is the shielded payment protocol that was added in the Sapling network upgrade. <a class="ref" href="#zip-0205">[zip-0205]</a> <a class="ref" href="#protocol">[protocol]</a></p>
+<p>In this document, the term "Sprout chain value pool balance" has the same meaning as in ZIP 209. <a class="ref" href="#zip-0209">[zip-0209]</a></p>
+</section>
+
+<section id="abstract">
+<h2>Abstract</h2>
+<p>With this ZIP, it is not possible to add new value to the Sprout chain value pool balance. This is a step toward the ability to remove the Sprout shielded protocol and thus to decrease the total complexity and attack surface of Zcash.</p>
+</section>
+
+<section id="motivation">
+<h2>Motivation</h2>
+<p>The first version of the Zcash network has the name Sprout. Sprout had a shielded payment protocol that was based relatively closely on the original Zerocash proposal. <a class="ref" href="#zerocash">[zerocash]</a></p>
+<p>The Sapling network upgrade <a class="ref" href="#zip-0205">[zip-0205]</a> included significant improvements in efficiency and functionality for shielded transactions. The expectation is that, in time, Sapling will be used in the place of Sprout in shielded transactions.</p>
+<p>The Sapling shielded protocol and the Sprout shielded protocol have different cryptographic designs. An adversary can possibly exploit any vulnerability in one design or the other. Thus support for the two protocols has more risk than support for only the newer Sapling shielded protocol.</p>
+<p>For example, a vulnerability was found in the zero-knowledge proving system that Zcash used at first. With this vulnerability, counterfeiting was possible. <a class="ref" href="#counterfeiting">[counterfeiting]</a> This vulnerability was corrected in the Sapling network upgrade, also for Sprout shielded transactions. At the time of writing, we know of no other vulnerabilities. But it is not possible to be fully sure that there are no other cryptographic weaknesses.</p>
+<p>Also, the Zcash specification and implementation have complexity and "technical debt", because it is necessary to support and test the two shielded payment protocols.</p>
+<p>A first step to decrease this complexity and possible risk is to remove the ability to add to the Sprout chain value pool balance. It is still possible to extract value that is held in Sprout addresses and to send it to transparent addresses. It is also still possible to send that value to Sapling addresses with the migration tool. <a class="ref" href="#zip-0308">[zip-0308]</a></p>
+<aside class="context">
+<p class="context-label">Context</p>
+<p>From NU6.3 activation, there are also restrictions on sending to the Orchard pool. After NU6.3 activation, new payments to Orchard shielded payment addresses are sent to the Ironwood pool. The Ironwood pool has the same shielded protocol as the Orchard pool.</p>
+<p class="context-src verbatim">From: <a href="https://www.youtube.com/watch?v=h2OGrjLxfZI">Zcash Brasil, Protocol Study #8: Signatures, Balance, and Binding</a></p>
+</aside>
+</section>
+
+<section id="specification">
+<h2>Specification</h2>
+<p>Consensus rule: From the applicable activation height, the <code>vpub_old</code> field of each JoinSplit description <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be zero.</p>
+<p>When this ZIP is activated, nodes and wallets <span class="kw" data-bcp14="MUST" tabindex="0">must</span> disable all facilities to create transactions that have both of these properties:</p>
+<ul>
+<li>One or more outputs to Sprout addresses.</li>
+<li>One or more inputs from non-Sprout addresses.</li>
+</ul>
+<p><span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> this restriction is clear in user interfaces and in API documentation.</p>
+<p>Notes:</p>
+<ul>
+<li>The requirement on wallets is intentionally a little stronger than the requirement of the consensus rule. It is possible to create a mixed transaction that has all of these properties:
+<ul>
+<li>The transaction has inputs from Sprout addresses and from non-Sprout addresses.</li>
+<li>All <code>vpub_old</code> fields are zero.</li>
+<li>The funds from Sprout inputs are enough to balance the Sprout outputs.</li>
+</ul>
+This is prohibited for usability reasons, but it is not prohibited by consensus.</li>
+<li>The facility to send to Sprout addresses is <span class="kw" data-bcp14="OPTIONAL" tabindex="0">optional</span> for a specific node or wallet implementation. This applies also before the activation of this ZIP.</li>
+</ul>
+</section>
+
+<section id="rationale">
+<h2>Rationale</h2>
+<p>For this design, no change to the JoinSplit circuit is necessary. Thus the risk of security regressions is as small as possible. Also, a new ceremony to generate circuit parameters is not necessary.</p>
+<p>The necessary code changes are very small and simple, and it is easy to analyze their security.</p>
+<p>During the development of this ZIP, alternative designs were considered. In these designs, some fields of a JoinSplit description are removed. These alternatives were rejected for these reasons:</p>
+<ul>
+<li>There were privacy concerns. With these alternatives, it is not possible to use internal change between JoinSplits, or change sent back to the input Sprout addresses, or both. Thus it is necessary to leak the total value of the input Sprout notes. (For some of the considered designs, it is necessary to leak the total value of the two Sprout inputs to each JoinSplit instead.) In the current design, the total value that is extracted from the Sprout value pool is leaked, and this leak cannot be prevented. But the sum of the values of specific subsets of notes is not leaked.</li>
+<li>For these alternatives, changes are necessary to the design of the Sprout to Sapling migration procedure that is described in <a class="ref" href="#zip-0308">[zip-0308]</a>.</li>
+<li>For these alternatives, a new transaction version is necessary.</li>
+</ul>
+</section>
+
+<section id="security-and-privacy-considerations">
+<h2>Security and Privacy Considerations</h2>
+<p>The security motivations for this change are in the Motivation section. The privacy concerns that are the reason for the current design are in the Rationale section.</p>
+<p>All implementations change their behavior at the same time, from the activation height of this ZIP. Thus there is no additional distinguisher between implementations.</p>
+</section>
+
+<section id="deployment">
+<h2>Deployment</h2>
+<p>This ZIP is deployed with the Canopy network upgrade. <a class="ref" href="#zip-0251">[zip-0251]</a></p>
+</section>
+
+<section id="reference-implementation">
+<h2>Reference Implementation</h2>
+<p><a href="https://github.com/zcash/zcash/pull/4489">https://github.com/zcash/zcash/pull/4489</a></p>
+</section>
+
+<section id="references" class="verbatim">
+<h2>References</h2>
+<dl class="refs">
+<dt id="BCP14">[BCP14]</dt>
+<dd><a href="https://www.rfc-editor.org/info/bcp14">Information on BCP 14 — "RFC 2119: Key words for use in RFCs to Indicate Requirement Levels" and "RFC 8174: Ambiguity of Uppercase vs Lowercase in RFC 2119 Key Words"</a></dd>
+<dt id="protocol">[protocol]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf">Zcash Protocol Specification, Version 2021.2.16 or later</a></dd>
+<dt id="zip-0200">[zip-0200]</dt>
+<dd><a href="zip-0200.html">ZIP 200: Network Upgrade Mechanism</a></dd>
+<dt id="zip-0205">[zip-0205]</dt>
+<dd><a href="zip-0205.html">ZIP 205: Deployment of the Sapling Network Upgrade</a></dd>
+<dt id="zip-0209">[zip-0209]</dt>
+<dd><a href="zip-0209.html">ZIP 209: Prohibit Out-of-Range Chain Value Pool Balances</a></dd>
+<dt id="zip-0251">[zip-0251]</dt>
+<dd><a href="zip-0251.html">ZIP 251: Deployment of the Canopy Network Upgrade</a></dd>
+<dt id="zip-0308">[zip-0308]</dt>
+<dd><a href="zip-0308.html">ZIP 308: Sprout to Sapling Migration</a></dd>
+<dt id="zerocash">[zerocash]</dt>
+<dd><a href="https://eprint.iacr.org/2014/349">Zerocash: Decentralized Anonymous Payments from Bitcoin (extended version)</a></dd>
+<dt id="counterfeiting">[counterfeiting]</dt>
+<dd><a href="https://electriccoin.co/blog/zcash-counterfeiting-vulnerability-successfully-remediated/">Zcash Counterfeiting Vulnerability Successfully Remediated</a></dd>
+</dl>
+</section>
+</main>
+<footer>
+<p>Applied Zcash is a community site. Anyone can propose a change. The <a href="https://github.com/appliedzcash/appliedzcash.com">source</a> is on GitHub.</p>
+<p class="licenses">This page is unofficial. It has the license of its source document: <a href="LICENSES.txt">licenses</a>. Code: <a href="https://github.com/appliedzcash/appliedzcash.com/blob/main/LICENSE">0BSD</a>.</p>
+</footer>
+</body>
+</html>

@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="ste-source" content="zips/zip-0311.rst@c41951cc43">
+<title>ZIP 311: Zcash Payment Disclosures (STE) | Applied Zcash</title>
+<meta name="description" content="ZIP 311: Zcash Payment Disclosures, in Simplified Technical English. This page is an unofficial version. The source document is the normative text.">
+<link rel="canonical" href="https://appliedzcash.com/zips/zip-0311.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Applied Zcash">
+<meta property="og:title" content="ZIP 311: Zcash Payment Disclosures (STE)">
+<meta property="og:description" content="ZIP 311: Zcash Payment Disclosures, in Simplified Technical English. This page is an unofficial version. The source document is the normative text.">
+<meta property="og:url" content="https://appliedzcash.com/zips/zip-0311.html">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:image" content="https://appliedzcash.com/images/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Applied Zcash: build apps on Zcash">
+<meta name="twitter:image:alt" content="Applied Zcash: build apps on Zcash">
+<meta name="theme-color" content="#f6f4ee" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0f1011" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="../images/mark.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../images/apple-touch-icon.png">
+<link rel="stylesheet" href="katex/katex.min.css">
+<script defer src="katex/katex.min.js"></script>
+<script defer src="katex/auto-render.min.js" onload="renderMathInElement(document.body);"></script>
+<link rel="preload" href="../fonts/source-serif-4.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../styles/main.css">
+<script type="module" src="../scripts/site.js"></script>
+</head>
+<body class="ste">
+<a class="skip" href="#main">Go to the content</a>
+<header>
+<a class="site-name" href="../"><svg class="mark" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="1.75" /><circle cx="15.25" cy="15.25" r="2.75" /></svg>Applied Zcash</a>
+<nav><a href="../basics/">Basics</a> <a href="../patterns/">Patterns</a> <a href="../wishlist/">Wishlist</a> <a href="https://github.com/appliedzcash/appliedzcash.com">GitHub</a></nav>
+</header>
+<main id="main">
+<nav aria-label="Breadcrumb">
+<a href="../reference/">Reference</a> / <a href="index.html">ZIPs in Simplified Technical English</a>
+</nav>
+<p class="ste-note">This page is an unofficial Simplified Technical English version of ZIP 311. The <a href="https://zips.z.cash/zip-0311">source ZIP</a> is the normative text. Read the <a href="rules.html">writing rules</a> to understand the marked words.</p>
+
+<h1>ZIP 311: Zcash Payment Disclosures</h1>
+
+<pre>ZIP: 311
+Title: Zcash Payment Disclosures
+Owners: Jack Grigg &lt;thestr4d@gmail.com&gt;
+Status: Draft
+Category: Standards / RPC / Wallet
+Discussions-To: &lt;https://github.com/zcash/zips/issues/387&gt;</pre>
+
+<section id="abstract">
+<h2>Abstract</h2>
+<p>This ZIP contains a mechanism and a format to disclose information about the shielded spends and the shielded outputs in a transaction. In the usual case, a sender can show a proof with this mechanism. The proof is that the sender transferred funds to the shielded address of a recipient.</p>
+</section>
+
+<section id="motivation">
+<h2>Motivation</h2>
+<p>There are different situations where a proof-of-payment <span class="kw" data-bcp14="may" tabindex="0">can</span> be wanted. For example:</p>
+<ul>
+<li>It <span class="kw" data-bcp14="may" tabindex="0">can</span> be necessary for a sender to prove that the payment was sent to a recipient and was available to be received (in-band, as specified in the Zcash protocol).</li>
+<li>It <span class="kw" data-bcp14="may" tabindex="0">can</span> be necessary for a third party to verify that a payment between a given sender and a given recipient was successful.</li>
+</ul>
+<p>When a transaction includes only transparent addresses, proof-of-payment is simple. The sender gives the transaction ID. Then the recipient examines the block chain to confirm that the transaction was mined. A third party can also do this verification if the third party knows the transparent addresses of the parties to the transaction.</p>
+<p>But if the transaction includes shielded addresses, the block chain alone does not contain sufficient information to reconstruct and verify a record of the payment:</p>
+<table>
+<tr><th>Source</th><th>Destination</th><th>Sender</th><th>Recipient</th><th>Amount</th><th>Payment disclosure?</th></tr>
+<tr class="verbatim"><td>Transparent</td><td>Transparent</td><td>🔍</td><td>🔍</td><td>🔍</td><td>Not required</td></tr>
+<tr class="verbatim"><td>Transparent</td><td>Shielded</td><td>🔍</td><td>🔐</td><td>🔐*</td><td>Required</td></tr>
+<tr class="verbatim"><td>Shielded</td><td>Transparent</td><td>🔒</td><td>🔍</td><td>🔍</td><td>Required</td></tr>
+<tr class="verbatim"><td>Shielded</td><td>Shielded</td><td>🔒</td><td>🔐</td><td>🔐</td><td>Required</td></tr>
+</table>
+<ul>
+<li>🔍 = The information is visible on the block chain.</li>
+<li>🔐 = The information cannot be confirmed without information that is not visible on the block chain.</li>
+<li>🔐* = Some information is revealed. But this information is not sufficient to confirm the amount that was paid (because of change).</li>
+<li>🔒 = One of these is necessary: an interactive payment disclosure, or a non-interactive payment disclosure where the sender reveals the address of the sender.</li>
+</ul>
+<p>The subject of this ZIP is how to make proof-of-payment available for all of these transaction variants (where this is possible).</p>
+</section>
+
+<section id="use-cases">
+<h2>Use cases</h2>
+
+<section id="managing-contributions-for-an-event">
+<h3>Managing contributions for an event</h3>
+<p>Alice manages an event for Bob and Carol. Bob and Carol agree to divide the cost equally. Alice receives one payment for half of the amount. Alice wants proof of the identity of the sender of this payment. (Then Alice knows the person to ask for the remaining amount.)</p>
+<p>Carol can give a payment disclosure to Alice. With this payment disclosure, Carol reveals to Alice:</p>
+<ul>
+<li>The correct amount was sent to Alice's recipient address in the given transaction.</li>
+<li>Carol was the sender of that transaction. (More accurately, Carol controls the spend authority that was used in that transaction.)</li>
+</ul>
+<p>With this payment disclosure, Carol does not reveal:</p>
+<ul>
+<li>Carol's payment address.</li>
+<li>Any of Carol's other diversified payment addresses.</li>
+<li>Any of Carol's other transactions.</li>
+</ul>
+<p>For this use case, it is not necessary that the payment disclosure is publicly verifiable (and this is not necessarily intended).</p>
+</section>
+
+<section id="donation-drive">
+<h3>Donation drive</h3>
+<p>Diana is a well-known person who has a public shielded payment address (to receive donations). Diana manages a matching donation drive for the non-profit Totally Legit Bunnies. Diana wants to prove to her followers that she correctly matched their donations. Diana can create a payment disclosure and publish it on her social media account. With this payment disclosure, Diana reveals:</p>
+<ul>
+<li>The correct amount was sent to the recipient address of Totally Legit Bunnies in the given transaction.</li>
+<li>The sender of the transaction is the payment address that is related to Diana.</li>
+</ul>
+<p>With this payment disclosure, Diana does not reveal:</p>
+<ul>
+<li>Any of Diana's other diversified payment addresses.</li>
+<li>Any of Diana's other transactions.</li>
+</ul>
+</section>
+
+<section id="merchant-dispute">
+<h3>Merchant dispute</h3>
+<p>Edward goes to CarsRFast to buy a Lamborghini. Edward sends funds from his shielded address to the transparent address of CarsRFast. CarsRFast can see that a payment was made. But CarsRFast says that it did not receive a payment from Edward. Edward can create a payment disclosure. With this payment disclosure, Edward reveals:</p>
+<ul>
+<li>Edward was the sender of the given transaction.</li>
+</ul>
+<p>With this payment disclosure, Edward does not reveal:</p>
+<ul>
+<li>Edward's payment address.</li>
+<li>Any of Edward's other diversified payment addresses.</li>
+<li>Any of Edward's other transactions.</li>
+</ul>
+</section>
+
+<section id="shielded-withdrawals-from-an-exchange">
+<h3>Shielded withdrawals from an exchange</h3>
+<p>CorpBux is an exchange that has a transparent hot wallet. CorpBux lets customers withdraw their funds to shielded addresses. CorpBux can create a payment disclosure that CorpBux can give to its customers. With this payment disclosure, CorpBux reveals:</p>
+<ul>
+<li>The correct amount was sent to the shielded recipient address of the customer in the given transaction.</li>
+<li>CorpBux was the sender of the given transaction.</li>
+</ul>
+</section>
+</section>
+
+<section id="requirements">
+<h2>Requirements</h2>
+<ul>
+<li>The contents of zero or more shielded outputs in one transaction <span class="kw" data-bcp14="may" tabindex="0">can</span> be disclosed in the payment disclosure. (Zero outputs is useful for z2t transactions.)</li>
+<li>Only a sender of the transaction can create a payment disclosure. Payment disclosures are non-malleable. (That is, from one or more payment disclosures, no other party can create a new one that this party cannot create independently.)</li>
+<li>A payment disclosure <span class="kw" data-bcp14="may" tabindex="0">can</span> be tied to a challenge. The result is an interactive proof.</li>
+<li>A sender that has a shielded address <span class="kw" data-bcp14="may" tabindex="0">can</span> make the decision to provably reveal that address as part of the payment disclosure.</li>
+<li>To create a payment disclosure for a transaction, the sender does not have to remember any ephemeral data from the creation of that transaction. (Performance <span class="kw" data-bcp14="may" tabindex="0">can</span> be better if the sender caches witness data for spent notes.)</li>
+<li>The payment disclosure can be created without an additional trusted setup.</li>
+</ul>
+</section>
+
+<section id="conventions">
+<h2>Conventions</h2>
+<p>The functions that follow are used in this ZIP. Their definitions are in the Zcash protocol specification <a class="ref" href="#protocol">[protocol]</a>:</p>
+<ul>
+<li>\(\mathsf{DiversifyHash}(\mathsf{d})\) <a class="ref" href="#protocol-concretediversifyhash">[protocol-concretediversifyhash]</a></li>
+<li>\(\mathsf{SpendAuthSig.RandomizePrivate}(α, \mathsf{sk})\), \(\mathsf{SpendAuthSig.Sign}(\mathsf{sk}, m)\), and \(\mathsf{SpendAuthSig.Verify}(\mathsf{vk}, m, σ)\) <a class="ref" href="#protocol-concretespendauthsig">[protocol-concretespendauthsig]</a></li>
+</ul>
+<p>For convenience, we give some notation and functions from <a class="ref" href="#protocol">[protocol]</a> again here:</p>
+<ul>
+<li>\([k] P\) means scalar multiplication of the elliptic curve point \(P\) by the scalar \(k\).</li>
+<li>\(\mathsf{BLAKE2b}\text{-}\mathsf{256}(p, x)\) is unkeyed BLAKE2b-256 in sequential mode. The output digest length is 32 bytes. The 16-byte personalization string is \(p\). The input is \(x\).</li>
+</ul>
+<p>We also define this notation here:</p>
+<ul>
+<li>\([a..b]\) means the sequence of values that is inclusive of \(a\) and exclusive of \(b\).</li>
+<li>\(\mathsf{length}(a)\) means the length of the sequence \(a\).</li>
+</ul>
+</section>
+
+<section id="specification">
+<h2>Specification</h2>
+
+<section id="payment-disclosure-data-structure">
+<h3>Payment disclosure data structure</h3>
+<p>A payment disclosure has these fields:</p>
+<ul>
+<li><code>txid</code>: The transaction ID of the transaction <code>tx</code> that is disclosed.</li>
+<li><code>msg</code>: A message field. This field can contain a challenge value from the party that the payment disclosure is intended for.</li>
+<li>\(\mathsf{transparentInputs}\): A sequence of the transparent inputs that we prove spend authority for \([0..\mathsf{length}(\mathsf{tx.vin})]\)
+<ul>
+<li>\(\mathsf{index}\): An index into \(\mathsf{tx.vin}\).</li>
+<li>\(\mathsf{sig}\): A BIP 322 signature. <a class="ref" href="#bip-0322">[bip-0322]</a>
+<ul>
+<li>TODO: At this time, <code>zcashd</code> supports only the legacy format that is defined in BIP 322. <span class="kw" data-bcp14="may" tabindex="0">It is possible that</span> we will want to backport full BIP 322 support before this ZIP has transparent input support. This is to make sure that it does what is necessary for us.</li>
+<li>TODO: In BIP 322, consensus rule checks are specified as part of the signature verification process. We will probably have to migrate it to an equivalent ZIP that has the specification of these checks for Zcash. (Zcash has a different set of script validation consensus rules.)</li>
+</ul>
+</li>
+</ul>
+</li>
+<li>\(\mathsf{saplingSpends}\): A sequence of the Sapling Spends that we prove spend authority for \([0..\mathsf{length}(\mathsf{tx.shieldedSpends})]\)
+<ul>
+<li>\(\mathsf{index}\): An index into \(\mathsf{tx.shieldedSpends}\).</li>
+<li>\(\mathsf{cv}\): A value commitment to the spent note.</li>
+<li>\(\mathsf{rk}\): A randomized public key that is linked to the spent note.</li>
+<li>\(\mathsf{zkproof_{spend}}\): A Sapling spend proof.</li>
+<li>[Optional] A payment address proof <code>addr_proof</code>:
+<ul>
+<li>Any \((\mathsf{d, pk_d})\) such that \(\mathsf{pk_d} = [\mathsf{ivk}] \mathsf{DiversifyHash}(\mathsf{d})\)</li>
+<li>\(\mathsf{nullifier_{addr}}\): A nullifier for a ZIP 304 fake note. <a class="ref" href="#zip-0304">[zip-0304]</a></li>
+<li>\(\mathsf{zkproof_{addr}}\): A Sapling spend proof.</li>
+</ul>
+</li>
+<li>\(\mathsf{spendAuthSig}\)</li>
+</ul>
+</li>
+<li>\(\mathsf{saplingOutputs}\): A sequence of the Sapling Outputs that we disclose \([0..\mathsf{length}(\mathsf{tx.shieldedOutputs})]\)
+<ul>
+<li>\(\mathsf{index}\): An index into \(\mathsf{tx.shieldedOutputs}\).</li>
+<li>\(\mathsf{ock}\): The outgoing cipher key. This output can be recovered with this key. <a class="ref" href="#protocol-saplingencrypt">[protocol-saplingencrypt]</a></li>
+</ul>
+</li>
+</ul>
+<p>TODO: Add support for Orchard.</p>
+<p>TODO: Decide on payment disclosure versioning.</p>
+<p>TODO: Define encodings for unsigned and signed payment disclosures.</p>
+</section>
+
+<section id="creating-a-payment-disclosure">
+<h3>Creating a payment disclosure</h3>
+<p>The inputs to a payment disclosure are:</p>
+<ul>
+<li>The transaction.</li>
+<li>The SLIP-44 <a class="ref" href="#slip-0044">[slip-0044]</a> coin type.</li>
+<li>The message \(msg\) to include (this message <span class="kw" data-bcp14="may" tabindex="0">can</span> be empty).</li>
+<li>A sequence of \((\mathsf{outputIndex}, \mathsf{ock})\) tuples (this sequence <span class="kw" data-bcp14="may" tabindex="0">can</span> be empty).</li>
+<li>A sequence of Sapling spend tuples (this sequence <span class="kw" data-bcp14="may" tabindex="0">can</span> be empty). Each tuple contains:
+<ul>
+<li>A Sapling spend index.</li>
+<li>The expanded spending key \((\mathsf{ask}, \mathsf{nsk}, \mathsf{ovk})\) for that spend index.</li>
+<li>[Optional] A related payment address \((\mathsf{d}, \mathsf{pk_d})\).</li>
+</ul>
+</li>
+<li>A sequence of transparent input tuples (this sequence <span class="kw" data-bcp14="may" tabindex="0">can</span> be empty). Each tuple contains:
+<ul>
+<li>\(\mathsf{index}\): An index into \(\mathsf{tx.vin}\).</li>
+<li>The inputs to a BIP 322 signature (but not <code>message_data</code>).</li>
+</ul>
+</li>
+</ul>
+<p>The caller <span class="kw" data-bcp14="MUST" tabindex="0">must</span> give a minimum of one input tuple of any type (a Sapling spend tuple or a transparent input tuple).</p>
+<p>The payment disclosure is created as follows:</p>
+<ol class="procedure">
+<li>For each Sapling spend index, do these steps:
+<ol>
+<li>Create a Sapling spend proof for the note that was spent in \(\mathsf{tx.shieldedSpends[index]}\). Use the same anchor. Get \((\mathsf{cv}, \mathsf{rk}, \mathsf{zkproof_{spend}})\) from this step, and also the random \(\alpha\) that was generated internally.</li>
+<li>[Optional] If a related payment address was given for this index, create a ZIP 304 signature proof for that address <a class="ref" href="#zip-0304">[zip-0304]</a>. Use \(\alpha\) and \(\mathsf{rk}\) from the previous step. We get \((\mathsf{nullifier_{addr}}, \mathsf{zkproof_{addr}})\) from this step.</li>
+</ol>
+</li>
+<li>For each transparent input index, do this step:
+<ul>
+<li>TODO: Prepare BIP 322 signature inputs with <code>msg</code> as the <code>message_data</code>.</li>
+</ul>
+</li>
+<li>Create an unsigned payment disclosure. Use the disclosed Sapling outputs, and the data above for the Sapling spends and the transparent inputs. Define the encoding of this unsigned payment disclosure as \(unsignedPaymentDisclosure\).</li>
+<li>For each Sapling spend index, do these steps:
+<ol>
+<li>Let \(\mathsf{rsk} = \mathsf{SpendAuthSig.RandomizePrivate}(\alpha, \mathsf{ask})\).</li>
+<li>Let \(coinType\) be the 4-byte little-endian encoding of the SLIP 44 coin type. Use the index form of the coin type, not the hardened form (that is, 133 for mainnet Zcash).</li>
+<li>Let \(digest = \mathsf{BLAKE2b}\text{-}\mathsf{256}(\texttt{“ZIP311Signed”}\,||\,coinType, unsignedPaymentDisclosure)\).</li>
+<li>Let \(spendAuthSig = \mathsf{SpendAuthSig.Sign}(\mathsf{rsk}, digest)\).</li>
+</ol>
+</li>
+<li>For each transparent input index, do this step:
+<ul>
+<li>TODO: Create a BIP 322 signature with <code>msg</code> as the <code>message_data</code>.</li>
+</ul>
+</li>
+<li>Return the payment disclosure. It is the combination of the unsigned payment disclosure and the set of <code>spendAuthSig</code> and transparent signature values.</li>
+</ol>
+</section>
+
+<section id="verifying-a-payment-disclosure">
+<h3>Verifying a payment disclosure</h3>
+<p>The verifier has these inputs:</p>
+<ul>
+<li>A payment disclosure \(\mathsf{pd}\).</li>
+<li>A transaction \(\mathsf{tx}\).</li>
+<li>The <code>height</code> of the block where \(\mathsf{tx}\) was mined (we assume that the caller verified this).</li>
+</ul>
+<p>The verifier does these steps:</p>
+<ol class="procedure">
+<li>Do the structural correctness checks that follow. Return false if a check fails:
+<ul>
+<li>\(\mathsf{pd.txid} = \mathsf{tx.txid}()\)</li>
+<li>Sequence length correctness:
+<ul>
+<li>\(\mathsf{length}(\mathsf{pd.saplingOutputs}) \leq \mathsf{length}(\mathsf{tx.shieldedOutputs})\)</li>
+<li>\(\mathsf{length}(\mathsf{pd.saplingSpends}) \leq \mathsf{length}(\mathsf{tx.shieldedSpends})\)</li>
+<li>\(\mathsf{length}(\mathsf{pd.transparentInputs}) \leq \mathsf{length}(\mathsf{tx.vin})\)</li>
+</ul>
+</li>
+<li>Index uniqueness:
+<ul>
+<li>For every \(\mathsf{output}\) in \(\mathsf{pd.saplingOutputs}\), \(\mathsf{output.index}\) occurs only once.</li>
+<li>For every \(\mathsf{spend}\) in \(\mathsf{pd.saplingSpends}\), \(\mathsf{spend.index}\) occurs only once.</li>
+<li>For every \(\mathsf{input}\) in \(\mathsf{pd.transparentInputs}\), \(\mathsf{input.index}\) occurs only once.</li>
+</ul>
+</li>
+<li>Index correctness:
+<ul>
+<li>For every \(\mathsf{output}\) in \(\mathsf{pd.saplingOutputs}\), \(\mathsf{output.index} &lt; \mathsf{length}(\mathsf{tx.shieldedOutputs})\)</li>
+<li>For every \(\mathsf{spend}\) in \(\mathsf{pd.saplingSpends}\), \(\mathsf{spend.index} &lt; \mathsf{length}(\mathsf{tx.shieldedSpends})\)</li>
+<li>For every \(\mathsf{input}\) in \(\mathsf{pd.transparentInputs}\), \(\mathsf{input.index} &lt; \mathsf{length}(\mathsf{tx.vin})\)</li>
+</ul>
+</li>
+<li>\(\mathsf{length}(\mathsf{pd.saplingSpends}) + \mathsf{length}(\mathsf{pd.transparentInputs}) &gt; 0\)</li>
+</ul>
+</li>
+<li>Let \(unsignedPaymentDisclosure\) be the encoding of the payment disclosure without signatures.</li>
+<li>Let \(coinType\) be the 4-byte little-endian encoding of the coin type in its index form, not its hardened form (that is, 133 for mainnet Zcash).</li>
+<li>Let \(digest = \mathsf{BLAKE2b}\text{-}\mathsf{256}(\texttt{“ZIP311Signed”}\,||\,coinType, unsignedPaymentDisclosure)\).</li>
+<li>For every \(\mathsf{spend}\) in \(\mathsf{pd.saplingSpends}\), do these steps:
+<ol>
+<li>If \(\mathsf{SpendAuthSig.Verify}(\mathsf{spend.rk}, digest, \mathsf{spend.spendAuthSig}) = 0\), return false.</li>
+<li>[Optional] If a payment address proof \(\mathsf{addrProof}\) is present in \(\mathsf{spend}\), verify \((\mathsf{addrProof.nullifier_{addr}}, \mathsf{spend.rk}, \mathsf{addrProof.zkproof_{addr}})\) as a ZIP 304 proof for \((\mathsf{addrProof.d}, \mathsf{addrProof.pk_d})\) <a class="ref" href="#zip-0304">[zip-0304]</a>. If verification fails, return false.</li>
+<li>Decode and verify \(\mathsf{zkproof_{spend}}\) as a Sapling spend proof <a class="ref" href="#protocol-spendstatement">[protocol-spendstatement]</a> with primary input:
+<ul>
+<li>\(\mathsf{tx.shieldedSpends[spend.index].rt}\)</li>
+<li>\(\mathsf{spend.cv}\)</li>
+<li>\(\mathsf{tx.shieldedSpends[spend.index].nf}\)</li>
+<li>\(\mathsf{spend.rk}\)</li>
+</ul>
+If verification fails, return false.</li>
+</ol>
+</li>
+<li>For every \(\mathsf{input}\) in \(\mathsf{pd.transparentInputs}\), do this step:
+<ul>
+<li>TODO: BIP 322 verification.</li>
+</ul>
+</li>
+<li>For every \(\mathsf{output}\) in \(\mathsf{pd.saplingOutputs}\), do this step:
+<ul>
+<li>Recover the Sapling note in \(\mathsf{tx.shieldedOutputs}[\mathsf{output.index}]\). Use the process that is specified in <a class="ref" href="#protocol-saplingdecryptovk">[protocol-saplingdecryptovk]</a>, with inputs \((height, \mathsf{output.ock})\). If recovery returns \(\bot\), return false.</li>
+</ul>
+</li>
+<li>Return true.</li>
+</ol>
+</section>
+
+<section id="payment-disclosure-validity-in-uis">
+<h3>Payment disclosure validity in UIs</h3>
+<p>TODO: Set some standards for how to <span class="kw" data-bcp14="should" tabindex="0">show</span> payment disclosures in UIs. Also set standards for how to <span class="kw" data-bcp14="should" tabindex="0">give</span> the different types of validity information in UIs:</p>
+<ul>
+<li>One, but not all, of the spenders proved spend authority.</li>
+<li>All spenders of a specific type proved spend authority.</li>
+<li>All spenders proved spend authority.</li>
+<li>The types above, but with optional payment address proofs also included.</li>
+</ul>
+</section>
+</section>
+
+<section id="rationale">
+<h2>Rationale</h2>
+<p>At transaction creation time, a sender can make the decision to use an \(\mathsf{ovk}\) of \(\bot\) for a specific Sapling output. In that case, the sender cannot later create a payment disclosure where that output is disclosed. With this behavior, the semantics of \(\mathsf{ovk}\) stay the same: the sender explicitly made the decision to lose the capability to recover that output.</p>
+<p>It is not necessary to reveal a sender address in a payment disclosure that is a proof of Sapling spend authority. The reason is that this is impossible: we can "prove" that the transaction came from any of the diversified addresses that are linked to the spending key. Fundamentally, the "sender" of a transaction is anyone who has access to the spend authority for that transaction. For Sapling, a spend authority corresponds to multiple diversified addresses.</p>
+<p>In some situations, the verifier of the payment disclosure already knows a sender address, or the sender address is known publicly. In these situations, the option to link the payment disclosure to that address <span class="kw" data-bcp14="may" tabindex="0">can</span> still be useful.</p>
+</section>
+
+<section id="security-and-privacy-considerations">
+<h2>Security and Privacy Considerations</h2>
+<p>When wallets spend Sapling notes in transactions in the usual way, they select a recent anchor. The purpose is to make the anonymity set of the spent note as large as possible. In a payment disclosure, this is different. Sapling spend authority is proven with the same anchor that was used in the transaction itself, and not with a recent anchor. We do this for efficiency reasons:</p>
+<ul>
+<li>The anchor is already encoded in the transaction. Thus it can be omitted from the payment disclosure encoding.</li>
+<li>A witness is necessary for each spent note that is included in the payment disclosure. With the same anchor, the same witness can be used for the transaction spend and the payment disclosure. As a result, it is sufficient for a wallet that supports payment disclosures to remember that witness. Such a wallet does not have to continually update witnesses for spent notes for the small possibility of their use in a payment disclosure.</li>
+</ul>
+<p>There is no privacy benefit from the selection of a more recent anchor. The anonymity set of the note was "fixed" by the original spend. (The existence of the note as of the height of that anchor was revealed by the original spend.)</p>
+<p>We make it mandatory that each payment disclosure contains a proof of spend authority for a minimum of one input. The purpose is to make the verification UX simpler. Specifically, assume that payment disclosures without spends are considered valid. In that case, an invalid payment disclosure with invalid signatures can be mutated into a payment disclosure that UIs show as valid. (UIs show the initial payment disclosure as invalid.) The mutation is to remove the signatures.</p>
+<p>We do not think that any useful use case becomes impossible because of this requirement. Also, a person who is determined to get Sapling output disclosures from any source, valid or not, will do so without a common standard.</p>
+</section>
+
+<section id="reference-implementation">
+<h2>Reference implementation</h2>
+<p>TBD</p>
+</section>
+
+<section id="references" class="verbatim">
+<h2>References</h2>
+<dl class="refs">
+<dt id="RFC2119">[RFC2119]</dt>
+<dd><a href="https://www.rfc-editor.org/rfc/rfc2119.html">RFC 2119: Key words for use in RFCs to Indicate Requirement Levels</a></dd>
+<dt id="RFC4648">[RFC4648]</dt>
+<dd><a href="https://www.rfc-editor.org/rfc/rfc4648">RFC 4648: The Base16, Base32, and Base64 Data Encodings</a></dd>
+<dt id="protocol">[protocol]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf">Zcash Protocol Specification, Version 2025.6.1 [NU6.1] or later</a></dd>
+<dt id="protocol-spendstatement">[protocol-spendstatement]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#spendstatement">Zcash Protocol Specification, Version 2025.6.1 [NU6.1]. Section 4.15.2: Spend Statement (Sapling)</a></dd>
+<dt id="protocol-saplingencrypt">[protocol-saplingencrypt]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#saplingencrypt">Zcash Protocol Specification, Version 2025.6.1 [NU6.1]. 4.19.1: Encryption (Sapling)</a></dd>
+<dt id="protocol-saplingdecryptovk">[protocol-saplingdecryptovk]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#saplingdecryptovk">Zcash Protocol Specification, Version 2025.6.1 [NU6.1]. Section 4.20.3: Decryption using an Outgoing Viewing Key (Sapling)</a></dd>
+<dt id="protocol-concretediversifyhash">[protocol-concretediversifyhash]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#concretediversifyhash">Zcash Protocol Specification, Version 2025.6.1 [NU6.1]. Section 5.4.1.6: DiversifyHash Hash Function</a></dd>
+<dt id="protocol-concretespendauthsig">[protocol-concretespendauthsig]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#concretespendauthsig">Zcash Protocol Specification, Version 2025.6.1 [NU6.1]. Section 5.4.6.1: Spend Authorization Signature</a></dd>
+<dt id="bip-0322">[bip-0322]</dt>
+<dd><a href="https://github.com/bitcoin/bips/blob/master/bip-0322.mediawiki">BIP 322: Generic Signed Message Format</a></dd>
+<dt id="slip-0044">[slip-0044]</dt>
+<dd><a href="https://github.com/satoshilabs/slips/blob/master/slip-0044.md">SLIP-0044 : Registered coin types for BIP-0044</a></dd>
+<dt id="zip-0304">[zip-0304]</dt>
+<dd><a href="zip-0304.html">ZIP 304: Sapling Address Signatures</a></dd>
+</dl>
+</section>
+</main>
+<footer>
+<p>Applied Zcash is a community site. Anyone can propose a change. The <a href="https://github.com/appliedzcash/appliedzcash.com">source</a> is on GitHub.</p>
+<p class="licenses">This page is unofficial. It has the license of its source document: <a href="LICENSES.txt">licenses</a>. Code: <a href="https://github.com/appliedzcash/appliedzcash.com/blob/main/LICENSE">0BSD</a>.</p>
+</footer>
+</body>
+</html>

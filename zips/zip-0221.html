@@ -1,0 +1,693 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="ste-source" content="zips/zip-0221.rst@c41951cc43">
+<title>ZIP 221: FlyClient - Consensus-Layer Changes (STE) | Applied Zcash</title>
+<meta name="description" content="ZIP 221: FlyClient - Consensus-Layer Changes, in Simplified Technical English. This page is an unofficial version. The source document is the normative text.">
+<link rel="canonical" href="https://appliedzcash.com/zips/zip-0221.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Applied Zcash">
+<meta property="og:title" content="ZIP 221: FlyClient - Consensus-Layer Changes (STE)">
+<meta property="og:description" content="ZIP 221: FlyClient - Consensus-Layer Changes, in Simplified Technical English. This page is an unofficial version. The source document is the normative text.">
+<meta property="og:url" content="https://appliedzcash.com/zips/zip-0221.html">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:image" content="https://appliedzcash.com/images/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Applied Zcash: build apps on Zcash">
+<meta name="twitter:image:alt" content="Applied Zcash: build apps on Zcash">
+<meta name="theme-color" content="#f6f4ee" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0f1011" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="../images/mark.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../images/apple-touch-icon.png">
+<link rel="stylesheet" href="katex/katex.min.css">
+<script defer src="katex/katex.min.js"></script>
+<script defer src="katex/auto-render.min.js" onload="renderMathInElement(document.body);"></script>
+<link rel="preload" href="../fonts/source-serif-4.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../styles/main.css">
+<script type="module" src="../scripts/site.js"></script>
+</head>
+<body class="ste">
+<a class="skip" href="#main">Go to the content</a>
+<header>
+<a class="site-name" href="../"><svg class="mark" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="1.75" /><circle cx="15.25" cy="15.25" r="2.75" /></svg>Applied Zcash</a>
+<nav><a href="../basics/">Basics</a> <a href="../patterns/">Patterns</a> <a href="../wishlist/">Wishlist</a> <a href="https://github.com/appliedzcash/appliedzcash.com">GitHub</a></nav>
+</header>
+<main id="main">
+<nav aria-label="Breadcrumb">
+<a href="../reference/">Reference</a> / <a href="index.html">ZIPs in Simplified Technical English</a>
+</nav>
+<p class="ste-note">This page is an unofficial Simplified Technical English version of ZIP 221. The <a href="https://zips.z.cash/zip-0221">source ZIP</a> is the normative text. Read the <a href="rules.html">writing rules</a> to understand the marked words.</p>
+
+<h1>ZIP 221: FlyClient - Consensus-Layer Changes</h1>
+
+<pre>ZIP: 221
+Title: FlyClient - Consensus-Layer Changes
+Owners: Jack Grigg &lt;thestr4d@gmail.com&gt;
+Original-Authors: Ying Tong Lai
+                  James Prestwich
+                  Georgios Konstantopoulos
+Status: Final
+Category: Consensus
+Created: 2019-03-30
+License: MIT</pre>
+
+<section id="terminology">
+<h2>Terminology</h2>
+<p>On this page, STE words are in the place of the BCP 14 key words of the source. Refer to the <a href="rules.html#keywords">key word table</a>.</p>
+<p>These terms have the meanings that are in ZIP 200 <a class="ref" href="#zip-0200">[zip-0200]</a>:</p>
+<ul>
+<li>consensus branch</li>
+<li>epoch</li>
+<li>network upgrade</li>
+</ul>
+<dl>
+<dt>Light client</dt>
+<dd>A client that is not a full participant in the network of Zcash peers. A light client can send and receive payments. But it does not store a copy of the block chain, and it does not validate a copy of the block chain.</dd>
+<dt>High probability</dt>
+<dd>An event occurs with high probability if it occurs with probability \(1-O(1/2^\lambda)\). In this expression, \(\lambda\) is a security parameter.</dd>
+<dt>Negligible probability</dt>
+<dd>An event occurs with negligible probability if it occurs with probability \(O(1/2^\lambda)\). In this expression, \(\lambda\) is the security parameter.</dd>
+<dt>Merkle mountain range (MMR)</dt>
+<dd>A Merkle mountain range (MMR) is a binary hash tree. It is efficient to append new leaves to an MMR. When new leaves are appended, the values of the existing nodes stay the same.</dd>
+</dl>
+</section>
+
+<section id="abstract">
+<h2>Abstract</h2>
+<p>This ZIP contains changes to the semantics of the Zcash block header and to the consensus rules. The purpose of these changes is to support the FlyClient protocol <a class="ref" href="#FlyClient">[FlyClient]</a>. FlyClient is a protocol for probabilistic verification.</p>
+<p>In the block header, the <code>hashFinalSaplingRoot</code> commitment is replaced with a commitment to the root of a Merkle Mountain Range (MMR). This MMR commits to different features of the history of the chain. One of these features is the Sapling commitment tree.</p>
+</section>
+
+<section id="background">
+<h2>Background</h2>
+<p>An MMR is a Merkle tree. With an MMR, these operations are efficient:</p>
+<ul>
+<li>appends</li>
+<li>proofs</li>
+<li>verifications.</li>
+</ul>
+<p>Informally, an append of data to an MMR has two parts. First, a new leaf is created. Then, in a loop, neighboring subtrees that have the same size are merged. An append has a maximum of \(\log(n)\) operations. For an append, it is necessary to know only the previous subtree roots. There are fewer than \(\log(n)\) of these roots.</p>
+<p>(This example is adapted from <a class="ref" href="#mimblewimble">[mimblewimble]</a>.) As an example, use a list of 11 leaves. First, we construct the largest possible perfect binary subtrees. To do this, we join all balanced sibling trees that have the same size.</p>
+<p>We start at the left and go to the right. We add a parent immediately when 2 children exist. The result is three subtrees ("mountains"). The altitudes of these subtrees are 3, 1 and 0:</p>
+<pre>   /\
+  /  \
+ /\  /\
+/\/\/\/\ /\ /</pre>
+<p>Note: The first peak on the left is always the highest peak.</p>
+<p>We can give numbers to the nodes of this structure in the sequence of their creation, if the leaves are inserted from left to right:</p>
+<pre>Altitude
+
+    3              14
+                 /    \
+                /      \
+               /        \
+              /          \
+    2        6            13
+           /   \        /    \
+    1     2     5      9     12     17
+         / \   / \    / \   /  \   /  \   /
+    0   0   1 3   4  7   8 10  11 15  16 18</pre>
+<p>We can also show these numbers in a flat list:</p>
+<table class="verbatim">
+<tr><th>Position</th><td>0</td><td>1</td><td>2</td><td>3</td><td>4</td><td>5</td><td>6</td><td>7</td><td>8</td><td>9</td><td>10</td><td>11</td><td>12</td><td>13</td><td>14</td><td>15</td><td>16</td><td>17</td><td>18</td></tr>
+<tr><th>Altitude</th><td>0</td><td>0</td><td>1</td><td>0</td><td>0</td><td>1</td><td>2</td><td>0</td><td>0</td><td>1</td><td>0</td><td>0</td><td>1</td><td>2</td><td>3</td><td>0</td><td>0</td><td>1</td><td>0</td></tr>
+</table>
+<p>Let \(h\) be the altitude of a node. If the node has a right sibling, we can easily go to it: add \(2^{h+1} - 1\) to the position of the node. If the node has a left child, we can easily go to it: subtract \(2^h\) from the position of the node.</p>
+<p>Thus we can efficiently find the subtree roots ("peaks") of the mountains.</p>
+<p>When we have the positions of the mountain peaks, we "bag" the peaks with this algorithm:</p>
+<ol class="procedure">
+<li>Make a node that connects the 2 leftmost peaks, to make a new peak.</li>
+<li>Do step 1 again until there is only one peak.</li>
+</ol>
+<p>Note: The rules above for movement from node to node do not apply to the extra nodes that are made during the bagging process.</p>
+<pre>Altitude
+
+    5                     20g
+                         /  \
+    4                  19g   \
+                      /   \   \
+                     /     \   \
+                    /       \   \
+    3              14        \   \
+                 /    \       \   \
+                /      \       \   \
+               /        \       \   \
+              /          \       \   \
+    2        6           13       \   \
+           /   \       /    \      \   \
+    1     2     5      9     12     17  \
+         / \   / \    / \   /  \   /  \  \
+    0   0   1 3   4  7   8 10  11 15  16 18</pre>
+<p>With MMR trees, incremental set update operations are efficient. These operations are:</p>
+<ul>
+<li>push</li>
+<li>pop</li>
+<li>prune.</li>
+</ul>
+<p>Also, MMR update operations and Merkle proofs for recent additions to the leaf set are more efficient than in other incremental Merkle tree implementations. Examples of these other implementations are:</p>
+<ul>
+<li>the padded leafset of Bitcoin</li>
+<li>sparse Merkle trees</li>
+<li>the incremental note commitment trees of Zcash.</li>
+</ul>
+</section>
+
+<section id="motivation">
+<h2>Motivation</h2>
+<p>MMR proofs are used in the FlyClient protocol <a class="ref" href="#FlyClient">[FlyClient]</a>. Their purpose is to decrease the proof size that is necessary for light clients to verify these items:</p>
+<ul>
+<li>the validity of a block chain that a light client receives from a full node</li>
+<li>the inclusion of a block \(B\) in that chain</li>
+<li>specified metadata of any block or of any range of blocks in that chain.</li>
+</ul>
+<p>The protocol has this requirement: for each block \(B_n\), an MMR must be formed that commits to the inclusion of all blocks since the preceding network upgrade \((B_x, \ldots, B_{n-1})\). The root \(M_n\) of the MMR <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be included in the header of \(B_n\).</p>
+<p>(\(\!x\) is the activation height of the preceding network upgrade.)</p>
+<p>With FlyClient, fewer block headers are necessary when a light client verifies a valid chain. The number of headers changes from linear to logarithmic in the length of the block chain. (In the current reference protocol, the number is linear.) This verification is correct with high probability.</p>
+<p>With FlyClient, subtree proofs can also be created. Thus it is only necessary for light clients to check the blocks that are later than the most recently verified block index. After that, the verification of the inclusion of a transaction in that block is as in the usual reference protocol <a class="ref" href="#zip-0307">[zip-0307]</a>.</p>
+<p>With a smaller proof size, it can be possible to verify Zcash SPV Proofs in block chain protocols such as Ethereum. Then efficient cross-chain communication and pegs can be possible. Also, with a smaller proof size, clients with limited resources have smaller bandwidth and storage requirements. Examples of these clients are mobile devices and IoT devices.</p>
+</section>
+
+<section id="specification">
+<h2>Specification</h2>
+<p>Let \(B_n\) be a block at height \(n > 0\) in a block chain. The "preceding network upgrade height" \(x\) of \(B_n\) is the last network upgrade activation height in the chain that is less than \(n\). (For this definition, block height \(0\) is the height of a network upgrade activation. The preceding network upgrade height of the genesis block is not defined.)</p>
+<p>The leaves of the MMR at block \(B_n\) are hash commitments to the header data and metadata of each previous block \(B_x, \ldots, B_{n-1}\). The value \(x\) has the definition above.</p>
+<p>We extend the standard MMR so that metadata can move upwards through the tree. For this, as necessary, the metadata of the two children is added together, or the metadata of one specified child is inherited. Thus we can create efficient proofs of selected properties of a range of blocks. For these proofs, it is not necessary to send the full range of blocks or headers.</p>
+
+<section id="tree-node-specification">
+<h3>Tree Node specification</h3>
+<p>Unless an exception is noted, all hashes are BLAKE2b-256 hashes with the personalization field set to <code>'ZcashHistory' || CONSENSUS_BRANCH_ID</code>. <code>CONSENSUS_BRANCH_ID</code> is the 4-byte little-endian encoding of the consensus branch ID for the epoch of the block that contains the commitment <a class="ref" href="#zip-0200">[zip-0200]</a>. That is, each node in the tree commits to the consensus branch that produced it.</p>
+<p>Each MMR node has these fields:</p>
+<ol>
+<li><p><code>hashSubtreeCommitment</code></p>
+<dl>
+<dt>Leaf node</dt>
+<dd>The consensus-defined block hash of the corresponding block.
+<ul>
+<li>This hash is encoded in internal byte order. The BLAKE2b-256 personalization string above does <strong>not</strong> apply to this hash.</li>
+<li>For clarity: in a given consensus branch, <code>hashSubtreeCommitment</code> of leaf \(n-1\) is <em>exactly equal</em> to <code>hashPrevBlock</code> in the header of the block at height \(x+n\). Here, \(x\) is the network upgrade activation height of that consensus branch.</li>
+</ul></dd>
+<dt>Internal or root node</dt>
+<dd><ul>
+<li>Both child nodes are serialized.</li>
+<li><code>hashSubtreeCommitment</code> is the BLAKE2b-256 hash of <code>left_child || right_child</code>.</li>
+<li>For clarity: the BLAKE2b-256 personalization string above applies to this digest.</li>
+</ul></dd>
+</dl>
+<p>This field is serialized as <code>char[32]</code>.</p></li>
+
+<li><p><code>nEarliestTimestamp</code></p>
+<dl>
+<dt>Leaf node</dt>
+<dd>The timestamp of the header.</dd>
+<dt>Internal or root node</dt>
+<dd>The value is inherited from the left child.</dd>
+</dl>
+<p>This field is serialized as <code>nTime</code> (<code>uint32</code>).</p>
+<p>Note: A <code>uint32</code> time value overflows on 2106-02-07. But this field can hold only values that occur in the <code>nTime</code> field of a block header. (This also applies to <code>nLatestTimestamp</code> below.) The type of the <code>nTime</code> field is also <code>uint32</code>.</p></li>
+
+<li><p><code>nLatestTimestamp</code></p>
+<dl>
+<dt>Leaf node</dt>
+<dd>The timestamp of the header.</dd>
+<dt>Internal or root node</dt>
+<dd>The value is inherited from the right child.</dd>
+</dl>
+<p>Note: Because of the timestamp consensus rules, <code>nLatestTimestamp</code> <span class="kw" data-bcp14="may" tabindex="0">can</span> be smaller than <code>nEarliestTimestamp</code> in some subtrees. This <span class="kw" data-bcp14="may" tabindex="0">can</span> occur in subtrees that are smaller than <code>PoWMedianBlockSpan</code> blocks.</p>
+<p>This field is serialized as <code>nTime</code> (<code>uint32</code>).</p></li>
+
+<li><p><code>nEarliestTargetBits</code></p>
+<dl>
+<dt>Leaf node</dt>
+<dd>The <code>nBits</code> field of the header.</dd>
+<dt>Internal or root node</dt>
+<dd>The value is inherited from the left child.</dd>
+</dl>
+<p>This field is serialized as <code>nBits</code> (<code>uint32</code>).</p></li>
+
+<li><p><code>nLatestTargetBits</code></p>
+<dl>
+<dt>Leaf node</dt>
+<dd>The <code>nBits</code> field of the header.</dd>
+<dt>Internal or root node</dt>
+<dd>The value is inherited from the right child.</dd>
+</dl>
+<p>This field is serialized as <code>nBits</code> (<code>uint32</code>).</p></li>
+
+<li><p><code>hashEarliestSaplingRoot</code></p>
+<dl>
+<dt>Leaf node</dt>
+<dd>The value is calculated as <code>hashFinalSaplingRoot</code>, as implemented in Sapling.</dd>
+<dt>Internal or root node</dt>
+<dd>The value is inherited from the left child.</dd>
+</dl>
+<p>This field is serialized as <code>char[32]</code>.</p></li>
+
+<li><p><code>hashLatestSaplingRoot</code></p>
+<dl>
+<dt>Leaf node</dt>
+<dd>The value is calculated as <code>hashFinalSaplingRoot</code>, as implemented in Sapling.</dd>
+<dt>Internal or root node</dt>
+<dd>The value is inherited from the right child.</dd>
+</dl>
+<p>This field is serialized as <code>char[32]</code>.</p></li>
+
+<li><p><code>nSubTreeTotalWork</code></p>
+<dl>
+<dt>Leaf node</dt>
+<dd>The protocol-defined work of the block: \(\mathsf{floor}(2^{256} / (\mathsf{ToTarget}(\mathsf{nBits}) + 1))\) <a class="ref" href="#protocol-workdef">[protocol-workdef]</a>.</dd>
+<dt>Internal or root node</dt>
+<dd>The sum of the <code>nSubTreeTotalWork</code> fields of the two children.
+<p>Here, calculations modulo \(2^{256}\) are acceptable. In other parts of the Zcash ecosystem, there is a similar assumption that the cumulative chain work is a maximum of \(2^{256}\). (This assumption comes from Bitcoin.) On average, the calculated work factors are equal to the computational effort that was necessary to create the corresponding blocks. An aggregate effort of \(2^{256}\) or more is not possible in practice.</p></dd>
+</dl>
+<p>This field is serialized as <code>uint256</code>.</p></li>
+
+<li><p><code>nEarliestHeight</code></p>
+<dl>
+<dt>Leaf node</dt>
+<dd>The block height.</dd>
+<dt>Internal or root node</dt>
+<dd>The value is inherited from the left child.</dd>
+</dl>
+<p>This field is serialized as <code>CompactSize uint</code>.</p></li>
+
+<li><p><code>nLatestHeight</code></p>
+<dl>
+<dt>Leaf node</dt>
+<dd>The block height.</dd>
+<dt>Internal or root node</dt>
+<dd>The value is inherited from the right child.</dd>
+</dl>
+<p>This field is serialized as <code>CompactSize uint</code>.</p></li>
+
+<li><p><code>nSaplingTxCount</code></p>
+<dl>
+<dt>Leaf node</dt>
+<dd>The number of transactions in the leaf block where at least one of <code>vSpendsSapling</code> and <code>vOutputsSapling</code> is not empty.</dd>
+<dt>Internal or root node</dt>
+<dd>The sum of the <code>nSaplingTxCount</code> fields of the two children.</dd>
+</dl>
+<p>This field is serialized as <code>CompactSize uint</code>.</p></li>
+
+<li><p>[NU5 onward] <code>hashEarliestOrchardRoot</code></p>
+<dl>
+<dt>Leaf node</dt>
+<dd>The value is calculated as the note commitment root of the final Orchard treestate. (This is similar to <code>hashEarliestSaplingRoot</code> in Sapling.)</dd>
+<dt>Internal or root node</dt>
+<dd>The value is inherited from the left child.</dd>
+</dl>
+<p>This field is serialized as <code>char[32]</code>.</p></li>
+
+<li><p>[NU5 onward] <code>hashLatestOrchardRoot</code></p>
+<dl>
+<dt>Leaf node</dt>
+<dd>The value is calculated as the note commitment root of the final Orchard treestate. (This is similar to <code>hashLatestSaplingRoot</code> in Sapling.)</dd>
+<dt>Internal or root node</dt>
+<dd>The value is inherited from the right child.</dd>
+</dl>
+<p>This field is serialized as <code>char[32]</code>.</p></li>
+
+<li><p>[NU5 onward] <code>nOrchardTxCount</code></p>
+<dl>
+<dt>Leaf node</dt>
+<dd>The number of transactions in the leaf block where <code>vActionsOrchard</code> is not empty.</dd>
+<dt>Internal or root node</dt>
+<dd>The sum of the <code>nOrchardTxCount</code> fields of the two children.</dd>
+</dl>
+<p>This field is serialized as <code>CompactSize uint</code>.</p></li>
+</ol>
+<p>Before NU5 activation, the fields with the mark "[NU5 onward]" are not included <a class="ref" href="#zip-0252">[zip-0252]</a>.</p>
+<p>The length of a serialized node is between 147 and 171 bytes. (After NU5 activation, the length is between 212 and 244 bytes.) The canonical serialized representation of a node is used each time that child commitments are created for future nodes. Except for the metadata commitments, the construction of the MMR tree is standard.</p>
+<p>After the MMR is generated, we produce <code>hashChainHistoryRoot</code>. We define <code>hashChainHistoryRoot</code> as the BLAKE2b-256 digest of the serialization of the root node.</p>
+</section>
+
+<section id="tree-nodes-and-hashing-pseudocode">
+<h3>Tree nodes and hashing (pseudocode)</h3>
+<pre>def H(msg: bytes, consensusBranchId: bytes) -&gt; bytes:
+    return blake2b256(msg, personalization=b'ZcashHistory' + consensusBranchId)
+
+class ZcashMMRNode():
+    # leaf nodes have no children
+    left_child: Optional[ZcashMMRNode]
+    right_child: Optional[ZcashMMRNode]
+
+    # commitments
+    hashSubtreeCommitment: bytes
+    nEarliestTimestamp: int
+    nLatestTimestamp: int
+    nEarliestTargetBits: int
+    nLatestTargetBits: int
+    hashEarliestSaplingRoot: bytes # left child's Sapling root
+    hashLatestSaplingRoot: bytes # right child's Sapling root
+    nSubTreeTotalWork: int  # total difficulty accumulated within each subtree
+    nEarliestHeight: int
+    nLatestHeight: int
+    nSaplingTxCount: int # number of Sapling transactions in block
+    # NU5 only.
+    hashEarliestOrchardRoot: Optional[bytes] # left child's Orchard root
+    hashLatestOrchardRoot: Optional[bytes] # right child's Orchard root
+    nSaplingTxCount: Optional[int] # number of Orchard transactions in block
+
+    consensusBranchId: bytes
+
+    @classmethod
+    def from_block(Z, block: ZcashBlock) -&gt; ZcashMMRNode:
+        '''Create a leaf node from a block'''
+        return Z(
+            left_child=None,
+            right_child=None,
+            hashSubtreeCommitment=block.header_hash,
+            nEarliestTimestamp=block.timestamp,
+            nLatestTimestamp=block.timestamp,
+            nEarliestTargetBits=block.nBits,
+            nLatestTargetBits=block.nBits,
+            hashEarliestSaplingRoot=block.sapling_root,
+            hashLatestSaplingRoot=block.sapling_root,
+            nSubTreeTotalWork=calculate_work(block.nBits),
+            nEarliestHeight=block.height,
+            nLatestHeight=block.height,
+            nSaplingTxCount=block.sapling_tx_count,
+            hashEarliestOrchardRoot=block.orchard_root,
+            hashLatestOrchardRoot=block.orchard_root,
+            nOrchardTxCount=block.orchard_tx_count,
+            consensusBranchId=block.consensusBranchId)
+
+    def serialize(self) -&gt; bytes:
+        '''serializes a node'''
+        buf = (self.hashSubtreeCommitment
+            + serialize_uint32(self.nEarliestTimestamp)
+            + serialize_uint32(self.nLatestTimestamp)
+            + serialize_uint32(self.nEarliestTargetBits)
+            + serialize_uint32(self.nLatestTargetBits)
+            + hashEarliestSaplingRoot
+            + hashLatestSaplingRoot
+            + serialize_uint256(self.nSubTreeTotalWork)
+            + serialize_compact_uint(self.nEarliestHeight)
+            + serialize_compact_uint(self.nLatestHeight)
+            + serialize_compact_uint(self.nSaplingTxCount))
+        if hashEarliestOrchardRoot is not None:
+            buf += (hashEarliestOrchardRoot
+                + hashLatestOrchardRoot
+                + serialize_compact_uint(self.nOrchardTxCount))
+        return buf
+
+
+def make_parent(
+        left_child: ZcashMMRNode,
+        right_child: ZcashMMRNode) -&gt; ZcashMMRNode:
+    return ZcashMMRNode(
+        left_child=left_child,
+        right_child=right_child,
+        hashSubtreeCommitment=H(left_child.serialize() + right_child.serialize(),
+                                left_child.consensusBranchId),
+        nEarliestTimestamp=left_child.nEarliestTimestamp,
+        nLatestTimestamp=right_child.nLatestTimestamp,
+        nEarliestTargetBits=left_child.nEarliestTargetBits,
+        nLatestTargetBits=right_child.nLatestTargetBits,
+        hashEarliestSaplingRoot=left_child.sapling_root,
+        hashLatestSaplingRoot=right_child.sapling_root,
+        nSubTreeTotalWork=left_child.nSubTreeTotalWork + right_child.nSubTreeTotalWork,
+        nEarliestHeight=left_child.nEarliestHeight,
+        nLatestHeight=right_child.nLatestHeight,
+        nSaplingTxCount=left_child.nSaplingTxCount + right_child.nSaplingTxCount,
+        hashEarliestOrchardRoot=left_child.orchard_root,
+        hashLatestOrchardRoot=right_child.orchard_root,
+        nOrchardTxCount=(left_child.nOrchardTxCount + right_child.nOrchardTxCount
+                         if left_child.nOrchardTxCount is not None and right_child.nOrchardTxCount is not None
+                         else None),
+        consensusBranchId=left_child.consensusBranchId)
+
+def make_root_commitment(root: ZcashMMRNode) -&gt; bytes:
+    '''Makes the root commitment for a blockheader'''
+    return H(root.serialize(), root.consensusBranchId)</pre>
+</section>
+
+<section id="incremental-push-and-pop-pseudocode">
+<h3>Incremental push and pop (pseudocode)</h3>
+<p>For each new block \(B_n\), we append a new MMR leaf node that corresponds to block \(B_{n-1}\). The <code>append</code> operation is in the pseudocode below. (This pseudocode is adapted from <a class="ref" href="#FlyClient">[FlyClient]</a>.)</p>
+<pre>def get_peaks(node: ZcashMMRNode) -&gt; List[ZcashMMRNode]:
+    peaks: List[ZcashMMRNode] = []
+
+    # Get number of leaves.
+    leaves = latest_height - (earliest_height - 1)
+    assert(leaves &gt; 0)
+
+    # Check if the number of leaves is a power of two.
+    if (leaves &amp; (leaves - 1)) == 0:
+        # Tree is full, hence a single peak. This also covers the
+        # case of a single isolated leaf.
+        peaks.append(node)
+    else:
+        # If the number of leaves is not a power of two, then this
+        # node must be internal, and cannot be a peak.
+        peaks.extend(get_peaks(left_child))
+        peaks.extend(get_peaks(right_child))
+
+    return peaks
+
+
+def bag_peaks(peaks: List[ZcashMMRNode]) -&gt; ZcashMMRNode:
+    '''
+    "Bag" a list of peaks, and return the final root
+    '''
+    root = peaks[0]
+    for i in range(1, len(peaks)):
+        root = make_parent(root, peaks[i])
+    return root
+
+
+def append(root: ZcashMMRNode, leaf: ZcashMMRNode) -&gt; ZcashMMRNode:
+    '''Append a leaf to an existing tree, return the new tree root'''
+    # recursively find a list of peaks in the current tree
+    peaks: List[ZcashMMRNode] = get_peaks(root)
+    merged: List[ZcashMMRNode] = []
+
+    # Merge peaks from right to left.
+    # This will produce a list of peaks in reverse order
+    current = leaf
+    for peak in peaks[::-1]:
+        current_leaves = current.latest_height - (current.earliest_height - 1)
+        peak_leaves = peak.latest_height - (peak.earliest_height - 1)
+
+        if current_leaves == peak_leaves:
+            current = make_parent(peak, current)
+        else:
+            merged.append(current)
+            current = peak
+    merged.append(current)
+
+    # finally, bag the merged peaks
+    return bag_peaks(merged[::-1])</pre>
+<p>If a block reorg occurs, we must delete the latest MMR leaf nodes (that is, the rightmost leaf nodes). The number of deleted nodes is a maximum of the reorg length. This operation is \(O(\log(k))\). Here, \(k\) is the number of leaves in the right subtree of the MMR root.</p>
+<pre>def delete(root: ZcashMMRNode) -&gt; ZcashMMRNode:
+    '''
+    Delete the rightmost leaf node from an existing MMR
+    Return the new tree root
+    '''
+
+    n_leaves = root.latest_height - (root.earliest_height - 1)
+    # if there were an odd number of leaves,
+    # simply replace root with left_child
+    if n_leaves &amp; 1:
+        return root.left_child
+
+    # otherwise, we need to re-bag the peaks.
+    else:
+        # first peak
+        peaks = [root.left_child]
+
+        # we do this traversing the right (unbalanced) side of the tree
+        # we keep the left side (balanced subtree or leaf) of each subtree
+        # until we reach a leaf
+        subtree_root = root.right_child
+        while subtree_root.left_child:
+            peaks.push(subtree_root.left_child)
+            subtree_root = subtree_root.right_child
+
+    new_root = bag_peaks(peaks)
+    return new_root</pre>
+</section>
+
+<section id="block-header-semantics-and-consensus-rules">
+<h3>Block header semantics and consensus rules</h3>
+<p>The specification that follows is correct before NU5 activation. For the changes to header fields in NU5, refer to <a class="ref" href="#zip-0244">[zip-0244]</a>.</p>
+<p>The <code>hashFinalSaplingRoot</code> block header field is renamed to <code>hashLightClientRoot</code>. The reason for the new name is the use of this field by light clients. (Before the Sapling network upgrade, the name of this field was <code>hashReserved</code>.) (In NU5, this field is renamed again to <code>hashBlockCommitments</code>, as specified in <a class="ref" href="#zip-0244">[zip-0244]</a>.)</p>
+<p>Before the activation of the network upgrade that includes this ZIP, this existing consensus rule on block headers is enforced <a class="ref" href="#protocol-blockheader">[protocol-blockheader]</a>. (In the rule, the field has its new name.)</p>
+<blockquote>
+<p>[Sapling onward] <code>hashLightClientRoot</code> <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be \(\mathsf{LEBS2OSP}_{256}(\mathsf{rt})\). Here, \(\mathsf{rt}\) is the root of the Sapling note commitment tree for the final Sapling tree state of this block.</p>
+</blockquote>
+<p>In the activation block of this ZIP, <code>hashLightClientRoot</code> <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be set to all zero bytes. This value <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> be interpreted as a root hash.</p>
+<p>In later blocks, <code>hashLightClientRoot</code> <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be set to the value of <code>hashChainHistoryRoot</code>, as specified above.</p>
+<p>The byte format and the version of the block header stay the same with this ZIP.</p>
+</section>
+</section>
+
+<section id="rationale">
+<h2>Rationale</h2>
+
+<section id="tree-nodes">
+<h3>Tree nodes</h3>
+<p>The nodes in the commitment tree are canonical and immutable. It is cheap to generate the nodes. The reason is this: except for <code>nSaplingTxCount</code> and <code>nOrchardTxCount</code>, all metadata is already generated during block construction or checked during block validation, or both. The nodes are relatively compact in memory.</p>
+<p>At the time of the original publication of this ZIP, the chain had approximately 140,000 blocks after Sapling activation. If each of these blocks has a 164-byte commitment, the set of leaf nodes has an additional storage cost of approximately 24 MB. (The storage of intermediate nodes has an additional cost of approximately 24 MB.)</p>
+<p>The structure of the commitment tree is formed by <code>hashSubtreeCommitment</code>. The other metadata commitments were selected for specific purposes. Originally, the variable-length commitments were put at the end, so that it was possible to index most metadata in a node directly. We considered fixed-length commitments here. But we selected variable-length commitments, to decrease by a small amount the memory requirements for the management and the update of the commitment trees.</p>
+<p>The Orchard fields are put at the end, so that the existing uses of the other fields do not become more complex.</p>
+<p>In leaf nodes, some information is repeated. We selected this design so that leaf nodes can be treated the same as internal nodes and root nodes. This applies to all algorithms and to all serializers and deserializers.</p>
+<p>It is easy to identify a leaf node, for two reasons:</p>
+<ul>
+<li>The <code>hashSubtreeCommitment</code> field of a leaf node contains proof of work. (For leaf nodes, this field commits to the block hash.)</li>
+<li>The block range of a leaf node is exactly 1. The block range is calculated as <code>nLatestHeight</code> - (<code>nEarliestHeight</code> - 1).</li>
+</ul>
+<p>Personalized BLAKE2b-256 was selected so that it agrees with the existing Zcash conventions. The consensus branch ID is in the hash personalization string. Thus valid nodes from one consensus branch cannot be used to make false statements about parallel consensus branches.</p>
+
+<section id="flyclient-requirements-and-recommendations">
+<h4>FlyClient Requirements and Recommendations</h4>
+<p>With the commitments in the list below, FlyClient is possible in the variable-difficulty model. Specifically, with these commitments, light clients can reason about the application of the difficulty adjustment algorithm over a range of blocks. These commitments were selected in a discussion with an author of the FlyClient paper.</p>
+<ul>
+<li><code>nEarliestTimestamp</code></li>
+<li><code>nLatestTimestamp</code></li>
+<li><code>nEarliestTargetBits</code></li>
+<li><code>nLatestTargetBits</code></li>
+<li><code>nEarliestHeight</code></li>
+<li><code>nLatestHeight</code></li>
+<li><code>nSubTreeTotalWork</code></li>
+</ul>
+</section>
+
+<section id="non-flyclient-commitments">
+<h4>Non-FlyClient Commitments</h4>
+<p>The additional metadata commitments were selected mainly to increase the security guarantees for light clients. We specified commitments where we saw an obvious security benefit. But other useful metadata that we did not find <span class="kw" data-bcp14="may" tabindex="0">can</span> exist. We are interested in feedback and suggestions from the implementers of the current light client.</p>
+<p>We considered the addition of a commitment to the nullifier vector at each block. We ask light client teams for comments about the usefulness of this commitment. We also ask for comments about the correct serialization and commitment format for the nullifier vector. These comments are for a possible inclusion of the commitment in a future network upgrade.</p>
+<ul>
+<li><code>hashEarliestSaplingRoot</code>
+<ul>
+<li>This field commits to the earliest Sapling root of a range of blocks. With this commitment, light clients can check the consistency of treestate transitions over a range of blocks. It is not necessary for them to calculate the root again from genesis.</li>
+</ul></li>
+<li><code>hashLatestSaplingRoot</code>
+<ul>
+<li>This commitment has the same purpose as <code>hashFinalSaplingRoot</code> in the current Sapling semantics.</li>
+<li>But the MMR tree commits to blocks \(B_x \ldots B_{n-1}\). Thus the latest commitment is to the final treestate of the previous block, and not to the final treestate of the current block.</li>
+<li>Concretely: in the current Sapling semantics, block 500 commits to the final treestate of block 500 in its header. With this ZIP, block 500 commits to all roots up to block 499, but not to the final root of block 500.</li>
+<li>We think that this tradeoff is acceptable. In reorgs, it is already unsafe to use the most recent treestate as a transaction anchor. <span class="kw" data-bcp14="should" tabindex="0">We recommend that</span> clients never use the most recent treestate to create transactions. Thus a delay of one block for the commitment is acceptable.</li>
+</ul></li>
+<li><code>nSaplingTxCount</code>
+<ul>
+<li>This field commits to the number of Sapling transactions in blocks (and in ranges of blocks). Thus a light client <span class="kw" data-bcp14="may" tabindex="0">can</span> reliably know if a malicious server withholds any Sapling transactions.</li>
+<li>Also, with this commitment, light clients do not have to sync header ranges that do not contain Sapling transactions. The primary cost of a light client is the transmission of Equihash solution information in block headers. Thus, with this optimization, the bandwidth requirements of light clients become significantly smaller.</li>
+<li>An earlier draft of this ZIP had a commitment to the number of shielded transactions. This number included Sprout transactions and Sapling transactions. Such a commitment is not useful to light clients that support only Sapling addresses. These light clients cannot see the difference between Sapling transactions that are withheld maliciously and Sprout transactions that are not requested.</li>
+<li>A commitment to the number of Sprout transactions in blocks was not included. The reason is that Sprout addresses are effectively deprecated at this time, and light clients do not support Sprout addresses.</li>
+<li>If a future network upgrade has a new shielded pool, a new commitment to the transactions of that pool is added. This commitment has the same function for future light clients that do not support Sapling addresses.</li>
+</ul></li>
+<li><code>hashEarliestOrchardRoot</code>, <code>hashLatestOrchardRoot</code>, and <code>nOrchardTxCount</code>
+<ul>
+<li>These fields are included for the same reasons as the Sapling fields.</li>
+</ul></li>
+</ul>
+</section>
+</section>
+
+<section id="header-format-change">
+<h3>Header Format Change</h3>
+<p>The primary goal of the original authors was to make the header changes as small as possible. Specifically, they preferred not to introduce changes that can have an effect on mining hardware or embedded software. If the block header format changes, changes are necessary in all parts of the ecosystem. Thus we decided not to add <code>hashChainHistoryRoot</code> to the header as a new field.</p>
+<p>ZIP 301 <a class="ref" href="#zip-0301">[zip-0301]</a> has these rules for miner client software:</p>
+<ul>
+<li><span class="kw" data-bcp14="SHOULD" tabindex="0">It is recommended that</span> the software alerts the user when it receives jobs with block header versions that it does not know about or support.</li>
+<li>The software <span class="kw" data-bcp14="MUST" tabindex="0">must</span> ignore such jobs.</li>
+</ul>
+<p>The only formally defined block header version is 4. Thus, for any change to the header version, changes to miner client software are necessary so that miners can handle new jobs from mining pools. Thus we do not change the block version for this semantic change.</p>
+<p>Block headers do not become ambiguous to interpret because of this. There are two reasons:</p>
+<ul>
+<li>Blocks commit to their block height in their coinbase transaction <a class="ref" href="#bip-0034">[bip-0034]</a>.</li>
+<li>Blocks are never handled in a standalone context. (Transactions are different, because they exist in the mempool outside of blocks.)</li>
+</ul>
+<p>Because <code>hashFinalSaplingRoot</code> is replaced with <code>hashChainHistoryRoot</code>, a theoretical attack is possible. In this attack, a miner constructs a Sapling commitment tree update. The result of this update is the same 32-byte value as the MMR root. We do not think that this attack is realistic, for two reasons:</p>
+<ul>
+<li>The adversary must find a preimage over 32 layers of Pedersen hash.</li>
+<li>Light clients already must update their code to include the consensus branch ID for the Heartwood network upgrade. At the same time, they can change their code so that it does not use the value of this field as the Sapling tree root.</li>
+</ul>
+<p>We also considered the option to put <code>hashChainHistoryRoot</code> in the <code>hashPrevBlock</code> field, because it commits to the full chain history. But we quickly found that, with this option, a very large refactor of the existing code base is necessary. Also, this option has a bad effect on performance. Reorgs in particular are fragile and performance-critical. Also, reorgs depend on backwards iteration over the chain history.</p>
+<p>If a chain is designed from the start, it <span class="kw" data-bcp14="may" tabindex="0">is possible</span> that an efficient implementation can join these commitments. But such a design is clearly not applicable to Zcash as it exists.</p>
+<p>For the genesis block, the calculation of <code>hashChainHistoryRoot</code> is not well defined. The reason is that \(n = 0\) for this block, and there is no block \(B_{n-1}\).</p>
+<p>In some chains, the activation of this ZIP is after genesis. Zcash Mainnet and Testnet are two of these chains. For these chains, if there is no special case, the <code>hashChainHistoryRoot</code> of the activation block commits to the full previous epoch. It is not practical to calculate this commitment all at one time. Thus we specify that <code>hashLightClientRoot</code> is set to all zero bytes for that block instead.</p>
+<p>The hash of the final Sapling note commitment tree root for the activation block is not encoded in that block. But it is committed to one block later, in the <code>hashLatestSaplingRoot</code> field of the MMR root commitment.</p>
+</section>
+</section>
+
+<section id="security-and-privacy-considerations">
+<h2>Security and Privacy Considerations</h2>
+<p>With this ZIP, there is an additional validation cost for new blocks. This validation cost is small. But existing DoS opportunities <span class="kw" data-bcp14="may" tabindex="0">can</span> become worse because of it, especially during abnormal events such as long reorgs. Fortunately, these costs are logarithmic in the number of delete and append operations.</p>
+<p>In the worst case, an adversary with many resources can keep 2 chains of approximately equal length. The adversary can then extend the two chains in alternation. The result is repeated reorgs of increasing length.</p>
+<p>Because of the performance of BLAKE2b, we expect that this validation cost is negligible. But it seems to be good practice to benchmark possible MMR implementations during the implementation process. If the validation cost is higher than expected, there are several possible mitigations. An example is to keep recently seen nodes in memory after a reorg.</p>
+<p>Usually, header commitments have no effect on privacy. But FlyClient has additional security and privacy implications. FlyClient is a motivation for this ZIP. Thus it seems to be good practice to include a short overview. <span class="kw" data-bcp14="should" tabindex="0">We recommend that</span> a more detailed security analysis of FlyClient is done before the design of a FlyClient-based light client ecosystem for Zcash.</p>
+<p>Like all light clients, FlyClient must have a connection to a light client server. That server <span class="kw" data-bcp14="may" tabindex="0">can</span> collect information about client requests. It <span class="kw" data-bcp14="may" tabindex="0">can</span> also use that information in an attempt to deanonymize clients. But FlyClient proofs are non-interactive and publicly verifiable. Thus, after the initial interaction with the server, these proofs can be shared among many light clients.</p>
+<p>FlyClient proofs are probabilistic. If a proof is constructed correctly, the probability that the verifier accepts a dishonest chain commitment is negligible. The security analysis has these assumptions:</p>
+<ul>
+<li>The mining power of the adversary is a maximum of a known fraction of the combined mining power of honest nodes.</li>
+<li>The adversary cannot drop or tamper with messages between the client and full nodes.</li>
+<li>The client is connected to a minimum of one full node.</li>
+<li>The client knows the genesis block.</li>
+</ul>
+<p>Also, the FlyClient paper <a class="ref" href="#FlyClient">[FlyClient]</a> has an analysis of these security properties only for chain models with slowly adjusting difficulty, such as Bitcoin. For chains with rapidly adjusting difficulty (for example, Zcash or Ethereum), this analysis is an open problem in the paper. According to the paper, the security guarantees of the FlyClient protocol are only heuristic in that case.</p>
+<p>But some additional commitments were added in a discussion with an author of the FlyClient paper. With these commitments, light clients can reason about the application of the difficulty adjustment algorithm. Refer to <a href="#flyclient-requirements-and-recommendations">FlyClient Requirements and Recommendations</a>. The academic security literature does not contain an analysis of the use of these fields. If deficiencies are found in a later security analysis, these fields can be updated in a future network upgrade.</p>
+</section>
+
+<section id="deployment">
+<h2>Deployment</h2>
+<p>On the Zcash Mainnet and Testnet, this ZIP is deployed with the Heartwood network upgrade <a class="ref" href="#zip-0250">[zip-0250]</a>.</p>
+<p>At the activation of the NU5 network upgrade <a class="ref" href="#zip-0252">[zip-0252]</a>, additional fields are added for the new Orchard shielded protocol.</p>
+</section>
+
+<section id="additional-reading">
+<h2>Additional Reading</h2>
+<ul class="verbatim">
+<li><a href="https://github.com/mahdiz/flyeth">Flyclient enabled geth fork by FlyClient authors</a></li>
+<li><a href="https://github.com/etclabscore/ECIPs/blob/f37acdbb392e18a61c8a6600ca1c4a2edee5813d/ECLIPs/ECIP-draft_succinct-proofs.md">Draft ECIP-1055: Succinct PoW Using Merkle Mountain Ranges</a></li>
+<li><a href="https://github.com/mimblewimble/grin/tree/master/core/src/core/pmmr">Grin project MMR implementation in Rust</a></li>
+<li><a href="https://github.com/tari-project/tari/tree/development/base_layer/mmr">Tari Project MMR implementation in Rust</a></li>
+<li><a href="https://github.com/BeamMW/beam/blob/master/core/merkle.cpp">Beam Project MMR implementation in C++</a></li>
+<li><a href="https://github.com/mimblewimble/grin/blob/master/doc/mmr.md">Mimblewimble MMR docs</a></li>
+<li><a href="https://github.com/proofchains/python-proofmarshal/blob/master/proofmarshal/mmr.py">MMR Python implementation</a></li>
+<li><a href="https://docs.rs/merklemountainrange/0.0.1/src/merklemountainrange/lib.rs.html">Tari MMR documentation</a></li>
+<li><a href="https://github.com/opentimestamps/opentimestamps-server/blob/master/doc/merkle-mountain-range.md">opentimestamps-server Merkle Mountain Range documentation</a></li>
+</ul>
+</section>
+
+<section id="references" class="verbatim">
+<h2>References</h2>
+<dl class="refs">
+<dt id="BCP14">[BCP14]</dt>
+<dd><a href="https://www.rfc-editor.org/info/bcp14">Information on BCP 14 — "RFC 2119: Key words for use in RFCs to Indicate Requirement Levels" and "RFC 8174: Ambiguity of Uppercase vs Lowercase in RFC 2119 Key Words"</a></dd>
+<dt id="FlyClient">[FlyClient]</dt>
+<dd><a href="https://eprint.iacr.org/2019/226">FlyClient protocol</a></dd>
+<dt id="protocol-blockheader">[protocol-blockheader]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#blockheader">Zcash Protocol Specification, Version 2021.2.16. Section 7.6: Block Header Encoding and Consensus</a></dd>
+<dt id="protocol-workdef">[protocol-workdef]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#workdef">Zcash Protocol Specification, Version 2021.2.16. Section 7.7.5: Definition of Work</a></dd>
+<dt id="zcashBlock">[zcashBlock]</dt>
+<dd><a href="https://github.com/zcash/zcash/blob/master/src/primitives/block.h">Zcash block primitive</a></dd>
+<dt id="mimblewimble">[mimblewimble]</dt>
+<dd><a href="https://github.com/mimblewimble/grin/blob/aedac483f5a116b91a8baf6acffd70e5f980b8cc/core/src/core/pmmr/pmmr.rs">MimbleWimble Grin MMR implementation</a></dd>
+<dt id="bip-0034">[bip-0034]</dt>
+<dd><a href="https://github.com/bitcoin/bips/blob/master/bip-0034.mediawiki">BIP 34: Block v2, Height in Coinbase</a></dd>
+<dt id="zip-0200">[zip-0200]</dt>
+<dd><a href="zip-0200.html">ZIP 200: Network Upgrade Mechanism</a></dd>
+<dt id="zip-0244">[zip-0244]</dt>
+<dd><a href="zip-0244.html">ZIP 244: Transaction Identifier Non-Malleability</a></dd>
+<dt id="zip-0250">[zip-0250]</dt>
+<dd><a href="zip-0250.html">ZIP 250: Deployment of the Heartwood Network Upgrade</a></dd>
+<dt id="zip-0252">[zip-0252]</dt>
+<dd><a href="zip-0252.html">ZIP 252: Deployment of the NU5 Network Upgrade</a></dd>
+<dt id="zip-0301">[zip-0301]</dt>
+<dd><a href="zip-0301.html">ZIP 301: Zcash Stratum Protocol</a></dd>
+<dt id="zip-0307">[zip-0307]</dt>
+<dd><a href="zip-0307.html">ZIP 307: Light Client Protocol for Payment Detection</a></dd>
+</dl>
+</section>
+</main>
+<footer>
+<p>Applied Zcash is a community site. Anyone can propose a change. The <a href="https://github.com/appliedzcash/appliedzcash.com">source</a> is on GitHub.</p>
+<p class="licenses">This page is unofficial. It has the license of its source document: <a href="LICENSES.txt">licenses</a>. Code: <a href="https://github.com/appliedzcash/appliedzcash.com/blob/main/LICENSE">0BSD</a>.</p>
+</footer>
+</body>
+</html>

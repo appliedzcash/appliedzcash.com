@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="ste-source" content="zips/zip-0301.rst@c41951cc43">
+<title>ZIP 301: Zcash Stratum Protocol (STE) | Applied Zcash</title>
+<meta name="description" content="ZIP 301: Zcash Stratum Protocol, in Simplified Technical English. This page is an unofficial version. The source document is the normative text.">
+<link rel="canonical" href="https://appliedzcash.com/zips/zip-0301.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Applied Zcash">
+<meta property="og:title" content="ZIP 301: Zcash Stratum Protocol (STE)">
+<meta property="og:description" content="ZIP 301: Zcash Stratum Protocol, in Simplified Technical English. This page is an unofficial version. The source document is the normative text.">
+<meta property="og:url" content="https://appliedzcash.com/zips/zip-0301.html">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:image" content="https://appliedzcash.com/images/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Applied Zcash: build apps on Zcash">
+<meta name="twitter:image:alt" content="Applied Zcash: build apps on Zcash">
+<meta name="theme-color" content="#f6f4ee" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0f1011" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="../images/mark.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../images/apple-touch-icon.png">
+<link rel="preload" href="../fonts/source-serif-4.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../styles/main.css">
+<script type="module" src="../scripts/site.js"></script>
+</head>
+<body class="ste">
+<a class="skip" href="#main">Go to the content</a>
+<header>
+<a class="site-name" href="../"><svg class="mark" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="1.75" /><circle cx="15.25" cy="15.25" r="2.75" /></svg>Applied Zcash</a>
+<nav><a href="../basics/">Basics</a> <a href="../patterns/">Patterns</a> <a href="../wishlist/">Wishlist</a> <a href="https://github.com/appliedzcash/appliedzcash.com">GitHub</a></nav>
+</header>
+<main id="main">
+<nav aria-label="Breadcrumb">
+<a href="../reference/">Reference</a> / <a href="index.html">ZIPs in Simplified Technical English</a>
+</nav>
+<p class="ste-note">This page is an unofficial Simplified Technical English version of ZIP 301. The <a href="https://zips.z.cash/zip-0301">source ZIP</a> is the normative text. Read the <a href="rules.html">writing rules</a> to understand the marked words.</p>
+
+<h1>ZIP 301: Zcash Stratum Protocol</h1>
+
+<pre>ZIP: 301
+Title: Zcash Stratum Protocol
+Owners: Jack Grigg &lt;thestr4d@gmail.com&gt;
+Credits: 5a1t
+         Daira-Emma Hopwood
+         Marek Palatinus (slush) and colleagues
+         Jelle Bourdeaud'hui (razakal)
+         ocminer
+Status: Active
+Category: Standards / Ecosystem
+Created: 2016-09-23
+License: MIT</pre>
+
+<section id="terminology">
+<h2>Terminology</h2>
+<p>On this page, STE words are in the place of the BCP 14 key words of the source. Refer to the <a href="rules.html#keywords">key word table</a>.</p>
+</section>
+
+<section id="abstract">
+<h2>Abstract</h2>
+<p>This ZIP contains a description of the Zcash variant of the Stratum protocol. Miners use this protocol for communication with mining pool servers.</p>
+</section>
+
+<section id="motivation">
+<h2>Motivation</h2>
+<p>Many existing cryptocurrency pools and miners use the original Stratum protocol <a class="ref" href="#Slushpool-Stratum">[Slushpool-Stratum]</a> <a class="ref" href="#Bitcointalk-Stratum">[Bitcointalk-Stratum]</a> for communication. They use it in situations where it is not necessary for the miner to have any control of what the miner mines. (An example is a miner that is connected to a local <a class="ref" href="#P2Pool">[P2Pool]</a> node.) But the protocol is very specific to Bitcoin. It contains assumptions about the block header format and about the available nonce space <a class="ref" href="#Bitcoin-Block">[Bitcoin-Block]</a>. Because of changes that Zcash made, these assumptions are invalid.</p>
+<p>A formal specification for a Zcash-compatible Stratum-style mining protocol has this result: existing pool operators and miner authors can migrate their frameworks to the Zcash network quickly and easily. They can do this with no ambiguity about interoperability.</p>
+</section>
+
+<section id="specification">
+<h2>Specification</h2>
+<p>The Stratum protocol is an instance of <a class="ref" href="#JSON-RPC-1.0">[JSON-RPC-1.0]</a>. The miner is a JSON-RPC client, and the Stratum server is a JSON-RPC server. To start a session, the miner opens a standard TCP connection to the server. This connection is then used for two-way line-based communication:</p>
+<ul>
+<li>The miner can send requests to the server.</li>
+<li>The server can reply to requests.</li>
+<li>The server can send notifications to the client.</li>
+</ul>
+<p>All communication for a given session occurs through only one connection. This connection is kept open during the full session. If the connection is broken or one of the two parties disconnects, the active session ends. Servers <span class="kw" data-bcp14="MAY" tabindex="0">can</span> support session resuming. The client and the server negotiate this during initial setup (refer to <a href="#session-resuming">Session Resuming</a>).</p>
+<p>Each request or response is a JSON string. An ASCII LF character is the terminator of the string. (In the remaining part of this specification, <code>\n</code> is the notation for this character.) The LF character <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> be in any other position in a request or response. After client and server implementations read an LF character, they <span class="kw" data-bcp14="MAY" tabindex="0">can</span> assume that they received all of the current message.</p>
+<p>As specified in <a class="ref" href="#JSON-RPC-1.0">[JSON-RPC-1.0]</a>, there is no requirement for the <code>id</code> property in requests and responses to be unique. The only requirement is that servers <span class="kw" data-bcp14="MUST" tabindex="0">must</span> set <code>id</code> in their responses equal to the <code>id</code> in the request that they reply to (or to <code>null</code> for notifications). But <span class="kw" data-bcp14="RECOMMENDED" tabindex="0">we recommend that</span> clients use unique ids for their requests, to make their response parsing simpler.</p>
+<p>In the protocol messages that follow, <code>(content)</code> means that <code>content</code> is optional. In the source document and on this page, variable names are in <em>EMPHASIS</em>. All other characters are part of the protocol message.</p>
+
+<section id="error-objects">
+<h3>Error Objects</h3>
+<p>In the <a class="ref" href="#JSON-RPC-1.0">[JSON-RPC-1.0]</a> specification, responses can contain error objects, but the format of these objects is not specified. In the original Stratum protocol, error responses have this format <a class="ref" href="#Slushpool-Stratum">[Slushpool-Stratum]</a>:</p>
+<blockquote class="verbatim">
+<p>{"id": ##, "result": null, "error": [<em>ERROR_CODE</em>, "<em>ERROR_MESSAGE</em>", <em>TRACEBACK</em>]} <code>\n</code></p>
+</blockquote>
+<p>For compatibility, this format is kept. Thus we define an error object as an array:</p>
+<blockquote class="verbatim">
+<p>[<em>ERROR_CODE</em>, "<em>ERROR_MESSAGE</em>", <em>TRACEBACK</em>]</p>
+</blockquote>
+<dl>
+<dt class="verbatim"><code>ERROR_CODE</code> (int)</dt>
+<dd>
+<p>This is the type of error that occurred.</p>
+<p>The error codes have the meanings that are described in <a class="ref" href="#JSON-RPC-2.0">[JSON-RPC-2.0]</a>. These application error codes are defined:</p>
+<ul class="verbatim">
+<li>20 - Other/Unknown</li>
+<li>21 - Job not found (=stale)</li>
+<li>22 - Duplicate share</li>
+<li>23 - Low difficulty share</li>
+<li>24 - Unauthorized worker</li>
+<li>25 - Not subscribed</li>
+</ul>
+</dd>
+<dt class="verbatim"><code>ERROR_MESSAGE</code> (str)</dt>
+<dd>
+<p>A human-readable error message. <span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> the message is only one short sentence.</p>
+</dd>
+<dt class="verbatim"><code>TRACEBACK</code></dt>
+<dd>
+<p>Additional information for the debugging of errors. The format is server-specific.</p>
+<p>Miners <span class="kw" data-bcp14="MAY" tabindex="0">can</span> try to parse the field to show it to the user. <span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> miners render the field as a JSON string as the fallback.</p>
+<p>Servers <span class="kw" data-bcp14="MUST" tabindex="0">must</span> set this to <code>null</code> if they have no additional information.</p>
+</dd>
+</dl>
+<p><span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> miners show a human-readable message to the user. This message can be derived from <code>ERROR_CODE</code>, from <code>ERROR_MESSAGE</code>, or from the two together. A possible example of the use of <code>ERROR_CODE</code> instead of <code>ERROR_MESSAGE</code> is a miner UI that has localization.</p>
+</section>
+
+<section id="protocol-flow">
+<h3>Protocol Flow</h3>
+<ul>
+<li>The client sends <code>mining.subscribe</code> to set up the session.</li>
+<li>The server replies with the session information.</li>
+<li>The client sends <code>mining.authorize</code> for its worker or workers.</li>
+<li>The server replies with the result of authorization.</li>
+<li>The server sends <code>mining.set_target</code>.</li>
+<li>The server sends <code>mining.notify</code> with a new job.</li>
+<li>The client mines on that job.</li>
+<li>The client sends <code>mining.submit</code> for each solution that it finds.</li>
+<li>The server replies to say if the solution was accepted.</li>
+<li>The server sends <code>mining.notify</code> again when there is a new job.</li>
+</ul>
+</section>
+
+<section id="nonce-parts">
+<h3>Nonce Parts</h3>
+<p>In Bitcoin, blocks contain two nonces: the 4-byte block header nonce, and an extra nonce in the coinbase transaction <a class="ref" href="#Bitcoin-Block">[Bitcoin-Block]</a>. In the original Stratum protocol, this extra nonce is split into two parts. The server sets one part. (This part is used to divide the search space among the connected miners.) The miner iterates the other part <a class="ref" href="#Slushpool-Stratum">[Slushpool-Stratum]</a>.</p>
+<p>The nonce in the block header of Zcash is 32 bytes long <a class="ref" href="#protocol-blockheader">[protocol-blockheader]</a>. Thus it can be used for the two purposes at the same time.</p>
+<p>We define two nonce parts:</p>
+<dl>
+<dt class="verbatim"><code>NONCE_1</code></dt>
+<dd>
+<p>The server <span class="kw" data-bcp14="MUST" tabindex="0">must</span> select it such that <code>len(NONCE_1) &lt; 32</code> in bytes.</p>
+</dd>
+<dt class="verbatim"><code>NONCE_2</code></dt>
+<dd>
+<p>The miner <span class="kw" data-bcp14="MUST" tabindex="0">must</span> select it such that <code>len(NONCE_2) = 32 - len(NONCE_1)</code> in bytes.</p>
+<p>In hex, <code>lenHex(NONCE_2) = 64 - lenHex(NONCE_1)</code>, and the two lengths are even.</p>
+</dd>
+</dl>
+<p>The nonce in the block header is the concatenation of <code>NONCE_1</code> and <code>NONCE_2</code> in hex. Thus a miner that uses bignum representations of the nonce <span class="kw" data-bcp14="MUST" tabindex="0">must</span> increment by <code>1 &lt;&lt; len(NONCE_1)</code> to prevent a change to <code>NONCE_1</code>. (The cause is that the encoding of the nonce in the block header is little endian. This is the same as the encoding of the other 32-byte fields <a class="ref" href="#Bitcoin-Block">[Bitcoin-Block]</a> <a class="ref" href="#protocol-blockheader">[protocol-blockheader]</a>.)</p>
+</section>
+
+<section id="session-resuming">
+<h3>Session Resuming</h3>
+<p>Servers that support session resuming set a <code>SESSION_ID</code> in their initial response to show this. Servers <span class="kw" data-bcp14="MAY" tabindex="0">can</span> set <code>SESSION_ID</code> to <code>null</code> to show that they do not support session resuming. Servers that do not set <code>SESSION_ID</code> to <code>null</code> <span class="kw" data-bcp14="MUST" tabindex="0">must</span> cache this information:</p>
+<ul>
+<li>The session ID.</li>
+<li><code>NONCE_1</code></li>
+<li>Any active job IDs.</li>
+</ul>
+<p>Servers <span class="kw" data-bcp14="MAY" tabindex="0">can</span> remove entries from the cache on their own schedule.</p>
+<p>When a miner connects with a previous <code>SESSION_ID</code>:</p>
+<ul>
+<li>If the cache contains the <code>SESSION_ID</code>, the server <span class="kw" data-bcp14="MUST" tabindex="0">must</span> create its initial response from the cached information.</li>
+<li>If the server does not recognize the session, the <code>SESSION_ID</code> in its initial response <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> be equal to the <code>SESSION_ID</code> that the miner supplied.</li>
+</ul>
+<p>When miners resume a session, they <span class="kw" data-bcp14="MUST" tabindex="0">must</span> re-authorize all workers.</p>
+</section>
+
+<section id="methods">
+<h3>Methods</h3>
+
+<section id="mining-subscribe">
+<h4 class="verbatim"><code>mining.subscribe()</code></h4>
+<p>Request:</p>
+<blockquote class="verbatim">
+<p>{"id": 1, "method": "mining.subscribe", "params": ["<em>MINER_USER_AGENT</em>", "<em>SESSION_ID</em>", "<em>CONNECT_HOST</em>", <em>CONNECT_PORT</em>]} <code>\n</code></p>
+</blockquote>
+<dl>
+<dt class="verbatim"><code>MINER_USER_AGENT</code> (str)</dt>
+<dd>
+<p>A free-form string that contains the type and version of the mining software. The recommended syntax is the User Agent format that Zcash nodes use.</p>
+<p>Example: <code>MagicBean/1.0.0</code></p>
+</dd>
+<dt class="verbatim"><code>SESSION_ID</code> (str)</dt>
+<dd>
+<p>The id for a previous session that the miner wants to resume (for example, after a temporary network disconnection). Refer to <a href="#session-resuming">Session Resuming</a>.</p>
+<p>This <span class="kw" data-bcp14="MAY" tabindex="0">can</span> be <code>null</code>, to show that the miner wants to start a new session.</p>
+</dd>
+<dt class="verbatim"><code>CONNECT_HOST</code> (str)</dt>
+<dd>
+<p>The host that the miner connects to (from the server URL).</p>
+<p>Example: <code>pool.example.com</code></p>
+</dd>
+<dt class="verbatim"><code>CONNECT_PORT</code> (int)</dt>
+<dd>
+<p>The port that the miner connects to (from the server URL).</p>
+<p>Example: <code>3337</code></p>
+</dd>
+</dl>
+<p>Response:</p>
+<blockquote class="verbatim">
+<p>{"id": 1, "result": ["<em>SESSION_ID</em>", "<em>NONCE_1</em>"], "error": null} <code>\n</code></p>
+</blockquote>
+<dl>
+<dt class="verbatim"><code>SESSION_ID</code> (str)</dt>
+<dd>
+<p>The session id, for use when a miner resumes a session (refer to <a href="#session-resuming">Session Resuming</a>).</p>
+</dd>
+<dt class="verbatim"><code>NONCE_1</code> (hex)</dt>
+<dd>
+<p>The first part of the block header nonce (refer to <a href="#nonce-parts">Nonce Parts</a>).</p>
+</dd>
+</dl>
+</section>
+
+<section id="mining-authorize">
+<h4 class="verbatim"><code>mining.authorize()</code></h4>
+<p>To submit solutions, a miner <span class="kw" data-bcp14="MUST" tabindex="0">must</span> authorize a worker. A miner <span class="kw" data-bcp14="MAY" tabindex="0">can</span> authorize more than one worker in the same session. This can be for statistical purposes on the specific server that is in use. Details of such purposes are not in the scope of this specification.</p>
+<p>Request:</p>
+<blockquote class="verbatim">
+<p>{"id": 2, "method": "mining.authorize", "params": ["<em>WORKER_NAME</em>", "<em>WORKER_PASSWORD</em>"]} <code>\n</code></p>
+</blockquote>
+<dl>
+<dt class="verbatim"><code>WORKER_NAME</code> (str)</dt>
+<dd>
+<p>The worker name.</p>
+</dd>
+<dt class="verbatim"><code>WORKER_PASSWORD</code> (str)</dt>
+<dd>
+<p>The worker password.</p>
+</dd>
+</dl>
+<p>Response:</p>
+<blockquote class="verbatim">
+<p>{"id": 2, "result": <em>AUTHORIZED</em>, "error": <em>ERROR</em>} <code>\n</code></p>
+</blockquote>
+<dl>
+<dt class="verbatim"><code>AUTHORIZED</code> (bool)</dt>
+<dd>
+<p>This <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be <code>true</code> if authorization succeeded. As specified in <a class="ref" href="#JSON-RPC-1.0">[JSON-RPC-1.0]</a>, it <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be <code>null</code> if there was an error.</p>
+</dd>
+<dt class="verbatim"><code>ERROR</code> (obj)</dt>
+<dd>
+<p>An error object. This <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be <code>null</code> if authorization succeeded.</p>
+<p>If authorization failed, the server <span class="kw" data-bcp14="MUST" tabindex="0">must</span> supply an error object that contains a description of the reason. Refer to <a href="#error-objects">Error Objects</a> for the object format.</p>
+</dd>
+</dl>
+</section>
+
+<section id="mining-set-target">
+<h4 class="verbatim"><code>mining.set_target()</code></h4>
+<p>Server message:</p>
+<blockquote class="verbatim">
+<p>{"id": null, "method": "mining.set_target", "params": ["<em>TARGET</em>"]} <code>\n</code></p>
+</blockquote>
+<dl>
+<dt class="verbatim"><code>TARGET</code> (hex)</dt>
+<dd>
+<p>The server target for the next received job and all later jobs (until the next time that this message is sent). The miner compares proposed block hashes with this target as a 256-bit big-endian integer. Valid blocks <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> have hashes greater than (above) the current target (in accordance with the Zcash network consensus rules <a class="ref" href="#protocol-difficulty">[protocol-difficulty]</a>).</p>
+<p><span class="kw" data-bcp14="SHOULD NOT" tabindex="0">We recommend that</span> miners do not submit work above this target. <span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> miners validate their solutions before submission. (The purpose is to prevent both unnecessary network traffic and wasted miner time.)</p>
+<p>Servers <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> accept submissions above this target for jobs that are sent after this message. Servers <span class="kw" data-bcp14="MAY" tabindex="0">can</span> accept submissions above this target for jobs that are sent before this message, but they <span class="kw" data-bcp14="MUST" tabindex="0">must</span> check them against the previous target.</p>
+</dd>
+</dl>
+<p>When miners show the current target in the UI to users, they <span class="kw" data-bcp14="MAY" tabindex="0">can</span> convert the target to an integer difficulty as used in Bitcoin miners. When miners do this conversion, <span class="kw" data-bcp14="SHOULD" tabindex="0">we recommend that</span> they use <code>powLimit</code> (as defined in <code>src/chainparams.cpp</code>) as the basis for conversion.</p>
+</section>
+
+<section id="mining-notify">
+<h4 class="verbatim"><code>mining.notify()</code></h4>
+<p>Server message:</p>
+<blockquote class="verbatim">
+<p>{"id": null, "method": "mining.notify", "params": ["<em>JOB_ID</em>", "<em>VERSION</em>", "<em>PREVHASH</em>", "<em>MERKLEROOT</em>", "<em>RESERVED</em>", "<em>TIME</em>", "<em>BITS</em>", <em>CLEAN_JOBS</em>]} <code>\n</code></p>
+</blockquote>
+<dl>
+<dt class="verbatim"><code>JOB_ID</code> (str)</dt>
+<dd>
+<p>The id of this job.</p>
+</dd>
+<dt class="verbatim"><code>VERSION</code> (hex)</dt>
+<dd>
+<p>The block header version, encoded as in a block header (little-endian <code>int32_t</code>).</p>
+<p>This value is used as a switch for the later parameters. At the time of writing, the only defined block header version is 4. <span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> miners alert the user when they receive jobs that contain block header versions that they do not know about or support. Miners <span class="kw" data-bcp14="MUST" tabindex="0">must</span> ignore such jobs.</p>
+<p>Example: <code>04000000</code></p>
+</dd>
+</dl>
+<p>These parameters are valid only for <code>VERSION == "04000000"</code>:</p>
+<dl>
+<dt class="verbatim"><code>PREVHASH</code> (hex)</dt>
+<dd>
+<p>The 32-byte hash of the previous block, encoded as in a block header.</p>
+</dd>
+<dt class="verbatim"><code>MERKLEROOT</code> (hex)</dt>
+<dd>
+<p>The 32-byte Merkle root of the transactions in this block, encoded as in a block header.</p>
+</dd>
+<dt class="verbatim"><code>RESERVED</code> (hex)</dt>
+<dd>
+<p>A 32-byte reserved field, encoded as in a block header. By convention, the value is zero (in hex, <code>0000000000000000000000000000000000000000000000000000000000000000</code>).</p>
+</dd>
+<dt class="verbatim"><code>TIME</code> (hex)</dt>
+<dd>
+<p>The block time that the server suggests, encoded as in a block header.</p>
+</dd>
+<dt class="verbatim"><code>BITS</code> (hex)</dt>
+<dd>
+<p>The current network difficulty target in compact format, encoded as in a block header.</p>
+</dd>
+<dt class="verbatim"><code>CLEAN_JOBS</code> (bool)</dt>
+<dd>
+<p>If true, a new block arrived. <span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> the miner abandons all previous jobs.</p>
+</dd>
+</dl>
+</section>
+
+<section id="mining-submit">
+<h4 class="verbatim"><code>mining.submit()</code></h4>
+<p>Request:</p>
+<blockquote class="verbatim">
+<p>{"id": 4, "method": "mining.submit", "params": ["<em>WORKER_NAME</em>", "<em>JOB_ID</em>", "<em>TIME</em>", "<em>NONCE_2</em>", "<em>EQUIHASH_SOLUTION</em>"]} <code>\n</code></p>
+</blockquote>
+<dl>
+<dt class="verbatim"><code>WORKER_NAME</code> (str)</dt>
+<dd>
+<p>A previously-authenticated worker name.</p>
+<p>Servers <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> accept submissions from unauthenticated workers.</p>
+</dd>
+<dt class="verbatim"><code>JOB_ID</code> (str)</dt>
+<dd>
+<p>The id of the job that this submission is for.</p>
+<p>Miners <span class="kw" data-bcp14="MAY" tabindex="0">can</span> make more than one submission for one job id.</p>
+</dd>
+<dt class="verbatim"><code>TIME</code> (hex)</dt>
+<dd>
+<p>The block time that is used in the submission, encoded as in a block header.</p>
+<p>The server <span class="kw" data-bcp14="MAY" tabindex="0">can</span> enforce that this value is unchanged.</p>
+</dd>
+<dt class="verbatim"><code>NONCE_2</code> (hex)</dt>
+<dd>
+<p>The second part of the block header nonce (refer to <a href="#nonce-parts">Nonce Parts</a>).</p>
+</dd>
+<dt class="verbatim"><code>EQUIHASH_SOLUTION</code> (hex)</dt>
+<dd>
+<p>The Equihash solution, encoded as in a block header (this includes the compactSize at the start in canonical form <a class="ref" href="#Bitcoin-CompactSize">[Bitcoin-CompactSize]</a>).</p>
+</dd>
+</dl>
+<p>Result:</p>
+<blockquote class="verbatim">
+<p>{"id": 4, "result": <em>ACCEPTED</em>, "error": <em>ERROR</em>} <code>\n</code></p>
+</blockquote>
+<dl>
+<dt class="verbatim"><code>ACCEPTED</code> (bool)</dt>
+<dd>
+<p>This <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be <code>true</code> if the submission was accepted. As specified in <a class="ref" href="#JSON-RPC-1.0">[JSON-RPC-1.0]</a>, it <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be <code>null</code> if there was an error.</p>
+</dd>
+<dt class="verbatim"><code>ERROR</code> (obj)</dt>
+<dd>
+<p>An error object. As specified in <a class="ref" href="#JSON-RPC-1.0">[JSON-RPC-1.0]</a>, this <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be <code>null</code> if the submission was accepted without error.</p>
+<p>If the submission was not accepted, the server <span class="kw" data-bcp14="MUST" tabindex="0">must</span> supply an error object that contains a description of the reason for this. Refer to <a href="#error-objects">Error Objects</a> for the object format.</p>
+</dd>
+</dl>
+</section>
+
+<section id="client-reconnect">
+<h4 class="verbatim"><code>client.reconnect()</code></h4>
+<p>Server message:</p>
+<blockquote class="verbatim">
+<p>{"id": null, "method": "client.reconnect", "params": [("<em>HOST</em>", <em>PORT</em>, <em>WAIT_TIME</em>)]} <code>\n</code></p>
+</blockquote>
+<dl>
+<dt class="verbatim"><code>HOST</code> (str)</dt>
+<dd>
+<p>The host to reconnect to.</p>
+<p>Example: <code>pool.example.com</code></p>
+</dd>
+<dt class="verbatim"><code>PORT</code> (int)</dt>
+<dd>
+<p>The port to reconnect to.</p>
+<p>Example: <code>3337</code></p>
+</dd>
+<dt class="verbatim"><code>WAIT_TIME</code> (int)</dt>
+<dd>
+<p>A time in seconds. <span class="kw" data-bcp14="should" tabindex="0">We recommend that</span> the miner waits for this time before it reconnects.</p>
+</dd>
+</dl>
+<p>If <code>client.reconnect</code> is sent with an empty parameter array, <span class="kw" data-bcp14="SHOULD" tabindex="0">we recommend that</span> the miner reconnects to the same host and port as its current connection.</p>
+</section>
+
+<section id="mining-suggest-target">
+<h4 class="verbatim"><code>mining.suggest_target()</code></h4>
+<p>Request (optional):</p>
+<blockquote class="verbatim">
+<p>{"id": 3, "method": "mining.suggest_target", "params": ["<em>TARGET</em>"]} <code>\n</code></p>
+</blockquote>
+<dl>
+<dt class="verbatim"><code>TARGET</code> (hex)</dt>
+<dd>
+<p>The target that the miner suggests for the next received job and all later jobs (until the next time that this message is sent).</p>
+</dd>
+</dl>
+<p><span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> the server replies with <code>mining.set_target</code>. The server <span class="kw" data-bcp14="MAY" tabindex="0">can</span> set the result id equal to the request id.</p>
+</section>
+</section>
+</section>
+
+<section id="rationale">
+<h2>Rationale</h2>
+<p>Why does <code>mining.subscribe</code> include the host and port?</p>
+<ul>
+<li>It has the same use cases as the <code>Host:</code> header in HTTP. Specifically, virtual hosting is possible with it. In virtual hosting, virtual pools or private URLs can be used for DDoS protection, but they are aggregated on Stratum server backends. As with HTTP, the server cannot trust the host string.</li>
+<li>The port is included separately, to be parallel to the <code>client.reconnect</code> method. The host and the port are extracted from the server URL that the miner connects to (for example, <code>stratum+tcp://pool.example.com:3337</code>).</li>
+</ul>
+<p>Why use the 256-bit target instead of a numerical difficulty?</p>
+<ul>
+<li>There is no protocol ambiguity with a target. A server can select a specific target (by any algorithm), and enforce it cleanly on submitted jobs.
+<ul>
+<li>Miners <span class="kw" data-bcp14="must" tabindex="0">must</span> convert a numerical difficulty into a target. This conversion has these results:
+<ul>
+<li>Unnecessary complexity.</li>
+<li>A loss of precision.</li>
+<li>Ambiguity about the conversion and about the validity of the submissions that result.</li>
+</ul>
+</li>
+</ul>
+</li>
+<li>The minimum numerical difficulty in the Stratum protocol of Bitcoin is 1. This value corresponds to <code>powLimit</code>. Thus it is more difficult to test miners and servers. Difficulties that are lower than the minimum are possible with a target.</li>
+</ul>
+<p>Is a 256-bit target a waste of bandwidth?</p>
+<ul>
+<li>Usually, the target is not set as frequently as solutions are submitted. Thus any effect is minimal.</li>
+<li>Equihash, the proof-of-work of Zcash, is much slower than the proof-of-work of Bitcoin. Thus any latency from the size of the target is minimal compared to the overall solver time.</li>
+<li>For the current Equihash parameters (200/9), the Equihash solution is the largest part of the bandwidth usage.</li>
+</ul>
+<p>Why does <code>mining.submit</code> include <code>WORKER_NAME</code>?</p>
+<ul>
+<li><code>WORKER_NAME</code> is included here only for statistical purposes (such as the monitoring of performance, of downtime, or of the two together). <code>JOB_ID</code> is used to pair server-stored jobs with submissions.</li>
+</ul>
+</section>
+
+<section id="reference-implementation">
+<h2>Reference Implementation</h2>
+<ul>
+<li class="verbatim"><a href="https://github.com/str4d/zcash/tree/standalone-miner">str4d's standalone miner</a></li>
+</ul>
+</section>
+
+<section id="acknowledgements">
+<h2>Acknowledgements</h2>
+<p>Thanks to:</p>
+<ul>
+<li>5a1t for the initial brainstorming session.</li>
+<li>Daira-Emma Hopwood for hir input on API selection and design.</li>
+<li>Marek Palatinus (slush) and his colleagues for their refinements and suggestions, and for robust discussion.</li>
+<li>Jelle Bourdeaud'hui (razakal) and ocminer for their help to do tests and to find implementation bugs in the specification.</li>
+</ul>
+</section>
+
+<section id="references" class="verbatim">
+<h2>References</h2>
+<dl class="refs">
+<dt id="BCP14">[BCP14]</dt>
+<dd><a href="https://www.rfc-editor.org/info/bcp14">Information on BCP 14 — "RFC 2119: Key words for use in RFCs to Indicate Requirement Levels" and "RFC 8174: Ambiguity of Uppercase vs Lowercase in RFC 2119 Key Words"</a></dd>
+<dt id="protocol-blockheader">[protocol-blockheader]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#blockheader">Zcash Protocol Specification, Version 2020.1.15. Section 7.3: Block Headers</a></dd>
+<dt id="protocol-difficulty">[protocol-difficulty]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#difficulty">Zcash Protocol Specification, Version 2020.1.15. Section 7.6.2: Difficulty filter</a></dd>
+<dt id="Slushpool-Stratum">[Slushpool-Stratum]</dt>
+<dd><a href="https://slushpool.com/help/stratum-protocol/">Stratum Mining Protocol. Slush Pool</a></dd>
+<dt id="Bitcointalk-Stratum">[Bitcointalk-Stratum]</dt>
+<dd><a href="https://bitcointalk.org/index.php?topic=557866.0">Stratum protocol documentation. Bitcoin Forum</a></dd>
+<dt id="P2Pool">[P2Pool]</dt>
+<dd><a href="https://en.bitcoin.it/wiki/P2Pool">P2Pool. Bitcoin Wiki</a></dd>
+<dt id="Bitcoin-Block">[Bitcoin-Block]</dt>
+<dd><a href="https://developer.bitcoin.org/reference/block_chain.html#block-headers">Block Headers - Bitcoin Developer Reference.</a></dd>
+<dt id="Bitcoin-CompactSize">[Bitcoin-CompactSize]</dt>
+<dd><a href="https://en.bitcoin.it/wiki/Protocol_documentation#Variable_length_integer">Variable length integer. Bitcoin Wiki</a></dd>
+<dt id="JSON-RPC-1.0">[JSON-RPC-1.0]</dt>
+<dd><a href="https://www.jsonrpc.org/specification_v1">JSON-RPC 1.0 Specification (2005).</a></dd>
+<dt id="JSON-RPC-2.0">[JSON-RPC-2.0]</dt>
+<dd><a href="https://www.jsonrpc.org/specification">JSON-RPC 2.0 Specification. The JSON-RPC Working Group.</a></dd>
+</dl>
+</section>
+</main>
+<footer>
+<p>Applied Zcash is a community site. Anyone can propose a change. The <a href="https://github.com/appliedzcash/appliedzcash.com">source</a> is on GitHub.</p>
+<p class="licenses">This page is unofficial. It has the license of its source document: <a href="LICENSES.txt">licenses</a>. Code: <a href="https://github.com/appliedzcash/appliedzcash.com/blob/main/LICENSE">0BSD</a>.</p>
+</footer>
+</body>
+</html>

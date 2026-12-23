@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="ste-source" content="zips/zip-1002.rst@c41951cc43">
+<title>ZIP 1002: Opt-in Donation Feature (STE) | Applied Zcash</title>
+<meta name="description" content="ZIP 1002: Opt-in Donation Feature, in Simplified Technical English. This page is an unofficial version. The source document is the normative text.">
+<link rel="canonical" href="https://appliedzcash.com/zips/zip-1002.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Applied Zcash">
+<meta property="og:title" content="ZIP 1002: Opt-in Donation Feature (STE)">
+<meta property="og:description" content="ZIP 1002: Opt-in Donation Feature, in Simplified Technical English. This page is an unofficial version. The source document is the normative text.">
+<meta property="og:url" content="https://appliedzcash.com/zips/zip-1002.html">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:image" content="https://appliedzcash.com/images/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Applied Zcash: build apps on Zcash">
+<meta name="twitter:image:alt" content="Applied Zcash: build apps on Zcash">
+<meta name="theme-color" content="#f6f4ee" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0f1011" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="../images/mark.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../images/apple-touch-icon.png">
+<link rel="preload" href="../fonts/source-serif-4.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../styles/main.css">
+<script type="module" src="../scripts/site.js"></script>
+</head>
+<body class="ste">
+<a class="skip" href="#main">Go to the content</a>
+<header>
+<a class="site-name" href="../"><svg class="mark" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="1.75" /><circle cx="15.25" cy="15.25" r="2.75" /></svg>Applied Zcash</a>
+<nav><a href="../basics/">Basics</a> <a href="../patterns/">Patterns</a> <a href="../wishlist/">Wishlist</a> <a href="https://github.com/appliedzcash/appliedzcash.com">GitHub</a></nav>
+</header>
+<main id="main">
+<nav aria-label="Breadcrumb">
+<a href="../reference/">Reference</a> / <a href="index.html">ZIPs in Simplified Technical English</a>
+</nav>
+<p class="ste-note">This page is an unofficial Simplified Technical English version of ZIP 1002. The <a href="https://zips.z.cash/zip-1002">source ZIP</a> is the normative text. Read the <a href="rules.html">writing rules</a> to understand the marked words.</p>
+
+<h1>ZIP 1002: Opt-in Donation Feature</h1>
+
+<pre>ZIP: 1002
+Title: Opt-in Donation Feature
+Owners: mistfpga (zcash forums) &lt;steve@mistfpga.net&gt;
+Status: Obsolete
+Category: Consensus Process
+Created: 2019-07-17
+License: CC BY-SA 4.0 &lt;https://creativecommons.org/licenses/by-sa/4.0/&gt;
+Discussions-To: &lt;https://forum.zcashcommunity.com/t/zip-proposal-a-genuine-opt-in-protocol-level-development-donation-option/33846&gt;</pre>
+
+<section id="terminology">
+<h2>Terminology</h2>
+<p>On this page, STE words are in the place of the BCP 14 key words of the source. Refer to the <a href="rules.html#keywords">key word table</a>.</p>
+<p>This ZIP contains these definitions of terms:</p>
+<dl>
+<dt>Signalling</dt>
+<dd>
+<p>Signalling is the expression of a voice through the mechanism that is implemented or requested for that decision. In this ZIP, signalling is mainly about what to do with funds. Examples of the sources of a signal can be:</p>
+<ul>
+<li>miners</li>
+<li>a straw poll</li>
+<li>the coinbase</li>
+<li>proof of value</li>
+<li>an internet poll</li>
+<li>other mechanisms.</li>
+</ul>
+</dd>
+<dt>Mining software</dt>
+<dd>
+<p>In this ZIP, mining software is one of these:</p>
+<ul>
+<li>pool software</li>
+<li>local mining software</li>
+<li>staking software.</li>
+</ul>
+</dd>
+<dt>Custodial services</dt>
+<dd>A custodial service is any service where one party controls the private keys of a different party. Mining pools and online wallets are examples.</dd>
+<dt>Mining</dt>
+<dd>Mining is the processing of transactions. Thus mining includes proof of stake, if Zcash changes to proof of stake.</dd>
+<dt>User</dt>
+<dd>A user is any person who uses ZEC, or a different coin where this ZIP is adopted.</dd>
+<dt>Rewards and distribution</dt>
+<dd>Mining coins that are transferred through fees are rewards (infinite). Coins that are generated through block generation are distribution (finite).</dd>
+<dt>Opt-in and opt-out</dt>
+<dd>In the context of this ZIP, to opt out is a purely selfish act. The persons who opt out do not burn the coins, and thus do not give value to all persons. They keep the coins.</dd>
+<dt>Burning coins</dt>
+<dd>To burn coins is to take them out of circulation forever, on purpose, at the level of protocol block distribution.</dd>
+<dt>Initial promise</dt>
+<dd>The initial promise is the complete honour of the distribution of all rewards to the miner. This phrase is not neutral. The author accepts that.</dd>
+<dt>Transaction sender</dt>
+<dd>
+<p>A transaction sender is any person who sends a transaction across the Zcash network. The transaction can be one of these types:</p>
+<ul>
+<li>t-t</li>
+<li>z-z</li>
+<li>t-z</li>
+<li>z-t.</li>
+</ul>
+</dd>
+<dt>Fee</dt>
+<dd>The fee is the conventional transaction fee that a sender puts on a transaction. The sender puts the fee on the transaction to get the transaction into a block. The miner of that block collects the fee.</dd>
+<dt>Transaction donation</dt>
+<dd>A transaction donation is an optional signalling string. With this string, a payment to the coinbase donations is created.</dd>
+<dt>Block Reward</dt>
+<dd>The block reward is the block distribution plus the mining fees.</dd>
+<dt>Spirit</dt>
+<dd>The spirit is the intended outcome of this ZIP. <a class="ref" href="#spirit">[spirit]</a></dd>
+</dl>
+<p class="note" id="spirit">[spirit] A contradiction between the spirit and a different part of this ZIP can occur, and it can be necessary to solve it. If that contradiction is not solved, the spirit is assumed to have priority over all.</p>
+</section>
+
+<section id="out-of-scope-for-this-proposal">
+<h2>Out of Scope for this Proposal</h2>
+<p>Governance, that is, how decisions are made, is out of scope. This ZIP is not for use as a form of governance. It is a protocol-level opt-in to support the development of the Zcash network (like the Founders’ Reward, but with opt-out).</p>
+<p>Signalling is out of scope. Much of this ZIP depends on the ability to signal intent in some way. But this ZIP does not contain a signalling mechanism. This ZIP is designed for use with different forms of signalling, or possibly with no signalling.</p>
+</section>
+
+<section id="abstract">
+<h2>Abstract</h2>
+<p>The spirit of this ZIP is:</p>
+<ul>
+<li>
+<p>To let a user give continual funding to one of these, <span class="kw" data-bcp14="should" tabindex="0">if</span> the user selects to do so:</p>
+<ul>
+<li>the Electric Coin Company</li>
+<li>the Zcash Foundation</li>
+<li>a combination of these.</li>
+</ul>
+</li>
+<li>To add a genuine opt-in feature. The user makes the choice to use this feature.</li>
+</ul>
+</section>
+
+<section id="motivation">
+<h2>Motivation</h2>
+<p>Technology changes, and it changes quickly. In 10 years or 20 years, it <span class="kw" data-bcp14="may" tabindex="0">can</span> be easy to break what works now. In 50 years, this is certainly true.</p>
+<p>To help make sure that ZEC can stay current with these changes, now and in 50 or 500 years, continual funding is necessary. This funding is for research into new technology, and for the financial stability that is necessary to attract new talent.</p>
+<p>The only source of indefinite wealth transfer is transaction fees or donations. This ZIP is specifically about voluntary donations (including donations through mining fees).</p>
+</section>
+
+<section id="requirements">
+<h2>Requirements</h2>
+<ul>
+<li>An additional opt-in mechanism that is built into the protocol. This is also a condition of the Zcash Foundation. <a class="ref" href="#foundation">[foundation]</a></li>
+<li>Give an alternative to a redistribution of the current block distribution structure or of the emission curve.</li>
+<li>The recipients of the funding under this ZIP are the Electric Coin Company, the Zcash Foundation, or both. The funding that they get under this ZIP <span class="kw" data-bcp14="MUST" tabindex="0">must</span> only be used to fund ZEC development for all the time that they get it.</li>
+<li>Give a strong indication to the community and to users that they are free to decide what they do with their coins and donations.</li>
+<li>Build the addresses into the node codebase, so that wallet implementations or pool software do not have to keep a record of donation addresses.</li>
+<li>Prevent users from sending donations to old addresses.</li>
+<li>Make it easier for pools to add support. Make it easier for pools to prove that they really donate the percentage that they say.</li>
+<li>Users <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> be forced to signal.</li>
+</ul>
+<div class="note" id="foundation">
+<p>[foundation] The Zcash Foundation stated that it supports only the proposals that agree with these conditions. (Later, the Foundation made this statement clearer in <a class="ref" href="#zfnd-guidance">[zfnd-guidance]</a>.)</p>
+<ol type="a">
+<li>The proposal does not depend on the Foundation as a single gatekeeper of funds.</li>
+<li>The proposal does not change the upper limit of the ZEC supply.</li>
+<li>The proposal has an opt-in mechanism of some type for the choice to pay out funds (from miners, users, or both).</li>
+</ol>
+</div>
+</section>
+
+<section id="specification">
+<h2>Specification</h2>
+<ul>
+<li>By default, the initial promise, as defined above, <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be enforced by this ZIP.</li>
+<li>By default, the official implementation <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be counted as initial promise.</li>
+<li>When a pool is used, the absence of a signal <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be counted as the signal of the pool.</li>
+<li>Security <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> be decreased.</li>
+<li>This ZIP <span class="kw" data-bcp14="MAY" tabindex="0">can</span> be set to opt-in through a flag that the user sets.</li>
+<li>This ZIP <span class="kw" data-bcp14="MUST" tabindex="0">must</span> contain donation addresses in the coinbase, similar to the current FR.</li>
+<li>When the sender sends transactions, the sender <span class="kw" data-bcp14="MAY" tabindex="0">can</span> signal the donation.</li>
+<li>The default signal of the transaction processor for a transaction <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> be overridden by a signal from the transaction sender.</li>
+<li>A transaction sender <span class="kw" data-bcp14="MAY" tabindex="0">can</span> select to include separate donation fees. The transaction processor <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> override these donation fees, if this is used or not.</li>
+</ul>
+<p class="note">Editor's note: This ZIP is published as a ZIP for discussion, and for the sentiment collection process of the Zcash Foundation. The ZIP is published although the specification above has significant problems with lack of clarity.</p>
+</section>
+
+<section id="raised-objections-and-issues-so-far">
+<h2>Raised objections and issues so far</h2>
+<ul>
+<li>With this ZIP, the protocol is more complex. This complexity is not technically necessary, and it is usually a bad idea.</li>
+<li>With this ZIP, there is nothing new that users cannot already do manually under the current protocol. But users cannot do it to the same extent.</li>
+<li>Block sizes: this ZIP <span class="kw" data-bcp14="may" tabindex="0">can</span> have an effect on the motivation to increase block sizes, <span class="kw" data-bcp14="should" tabindex="0">if</span> that becomes necessary.</li>
+<li>What happens with signalling from shielded addresses to donations at taddresses?</li>
+<li>When Zcash changes to z addresses only, how will the transparency of donations be proven?</li>
+<li>ZEC is designed to have no high transaction fees and no secondary market for transaction fees. <em>Is this a core principle?</em></li>
+<li>A similar goal is possible without the initial promise, with only a burn. mistfpga: I do not like to take coins out of circulation intentionally. It is an attempt to avoid that.</li>
+<li>Further note: If burn <span class="kw" data-bcp14="must" tabindex="0">must</span> be an option, I want to use an option similar to the "rolling burn" option. <span class="note">Editor's note: The "rolling burn" option is not defined. The intention was to write a different ZIP to define it, but that ZIP was not written.</span></li>
+</ul>
+</section>
+
+<section id="implications-to-other-users">
+<h2>Implications to other users</h2>
+<ul>
+<li>It will be necessary to consider wallet development. We hope that the requirements will decrease this effect after the first change.</li>
+<li>
+<p>If the Electric Coin Company, the Zcash Foundation, or both close down, what will be the result for the donations? The possible answers are:</p>
+<ul>
+<li>The donations go into the mining fee.</li>
+<li>The donations are burnt.</li>
+<li>The donations are sent as change to the original sender.</li>
+<li>The donations are distributed through some other mechanism.</li>
+</ul>
+</li>
+</ul>
+</section>
+
+<section id="technical-implementation">
+<h2>Technical implementation</h2>
+<p>These items are already implemented in some form:</p>
+<ul>
+<li>Some wallets already implement optional fees.</li>
+<li>Miners already cannot override optional fees.</li>
+<li>Hardcoded donation addresses are already built into the protocol. Thus the work to change them to the signalling addresses <span class="kw" data-bcp14="should" tabindex="0">is probably</span> small.</li>
+<li>Pools and implementations already cannot change the hardcoded donation address.</li>
+<li>Signalling can be handled at the pool level.</li>
+<li>Pools already add their own addresses to the coinbase, including donations.</li>
+</ul>
+</section>
+
+<section id="references" class="verbatim">
+<h2>References</h2>
+<dl class="refs">
+<dt id="BCP14">[BCP14]</dt>
+<dd><a href="https://www.rfc-editor.org/info/bcp14">Information on BCP 14 — "RFC 2119: Key words for use in RFCs to Indicate Requirement Levels" and "RFC 8174: Ambiguity of Uppercase vs Lowercase in RFC 2119 Key Words"</a></dd>
+<dt id="zfnd-guidance">[zfnd-guidance]</dt>
+<dd><a href="https://www.zfnd.org/blog/dev-fund-guidance-and-timeline/">Zcash Foundation Guidance on Dev Fund Proposals. Zcash Foundation blog, August 6, 2019.</a></dd>
+</dl>
+</section>
+</main>
+<footer>
+<p>Applied Zcash is a community site. Anyone can propose a change. The <a href="https://github.com/appliedzcash/appliedzcash.com">source</a> is on GitHub.</p>
+<p class="licenses">This page is unofficial. It has the license of its source document: <a href="LICENSES.txt">licenses</a>. Code: <a href="https://github.com/appliedzcash/appliedzcash.com/blob/main/LICENSE">0BSD</a>.</p>
+</footer>
+</body>
+</html>

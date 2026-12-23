@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="ste-source" content="protocol/protocol.tex@c41951cc43">
+<title>Zcash Protocol Specification, 1. Introduction (STE) | Applied Zcash</title>
+<meta name="description" content="Zcash Protocol Specification, 1. Introduction, in Simplified Technical English. This page is an unofficial version. The source document is the normative text.">
+<link rel="canonical" href="https://appliedzcash.com/zips/protocol/introduction.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Applied Zcash">
+<meta property="og:title" content="Zcash Protocol Specification, 1. Introduction (STE)">
+<meta property="og:description" content="Zcash Protocol Specification, 1. Introduction, in Simplified Technical English. This page is an unofficial version. The source document is the normative text.">
+<meta property="og:url" content="https://appliedzcash.com/zips/protocol/introduction.html">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:image" content="https://appliedzcash.com/images/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Applied Zcash: build apps on Zcash">
+<meta name="twitter:image:alt" content="Applied Zcash: build apps on Zcash">
+<meta name="theme-color" content="#f6f4ee" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0f1011" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="../../images/mark.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../../images/apple-touch-icon.png">
+<script defer src="../context.js"></script>
+<link rel="preload" href="../../fonts/source-serif-4.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../styles/main.css">
+<script type="module" src="../../scripts/site.js"></script>
+</head>
+<body class="ste">
+<a class="skip" href="#main">Go to the content</a>
+<header>
+<a class="site-name" href="../../"><svg class="mark" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="1.75" /><circle cx="15.25" cy="15.25" r="2.75" /></svg>Applied Zcash</a>
+<nav><a href="../../basics/">Basics</a> <a href="../../patterns/">Patterns</a> <a href="../../wishlist/">Wishlist</a> <a href="https://github.com/appliedzcash/appliedzcash.com">GitHub</a></nav>
+</header>
+<main id="main">
+<nav aria-label="Breadcrumb">
+<a href="../../reference/">Reference</a> / <a href="../index.html">ZIPs in Simplified Technical English</a>
+</nav>
+<p class="ste-note">This page is an unofficial Simplified Technical English version of section 1 of the Zcash Protocol Specification. The <a href="https://zips.z.cash/protocol/protocol.pdf">source specification</a> is the normative text. Read the <a href="../rules.html">writing rules</a> to understand the marked words.</p>
+
+<h1>1. Introduction</h1>
+
+<section id="introduction">
+<p>Zcash is an implementation of the <dfn>Decentralized Anonymous Payment scheme</dfn> <dfn>Zerocash</dfn> <a class="ref" href="#BCGGMTV2014">[BCGGMTV2014]</a>. Zcash has security fixes, and it has improvements to performance and functionality.</p>
+<p>Zcash is a bridge between two payment schemes. The first is the existing transparent payment scheme that is used by <dfn>Bitcoin</dfn> <a class="ref" href="#Nakamoto2008">[Nakamoto2008]</a>. The second is a <em>shielded</em> payment scheme. The shielded payment scheme is secured by zero-knowledge succinct non-interactive arguments of knowledge (zk-SNARKs).</p>
+
+<p>In the source document, technical terms for concepts that are important in Zcash are written in <dfn>slanted text</dfn>. This slanted text is a link to an index entry. <em>Italics</em> are used for emphasis and for references between sections of the source document. In cross-references, the symbol § is before section numbers.</p>
+
+<p>When the key words in this list are in <dfn><span class="verbatim">ALL CAPS</span></dfn> in the source document, interpret them as described in <a class="ref" href="#RFC-2119">[RFC-2119]</a>:</p>
+<ul>
+<li><dfn><span class="verbatim">MUST</span></dfn></li>
+<li><dfn><span class="verbatim">MUST NOT</span></dfn></li>
+<li><dfn><span class="verbatim">SHOULD</span></dfn></li>
+<li><dfn><span class="verbatim">SHOULD NOT</span></dfn></li>
+<li><dfn><span class="verbatim">RECOMMENDED</span></dfn></li>
+<li><dfn><span class="verbatim">MAY</span></dfn></li>
+<li><dfn><span class="verbatim">OPTIONAL</span></dfn></li>
+</ul>
+<p>These words can also be in lower case in the source document, as plain English words. In lower case, these words do not have their normative meanings.</p>
+<p>On this page, STE words are in the place of the BCP 14 key words of the source. Refer to the <a href="../rules.html#keywords">key word table</a>.</p>
+
+<p>The explanation of the most significant changes from the original Zerocash is in <a href="https://zips.z.cash/protocol/protocol.pdf#differences">Differences from the Zerocash paper</a>.</p>
+
+<p>In the source document and on this page, changes before the Sapling network upgrade are not highlighted. Other changes are highlighted as follows:</p>
+<ul>
+<li>Changes specific to the Sapling network upgrade that follows Overwinter are highlighted in <span class="nu-sapling">green</span>.</li>
+<li>Changes specific to the Blossom network upgrade that follows Sapling are highlighted in <span class="nu-blossom">red</span>.</li>
+<li>Changes specific to the Heartwood network upgrade that follows Blossom are highlighted in <span class="nu-heartwood">orange</span>.</li>
+<li>Changes specific to the Canopy network upgrade that follows Heartwood are highlighted in <span class="nu-canopy">purple</span>.</li>
+<li>Changes specific to the NU5 network upgrade that follows Canopy are highlighted in <span class="nu-nu5">slate blue</span>.</li>
+<li>Changes specific to the NU6 network upgrade that follows NU5 are highlighted in <span class="nu-nu6">pink</span>.</li>
+<li>Changes specific to the NU6.1 network upgrade that follows NU6 are highlighted in <span class="nu-nu6-1">burgundy</span>.</li>
+<li>Changes specific to the NU6.2 network upgrade that follows NU6.1 are highlighted in <span class="nu-nu6-2">brown</span>.</li>
+<li>Changes specific to the NU6.3 network upgrade that follows NU6.2 are highlighted in <span class="nu-nu6-3">bright blue</span>.</li>
+<li>Changes specific to the NU7 network upgrade that follows NU6.3 are highlighted in <span class="nu-nu7">teal</span>.</li>
+</ul>
+<p>All of these changes are also changes from Zerocash.</p>
+
+<p>"Sprout" is the name of the Zcash protocol before Sapling, both before and after Overwinter. In particular, it is the name of the Sprout shielded protocol of that Zcash protocol.</p>
+<p>"Sapling" is the name of the Sapling network upgrade. It is also the name of the Sapling shielded protocol. The Sapling shielded protocol is used for the Sapling pool.</p>
+<p><span class="nu-nu5">"Orchard" is the name of the Orchard shielded protocol. The Orchard shielded protocol is used for the Orchard pool</span><span class="nu-nu6-3"> and the Ironwood pool</span>.</p>
+
+<p>This specification has this structure:</p>
+<ul>
+<li><span class="verbatim">Notation</span>: definitions of notation that is used in all of the document.</li>
+<li><span class="verbatim">Concepts</span>: the principal abstractions that are necessary to understand the protocol.</li>
+<li><span class="verbatim">Abstract Protocol</span>: a high-level description of the protocol in terms of ideal cryptographic components.</li>
+<li><span class="verbatim">Concrete Protocol</span>: how the functions and encodings of the abstract protocol are instantiated.</li>
+<li><span class="verbatim">Network Upgrades</span>: the strategy to upgrade the Zcash protocol.</li>
+<li><span class="verbatim">Consensus Changes from Bitcoin</span>: how Zcash is different from Bitcoin at the consensus layer. This includes the Proof of Work.</li>
+<li><span class="verbatim">Differences from the Zerocash protocol</span>: a summary of changes from the protocol in <a class="ref" href="#BCGGMTV2014">[BCGGMTV2014]</a>.</li>
+<li><span class="verbatim">Appendix: Circuit Design</span>: details of how the Sapling circuits are defined as quadratic constraint programs.</li>
+<li><span class="verbatim">Appendix: Batching Optimizations</span>: improvements to the efficiency of the validation of multiple signatures and the verification of multiple proofs.</li>
+</ul>
+<aside class="context">
+<p class="context-label">Context</p>
+<p>The specification contains the consensus differences from Bitcoin. For the behavior that Zcash inherits from Bitcoin, implementers also read the Bitcoin documentation. That documentation has gaps. In some places it was in error. Some of these places are identified in the specification.</p>
+<p class="context-src verbatim">From: <a href="https://www.youtube.com/watch?v=U7DUBYfh2Ws">Zcash Brasil, Protocol Study #10: What Zcash Changed from Bitcoin</a></p>
+</aside>
+
+<section id="caution">
+<h2>1.1. Caution</h2>
+<p>Zcash security depends on consensus. If a program that interacts with the Zcash network diverges from consensus, the security of that program is weakened or destroyed. The cause of the divergence is not important. These are possible causes:</p>
+<ul>
+<li>Your program has a bug.</li>
+<li>This documentation has an error, and you implemented the documentation as written.</li>
+<li>You do everything correctly, but other software on the network behaves unexpectedly.</li>
+</ul>
+<p>The specific cause will not be important to the users of your software who lose their wealth.</p>
+<p>But a specification of <em>intended</em> behavior is essential for these tasks:</p>
+<ul>
+<li>security analysis</li>
+<li>understanding of the protocol</li>
+<li>maintenance of Zcash and related software</li>
+</ul>
+<p>If you find a mistake in this specification, file an issue at <a href="https://github.com/zcash/zips/issues">https://github.com/zcash/zips/issues</a>. If the mistake is security-relevant, submit a GitHub Security Advisory to the relevant repository instead. Refer to <a href="https://github.com/zcash/zips/security/policy">https://github.com/zcash/zips/security/policy</a>.</p>
+</section>
+
+<section id="overview">
+<h2>1.2. High-level Overview</h2>
+<p>This overview is intended to be a concise summary of the ideas behind the protocol. The overview is for readers who already know block chain-based cryptocurrencies such as Bitcoin. The overview is not precise in some aspects. It is not part of the normative protocol specification.</p>
+<p>This overview applies to these protocols, although their cryptographic constructions are different:</p>
+<ul>
+<li>Sprout</li>
+<li>Sapling</li>
+<li>Orchard</li>
+</ul>
+
+<p>All value in Zcash belongs to some <dfn>chain value pool</dfn>. These are the current chain value pools:</p>
+<ul>
+<li>the <dfn>transparent pool</dfn></li>
+<li>the <dfn>Sprout pool</dfn></li>
+<li class="nu-sapling">the <dfn>Sapling pool</dfn></li>
+<li class="nu-nu5">the <dfn>Orchard pool</dfn></li>
+<li class="nu-nu6-3">the <dfn>Ironwood pool</dfn></li>
+<li class="nu-nu6">the <dfn>deferred development fund pool</dfn></li>
+</ul>
+<p><span class="nu-nu6-3">The Ironwood pool has the same shielded protocol as the Orchard pool.</span></p>
+<aside class="context">
+<p class="context-label">Context</p>
+<p>The deferred development fund pool is also known as the lockbox. Each shielded pool has its own note commitment tree and its own nullifier set. Nullifiers of different shielded protocols are disjoint, even when two of them have the same bit pattern.</p>
+<p>In the specification, a transfer between two pools has two steps. First, the value goes from one pool into the transparent transaction value pool of that transaction. Then the value goes from that pool into the other pool. This pool exists only inside one transaction, and it is different from the transparent chain value pool.</p>
+<p class="context-src verbatim">From: <a href="https://www.youtube.com/watch?v=q-AS5IpnycU">Zcash Brasil, Protocol Study #3.5: Notes, commitments and nullifiers</a>, and <a href="https://www.youtube.com/watch?v=h2OGrjLxfZI">Protocol Study #8: Signatures, Balance, and Binding</a></p>
+</aside>
+<aside class="context">
+<p class="context-label">Context</p>
+<p>The Ironwood pool has its own note commitment tree and its own tree state. From NU6.3, there are restrictions on payments to the Orchard pool, and new payments to Orchard addresses go to the Ironwood pool. Ironwood notes have a different construction, with the note plaintext lead byte 0x03 or higher.</p>
+<p>With this construction, a future recovery protocol can recover Ironwood funds after a break of the discrete logarithm problem, for example by a quantum computer. Funds in the Sprout, Sapling and Orchard pools are unrecoverable in that case. The authors of ZIP 2005 recommend migration of these funds to the Ironwood pool.</p>
+<p class="context-src verbatim">From: <a href="https://www.youtube.com/watch?v=ZmA57p318rI">Zcash Brasil, Protocol Study #4: Transactions Unpacked</a>, and <a href="https://www.youtube.com/watch?v=U7DUBYfh2Ws">Protocol Study #10: What Zcash Changed from Bitcoin</a>. Refer to <a href="https://zips.z.cash/zip-2005">ZIP 2005</a>.</p>
+</aside>
+<p>Transfers of transparent value are essentially the same as in Bitcoin. They have the same privacy properties as in Bitcoin.</p>
+<p>Value in a shielded chain value pool is carried by notes <a class="ref" href="#fn-notesandnullifiers">[note 1]</a>. An amount and, indirectly, a shielded payment address are specified in each note. A shielded payment address is a destination that a sender can send notes to. As in Bitcoin, the shielded payment address is associated with a private key. This private key can be used to spend notes that are sent to the address. In Zcash, this private key is called a spending key.</p>
+<aside class="context">
+<p class="context-label">Context</p>
+<p>In Bitcoin, a node removes a spent output from the UTXO set. Thus each observer can see the spent output. Zcash keeps two structures for each shielded pool. The note commitment tree is append-only, and a spend removes nothing from it. Nodes use the separate nullifier set to stop double-spends.</p>
+<p class="context-src verbatim">From: <a href="https://www.youtube.com/watch?v=q-AS5IpnycU">Zcash Brasil, Protocol Study #3.5: Notes, commitments and nullifiers</a></p>
+</aside>
+
+<p>Each note has a cryptographically associated note commitment. After a note is created in a transaction and a miner mines that transaction, the note is associated with two more items:</p>
+<ul>
+<li>a fixed note position in a tree of note commitments</li>
+<li>a nullifier <a class="ref" href="#fn-notesandnullifiers">[note 1]</a> that is unique to that note</li>
+</ul>
+<aside class="context">
+<p class="context-label">Context</p>
+<p>A commitment is like a sealed envelope. The content is fixed when the sender seals it, and it stays hidden until it is opened. Each note commitment also contains a random value, the commitment trapdoor. A note has few likely values, so an observer can test each value in turn. With the trapdoor, this test is useless.</p>
+<p class="context-src verbatim">From: <a href="https://www.youtube.com/watch?v=DcmdZw9yyFg">Zcash Brasil, Protocol Study #3: Notes, commitments and nullifiers</a></p>
+</aside>
+<p>To compute the nullifier, the associated private spending key is necessary<span class="nu-sapling"> (or the nullifier deriving key for Sapling-pool<span class="nu-nu5">, Orchard-pool</span><span class="nu-nu6-3"> or Ironwood-pool</span> notes)</span>. Without knowledge of at least this key, it is infeasible to correlate the note commitment or note position with the corresponding nullifier.</p>
+<p>At a given point on the block chain, an unspent valid note is a note that has these two properties. Its note commitment was publicly revealed on the block chain before that point. Its nullifier was not revealed on the block chain before that point.</p>
+<aside class="context">
+<p class="context-label">Context</p>
+<p>A spend refers to an anchor: the root of the note commitment tree at the end of an earlier block. The sender uses an earlier root, because the position of the transaction in a future block is unknown. Thus a received note is spendable only after a block includes it.</p>
+<p>A nullifier also cannot repeat inside one transaction. "Before that point" refers to one specific block chain. After a rollback of blocks, the set of spent notes can be different.</p>
+<p class="context-src verbatim">From: <a href="https://www.youtube.com/watch?v=ZmA57p318rI">Zcash Brasil, Protocol Study #4: Transactions Unpacked</a>, and <a href="https://www.youtube.com/watch?v=cFwhlhIxQek">Protocol Study #7: Sending, Receiving, and Scanning</a></p>
+</aside>
+
+<p>A transaction can contain the items in this list. The function of each of these items is the same as in Bitcoin <a class="ref" href="#Bitcoin-Protocol">[Bitcoin-Protocol]</a>.</p>
+<ul>
+<li>transparent inputs</li>
+<li>transparent outputs</li>
+<li>transparent scripts</li>
+</ul>
+<p>A transaction can also include these descriptions:</p>
+<ul>
+<li>JoinSplit descriptions</li>
+<li class="nu-sapling">Spend descriptions</li>
+<li class="nu-sapling">Output descriptions</li>
+<li class="nu-nu5">Action descriptions <span class="nu-nu6-3">(for the Orchard pool and the Ironwood pool)</span></li>
+</ul>
+<p>Together, these are descriptions of <dfn>shielded transfers</dfn>. In a shielded transfer, <dfn>shielded input</dfn> notes are taken in, or <dfn>shielded output</dfn> notes are made, or both.</p>
+<p>(For Sprout, each JoinSplit description applies to a maximum of two shielded inputs and a maximum of two shielded outputs.<span class="nu-sapling"> For Sapling, each shielded input or shielded output has its own description.</span><span class="nu-nu5"> For Orchard, each Action description applies to a maximum of one shielded input and a maximum of one shielded output.</span>)</p>
+<aside class="context">
+<p class="context-label">Context</p>
+<p>The Sprout shape of two inputs and two outputs is sufficient for any payment. A later JoinSplit in the same transaction can spend an output of an earlier JoinSplit, for example the change. The tree states in this chain are called interstitial tree states.</p>
+<p>In Sapling and Orchard, a sender can spend only notes from earlier blocks. In Sprout, each JoinSplit has its own balance check. In Sapling and Orchard, the balance check applies to the whole transaction, so this restriction is acceptable.</p>
+<p class="context-src verbatim">From: <a href="https://www.youtube.com/watch?v=ZmA57p318rI">Zcash Brasil, Protocol Study #4: Transactions Unpacked</a></p>
+</aside>
+<p>A transfer of value between chain value pools, either transparent or shielded, is also possible. The amount of such a transfer is always revealed.</p>
+
+<p>In each shielded transfer, the nullifiers of the input notes are revealed. As a result, those notes cannot be spent again. The commitments of the output notes are also revealed. As a result, those notes can be spent in the future.</p>
+
+<p>A transaction also includes computationally sound zk-SNARK proofs and signatures. These proofs and signatures are proof that all of the statements that follow are true, except with insignificant probability.</p>
+<aside class="context">
+<p class="context-label">Context</p>
+<p>The wallet that creates the transaction makes the proofs. Each full node verifies them. Zcash uses three proving systems:</p>
+<ul>
+<li>BCTV14, for Sprout before Sapling</li>
+<li>Groth16, for Sapling, and for Sprout from Sapling onward</li>
+<li>Halo 2, for Orchard from NU5</li>
+</ul>
+<p class="context-src verbatim">From: <a href="https://www.youtube.com/watch?v=rcCHNY6A6zo">Zcash Brasil, Protocol Study #6: Proving Without Revealing</a></p>
+</aside>
+<p>For each shielded input:</p>
+<ul>
+<li class="nu-sapling">[Sapling onward] There is a revealed value commitment to the same value as the input note. <span class="nu-nu5"><a class="ref" href="#fn-orchardvaluecommitments">[note 2]</a></span></li>
+<li>If the value is nonzero, some revealed note commitment exists for this note.</li>
+<li>The prover knew the proof authorizing key of the note.</li>
+<li>The nullifier and note commitment are computed correctly.</li>
+</ul>
+<aside class="context">
+<p class="context-label">Context</p>
+<p>In Sprout, a party has to know the spending key to make a proof. Thus a hardware wallet that holds the key also has to compute the proof. In Sapling, the two jobs use different keys. The spend authorizing key stays on the device, and the proof authorizing key can go to a different prover. In Orchard, a delegated prover gets the nullifier deriving key directly.</p>
+<p class="context-src verbatim">From: <a href="https://www.youtube.com/watch?v=gLqT_0B4tSU">Zcash Brasil, Protocol Walkthrough §1.1–1.2</a></p>
+</aside>
+<p>For each shielded output:</p>
+<ul>
+<li class="nu-sapling">[Sapling onward] There is a revealed value commitment to the same value as the output note. <span class="nu-nu5"><a class="ref" href="#fn-orchardvaluecommitments">[note 2]</a></span></li>
+<li>The note commitment is computed correctly.</li>
+<li>It is infeasible to cause the nullifier of the output note to collide with the nullifier of any other note.</li>
+</ul>
+<aside class="context">
+<p class="context-label">Context</p>
+<p>The last statement is the defense against the Faerie Gold attack. In this attack, an adversary sends two notes with the same nullifier to a recipient. Both notes look valid, but the recipient can spend only one of them. Section 8.4 of the source specification has the details.</p>
+<p class="context-src verbatim">From: <a href="https://www.youtube.com/watch?v=DcmdZw9yyFg">Zcash Brasil, Protocol Study #3: Notes, commitments and nullifiers</a>, and <a href="https://www.youtube.com/watch?v=ZmA57p318rI">Protocol Study #4: Transactions Unpacked</a></p>
+</aside>
+
+<p>For Sprout, the JoinSplit statement also includes an explicit balance check. <span class="nu-sapling">For Sapling<span class="nu-nu5"> and Orchard</span>, the value commitments that correspond to the inputs and outputs are checked outside the zk-SNARK. The check is that these value commitments balance, together with any net transparent input or output.</span></p>
+<aside class="context">
+<p class="context-label">Context</p>
+<p>Value commitments are homomorphic. The sum of a commitment to v1 and a commitment to v2 is a commitment to v1 + v2, and the random trapdoors also add. Thus a verifier adds the input commitments, subtracts the output commitments, and compares the result with the net transparent value. Each Spend, Output or Action proof is independent, so a wallet can compute the proofs in parallel.</p>
+<p class="context-src verbatim">From: <a href="https://www.youtube.com/watch?v=ZmA57p318rI">Zcash Brasil, Protocol Study #4: Transactions Unpacked</a></p>
+</aside>
+
+<p>In addition, various measures are used to make sure that an unauthorized party cannot change the transaction. <span class="nu-sapling">These measures are different between Sprout and Sapling<span class="nu-nu5"> or Orchard</span>.</span></p>
+<aside class="context">
+<p class="context-label">Context</p>
+<p>The proving systems of Zcash are malleable. A party that sees a proof can change it into a different valid proof, without the secret inputs. Thus the signatures of a transaction apply to a hash of the transaction, the SIGHASH, and this hash includes the proofs.</p>
+<p>For Sapling and Orchard, the binding signature has three functions. Only a signer who knows all the value commitment trapdoors can make it. The signature is valid only when the values balance. The signed data includes the SIGHASH, so an adversary cannot move the bundle into a different transaction.</p>
+<p class="context-src verbatim">From: <a href="https://www.youtube.com/watch?v=h2OGrjLxfZI">Zcash Brasil, Protocol Study #8: Signatures, Balance, and Binding</a></p>
+</aside>
+
+<p>Outside the zk-SNARK, there is a check that the nullifiers for the input notes were not already revealed. That is, the check is that the input notes were not already spent.</p>
+
+<p>A shielded payment address includes a transmission key for a "key-private" asymmetric encryption scheme. <dfn>Key-private</dfn> means that only a holder of the corresponding private key can get information from a ciphertext about the key that it was encrypted to. In this context, the name of this private key is the receiving key.</p>
+<p>This facility is used to communicate encrypted output notes on the block chain to their intended recipient. The recipient can use the receiving key to scan the block chain for notes addressed to that recipient. Then the recipient can decrypt those notes.</p>
+<aside class="context">
+<p class="context-label">Context</p>
+<p>In Sapling and Orchard, the incoming viewing key has the role of the receiving key. Each output has a fresh ephemeral key. The sender combines its ephemeral secret key esk with the pk_d of the recipient. The recipient combines its incoming viewing key with the ephemeral public key epk of the output. Both get the same shared secret, so the payment uses only data on the block chain.</p>
+<p>A Sapling or Orchard wallet scans with the incoming viewing key and the nullifier deriving key. In Sprout, the scan uses the spending key. The wallet tries to decrypt each output. For each note that it finds, it calculates the nullifier and watches for that nullifier on the block chain.</p>
+<p class="context-src verbatim">From: <a href="https://www.youtube.com/watch?v=cFwhlhIxQek">Zcash Brasil, Protocol Study #7: Sending, Receiving, and Scanning</a></p>
+</aside>
+
+<p><span class="nu-sapling">In Sapling<span class="nu-nu5"> and Orchard</span>, there is a full viewing key for each spending key. With the full viewing key, a holder can recognize both incoming and outgoing notes without spending authority. This is implemented by an additional ciphertext in each Output description<span class="nu-nu5"> or Action description</span>.</span></p>
+<aside class="context">
+<p class="context-label">Context</p>
+<p>The outgoing viewing key applies only to this additional ciphertext. With it, a sender can recover the details of its own payments later. A sender can set ovk to ⊥. Then the outgoing ciphertext uses a random key, and the sender gets forward secrecy.</p>
+<p class="context-src verbatim">From: <a href="https://www.youtube.com/watch?v=cFwhlhIxQek">Zcash Brasil, Protocol Study #7: Sending, Receiving, and Scanning</a></p>
+</aside>
+
+<p>The privacy properties of Zcash have this basis. When a spender spends a note, the spender proves only that some revealed commitment for that note exists. The spender does not reveal the identity of that commitment. Thus it is not possible to link a spent note to the transaction that the note was created in.</p>
+<aside class="context">
+<p class="context-label">Context</p>
+<p>The note commitments are the leaves of a Merkle tree. Each internal node is the hash of its two children, so the root depends on all the leaves. To show that a commitment is in the tree, a prover gives the sibling hash at each layer, from the leaf to the root. A verifier hashes along this path and compares the result with the root. In Zcash, the spender proves this path inside the zk-SNARK, so the leaf and the path stay secret.</p>
+<p class="context-src verbatim">From: <a href="https://www.youtube.com/watch?v=rUMVoXjrUBk">Zcash Brasil, Protocol Study #5: Merkle Trees and How the Chain Remembers</a></p>
+</aside>
+<p>That is, from the point of view of an adversary, there is a set of possibilities for a given note input to a transaction. This set is the <dfn>note traceability set</dfn> of that note input. The set includes <em>all</em> previous notes that the adversary does not control and does not know to be spent. <a class="ref" href="#fn-securitycaveat">[note 3]</a></p>
+<p>This is different from other proposals for private payment systems that are based on the mixing of a limited number of transactions. Examples of such proposals are CoinJoin <a class="ref" href="#Bitcoin-CoinJoin">[Bitcoin-CoinJoin]</a> and CryptoNote <a class="ref" href="#vanSaberh2014">[vanSaberh2014]</a>. Thus those proposals have smaller note traceability sets.</p>
+
+<p>The nullifiers are necessary to prevent double-spending. Each note on the block chain has only one valid nullifier. Thus, in an attempt to spend a note two times, the nullifier is revealed two times. As a result, the second transaction is rejected.</p>
+</section>
+</section>
+
+<section id="footnotes">
+<h2>Footnotes</h2>
+<ol>
+<li id="fn-notesandnullifiers">In Zerocash <a class="ref" href="#BCGGMTV2014">[BCGGMTV2014]</a>, notes were called "<dfn>coins</dfn>", and nullifiers were called "<dfn>serial numbers</dfn>".</li>
+<li id="fn-orchardvaluecommitments" class="nu-nu5">For the Orchard shielded protocol, each Action has one revealed value commitment, to the net value spent by the Action. An Action does not have one value commitment for the input note and one for the output note.</li>
+<li id="fn-securitycaveat">We make this claim only for <em>fully shielded</em> transactions. We do not exclude the possibility that an adversary makes probabilistic inferences about transaction linkage. For such inferences, the adversary can use data in the cleartext of a transaction, such as the number of inputs and outputs. The adversary can also use metadata-based heuristics, such as timing. For the consequences of this for partially shielded transactions, refer to <a class="ref" href="#Peterson2017">[Peterson2017]</a>, <a class="ref" href="#Quesnelle2017">[Quesnelle2017]</a>, and <a class="ref" href="#KYMM2018">[KYMM2018]</a>.</li>
+</ol>
+<aside class="context">
+<p class="context-label">Context</p>
+<p>About note 1: Zerocash had two operations. "Mint" made a coin from public value, and "Pour" spent coins. A JoinSplit description has a public input and a public output, so one JoinSplit does both jobs.</p>
+<p class="context-src verbatim">From: <a href="https://www.youtube.com/watch?v=ZmA57p318rI">Zcash Brasil, Protocol Study #4: Transactions Unpacked</a></p>
+</aside>
+<aside class="context">
+<p class="context-label">Context</p>
+<p>About note 3: a transaction has one of four shapes:</p>
+<ul>
+<li>transparent to transparent</li>
+<li>shielding, from transparent to shielded</li>
+<li>unshielding, from shielded to transparent</li>
+<li>fully shielded</li>
+</ul>
+<p>The claim of note 3 applies only to the last shape. The visible counts of inputs and outputs also have meaning. For example, two inputs and one output look like a consolidation. Wallets add dummy notes to hide the real counts. Network metadata, for example IP addresses and timing, is a different source of linkage.</p>
+<p class="context-src verbatim">From: <a href="https://www.youtube.com/watch?v=gLqT_0B4tSU">Zcash Brasil, Protocol Walkthrough §1.1–1.2</a>, and <a href="https://www.youtube.com/watch?v=cFwhlhIxQek">Protocol Study #7: Sending, Receiving, and Scanning</a></p>
+</aside>
+</section>
+
+<section id="references" class="verbatim">
+<h2>References</h2>
+<dl class="refs">
+<dt id="BCGGMTV2014">[BCGGMTV2014]</dt>
+<dd>Eli Ben-Sasson, Alessandro Chiesa, Christina Garman, Matthew Green, Ian Miers, Eran Tromer, and Madars Virza. <a href="https://eprint.iacr.org/2014/349">Zerocash: Decentralized Anonymous Payments from Bitcoin (extended version)</a></dd>
+<dt id="Bitcoin-CoinJoin">[Bitcoin-CoinJoin]</dt>
+<dd><a href="https://en.bitcoin.it/wiki/CoinJoin">CoinJoin - Bitcoin Wiki</a></dd>
+<dt id="Bitcoin-Protocol">[Bitcoin-Protocol]</dt>
+<dd><a href="https://en.bitcoin.it/wiki/Protocol_documentation">Protocol documentation - Bitcoin Wiki</a></dd>
+<dt id="KYMM2018">[KYMM2018]</dt>
+<dd>George Kappos, Haaroon Yousaf, Mary Maller, and Sarah Meiklejohn. <a href="https://smeiklej.com/files/usenix18.pdf">An Empirical Analysis of Anonymity in Zcash</a></dd>
+<dt id="Nakamoto2008">[Nakamoto2008]</dt>
+<dd>Satoshi Nakamoto. <a href="https://citeseerx.ist.psu.edu/viewdoc/summary?doi=10.1.1.221.9986">Bitcoin: A Peer-to-Peer Electronic Cash System</a></dd>
+<dt id="Peterson2017">[Peterson2017]</dt>
+<dd>Paige Peterson. <a href="https://electriccoin.co/blog/transaction-linkability/">Transaction Linkability</a></dd>
+<dt id="Quesnelle2017">[Quesnelle2017]</dt>
+<dd>Jeffrey Quesnelle. <a href="https://arxiv.org/abs/1712.01210">On the linkability of Zcash transactions</a></dd>
+<dt id="RFC-2119">[RFC-2119]</dt>
+<dd>Scott Bradner. <a href="https://www.rfc-editor.org/rfc/rfc2119.html">Request for Comments 7693: Key words for use in RFCs to Indicate Requirement Levels</a></dd>
+<dt id="vanSaberh2014">[vanSaberh2014]</dt>
+<dd>Nicolas van Saberhagen. <a href="https://bytecoin.org/old/whitepaper.pdf">CryptoNote v 2.0</a></dd>
+</dl>
+</section>
+</main>
+<footer>
+<p>Applied Zcash is a community site. Anyone can propose a change. The <a href="https://github.com/appliedzcash/appliedzcash.com">source</a> is on GitHub.</p>
+<p class="licenses">This page is unofficial. It has the license of its source document: <a href="../LICENSES.txt">licenses</a>. Code: <a href="https://github.com/appliedzcash/appliedzcash.com/blob/main/LICENSE">0BSD</a>.</p>
+</footer>
+</body>
+</html>

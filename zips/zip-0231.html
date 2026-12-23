@@ -1,0 +1,745 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="ste-source" content="zips/zip-0231.md@c41951cc43">
+<title>ZIP 231: Memo Bundles (STE) | Applied Zcash</title>
+<meta name="description" content="ZIP 231: Memo Bundles, in Simplified Technical English. This page is an unofficial version. The source document is the normative text.">
+<link rel="canonical" href="https://appliedzcash.com/zips/zip-0231.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Applied Zcash">
+<meta property="og:title" content="ZIP 231: Memo Bundles (STE)">
+<meta property="og:description" content="ZIP 231: Memo Bundles, in Simplified Technical English. This page is an unofficial version. The source document is the normative text.">
+<meta property="og:url" content="https://appliedzcash.com/zips/zip-0231.html">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:image" content="https://appliedzcash.com/images/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Applied Zcash: build apps on Zcash">
+<meta name="twitter:image:alt" content="Applied Zcash: build apps on Zcash">
+<meta name="theme-color" content="#f6f4ee" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0f1011" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="../images/mark.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../images/apple-touch-icon.png">
+<link rel="stylesheet" href="katex/katex.min.css">
+<script defer src="katex/katex.min.js"></script>
+<script defer src="katex/auto-render.min.js" onload="renderMathInElement(document.body);"></script>
+<link rel="preload" href="../fonts/source-serif-4.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../styles/main.css">
+<script type="module" src="../scripts/site.js"></script>
+</head>
+<body class="ste">
+<a class="skip" href="#main">Go to the content</a>
+<header>
+<a class="site-name" href="../"><svg class="mark" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="1.75" /><circle cx="15.25" cy="15.25" r="2.75" /></svg>Applied Zcash</a>
+<nav><a href="../basics/">Basics</a> <a href="../patterns/">Patterns</a> <a href="../wishlist/">Wishlist</a> <a href="https://github.com/appliedzcash/appliedzcash.com">GitHub</a></nav>
+</header>
+<main id="main">
+<nav aria-label="Breadcrumb">
+<a href="../reference/">Reference</a> / <a href="index.html">ZIPs in Simplified Technical English</a>
+</nav>
+<p class="ste-note">This page is an unofficial Simplified Technical English version of ZIP 231. The <a href="https://zips.z.cash/zip-0231">source ZIP</a> is the normative text. Read the <a href="rules.html">writing rules</a> to understand the marked words.</p>
+
+<h1>ZIP 231: Memo Bundles</h1>
+
+<pre>ZIP: 231
+Title: Memo Bundles
+Owners: Jack Grigg &lt;thestr4d@gmail.com&gt;
+        Kris Nuttycombe &lt;kris@nutty.land&gt;
+        Daira-Emma Hopwood &lt;daira@jacaranda.org&gt;
+        Arya Solhi &lt;arya@zfnd.org&gt;
+Credits: Sean Bowe
+         Nate Wilcox
+Status: Draft
+Category: Consensus / Wallet
+Created: 2024-04-26
+License: MIT
+Discussions-To: &lt;https://github.com/zcash/zips/issues/627&gt;</pre>
+
+<section id="terminology">
+<h2>Terminology</h2>
+<p>On this page, STE words are in the place of the BCP 14 key words of the source. Refer to the <a href="rules.html#keywords">key word table</a>.</p>
+<p>The term "network upgrade" in this document has the meaning that is given in ZIP 200. <a class="ref" href="#zip-0200">[zip-0200]</a></p>
+<p>The character § is used in references to sections of the Zcash Protocol Specification. <a class="ref" href="#protocol">[protocol]</a></p>
+<p>The terms "Mainnet" and "Testnet" have the meaning that is given in § 3.12 <span class="verbatim">‘Mainnet and Testnet’</span>. <a class="ref" href="#protocol-networks">[protocol-networks]</a></p>
+<p>These terms have the definitions that are given in ZIP 248: <a class="ref" href="#zip-0248">[zip-0248]</a></p>
+<ul>
+<li>"V7 transaction format"</li>
+<li>"V7 transaction"</li>
+<li>"pre-V7 transaction format"</li>
+</ul>
+<p>A note plaintext or a note ciphertext has the name "V7-onward" or "pre-V7". The name depends on the format of the transaction that contains it.</p>
+<p>These terms have the meaning that is given in ZIP 229: <a class="ref" href="#zip-0229">[zip-0229]</a></p>
+<ul>
+<li>"Orchard protocol"</li>
+<li>"<em>Orchard pool</em>"</li>
+<li>"<em>Ironwood pool</em>"</li>
+</ul>
+<p>The term "Orchard protocol bundle" has the definition that is given in ZIP 248. <a class="ref" href="#zip-0248">[zip-0248]</a></p>
+</section>
+
+<section id="abstract">
+<h2>Abstract</h2>
+<p>At this time, the memo of a shielded output has a fixed size of 512 bytes of data.</p>
+<p>This ZIP is a proposal to separate memo data from outputs by means of a new per-transaction memo bundle. Each shielded output contains a 32-byte memo key, and not an inline 512-byte memo field. The memo key is used to derive a symmetric encryption key. With this encryption key, the memo of the output can be decrypted from the bundle. The bundle consists of 256-byte chunks that are encrypted individually. This change will have these results:</p>
+<ul>
+<li>The memo data of a transaction with two shielded outputs decreases from a minimum of 1024 bytes to approximately 576 bytes.</li>
+<li>Larger memos are possible, with a proportionate increase in fees.</li>
+<li>Memo data can be shared between multiple recipients of a transaction.</li>
+<li>Memo data can be pruned from a stored transaction, and a consensus node can still validate the transaction.</li>
+</ul>
+</section>
+
+<section id="motivation">
+<h2>Motivation</h2>
+<p>In Zcash transaction versions v2 to v5 inclusive, each Sapling or Orchard shielded output contains a ciphertext. The ciphertext consists of a 52-byte note plaintext and the related 512-byte memo field, with a 16-byte authentication tag <a class="ref" href="#protocol-noteptconcept">[protocol-noteptconcept]</a>. Recipients can decrypt only the outputs that are sent to them. Thus recipients can also see only the memo fields that are included with the outputs that they can decrypt.</p>
+<p>An ordinary transaction is a transaction that is padded to 2 inputs and 2 outputs (or 2 Orchard actions). The purpose of the padding is that a transfer where a note is spent without change is indistinguishable from an ordinary transaction with change. In such a transaction, 1024 bytes of block space are used for memo data. For an Orchard transfer where a larger number of notes is spent, the on-chain cost of the memo data is \(512 \times n\) bytes. In this expression, \(n\) is the number of notes that are spent as inputs.</p>
+<p>Usually, most of this data space is wasted, because most wallets can send only one 512-byte memo to the recipient of the transfer. For almost all transactions with shielded components, a minimum of 1024 bytes of block space is used for memo data. Usually, between half and 3/4 of that data payload is waste. If this ZIP is adopted, a significant source of chain bloat will be removed.</p>
+<p>When memos are separate from shielded outputs, chain bloat decreases. Some important use cases also become possible. In the shielded transaction protocol, the sender or senders are always hidden from all of the recipients. (That is, the addresses that correspond to the keys used to spend the input notes are hidden.) For some types of transactions, it is useful to make one or more sender addresses available to one or more recipients (for example, a reply address).</p>
+<p>In such conditions, it is important to authenticate each sender address. The purpose is that the recipient can be sure that a sender of the transaction controls the address. If this address is not authenticated, phishing attacks can become possible. Zero-knowledge proofs are necessary for these Authenticated Reply Addresses. For the Orchard protocol, these proofs are too large for the existing 512-byte memo field. With this ZIP, the maximum size of memo data is sufficiently large for the inclusion of such proofs.</p>
+<p>A different motivation is related to clients that have stricter bandwidth constraints. For these clients, it is useful to be able to transmit encrypted notes to the client without the encrypted memo data. In the light client protocol at this time <a class="ref" href="#zip-0307">[zip-0307]</a>, the note ciphertext is truncated to only the part that is the encryption of the note plaintext. Thus the 512-byte encrypted memo and the 16-byte AEAD authentication tag are removed. The authentication tag is not transmitted to the light client. Thus the decryption by the client does not satisfy the standard IND-CCA2 ∧ INT-CTXT security notion for an authenticated encryption scheme <a class="ref" href="#BN2000">[BN2000]</a>.</p>
+<p>In this ZIP, memo data is separate from note ciphertexts. As a result, the size of the V7-onward note ciphertext decreases to 100 bytes. (This size does not include other changes to the note plaintext that are proposed in other ZIPs.) Thus it becomes practical to transmit complete note ciphertexts, with the AEAD tag, in the light client protocol. The cost is a relatively small increase in bandwidth, compared to the truncated ciphertexts that are used at this time.</p>
+<p>Light clients can then do fully authenticated decryption. Fully authenticated decryption is secure against chosen ciphertext attacks, and the security argument becomes simpler.</p>
+<p>The proposal of this ZIP is an indication in the place of the memo data. It is possible to indicate if a memo is present for the recipient. A recipient that uses the light client protocol does not always have to download full transaction information. The download is not necessary if, from this indication, the recipient knows that they received no memo in the transaction.</p>
+<p>With this ZIP, chain bloat decreases because wasted memo space is removed. This ZIP also contains the definition of a mechanism for validating nodes. With this mechanism, validating nodes <span class="kw" data-bcp14="may" tabindex="0">can</span> prune memo data to decrease their long-term storage requirements. These nodes can still validate the full chain.</p>
+<p>Last, at this time, it is not possible to transmit the same memo data to multiple transaction recipients unless that data is encoded redundantly. Also, to send memo data that is larger than 512 bytes, it is necessary to send multiple outputs. The problem becomes worse when the sender tries to send more than 512 bytes to each recipient.</p>
+<p>In this ZIP, memo data is separate from the decryption capability for those memos. Thus a larger variety of applications that use memo data becomes possible. The total quantity of data that must be stored on-chain also decreases.</p>
+</section>
+
+<section id="privacyimplications">
+<h2>Privacy Implications</h2>
+<p>Before the activation of this ZIP, each shielded output has a related memo field. Thus a chain observer can infer a probable 1:1 correlation between transaction recipients and memo payloads. The maximum number of different memos is known precisely. The limits on possible memo sizes are very small (between 0 and 512 bytes).</p>
+<p>It is possible to send more data to one recipient by the addition of outputs (that can have a value of zero). On-chain, this is indistinguishable from the transmission of more memos to more recipients. For Orchard, this is also indistinguishable from the spending of more input notes.</p>
+<p>After the activation of this ZIP, the number of recipients and the number of memos are independent. It becomes possible to create transactions that have many more recipients than different memos, or the opposite. Without mitigation, the result can be a larger number of patterns that an observer can distinguish. These patterns are relations between the number of recipients and the number of possible memos. In particular, without mitigation, a V7 transaction with no memo is distinguishable from a V7 transaction with a memo.</p>
+<p>As mitigation, a V7 transaction with any shielded outputs must include a minimum of 2 memo chunks in its memo bundle. The memo must also be padded to a multiple of 2 chunks (refer to <a href="#memobundlepadding">Memo bundle padding</a>). Thus the common use case, where a transaction is sent without explicit memo data, is indistinguishable from a transaction sent with a short memo. All wallets in common use support such short memos at this time.</p>
+<p>But if a wallet includes an authenticated reply-to address, this <span class="kw" data-bcp14="may" tabindex="0">can</span> be distinguishable from other ordinary wallet behaviour. The reason is that the memo data (with the reply-to address) is necessarily greater than 512 bytes. It is possible to make padding of transactions to a minimum of 16 chunks mandatory, to decrease the effect of this possible distinguisher. But such padding causes an unreasonable quantity of waste for ordinary transactions.</p>
+<p>On the other side, a chain observer now knows only upper limits on two quantities: the quantity of memo data that is transmitted, and the number of possible different memos. The observer has no information about how memo data is divided between the recipients. This can be a privacy improvement in some situations. For example, it is not possible to distinguish between these two cases:</p>
+<ul>
+<li>Many recipients receive many small memos.</li>
+<li>The same set of recipients receives one large shared memo.</li>
+</ul>
+<p>In summary, for the transmission of large quantities of memo data, a possible distinguisher along one axis is removed by the change in this ZIP. In exchange, a possible distinguisher along a different axis is added.</p>
+</section>
+
+<section id="requirements">
+<h2>Requirements</h2>
+<ul>
+<li>Standard Zcash shielded transactions continue to include one 512-byte memo.</li>
+<li><span class="kw" data-bcp14="should" tabindex="0">We recommend that</span> it is possible to reproduce the existing functionality with the mechanism. In that functionality, each output <span class="kw" data-bcp14="may" tabindex="0">can</span> include 512 related bytes of memo data that only the recipient of that output can decrypt.</li>
+<li>Recipients can receive memo data that has a length greater than 512 bytes.</li>
+<li>It is possible to give multiple recipients, in any of the shielded pools, the capability to view the same memo data.</li>
+<li><span class="kw" data-bcp14="should" tabindex="0">We recommend that</span> the exact number and the exact lengths of different decryptable memos are not revealed, also not to the transaction recipients. But transaction recipients will learn an upper limit on the total length of memo data that the observer does not have the capability to view. Also, the overall maximum possible length of memo data will be revealed on-chain.</li>
+<li>From the decryption of the note ciphertext only, a recipient can know if they were given the capability to view a memo.</li>
+<li>The memo bundle of a transaction can be pruned from block storage. Peers that receive that pruned block data can still verify the transaction.</li>
+<li>The ciphertext of the note alone can be decrypted with a scheme that satisfies a standard security notion for authenticated encryption. The overhead in ciphertext size is not more than a small constant.</li>
+</ul>
+</section>
+
+<section id="non-requirements">
+<h2>Non-requirements</h2>
+<ul>
+<li>It is not necessary that recipients can receive multiple memos for each note. But this capability can be made available with this ZIP through "chaining" of memos. That is, the memo that a recipient can decrypt includes the decryption key for a different memo.</li>
+</ul>
+</section>
+
+<section id="specification">
+<h2>Specification</h2>
+<p>This ZIP is defined only for V7 transactions. Thus it is not necessary to think about Sprout JoinSplit outputs. The sections that follow apply to these outputs in V7 transactions:</p>
+<ul>
+<li>Sapling outputs.</li>
+<li>The outputs of Orchard protocol actions in the <em>Orchard pool</em> or the <em>Ironwood pool</em>.</li>
+</ul>
+
+<section id="changestozip248">
+<h3>Changes to ZIP 248</h3>
+<p>This ZIP is a proposal to register these items in the bundle type registry for V7 transactions that is defined in ZIP 248 <a class="ref" href="#zip-0248">[zip-0248]</a>:</p>
+<ul>
+<li>A new bundle type for Memos.</li>
+<li>New versions of the Sapling bundle type and of each Orchard protocol bundle type.</li>
+</ul>
+<table class="verbatim">
+<tr><th>BundleType</th><th>BundleVariant</th><th><code>mValuePoolDeltas</code></th><th><code>mEffectBundles</code></th><th><code>mAuthBundles</code></th><th>Bundle kind</th></tr>
+<tr><td>TBD</td><td>0</td><td>❌</td><td>✅</td><td>❌</td><td>Memos</td></tr>
+<tr><td>2</td><td>TBD</td><td>✅</td><td>✅</td><td>✅</td><td>Sapling-post-ZIP 231</td></tr>
+<tr><td>3</td><td>TBD</td><td>✅</td><td>✅</td><td>✅</td><td>Orchard post-ZIP 231</td></tr>
+<tr><td>4</td><td>TBD</td><td>✅</td><td>✅</td><td>✅</td><td>Ironwood post-ZIP 231</td></tr>
+</table>
+<p>The Memos bundle has no value pool deltas, because memo data does not include value transfers. The Memos bundle also has no authorizing data. The effecting data consists of the encoded memo bundle as defined in <a href="#encodingintransactions">Encoding in transactions</a>.</p>
+<p>The Sapling-post-ZIP 231 entry is a new variant of the existing Sapling bundle type (<code>bundleType</code> 2).</p>
+<p>The Orchard post-ZIP 231 and Ironwood post-ZIP 231 entries are new variants of the two bundle types that have the Orchard protocol bundle encoding. These two bundle types are the Orchard bundle (<code>bundleType</code> 3) and the Ironwood bundle (<code>bundleType</code> 4). The two entries have one common encoding, as in ZIP 248.</p>
+<p>In ZIP 248, it is mandatory that the key of each bundle map is <code>bundleType</code> alone. Thus a transaction that includes a Sapling-post-ZIP 231 bundle cannot also include a pre-ZIP 231 Sapling bundle. The same applies to each Orchard protocol bundle type.</p>
+<p>If this ZIP is activated in the same network upgrade as ZIP 248, these two statements apply:</p>
+<ul>
+<li>The encodings of the Sapling bundle and of the Orchard protocol bundles that are described in this ZIP will be used for variant 0. This applies to bundle types 2, 3, and 4.</li>
+<li>The definitions of those bundles in ZIP 248 <span class="kw" data-bcp14="must" tabindex="0">must</span> be updated accordingly.</li>
+</ul>
+<p>It is also possible that this ZIP is activated in a network upgrade AFTER the network upgrade where ZIP 248 is activated. In that case, different bundle variant identifiers will be assigned to the encodings that are described in this ZIP. Each identifier is for the related bundle type of the encoding.</p>
+</section>
+
+<section id="sapling-post-zip231bundle">
+<h3>Sapling-post-ZIP 231 Bundle</h3>
+<p>The Sapling-post-ZIP 231 bundle is a replacement for the Sapling bundle that is defined in ZIP 248 <a class="ref" href="#zip-0248">[zip-0248]</a>. The only change is that the note plaintext in each Sapling output is shorter. A 32-byte \(\mathsf{K^{memo}}\) is in the place of the 512-byte memo field. Thus the size of <code>encCiphertext</code> decreases from 580 bytes to 100 bytes.</p>
+
+<section id="sapling-post-zip231effectingdata">
+<h4>Sapling-post-ZIP 231 Effecting Data</h4>
+<p>The effecting data for the Sapling-post-ZIP 231 bundle is a description of the Sapling spends and outputs.</p>
+<table>
+<tr><th>Bytes</th><th>Name</th><th>Data Type</th><th>Description</th></tr>
+<tr><td>varies</td><td><code>nSpendsSapling</code></td><td><code>compactSize</code></td><td>The number of Sapling Spend descriptions.</td></tr>
+<tr><td>96 * nSpendsSapling</td><td><code>vSpendsSapling</code></td><td><code>SaplingSpendEffecting[nSpendsSapling]</code></td><td>The effecting data for each Sapling Spend.</td></tr>
+<tr><td>varies</td><td><code>nOutputsSapling</code></td><td><code>compactSize</code></td><td>The number of Sapling Output descriptions.</td></tr>
+<tr><td>276 * nOutputsSapling</td><td><code>vOutputsSapling</code></td><td><code>SaplingOutputPostZIP231[nOutputsSapling]</code></td><td>The Sapling Output descriptions.</td></tr>
+</table>
+<p>As in ZIP 248 <a class="ref" href="#zip-0248">[zip-0248]</a>, the anchor is not part of the effecting data. The anchor is in the authorizing data below.</p>
+<p><code>SaplingSpendEffecting</code> is the same as in ZIP 248 <a class="ref" href="#zip-0248">[zip-0248]</a>.</p>
+
+<section id="saplingoutputpostzip231">
+<h5>SaplingOutputPostZIP231</h5>
+<table>
+<tr><th>Bytes</th><th>Name</th><th>Data Type</th><th>Description</th></tr>
+<tr><td>32</td><td><code>cv</code></td><td><code>byte[32]</code></td><td>A value commitment to the net value of the output note.</td></tr>
+<tr><td>32</td><td><code>cmu</code></td><td><code>byte[32]</code></td><td>The \(u\)-coordinate of the note commitment for the output note.</td></tr>
+<tr><td>32</td><td><code>ephemeralKey</code></td><td><code>byte[32]</code></td><td>An encoding of an ephemeral Jubjub public key.</td></tr>
+<tr><td>100</td><td><code>encCiphertext</code></td><td><code>byte[100]</code></td><td>The encrypted contents of the note plaintext. The note plaintext contains \(\mathsf{K^{memo}}\) in the place of the 512-byte memo field.</td></tr>
+<tr><td>80</td><td><code>outCiphertext</code></td><td><code>byte[80]</code></td><td>The encrypted contents of a byte string. This byte string is the concatenation of the transmission key with the ephemeral secret key.</td></tr>
+</table>
+</section>
+</section>
+
+<section id="sapling-post-zip231authorizingdata">
+<h4>Sapling-post-ZIP 231 Authorizing Data</h4>
+<p>The authorizing data is the same as in the Sapling bundle that is defined in ZIP 248 <a class="ref" href="#zip-0248">[zip-0248]</a>.</p>
+<table>
+<tr><th>Bytes</th><th>Name</th><th>Data Type</th><th>Description</th></tr>
+<tr><td>32</td><td><code>anchorSapling</code></td><td><code>byte[32]</code></td><td>A root of the Sapling note commitment tree at a block height in the past.</td></tr>
+<tr><td>192 * nSpendsSapling</td><td><code>vSpendProofsSapling</code></td><td><code>byte[192 * nSpendsSapling]</code></td><td>The encodings of the zk-SNARK proofs for each Sapling Spend.</td></tr>
+<tr><td>64 * nSpendsSapling</td><td><code>vSpendAuthSigsSapling</code></td><td><code>byte[64 * nSpendsSapling]</code></td><td>The authorizing signatures for each Sapling Spend.</td></tr>
+<tr><td>192 * nOutputsSapling</td><td><code>vOutputProofsSapling</code></td><td><code>byte[192 * nOutputsSapling]</code></td><td>The encodings of the zk-SNARK proofs for each Sapling Output.</td></tr>
+<tr><td>64</td><td><code>bindingSigSapling</code></td><td><code>byte[64]</code></td><td>A Sapling binding signature on the SIGHASH transaction hash.</td></tr>
+</table>
+<ul>
+<li>The field <code>anchorSapling</code> is present if and only if \(\mathtt{nSpendsSapling} &gt; 0\).</li>
+<li>The values of <code>nSpendsSapling</code> and <code>nOutputsSapling</code> are not encoded again in the authorizing data. They are taken from the related effecting data.</li>
+<li>The field <code>bindingSigSapling</code> is present if and only if \(\mathtt{nSpendsSapling} + \mathtt{nOutputsSapling} &gt; 0\).</li>
+<li>The elements of <code>vSpendProofsSapling</code> and <code>vSpendAuthSigsSapling</code> have a 1:1 correspondence to the elements of <code>vSpendsSapling</code> in the effecting data. They <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be ordered such that the element at a given index corresponds to the <code>SaplingSpendEffecting</code> at the same index.</li>
+<li>The elements of <code>vOutputProofsSapling</code> have a 1:1 correspondence to the elements of <code>vOutputsSapling</code> in the effecting data. They <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be ordered such that the proof at a given index corresponds to the <code>SaplingOutputPostZIP231</code> at the same index.</li>
+</ul>
+</section>
+</section>
+
+<section id="orchard-protocol-post-zip231bundle">
+<h3>Orchard-protocol-post-ZIP 231 Bundle</h3>
+<p>The Orchard-protocol-post-ZIP 231 bundle is a replacement for the Orchard protocol bundle that is defined in ZIP 248 <a class="ref" href="#zip-0248">[zip-0248]</a>. As with that bundle, this bundle is shared by the Orchard and Ironwood bundle types. As with Sapling, the only change is that the note plaintext in each Orchard action is shorter. A 32-byte \(\mathsf{K^{memo}}\) is in the place of the 512-byte memo field. Thus the size of <code>encCiphertext</code> decreases from 580 bytes to 100 bytes.</p>
+
+<section id="orchard-protocol-post-zip231effectingdata">
+<h4>Orchard-protocol-post-ZIP 231 Effecting Data</h4>
+<p>The effecting data for an Orchard-protocol-post-ZIP 231 bundle is a description of the Orchard actions.</p>
+<table>
+<tr><th>Bytes</th><th>Name</th><th>Data Type</th><th>Description</th></tr>
+<tr><td>varies</td><td><code>nActionsOrchard</code></td><td><code>compactSize</code></td><td>The number of Orchard Action descriptions.</td></tr>
+<tr><td>340 * nActionsOrchard</td><td><code>vActionsOrchard</code></td><td><code>OrchardActionPostZIP231[nActionsOrchard]</code></td><td>The effecting data for each Orchard Action.</td></tr>
+<tr><td>1</td><td><code>flagsOrchard</code></td><td><code>byte</code></td><td>An 8-bit value that is a set of flags. From LSB to MSB, the flags are:<ul><li><code>enableSpends</code></li><li><code>enableOutputs</code></li><li><code>enableCrossAddress</code></li></ul>The remaining bits are set to \(0\).</td></tr>
+</table>
+<ul>
+<li>The field <code>flagsOrchard</code> is present if and only if \(\mathtt{nActionsOrchard} &gt; 0\).</li>
+<li>For coinbase transactions, the <code>enableSpends</code> bit <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be set to \(0\).</li>
+<li>In an Orchard bundle, the <code>enableCrossAddress</code> bit <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be set to \(0\). The bit has no restriction in an Ironwood bundle.</li>
+</ul>
+<p>As in ZIP 248 <a class="ref" href="#zip-0248">[zip-0248]</a>, the anchor is not part of the effecting data. The anchor is in the authorizing data below.</p>
+
+<section id="orchardactionpostzip231">
+<h5>OrchardActionPostZIP231</h5>
+<table>
+<tr><th>Bytes</th><th>Name</th><th>Data Type</th><th>Description</th></tr>
+<tr><td>32</td><td><code>cv</code></td><td><code>byte[32]</code></td><td>A value commitment to the net value of the input note minus the output note.</td></tr>
+<tr><td>32</td><td><code>nullifier</code></td><td><code>byte[32]</code></td><td>The nullifier of the input note.</td></tr>
+<tr><td>32</td><td><code>rk</code></td><td><code>byte[32]</code></td><td>The randomized validating key for this Action.</td></tr>
+<tr><td>32</td><td><code>cmx</code></td><td><code>byte[32]</code></td><td>The \(x\)-coordinate of the note commitment for the output note.</td></tr>
+<tr><td>32</td><td><code>ephemeralKey</code></td><td><code>byte[32]</code></td><td>An encoding of an ephemeral Pallas public key.</td></tr>
+<tr><td>100</td><td><code>encCiphertext</code></td><td><code>byte[100]</code></td><td>The encrypted contents of the note plaintext. The note plaintext contains \(\mathsf{K^{memo}}\) in the place of the 512-byte memo field.</td></tr>
+<tr><td>80</td><td><code>outCiphertext</code></td><td><code>byte[80]</code></td><td>The encrypted contents of a byte string. This byte string is the concatenation of the transmission key with the ephemeral secret key.</td></tr>
+</table>
+</section>
+</section>
+
+<section id="orchard-protocol-post-zip231authorizingdata">
+<h4>Orchard-protocol-post-ZIP 231 Authorizing Data</h4>
+<p>The authorizing data is the same as in the Orchard protocol bundle that is defined in ZIP 248 <a class="ref" href="#zip-0248">[zip-0248]</a>.</p>
+<table>
+<tr><th>Bytes</th><th>Name</th><th>Data Type</th><th>Description</th></tr>
+<tr><td>32</td><td><code>anchorOrchard</code></td><td><code>byte[32]</code></td><td>A root of the note commitment tree of the pool of the bundle, at a block height in the past.</td></tr>
+<tr><td>varies</td><td><code>sizeProofsOrchard</code></td><td><code>compactSize</code></td><td>The length in bytes of <code>proofsOrchard</code>. The value is \(2720 + 2272 \cdot \mathtt{nActionsOrchard}\).</td></tr>
+<tr><td>sizeProofsOrchard</td><td><code>proofsOrchard</code></td><td><code>byte[sizeProofsOrchard]</code></td><td>The encoding of the aggregated zk-SNARK proofs for Orchard Actions.</td></tr>
+<tr><td>64 * nActionsOrchard</td><td><code>vSpendAuthSigsOrchard</code></td><td><code>byte[64 * nActionsOrchard]</code></td><td>The authorizing signatures for each Orchard Action.</td></tr>
+<tr><td>64</td><td><code>bindingSigOrchard</code></td><td><code>byte[64]</code></td><td>An Orchard binding signature on the SIGHASH transaction hash.</td></tr>
+</table>
+<ul>
+<li>The value of <code>nActionsOrchard</code> is not encoded again in the authorizing data. It is taken from the related effecting data.</li>
+<li>These fields are present if and only if \(\mathtt{nActionsOrchard} &gt; 0\):
+<ul>
+<li><code>anchorOrchard</code></li>
+<li><code>sizeProofsOrchard</code></li>
+<li><code>proofsOrchard</code></li>
+<li><code>bindingSigOrchard</code></li>
+</ul></li>
+<li>The proofs that are aggregated in <code>proofsOrchard</code> each have a 1:1 correspondence to the elements of <code>vActionsOrchard</code> in the effecting data. The elements of <code>vSpendAuthSigsOrchard</code> also each have this correspondence. These proofs and signatures <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be ordered such that the proof or signature at a given index corresponds to the <code>OrchardActionPostZIP231</code> at the same index.</li>
+</ul>
+</section>
+</section>
+
+<section id="memobundle">
+<h3>Memo bundle</h3>
+<p>A memo bundle consists of a sequence of 272-byte memo chunks. Each memo chunk is the encryption of a 256-byte chunk of memo plaintext. These memo chunks are a representation of zero or more encrypted memos.</p>
+<p>Each V7 transaction <span class="kw" data-bcp14="may" tabindex="0">can</span> contain a single memo bundle. A memo bundle <span class="kw" data-bcp14="may" tabindex="0">can</span> contain a maximum of \(\mathsf{memo\_chunk\_limit}\) = 64 memo chunks. Thus the total quantity of memo data that can be transmitted in one transaction is limited to \(\mathsf{memo\_chunk\_limit}\) × 256 = 16384 bytes, or 16 KiB.</p>
+<p>Memo bundles are encoded in transactions in a prunable manner: the full memo bundle can be replaced by one digest.</p>
+</section>
+
+<section id="memoencryption">
+<h3>Memo encryption</h3>
+<p>During the creation of a transaction, a 32-byte memo key \(\mathsf{K^{memo}}\) is assigned to each output with memo data, as follows:</p>
+<ul>
+<li>If the intention is that an output is publicly decryptable, the memo key that consists of 32 \(\mathtt{0x00}\) bytes is assigned to it.</li>
+<li>If an output has no memo data, the memo key that consists of 32 \(\mathtt{0xFF}\) bytes is assigned to it.</li>
+<li>In all other cases, <span class="kw" data-bcp14="SHOULD" tabindex="0">we recommend that</span> a 32-byte key is generated randomly. <span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> the method of generation excludes the reserved values above from the valid range of the generation function.</li>
+</ul>
+<p>One memo key <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> be used to encrypt more than one memo in one transaction. To share a memo between multiple recipients, the same \(\mathsf{K^{memo}}\) value is put in the note plaintext of each recipient. This is not a violation of the constraint above, because all recipients decrypt the same memo.</p>
+<p>In note plaintexts of V7 transactions, the 512-byte memo field is replaced by the 32-byte \(\mathsf{K^{memo}}\).</p>
+<p>The explicit encodings of the note plaintexts for Sapling and Orchard outputs are specified in <a href="#changestothezcashprotocolspecification">Changes to the Zcash Protocol Specification</a>.</p>
+<p>The transaction builder generates a 32-byte salt value \(\mathsf{salt}\) from a CSPRNG. A new salt <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be generated for each memo bundle.</p>
+<p>The symmetric encryption key for a memo is derived from its \(\mathsf{K^{memo}}\) as follows:</p>
+<p>\(\hspace{2em}\mathsf{encryption\_key} = \mathsf{PRF^{expand}_{K^{memo}}}([\mathtt{0xE0}] \,||\, \mathsf{salt})\)</p>
+<p><span class="kw" data-bcp14="should" tabindex="0">We recommend that</span> the first byte \(\mathtt{0xE0}\) is added to the documentation of inputs to \(\mathsf{PRF^{expand}}\) in § 4.1.2 <span class="verbatim">‘Pseudo Random Functions’</span> <a class="ref" href="#protocol-abstractprfs">[protocol-abstractprfs]</a>.</p>
+<p>If the generated key \(\mathsf{encryption\_key}\) is 32 \(\mathtt{0xFF}\) bytes, <span class="kw" data-bcp14="SHOULD" tabindex="0">we recommend that</span> the transaction builder does this procedure again with a different salt. The purpose is to prevent an incorrect interpretation by the recipient that the output has no memo data. The probability of such a generated key is negligible. Thus, as an alternative, the transaction builder can omit this check.</p>
+<p>Each memo <span class="kw" data-bcp14="MUST" tabindex="0">must</span> have a length that is a multiple of 256 bytes. (For UTF-8 text memos, padding is done at the application level as specified in ZIP 302 <a class="ref" href="#zip-0302">[zip-0302]</a>.) The memo is divided into 256-byte plaintext chunks. Each plaintext chunk is encrypted with ChaCha20Poly1305 <a class="ref" href="#rfc-8439">[rfc-8439]</a> as follows:</p>
+<p>\(\hspace{2em}\mathsf{IETF\_AEAD\_CHACHA20\_POLY1305}(\mathsf{encryption\_key}, \mathsf{nonce}, \mathsf{memo\_chunk})\)</p>
+<p>In this expression, \(\mathsf{nonce} = \mathsf{I2BEOSP}_{88}(\mathsf{counter}) \,||\, [\mathsf{is\_final\_chunk}]\).</p>
+<p>The 272-byte ciphertext that results is a memo chunk:</p>
+<ul>
+<li>\(\mathsf{MemoChunk} := \mathbb{B}^{{\kern-0.05em\tiny\mathbb{Y}}[272]}\)</li>
+</ul>
+<p>This is a variant of the STREAM construction <a class="ref" href="#stream">[stream]</a>.</p>
+<ul>
+<li>\(\mathsf{counter}\) is a big-endian chunk counter. It starts at zero and increases by one for each later chunk in a given memo.</li>
+<li>\(\mathsf{is\_final\_chunk}\) is the byte \(\mathtt{0x01}\) for the final memo chunk, and \(\mathtt{0x00}\) for all previous chunks.</li>
+</ul>
+<p>Last, the encrypted memo chunks for all memos are combined into one sequence with an order-preserving shuffle. Memo chunks from different memos <span class="kw" data-bcp14="MAY" tabindex="0">can</span> be interleaved in any order. But memo chunks from the same memo <span class="kw" data-bcp14="MUST" tabindex="0">must</span> have the same relative order.</p>
+<p>The input of the shuffle algorithm is a set of memos, each divided into a sequence of chunks. <span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> each successive chunk is selected from the sequences with a probability weighted by the remaining length of each sequence. That is, for \(N\) lists with remaining lengths \(l_1, l_2, \ldots, l_N\), the next chunk is taken from list \(i\) with probability \(l_i / \sum_j l_j\). To do this, an implementation can generate a uniform random index \(r\) in \([0, \sum_j l_j)\) and select the list \(i\) such that \(\sum_{j&lt;i} l_j \leq r &lt; \sum_{j \leq i} l_j\).</p>
+<p>The shuffle algorithm <span class="kw" data-bcp14="MUST" tabindex="0">must</span> have this property:</p>
+<ul>
+<li>A memo recipient learns only (a) the number of chunks in their own memo and (b) the total number of chunks that they cannot decrypt.</li>
+<li>The memo recipient gets no information about how the undecryptable chunks are distributed among other memos.</li>
+</ul>
+<p>The weighting above satisfies this property.</p>
+<p>The diagram that follows is an example shuffle for three memos:</p>
+<pre>[
+    (memo_a, 0),
+    (memo_b, 0),
+    (memo_a, 1),
+    (memo_c, 0),
+    (memo_c, 1),
+    (memo_a, 2),
+]</pre>
+
+<section id="memobundlepadding">
+<h4>Memo bundle padding</h4>
+<p>If the transaction contains any shielded outputs, the memo bundle <span class="kw" data-bcp14="MUST" tabindex="0">must</span> contain an even number of memo chunks, with a minimum of 2. It is possible that the number of memo chunks from the encryption and shuffle steps above does not satisfy this requirement. In that case, the transaction builder <span class="kw" data-bcp14="MUST" tabindex="0">must</span> append padding chunks until the total is even and not less than 2. The transaction builder <span class="kw" data-bcp14="MUST" tabindex="0">must</span> append them <strong>before the shuffle</strong>. To generate these padding chunks, the transaction builder <span class="kw" data-bcp14="MUST" tabindex="0">must</span> encrypt random memo data with a random memo key that is generated with a CSPRNG. To an observer who does not have the memo key for those chunks, such padding chunks will be indistinguishable from real encrypted memo chunks.</p>
+</section>
+</section>
+
+<section id="memodecryption">
+<h3>Memo decryption</h3>
+<p>When a recipient decrypts a shielded output, the recipient gets a memo key \(\mathsf{K^{memo}}\). If \(\mathsf{K^{memo}}\) consists of 32 \(\mathtt{0xFF}\) bytes, no memo is related to this output. In that case, <span class="kw" data-bcp14="SHOULD NOT" tabindex="0">we recommend that</span> memo decryption is not done. If the memo bundle is pruned (that is, \(\mathtt{fAllPruned} = 1\)), memo decryption cannot be tried, because no memo chunk data is available. In all other cases, the recipient derives <code>encryption_key</code> as above, and then continues as follows:</p>
+<p>\(\hspace{1.5em}\) let mutable \(\mathsf{memo} \;{\small ⦂}\; \mathbb{B}^* \leftarrow [] \\\)</p>
+<p>\(\hspace{1.5em}\) let mutable \(\mathsf{counter} \;{\small ⦂}\; \mathbb{N} \leftarrow 0 \\\)</p>
+<p>\(\hspace{1.5em}\) let mutable \(\mathsf{potential\_last\_chunk\_index} \;{\small ⦂}\; \mathbb{N} \leftarrow 0 \\\)</p>
+<p>\(\hspace{1.5em}\) for \(i\) from \(0\) up to \(\mathtt{nMemoChunks}-1\): \(\\\)</p>
+<p>\(\hspace{3.0em}\) let \(\mathsf{nonce} = \mathsf{I2BEOSP}_{88}(\mathsf{counter}) \,||\, [\mathtt{0x00}] \\\)</p>
+<p>\(\hspace{3.0em}\) let \(P = \mathsf{IETF\_AEAD\_CHACHA20\_POLY1305.Decrypt}(\mathsf{encryption\_key}, \mathsf{nonce}, \mathtt{vMemoChunks}[i]) \\\)</p>
+<p>\(\hspace{3.0em}\) if \(P \neq \bot\): \(\\\)</p>
+<p>\(\hspace{4.5em}\) set \(\mathsf{memo} \leftarrow \mathsf{memo} \,||\, P \\\)</p>
+<p>\(\hspace{4.5em}\) set \(\mathsf{counter} \leftarrow \mathsf{counter} + 1 \\\)</p>
+<p>\(\hspace{4.5em}\) set \(\mathsf{potential\_last\_chunk\_index} \leftarrow i + 1 \\\)</p>
+<p>\(\,\\\)</p>
+<p>\(\hspace{1.5em}\) let \(\mathsf{final\_nonce} = \mathsf{I2BEOSP}_{88}(\mathsf{counter}) \,||\, [\mathtt{0x01}] \\\)</p>
+<p>\(\hspace{1.5em}\) let mutable \(\mathsf{success} \leftarrow \kern0.05em\) false \(\\\)</p>
+<p>\(\hspace{1.5em}\) for \(i\) from \(0\) up to \(\mathtt{nMemoChunks}-1\): \(\\\)</p>
+<p>\(\hspace{3.0em}\) let \(P = \mathsf{IETF\_AEAD\_CHACHA20\_POLY1305.Decrypt}(\mathsf{encryption\_key}, \mathsf{final\_nonce}, \mathtt{vMemoChunks}[i]) \\\)</p>
+<p>\(\hspace{3.0em}\) if \(i \geq \mathsf{potential\_last\_chunk\_index}\) and \(P \neq \bot\) and not \(\mathsf{success}\): \(\\\)</p>
+<p>\(\hspace{4.5em}\) set \(\mathsf{memo} \leftarrow \mathsf{memo} \,||\, P \\\)</p>
+<p>\(\hspace{4.5em}\) set \(\mathsf{success} \leftarrow \kern0.05em\) true \(\\\)</p>
+<p>\(\,\\\)</p>
+<p>\(\hspace{1.5em}\) if \(\mathsf{success}\) then return \(\mathsf{memo}\) else return \(\bot \\\)</p>
+<p>This algorithm depends on the invariant of the order-preserving shuffle from <a href="#memoencryption">Memo encryption</a>: the final chunk of a memo is always after all of its non-final chunks. Because of the \(\mathsf{potential\_last\_chunk\_index}\) guard, a chunk is accepted as the final chunk only if its position is correct. The correct position is at or after the position that follows the last non-final chunk that was decrypted successfully.</p>
+<p><span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> wallet implementations defer memo bundle decryption to an asynchronous process that is independent of the trial decryption of note ciphertexts.</p>
+<details>
+<summary class="verbatim">Rationale for deferred memo decryption</summary>
+<p>In pre-V7 transactions done by full-node wallets, the trial decryption of each shielded output is constant work. The work is the same if the output belongs to the wallet or does not: the AEAD decryption of the full 580-byte note ciphertext has the same cost when it is successful and when it fails.</p>
+<p>With memo bundles, the result of a successful trial decryption of a 100-byte V7-onward note ciphertext is a memo key \(\mathsf{K^{memo}}\). If the key is not the no-memo sentinel, the wallet <span class="kw" data-bcp14="must" tabindex="0">must</span> scan a maximum of \(\mathsf{memo\_chunk\_limit}\) memo chunks to recover the memo. This additional work can be a maximum of 64 AEAD operations. It causes a timing difference between successful and unsuccessful trial decryptions. An adversary can use this difference to find if the wallet of a node recognized a specific output.</p>
+<p>When memo bundle decryption is deferred, the observable timing of block processing is no longer correlated with the successful decryption of notes. Thus it is more difficult for an adversary to attribute memo decryption work to a specific transaction.</p>
+</details>
+</section>
+
+<section id="encodingintransactions">
+<h3>Encoding in transactions</h3>
+<p>The table that follows is a description of the effecting data for the memo bundle. This data is in <code>mEffectBundles</code> with the memo bundle type identifier.</p>
+<table>
+<tr><th>Bytes</th><th>Name</th><th>Data Type</th><th>Description</th></tr>
+<tr><td>1</td><td>\(\mathtt{fAllPruned}\)</td><td>\(\mathtt{uint8}\)</td><td>The value is 1 if the memo bundle is pruned. If not, the value is 0.</td></tr>
+<tr><td>32</td><td>\(\mathtt{saltOrHash}\)</td><td>\(\mathtt{byte}[32]\)</td><td>The salt for the derivation of memo encryption keys, or the memo bundle digest.</td></tr>
+<tr><td>† varies</td><td>\(\mathtt{nMemoChunks}\)</td><td>\(\mathtt{compactSize}\)</td><td>The number of memo chunks.</td></tr>
+<tr><td>† varies</td><td>\(\mathtt{vMemoChunks}\)</td><td>\(\mathtt{MemoChunk}[\mathtt{nMemoChunks}]\)</td><td>A sequence of encrypted memo chunks.</td></tr>
+</table>
+<p>† These fields are present if and only if \(\mathtt{fAllPruned} = 0\).</p>
+<p>If \(\mathtt{fAllPruned} = 0\), then:</p>
+<ul>
+<li>\(\mathtt{saltOrHash}\) contains the \(\mathsf{salt}\) that is used to derive memo encryption keys (refer to <a href="#memoencryption">Memo encryption</a>).</li>
+</ul>
+<p>If \(\mathtt{fAllPruned} = 1\), then:</p>
+<ul>
+<li>\(\mathtt{saltOrHash}\) contains the \(\mathsf{memo\_bundle\_digest}\) as defined in <a href="#transactiondigest">Transaction Digest</a>.</li>
+<li>The \(\mathtt{nMemoChunks}\) and \(\mathtt{vMemoChunks}\) fields are absent.</li>
+</ul>
+</section>
+
+<section id="transactiondigest">
+<h3>Transaction Digest</h3>
+<p>The memo bundle is an input to the transaction identifier through the <code>effects_bundles_digest</code> that is defined in ZIP 248 <a class="ref" href="#zip-0248">[zip-0248]</a>.</p>
+<p>The effect digest of the memo bundle is calculated as follows:</p>
+<p>\(\mathsf{memo\_chunk\_digest}[i] = \mathsf{BLAKE2b\text{-}256}(\texttt{"ZTxIdMemoChunkHs"}, \mathtt{vMemoChunks}[i]) \\\)</p>
+<p>\(\mathsf{memo\_bundle\_digest} = \mathsf{BLAKE2b\text{-}256}(\texttt{"ZTxIdMemoBundHsh"}, \mathsf{concat}(\mathsf{memo\_chunk\_digests}))\)</p>
+<p>For pruned chunks, the \(\mathsf{memo\_chunk\_digest}\) that is stored in the transaction encoding is used directly.</p>
+<p>When the bundle is pruned, the memo bundle digest is used in the place of the full memo bundle.</p>
+<p>TODO: complete this as a change to ZIP 248 <a class="ref" href="#zip-0248">[zip-0248]</a>. ZIP 248 contains the definition of the V7 transaction digest structure. Note that \(\mathtt{fAllPruned}\) <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> be an input to the transaction digest, because it is not part of the committed transaction data.</p>
+</section>
+
+<section id="changestozip317zip-0317">
+<h3>Changes to ZIP 317 <a class="ref" href="#zip-0317">[zip-0317]</a></h3>
+<p>The conventional transaction fee in ZEC is changed. With the change, a memo bundle <span class="kw" data-bcp14="may" tabindex="0">can</span> contain two free chunks if the transaction contains any shielded outputs. For each memo chunk that is not free, <code>marginal_fee</code> is necessary.</p>
+<p>In the Fee calculation section of ZIP 317 <a class="ref" href="#zip-0317-fee-calculation">[zip-0317-fee-calculation]</a>, a contribution for memo bundles is added to the \(\mathit{logical\_actions}\) sum in a new revision:</p>
+<p>\[\begin{array}{lcl} \mathit{free\_memo\_chunks} &amp;=&amp; \begin{cases} 2, &amp;\textsf{if } \mathit{nOutputsSapling} + \mathit{nActionsOrchard} + \mathit{nActionsIronwood} &gt; 0, \\ 0, &amp;\textsf{otherwise} \end{cases} \\ \rule{0pt}{4ex}\mathit{contribution}_{\,\mathsf{Memos}} &amp;=&amp; \mathsf{max}\big(0, \mathit{nMemoChunks} - \mathit{free\_memo\_chunks}\big) \end{array}\]</p>
+<p>In this formula, \(\mathit{nMemoChunks}\) is the number of memo chunks in the transaction.</p>
+</section>
+
+<section id="networkprotocol">
+<h3>Network protocol</h3>
+<p>Nodes <span class="kw" data-bcp14="MUST" tabindex="0">must</span> reject <code>tx</code> messages that have a nonzero \(\mathtt{fAllPruned}\) value. A node that pruned the memo bundle from a transaction <span class="kw" data-bcp14="MUST NOT" tabindex="0">must not</span> serve that transaction in response to a <code>getdata</code> message for <code>MSG_TX</code> or <code>MSG_WTX</code>. <span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> the node responds as if the transaction is not available.</p>
+<p>Memo data is separate from note data and is independently prunable. This helps to mitigate the long-term storage costs that memo data causes for node operators. Each node can still validate the full transaction chain with the memo bundle digest.</p>
+</section>
+
+<section id="lightclientprotocol">
+<h3>Light client protocol</h3>
+<p><span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> light client servers include the memo bundle pruning status in the compact transaction format. Then clients can avoid an attempt to get memo data from a server that pruned it.</p>
+</section>
+
+<section id="changestothezcashprotocolspecification">
+<h3>Changes to the Zcash Protocol Specification</h3>
+<p>Changes to the algorithms for encryption and decryption are specified below. Note that <a class="ref" href="#zip-2005">[zip-2005]</a> also contains updates to these algorithms, but the merge is trivial.</p>
+<p>In § 3.2.1 <span class="verbatim">‘Note Plaintexts and Memo Fields’</span>:</p>
+<ul>
+<li><p>Change this text:</p>
+<blockquote>
+<p><span class="verbatim">Each Sapling or Orchard note plaintext (denoted</span> \(\mathbf{np}\)<span class="verbatim">) consists of</span></p>
+<p>\(\hspace{2em}(\mathsf{leadByte} \;{\small ⦂}\; \mathbb{B}^{{\kern-0.05em\tiny\mathbb{Y}}}, \mathsf{d} \;{\small ⦂}\; \mathbb{B}^{[\ell_{\mathsf{d}}]}, \mathsf{rseed} \;{\small ⦂}\; \mathbb{B}^{{\kern-0.05em\tiny\mathbb{Y}}[32]}, \mathsf{memo} \;{\small ⦂}\; \mathbb{B}^{{\kern-0.05em\tiny\mathbb{Y}}[512]})\)</p>
+</blockquote>
+<p>to this text:</p>
+<blockquote>
+<p class="verbatim">The form of a Sapling or Orchard note plaintext depends on the version of the transaction in which it will be included; specifically whether that version is pre-V7, or V7-onward.</p>
+<p><span class="verbatim">Each pre-V7 Sapling or Orchard note plaintext (denoted</span> \(\mathbf{np}\)<span class="verbatim">) consists of</span></p>
+<p>\(\hspace{2em}(\mathsf{leadByte} \;{\small ⦂}\; \mathbb{B}^{{\kern-0.05em\tiny\mathbb{Y}}}, \mathsf{d} \;{\small ⦂}\; \mathbb{B}^{[\ell_{\mathsf{d}}]}, \mathsf{rseed} \;{\small ⦂}\; \mathbb{B}^{{\kern-0.05em\tiny\mathbb{Y}}[32]}, \mathsf{memo} \;{\small ⦂}\; \mathbb{B}^{{\kern-0.05em\tiny\mathbb{Y}}[512]})\)</p>
+<p><span class="verbatim">Each V7-onward Sapling or Orchard note plaintext (denoted</span> \(\mathbf{np}\)<span class="verbatim">) consists of</span></p>
+<p>\(\hspace{2em}(\mathsf{leadByte} \;{\small ⦂}\; \mathbb{B}^{{\kern-0.05em\tiny\mathbb{Y}}}, \mathsf{d} \;{\small ⦂}\; \mathbb{B}^{[\ell_{\mathsf{d}}]}, \mathsf{rseed} \;⦂\; \mathbb{B}^{{\kern-0.05em\tiny\mathbb{Y}}[32]}, \mathsf{K^{memo}} \;{\small ⦂}\; \mathbb{B}^{{\kern-0.05em\tiny\mathbb{Y}}[32]})\)</p>
+</blockquote></li>
+</ul>
+<p>In § 5.5 <span class="verbatim">‘Encodings of Note Plaintexts and Memo Fields’</span> <a class="ref" href="#protocol-noteptencoding">[protocol-noteptencoding]</a>:</p>
+<ul>
+<li>Change the paragraph that is the description of <span class="verbatim">"The encoding of a Sapling or Orchard note plaintext"</span>. Make that paragraph refer to <span class="verbatim">"The encoding of a pre-V7 Sapling or Orchard note plaintext"</span>.</li>
+<li><p>Add a new paragraph at the end of the section:</p>
+<blockquote>
+<p class="verbatim">The encoding of a V7-onward Sapling or Orchard note plaintext consists of:</p>
+<p>\(\begin{array}{|c|c|c|c|c|} \hline \raisebox{0.6ex}{\mathstrut} \text{8-bit } \mathsf{leadByte} &amp; \text{88-bit } \mathsf{d} &amp; \text{64-bit } \mathsf{v} &amp; \text{256-bit } \mathsf{rseed} &amp; \text{32-byte } \mathsf{K^{memo}} \\\hline \end{array}\)</p>
+<ul>
+<li class="verbatim">A byte {{MBLEADBYTE}}, indicating this version of the encoding of an V7-onward Sapling or Orchard note plaintext.</li>
+<li><span class="verbatim">11 bytes specifying</span> \(\mathsf{d}\)<span class="verbatim">.</span></li>
+<li><span class="verbatim">8 bytes specifying</span> \(\mathsf{v}\)<span class="verbatim">.</span></li>
+<li><span class="verbatim">32 bytes specifying</span> \(\mathsf{rseed}\)<span class="verbatim">.</span></li>
+<li><span class="verbatim">32 bytes specifying</span> \(\mathsf{K^{memo}}\)<span class="verbatim">.</span></li>
+</ul>
+<p><span class="verbatim">A value consisting of 32</span> \(\mathtt{0xFF}\) <span class="verbatim">bytes for</span> \(\mathsf{K^{memo}}\) <span class="verbatim">is used to indicate that there is no memo for this note plaintext.</span></p>
+</blockquote></li>
+</ul>
+<p>In § 4.7.2 <span class="verbatim">‘Sending Notes (Sapling)’</span> <a class="ref" href="#protocol-saplingsend">[protocol-saplingsend]</a> and § 4.7.3 <span class="verbatim">‘Sending Notes (Orchard)’</span> <a class="ref" href="#protocol-orchardsend">[protocol-orchardsend]</a>:</p>
+<ul>
+<li>For a V7-onward note plaintext, add a reference to this ZIP. This ZIP contains the specification of the construction of the memo bundle and of the derivation of \(\mathsf{K^{memo}}\).</li>
+<li><p>Change this text:</p>
+<blockquote>
+<p><span class="verbatim">Let</span> \(\mathbf{np} = (\mathsf{leadByte}, \mathsf{d}, \mathsf{v}, \mathsf{rseed}, \mathsf{memo})\)<span class="verbatim">.</span></p>
+</blockquote>
+<p>to this text:</p>
+<blockquote>
+<p><span class="verbatim">Let</span> \(\mathbf{np}\) <span class="verbatim">be the encoding of a Sapling note plaintext using</span> \(\mathsf{leadByte}\)<span class="verbatim">,</span> \(\mathsf{d}\)<span class="verbatim">,</span> \(\mathsf{v}\)<span class="verbatim">,</span> \(\mathsf{rseed}\)<span class="verbatim">, and either</span> \(\mathsf{memo}\) <span class="verbatim">for a pre-V7 note plaintext or</span> \(\mathsf{K^{memo}}\) <span class="verbatim">for a V7-onward note plaintext.</span></p>
+</blockquote>
+<p>For § 4.7.3, replace "Sapling" with Orchard.</p></li>
+</ul>
+<p>In § 4.20.1 <span class="verbatim">‘Encryption (Sapling and Orchard)’</span> <a class="ref" href="#protocol-saplingandorchardinband">[protocol-saplingandorchardinband]</a>:</p>
+<ul>
+<li><p>For V7-onward note ciphertexts, the KDF for the derivation of the note encryption key has a different BLAKE2b-256 personalization string than for pre-V7 note ciphertexts. The purpose is domain separation. The personalization string is the concatenation of a protocol prefix with the 4-byte little-endian encoding of the transaction version group id (\(\mathsf{nVersionGroupId}\)):</p>
+<blockquote>
+<p class="verbatim">For V7-onward Sapling note ciphertexts:</p>
+<p>\(\hspace{2em}\mathsf{KDF^{Sapling}}(\mathsf{sharedSecret}, \mathsf{ephemeralKey}) := \mathsf{BLAKE2b\text{-}256}(\text{"Zc\_SaplingKD"} \,||\, \mathsf{I2LEOSP}_{32}(\mathsf{nVersionGroupId}), \mathsf{sharedSecret} \,||\, \mathsf{ephemeralKey})\)</p>
+<p class="verbatim">For V7-onward Orchard note ciphertexts:</p>
+<p>\(\hspace{2em}\mathsf{KDF^{Orchard}}(\mathsf{sharedSecret}, \mathsf{ephemeralKey}) := \mathsf{BLAKE2b\text{-}256}(\text{"Zc\_OrchardKD"} \,||\, \mathsf{I2LEOSP}_{32}(\mathsf{nVersionGroupId}), \mathsf{sharedSecret} \,||\, \mathsf{ephemeralKey})\)</p>
+</blockquote>
+<p>Thus a malicious lightwalletd server cannot present a V7 note ciphertext to a wallet as if it is a partial v5 or v6 ciphertext. Without this protection, such a presentation can cause the wallet to decrypt unauthenticated plaintext and to act on it.</p></li>
+<li><p>Change this text:</p>
+<blockquote>
+<p><span class="verbatim">Let</span> \(\mathbf{np} = (\mathsf{leadByte}, \mathsf{d}, \mathsf{v}, \mathsf{rseed}, \mathsf{memo})\) <span class="verbatim">be the Sapling or Orchard note plaintext.</span> \(\mathbf{np}\) <span class="verbatim">is encoded as defined in § 5.5 ‘Encodings of Note Plaintexts and Memo Fields’.</span></p>
+</blockquote>
+<p>to this text:</p>
+<blockquote>
+<p><span class="verbatim">Let</span> \(\mathbf{np}\) <span class="verbatim">be the encoding of the Sapling or Orchard note plaintext (which may be pre-V7 or V7-onward), as defined in § 5.5 ‘Encodings of Note Plaintexts and Memo Fields’.</span></p>
+</blockquote></li>
+<li><p>Add one more normative note to that section:</p>
+<blockquote>
+<ul>
+<li>\(\mathsf{C^{enc}}\) <span class="verbatim">will be of length either 580 or 100 bytes, depending on whether</span> \(\mathbf{np}\) <span class="verbatim">is a pre-V7 or V7-onward note plaintext.</span></li>
+</ul>
+</blockquote></li>
+</ul>
+<p>In § 4.20.2 <span class="verbatim">‘Decryption using an Incoming Viewing Key (Sapling and Orchard)’</span> <a class="ref" href="#protocol-decryptivk">[protocol-decryptivk]</a> and § 4.20.3 <span class="verbatim">‘Decryption using an Outgoing Viewing Key (Sapling and Orchard)’</span> <a class="ref" href="#protocol-decryptovk">[protocol-decryptovk]</a>:</p>
+<ul>
+<li>Replace \(\mathsf{memo} \;{\small ⦂}\; \mathbb{B}^{{\kern-0.05em\tiny\mathbb{Y}}[512]}\) with \(\mathsf{memoOrKey}\).</li>
+<li>Specify the type of \(\mathsf{memoOrKey}\): it is \(\mathbb{B}^{{\kern-0.05em\tiny\mathbb{Y}}[512]}\) for the decryption of a pre-V7 note ciphertext, or \(\mathbb{B}^{{\kern-0.05em\tiny\mathbb{Y}}[32]}\) for the decryption of a V7-onward note ciphertext. In the second case, it is used as \(\mathsf{K^{memo}}\) to decrypt the memo bundle as described in <a href="#memobundle">Memo bundle</a>.</li>
+</ul>
+</section>
+
+<section id="applicability">
+<h3>Applicability</h3>
+<p>All of these changes apply in the same way to Mainnet and Testnet.</p>
+</section>
+</section>
+
+<section id="openissues">
+<h2>Open issues</h2>
+
+<section id="memodataretention">
+<h3>Memo data retention</h3>
+<p>Memo data can be pruned from stored blocks. Thus it is not mandatory for nodes that pruned memo data to serve complete block data for the transactions that are affected. But, to support reliable memo delivery, it is beneficial for the Zcash community to establish expectations for memo data retention. These expectations are about how long after block confirmation a node is expected to keep complete (unpruned) memo data. With such a retention policy, wallet implementations can make reasonable assumptions about memo availability when they recover from backup or do initial synchronization.</p>
+</section>
+
+<section id="interactionwithzip302zip-0302">
+<h3>Interaction with ZIP 302 <a class="ref" href="#zip-0302">[zip-0302]</a></h3>
+<p>TBD</p>
+</section>
+
+<section id="noteplaintextleadbyteassignment">
+<h3>Note plaintext lead byte assignment</h3>
+<p>The lead byte to be used for this ZIP is not yet assigned. This lead byte has the name {{MBLEADBYTE}} above.</p>
+</section>
+</section>
+
+<section id="rationale">
+<h2>Rationale</h2>
+
+<section id="memobundlesizerestriction">
+<h3>Memo bundle size restriction</h3>
+<p>A restriction on the total quantity of memo data in a bundle (for example, to 16 KiB) is a limit on the rate of cheap growth of the chain size. The growth is cheap from a computational point of view: memo bundles are much easier to make than proofs or signatures.</p>
+<p>The behaviour at this time for previous transaction versions (no limit on the number of memos) is not changed by this ZIP. The reason is that memos in those transactions are tied to individual shielded outputs, and thus incur the computational cost of those outputs. Also, those memos are not natively aggregatable.</p>
+</section>
+
+<section id="transactionfees">
+<h3>Transaction fees</h3>
+<p>A fee that is linear in the number of memo chunks has these properties:</p>
+<ul>
+<li>The fee that is necessary to add more memo chunks increases at the same rate as for the addition of logical actions. Thus it is not a cheaper mechanism for an adversary to bloat the chain size.</li>
+<li>A "baseline transaction" has the same fee as before. This transaction has:
+<ul>
+<li>one spent note</li>
+<li>one output to an external recipient with a memo</li>
+<li>one change output without a memo</li>
+</ul></li>
+<li>A "broadcast transaction" (many outputs to different recipients that all get the same memo) has the same fee as before (but it is a smaller transaction).</li>
+<li>A "many memos transaction" (many outputs to different recipients, all with unique memos) has a fee that is a maximum of approximately two times the fee before.</li>
+</ul>
+<p>With the memo bundle size restriction, the maximum additional fee for a memo bundle, compared with previous transactions, is 0.0019 ZEC.</p>
+<p class="note"><strong>Note:</strong> This example is out of date.</p>
+</section>
+
+<section id="independentfeepolicyformemodata">
+<h3>Independent fee policy for memo data</h3>
+<p>In this ZIP, memos are separate from shielded outputs. Thus it becomes possible to put economic disincentives on the addition of memo data to the chain. These disincentives have no effect on the shielded value transfer protocols.</p>
+<p>The fee for memo data is independent of the fee for value transfer. Thus the fee for memo data can be adjusted independently, with no effect on the cost of ordinary shielded transfers. Two examples are a superlinear cost curve for large quantities of memo data, and an increase of memo fees in response to chain growth.</p>
+<p>More generally, with this separation, it is easy to put restrictions on memo creation. At this time, such restrictions cannot be put on memo creation without an effect on value transfer also.</p>
+</section>
+
+<section id="memochunksize">
+<h3>Memo chunk size</h3>
+<p>To understand the effect of the memo chunk size, we make a table. The table contains the total quantity of on-chain data when 16 KiB of memo data is encoded to as many recipients as possible.</p>
+<p>Each table entry has the format "\(N\) @ \(M\) (\(O\))", where:</p>
+<ul>
+<li>\(N\) is the maximum number of different recipients that are possible within the memo data limits.</li>
+<li>\(M\) is the cost in bytes of that memo data plus memo keys and authentication tags, with a 32-byte memo key.</li>
+<li>\(O\) is the relative overhead compared to pre-ZIP-231 memos.</li>
+</ul>
+<details>
+<summary class="verbatim">Calculation details</summary>
+<p>Let:</p>
+<ul>
+<li>\(D\) be the limit on the total memo data (16384 bytes);</li>
+<li>\(C\) be the plaintext chunk size (256 or 512 bytes);</li>
+<li>\(S\) be the maximum length of an individual memo (256 or 512 bytes);</li>
+<li>\(K\) be the key size (32 bytes);</li>
+<li>\(A\) be the authentication tag size (16 bytes);</li>
+<li>\(L\) be the limit on the number of chunks (32 or \(\infty\)).</li>
+</ul>
+<p>Then:</p>
+<ul>
+<li>\(N = \mathsf{min}(L, \mathsf{ceiling}(D / \mathsf{max}(C, S)))\);</li>
+<li>\(M = N × (S+K+A)\); and</li>
+<li>\(O = (M / D - 1) × 100\%\).</li>
+</ul>
+</details>
+<table class="verbatim">
+<tr><th>Chunk size</th><th>Memo size ≤ 256 bytes</th><th>Memo size = 512 bytes</th></tr>
+<tr><td>Pre-231</td><td>32 @ 16384 ( 0.00%)</td><td>32 @ 16384 ( 0.00%)</td></tr>
+<tr><td>512</td><td>32 @ 17920 (+ 9.38%)</td><td>32 @ 17920 (+ 9.38%)</td></tr>
+<tr><td>256</td><td>64 @ 19456 (+18.75%)</td><td>32 @ 18432 (+12.50%)</td></tr>
+<tr><td>256 32-out</td><td>32 @ 9728 (-40.63%)</td><td></td></tr>
+</table>
+<p>In the "256 32-out" case, there is a distinguisher compared to old transactions. The distinguisher applies if the maximum number of memos is sent in the transaction. In that case, you can tell that a maximum of 256 bytes is sent to each recipient, and not 512. But that is an inherent part of the decision to use a smaller plaintext chunk size. (It is still possible that all the chunks are one memo sent to all outputs, or any case between these.)</p>
+</section>
+
+<section id="memokeysize">
+<h3>Memo key size</h3>
+<p>16-byte (128-bit) keys do not satisfy the target security level of Zcash of 125 bits, as argued in <a class="ref" href="#protocol-inbandrationale">[protocol-inbandrationale]</a>.</p>
+<p>But, for the sake of argument, if we use a 16-byte memo key and not 32 bytes, the transaction size overhead becomes:</p>
+<table class="verbatim">
+<tr><th>Chunk size</th><th>Memo size ≤ 256 bytes</th><th>Memo size = 512 bytes</th></tr>
+<tr><td>Pre-231</td><td>32 @ 16384 ( 0.00%)</td><td>32 @ 16384 ( 0.00%)</td></tr>
+<tr><td>512</td><td>32 @ 17408 (+ 6.25%)</td><td>32 @ 17408 (+ 6.25%)</td></tr>
+<tr><td>256</td><td>64 @ 18432 (+12.50%)</td><td>32 @ 17920 (+ 9.38%)</td></tr>
+<tr><td>256 32-out</td><td>32 @ 9216 (-43.75%)</td><td></td></tr>
+</table>
+<p>The decrease in overhead is relatively small in most cases. It is more noticeable for small memos with a 256-byte plaintext chunk.</p>
+<p>The benefits of 256-bit keys are:</p>
+<ul>
+<li>They cause only a small transaction size overhead above the minimum key size that <em>is</em> sufficient for the target security level.</li>
+<li>This key length is the same as the key length that we already use in other places for symmetric keys.</li>
+</ul>
+</section>
+
+<section id="encryptionformat">
+<h3>Encryption format</h3>
+<p>The derivation of \(\mathsf{encryption\_key}\) includes a per-transaction \(\mathsf{salt}\). This is a protection against accidental or intentional reuse of \(\mathsf{K^{memo}}\) across multiple transactions. We do not protect against \(\mathsf{K^{memo}}\) reuse in a transaction. It is the responsibility of the transaction builder to make sure that the same \(\mathsf{K^{memo}}\) is not used to encrypt two different memos. If the transaction builder uses the same \(\mathsf{K^{memo}}\) for two different memos, there are two possible results for normal clients. The clients never see the second memo, or the clients decrypt parts of each memo and get a nonsensical and possibly insecure "spliced" memo.</p>
+<p>We do not include commitments to the shielded outputs in the derivation of \(\mathsf{encryption\_key}\) for two reasons:</p>
+<ul>
+<li>With such commitments, the transaction builder must fully define all shielded outputs before it encrypts the memos. As a result, possible use cases of PCZTs can be prevented <a class="ref" href="#pczt">[pczt]</a>.</li>
+<li>We do not want to unnecessarily prevent the ability to create a transaction with a memo bundle and no shielded outputs. <span class="kw" data-bcp14="may" tabindex="0">It is possible that</span> there are use cases for such a transaction. Examples are a fully-transparent transaction with an encrypted memo, or a ZSA issuance transaction with exposed memo data and a well-known \(\mathsf{K^{memo}}\).</li>
+</ul>
+</section>
+
+<section id="domainseparationofnoteciphertexts">
+<h3>Domain separation of note ciphertexts</h3>
+<p>V7-onward note ciphertexts have KDF personalization strings that include the transaction version group id (\(\text{"Zc\_SaplingKD"} \,||\, \mathsf{nVersionGroupId}\) and \(\text{"Zc\_OrchardKD"} \,||\, \mathsf{nVersionGroupId}\)). The result is domain separation from pre-V7 note ciphertexts. With domain separation, a downgrade attack is not possible. In this attack, a malicious lightwalletd server presents a V7 note ciphertext as a partial v5 or v6 note ciphertext.</p>
+<p>Some wallets support the v5/v6 partial-ciphertext optimization, that is, they download note ciphertexts without the MAC to save bandwidth. Without domain separation, such a wallet can decrypt a V7 ciphertext and not verify its authentication tag. It is then possible that the wallet acts on unauthenticated data. Because the version group id is used and not a fixed suffix, domain separation extends automatically to future transaction versions.</p>
+</section>
+
+<section id="prunedencoding">
+<h3>Pruned encoding</h3>
+<p>Memo data is separate from note data, and it is now easy to store variable-length memo data. As a result, there is a new attack vector against node operators for the storage of arbitrary data. The structure of the transaction digest commitments to the memo bundle has this result: a node operator can prune the full memo bundle from a stored transaction. The node operator replaces it with one digest. The transaction can still be validated as part of its related block.</p>
+</section>
+</section>
+
+<section id="deployment">
+<h2>Deployment</h2>
+<p>This ZIP is not deployed in Network Upgrade 7. <a class="ref" href="#zip-0259">[zip-0259]</a> The proposal is to activate it in a later network upgrade.</p>
+</section>
+
+<section id="referenceimplementation">
+<h2>Reference implementation</h2>
+<p>TBD</p>
+</section>
+
+<section id="alternatives">
+<h2>Alternatives</h2>
+<ul>
+<li>It is possible to select a different chunk size. The 256-byte chunk size was selected because the 16-byte AEAD tag for each chunk causes a 6.25% per-chunk overhead. With smaller chunk sizes, a higher percentage of the memo bundle data is used for encryption overhead. Larger chunk sizes have a tendency to bloat the chain.</li>
+<li>It is possible to change the 64-chunk limit to a smaller or a larger value. But the smallest Orchard authenticated reply-to address proofs have a size of approximately 4 kilobytes. Thus the limit must be sufficient for this use case.</li>
+<li>It is possible to change the fee algorithm to a superlinear function of the number of memo chunks. The purpose is an economic disincentive against the use of large quantities of memo data.</li>
+<li>A different approach to memo pruning was proposed, with pruning at the per-chunk level. But the judgment was that its benefit was not sufficient compared with its complexity cost. With per-chunk pruning, selective removal of individual memos was possible. But the encoding became more complex. There was also the risk that a maliciously pruned memo, when decrypted, can have a different interpretation than the original unpruned encoding of the memo. Jack Grigg discovered this attack.</li>
+</ul>
+</section>
+
+<section id="source-errata">
+<h2>Source errata</h2>
+<ul>
+<li>Line 399: <code class="erratum">\$mathtt{0x00}$</code> has the dollar sign and the backslash in the incorrect order. The repaired form is <code>$\mathtt{0x00}$</code>.</li>
+<li>Lines 714 and 916: <code class="erratum">\text{"Zc_SaplingKD"}</code> has an underscore that KaTeX cannot parse in text mode. The repaired form is <code>\text{"Zc\_SaplingKD"}</code>.</li>
+<li>Lines 718 and 917: <code class="erratum">\text{"Zc_OrchardKD"}</code> has an underscore that KaTeX cannot parse in text mode. The repaired form is <code>\text{"Zc\_OrchardKD"}</code>.</li>
+<li>Line 848: <code class="erratum">N = \mathsf{min}(L, \mathsf{ceiling}(D / \mathsf{max}(C, S))</code> has no closing parenthesis at its end.</li>
+<li>Line 895: <code class="erratum">\mathsf{encryption_key}</code> has no backslash before the underscore. The repaired form is <code>\mathsf{encryption\_key}</code>, as in the other sections of the source.</li>
+</ul>
+</section>
+
+<section id="references" class="verbatim">
+<h2>References</h2>
+<dl class="refs">
+<dt id="BCP14">[BCP14]</dt>
+<dd><a href="https://www.rfc-editor.org/info/bcp14">Information on BCP 14 — "RFC 2119: Key words for use in RFCs to Indicate Requirement Levels" and "RFC 8174: Ambiguity of Uppercase vs Lowercase in RFC 2119 Key Words"</a></dd>
+<dt id="protocol">[protocol]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf">Zcash Protocol Specification, Version 2025.6.2 [NU6.1] or later</a></dd>
+<dt id="protocol-noteptconcept">[protocol-noteptconcept]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#noteptconcept">Zcash Protocol Specification, Version 2025.6.2 [NU6.1]. Section 3.2.1: Note Plaintexts and Memo Fields</a></dd>
+<dt id="protocol-networks">[protocol-networks]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#networks">Zcash Protocol Specification, Version 2025.6.2 [NU6.1]. Section 3.12: Mainnet and Testnet</a></dd>
+<dt id="protocol-abstractprfs">[protocol-abstractprfs]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#abstractprfs">Zcash Protocol Specification, Version 2025.6.2 [NU6.1]. Section 4.1.2: Pseudo Random Functions</a></dd>
+<dt id="protocol-saplingsend">[protocol-saplingsend]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#saplingsend">Zcash Protocol Specification, Version 2025.6.2 [NU6.1]. Section 4.7.2: Sending Notes (Sapling)</a></dd>
+<dt id="protocol-orchardsend">[protocol-orchardsend]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#orchardsend">Zcash Protocol Specification, Version 2025.6.2 [NU6.1]. Section 4.7.3: Sending Notes (Orchard)</a></dd>
+<dt id="protocol-saplingandorchardinband">[protocol-saplingandorchardinband]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#saplingandorchardinband">Zcash Protocol Specification, Version 2025.6.2 [NU6.1]. Section 4.20.1: Encryption (Sapling and Orchard)</a></dd>
+<dt id="protocol-decryptivk">[protocol-decryptivk]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#decryptivk">Zcash Protocol Specification, Version 2025.6.2 [NU6.1]. Section 4.20.2: Decryption using an Incoming Viewing Key (Sapling and Orchard)</a></dd>
+<dt id="protocol-decryptovk">[protocol-decryptovk]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#decryptovk">Zcash Protocol Specification, Version 2025.6.2 [NU6.1]. Section 4.20.3: Decryption using an Outgoing Viewing Key (Sapling and Orchard)</a></dd>
+<dt id="protocol-noteptencoding">[protocol-noteptencoding]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#noteptencoding">Zcash Protocol Specification, Version 2025.6.2 [NU6.1]. Section 5.5: Encodings of Note Plaintexts and Memo Fields</a></dd>
+<dt id="protocol-inbandrationale">[protocol-inbandrationale]</dt>
+<dd><a href="https://zips.z.cash/protocol/protocol.pdf#inbandrationale">Zcash Protocol Specification, Version 2025.6.2 [NU6.1]. Section 8.7: In-band secret distribution</a></dd>
+<dt id="zip-0200">[zip-0200]</dt>
+<dd><a href="zip-0200.html">ZIP 200: Network Upgrade Mechanism</a></dd>
+<dt id="zip-0229">[zip-0229]</dt>
+<dd><a href="zip-0229.html">ZIP 229: Version 6 Transaction Format</a></dd>
+<dt id="zip-0248">[zip-0248]</dt>
+<dd><a href="zip-0248.html">ZIP 248: Extensible Transaction Format</a></dd>
+<dt id="zip-0259">[zip-0259]</dt>
+<dd><a href="zip-0259.html">ZIP 259: Deployment of the NU7 Network Upgrade</a></dd>
+<dt id="zip-0302">[zip-0302]</dt>
+<dd><a href="zip-0302.html">ZIP 302: Standardized Memo Field Format</a></dd>
+<dt id="zip-0307">[zip-0307]</dt>
+<dd><a href="zip-0307.html">ZIP 307: Light Client Protocol for Payment Detection</a></dd>
+<dt id="zip-0317">[zip-0317]</dt>
+<dd><a href="zip-0317.html">ZIP 317: Proportional Transfer Fee Mechanism</a></dd>
+<dt id="zip-0317-fee-calculation">[zip-0317-fee-calculation]</dt>
+<dd><a href="zip-0317.html#fee-calculation">ZIP 317: Proportional Transfer Fee Mechanism - Fee calculation</a></dd>
+<dt id="zip-2005">[zip-2005]</dt>
+<dd><a href="zip-2005.html">ZIP 2005: Quantum Recoverability</a></dd>
+<dt id="stream">[stream]</dt>
+<dd><a href="https://eprint.iacr.org/2015/189">Online Authenticated-Encryption and its Nonce-Reuse Misuse-Resistance</a></dd>
+<dt id="pczt">[pczt]</dt>
+<dd><a href="https://github.com/zcash/zips/issues/693">zcash/zips issue #693: Standardize a protocol for creating shielded transactions offline</a></dd>
+<dt id="rfc-8439">[rfc-8439]</dt>
+<dd><a href="https://www.rfc-editor.org/rfc/rfc8439.html">RFC 8439: ChaCha20 and Poly1305 for IETF Protocols</a></dd>
+<dt id="BN2000">[BN2000]</dt>
+<dd><a href="https://eprint.iacr.org/2000/025">Authenticated Encryption: Relations among notions and analysis of the generic composition paradigm</a></dd>
+</dl>
+</section>
+</main>
+<footer>
+<p>Applied Zcash is a community site. Anyone can propose a change. The <a href="https://github.com/appliedzcash/appliedzcash.com">source</a> is on GitHub.</p>
+<p class="licenses">This page is unofficial. It has the license of its source document: <a href="LICENSES.txt">licenses</a>. Code: <a href="https://github.com/appliedzcash/appliedzcash.com/blob/main/LICENSE">0BSD</a>.</p>
+</footer>
+</body>
+</html>

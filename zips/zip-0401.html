@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="ste-source" content="zips/zip-0401.rst@c41951cc43">
+<title>ZIP 401: Addressing Mempool Denial-of-Service (STE) | Applied Zcash</title>
+<meta name="description" content="ZIP 401: Addressing Mempool Denial-of-Service, in Simplified Technical English. This page is an unofficial version. The source document is the normative text.">
+<link rel="canonical" href="https://appliedzcash.com/zips/zip-0401.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Applied Zcash">
+<meta property="og:title" content="ZIP 401: Addressing Mempool Denial-of-Service (STE)">
+<meta property="og:description" content="ZIP 401: Addressing Mempool Denial-of-Service, in Simplified Technical English. This page is an unofficial version. The source document is the normative text.">
+<meta property="og:url" content="https://appliedzcash.com/zips/zip-0401.html">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:image" content="https://appliedzcash.com/images/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Applied Zcash: build apps on Zcash">
+<meta name="twitter:image:alt" content="Applied Zcash: build apps on Zcash">
+<meta name="theme-color" content="#f6f4ee" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0f1011" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="../images/mark.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../images/apple-touch-icon.png">
+<link rel="stylesheet" href="katex/katex.min.css">
+<script defer src="katex/katex.min.js"></script>
+<script defer src="katex/auto-render.min.js" onload="renderMathInElement(document.body);"></script>
+<link rel="preload" href="../fonts/source-serif-4.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../styles/main.css">
+<script type="module" src="../scripts/site.js"></script>
+</head>
+<body class="ste">
+<a class="skip" href="#main">Go to the content</a>
+<header>
+<a class="site-name" href="../"><svg class="mark" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="1.75" /><circle cx="15.25" cy="15.25" r="2.75" /></svg>Applied Zcash</a>
+<nav><a href="../basics/">Basics</a> <a href="../patterns/">Patterns</a> <a href="../wishlist/">Wishlist</a> <a href="https://github.com/appliedzcash/appliedzcash.com">GitHub</a></nav>
+</header>
+<main id="main">
+<nav aria-label="Breadcrumb">
+<a href="../reference/">Reference</a> / <a href="index.html">ZIPs in Simplified Technical English</a>
+</nav>
+<p class="ste-note">This page is an unofficial Simplified Technical English version of ZIP 401. The <a href="https://zips.z.cash/zip-0401">source ZIP</a> is the normative text. Read the <a href="rules.html">writing rules</a> to understand the marked words.</p>
+
+<h1>ZIP 401: Addressing Mempool Denial-of-Service</h1>
+
+<pre>ZIP: 401
+Title: Addressing Mempool Denial-of-Service
+Owners: Daira-Emma Hopwood &lt;daira@jacaranda.org&gt;
+Status: Active
+Category: Network
+Created: 2019-09-09
+License: MIT</pre>
+
+<section id="terminology">
+<h2>Terminology</h2>
+<p>On this page, STE words are in the place of the BCP 14 key words of the source. Refer to the <a href="rules.html#keywords">key word table</a>.</p>
+</section>
+
+<section id="abstract">
+<h2>Abstract</h2>
+<p>This ZIP contains the specification of a change to the behaviour of <code>zcashd</code> nodes. The intended effect of the change is to mitigate denial-of-service from transaction flooding.</p>
+</section>
+
+<section id="motivation">
+<h2>Motivation</h2>
+<p>If this ZIP is adopted, the robustness of Zcash nodes against denial-of-service attacks increases. This applies in particular to attacks that are attempts to use all the memory of a node.</p>
+<p>Bitcoin Core added a size limit for the mempool in version 0.12 <a class="ref" href="#BitcoinCore-PR6722">[BitcoinCore-PR6722]</a>, with a default of 300 MB. This was after the fork of Zcash from Bitcoin Core.</p>
+</section>
+
+<section id="requirements">
+<h2>Requirements</h2>
+<p><span class="kw" data-bcp14="should" tabindex="0">We recommend that</span> the memory usage of the mempool of a node has a limit.</p>
+<p><span class="kw" data-bcp14="should" tabindex="0">We recommend that</span>, as far as possible, an adversary cannot “game” the eviction policy. That is, <span class="kw" data-bcp14="should" tabindex="0">we recommend that</span> an adversary cannot cause the eviction of legitimate transactions (that do not themselves cause a denial-of-service problem) in preference to its own transactions.</p>
+<p><span class="kw" data-bcp14="should" tabindex="0">We recommend that</span> all configuration options have reasonable defaults. That is, with no change to the applicable configuration, <span class="kw" data-bcp14="should" tabindex="0">we recommend that</span> a node has adequate protection from denial-of-service through mempool memory exhaustion.</p>
+</section>
+
+<section id="non-requirements">
+<h2>Non-requirements</h2>
+<p>Because of the current architecture of Zcash, the scaling of transaction throughput has fundamental limits. With this ZIP, the aggregate transaction capacity of the network does not increase. (With the Blossom network upgrade, the transaction capacity does increase, by a factor of two <a class="ref" href="#zip-0208">[zip-0208]</a>.)</p>
+<p>Denial-of-service problems in the messaging layer of the peer-to-peer protocol are out of scope for this ZIP.</p>
+<p>This ZIP is primarily about memory exhaustion attacks. This ZIP contains no attempt to use fees to make denial-of-service too expensive. The reason is that this is not likely to be feasible while fees stay low for legitimate users. Changes in fee policy stay possible with this ZIP.</p>
+</section>
+
+<section id="specification">
+<h2>Specification</h2>
+<p>This specification contains a description of the intended behaviour of <code>zcashd</code> nodes. Other node implementations <span class="kw" data-bcp14="MAY" tabindex="0">can</span> implement the same or similar behaviour, but this is not a requirement of the network protocol. Thus, in the source document, interpret the RFC 2119 conformance key words below only as requirements on the <code>zcashd</code> implementation (and possibly on other implementations that adopted this specification in full).</p>
+<p>The mempool of a node contains a set of transactions. Each transaction has a <em>cost</em>. The cost is an integer with this definition:</p>
+<pre>max(memory size in bytes, 10000)</pre>
+<p>The memory size is an estimate of the size of a transaction in the memory of a node. It <span class="kw" data-bcp14="MAY" tabindex="0">can</span> be approximated as the serialized transaction size in bytes.</p>
+<p>Each transaction also has an <em>eviction weight</em>. The eviction weight is <em>cost</em> + <em>low_fee_penalty</em>. If the fee of the transaction is less than the conventional transaction fee, <em>low_fee_penalty</em> is 40000. If not, <em>low_fee_penalty</em> is 0. At this time, the definition of the conventional transaction fee is in ZIP 317 <a class="ref" href="#zip-0317">[zip-0317]</a>.</p>
+<p>Each node <span class="kw" data-bcp14="MUST" tabindex="0">must</span> also keep a FIFO queue RecentlyEvicted of pairs (txid, time). The time is the time of eviction of the transaction with the given txid. The txid (and not the wtxid as defined in <a class="ref" href="#zip-0239">[zip-0239]</a>) is used even for version 5 transactions after activation of NU5 <a class="ref" href="#zip-0252">[zip-0252]</a>.</p>
+<p><span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> the RecentlyEvicted queue is empty when the node starts. <span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> the size of RecentlyEvicted is never greater than <code>eviction_memory_entries</code> entries. <code>eviction_memory_entries</code> is the constant 40000.</p>
+<p>There <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be a configuration option <code>mempooltxcostlimit</code>. <span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> its default is 80000000.</p>
+<p>There <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be a configuration option <code>mempoolevictionmemoryminutes</code>. <span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> its default is 60.</p>
+<p>When a node receives a transaction:</p>
+<ul>
+<li>If the transaction is in RecentlyEvicted, the node <span class="kw" data-bcp14="MUST" tabindex="0">must</span> drop the transaction.</li>
+<li>Calculate the cost of the transaction. The total cost is for the transactions in the mempool with this transaction included. If the total cost is greater than <code>mempooltxcostlimit</code>, the node <span class="kw" data-bcp14="MUST" tabindex="0">must</span> call EvictTransaction again and again until the total cost is not greater than <code>mempooltxcostlimit</code>. (The new transaction is included as a candidate to evict.)</li>
+</ul>
+<p>EvictTransaction <span class="kw" data-bcp14="MUST" tabindex="0">must</span> do the steps that follow:</p>
+<ul>
+<li>Select a random transaction to evict. The probability of selection of a transaction is in direct proportion to its eviction weight.</li>
+<li>Add the txid and the current time to RecentlyEvicted. If this is necessary to keep RecentlyEvicted to a maximum of <code>eviction_memory_entries</code> entries, remove the oldest entry in RecentlyEvicted.</li>
+<li>Remove the selected transaction from the mempool.</li>
+</ul>
+<p><span class="kw" data-bcp14="SHOULD" tabindex="0">We recommend that</span> nodes remove from RecentlyEvicted the transactions that were evicted more than <code>mempoolevictionmemoryminutes</code> minutes ago. A node <span class="kw" data-bcp14="MAY" tabindex="0">can</span> do this periodically, or immediately before it accesses RecentlyEvicted when it receives a transaction, or at both times.</p>
+</section>
+
+<section id="rationale">
+<h2>Rationale</h2>
+<p><span class="kw" data-bcp14="should" tabindex="0">We recommend that</span> the accounting for transaction size includes some overhead for each transaction. The purpose is to take into account the cost to the network of the processing of these transactions:</p>
+<ul>
+<li>proof and signature verification;</li>
+<li>networking overheads;</li>
+<li>size of in-memory data structures.</li>
+</ul>
+<p>If overhead is not included, a denial-of-service adversary is likely to use minimum-size transactions so that more of them fit in a block. The result is an increase in the overhead that is not accounted for. A possible counterargument is that the complexity of the accounting for this overhead is not justified. The reason in this counterargument is that a transaction already has a minimum size because of its format. But the proposed cost function is almost as simple as the direct use of transaction size.</p>
+<p>The specification of the "memory size" of a transaction has some ambiguity. Thus implementations can use different approximations. At this time, <code>zcashd</code> uses a size that is calculated by the <code>RecursiveDynamicUsage</code> function, and <code>zebrad</code> uses the serialized size. In a previous version of this ZIP, the specification was to use the serialized size. This was changed to agree with the operation of the implementation in <code>zcashd</code> from its first deployment <a class="ref" href="#size-ambiguity">[size-ambiguity]</a>.</p>
+<p>The threshold for the cost function is 10000. This value is selected so that the size in bytes of a minimal fully shielded Orchard transaction with 2 shielded actions is below the threshold. (Such a transaction has a serialized size of 9165 bytes.) The effect is to make sure that such transactions are not evicted in preference to typical transparent or Sapling transactions because of their size. This constant was updated <a class="ref" href="#constants-update">[constants-update]</a> from 4000 to 10000 in parallel with the changes for the deployment of ZIP 317 <a class="ref" href="#zip-0317">[zip-0317]</a>. The basis of the previous value was the typical size of fully shielded Sapling transactions.</p>
+<p>The proposed eviction policy is significantly different from the eviction policy of Bitcoin Core <a class="ref" href="#BitcoinCore-PR6722">[BitcoinCore-PR6722]</a>. The eviction policy of Bitcoin Core is primarily fee-based. This difference is a result of different philosophies about the motivation for fees. The philosophies are also different about the level of fee that legitimate users can reasonably be expected to pay.</p>
+<p>The proposed eviction weight function does include a penalty for transactions with a fee lower than the ZIP 317 <a class="ref" href="#zip-0317">[zip-0317]</a> conventional transaction fee. But, as far as mempool limiting is concerned, an increase of the fee above the conventional transaction fee value has no further benefit. Thus, with this function, there is no pressure toward a continuous increase in fees. For transactions that have a memory size of a maximum of 10000 bytes, this penalty has the effect that follows. A transaction with a fee less than the conventional transaction fee is five times as likely to be selected for eviction (because \(10000 + 40000 = 50000 = 10000 \times 5\)).</p>
+<p>The fee penalty is not included in the cost that is used to decide if the mempool is considered full. Thus a denial-of-service adversary has no incentive to pay less than the conventional transaction fee so that the mempool is considered full sooner.</p>
+<p>The default value of 80000000 for <code>mempooltxcostlimit</code> is equivalent to a maximum of 40 full blocks of transactions in the worst case. At the target block spacing of 75 seconds after Blossom <a class="ref" href="#zip-0208">[zip-0208]</a>, this is equivalent to approximately 50 minutes of block production. This agrees with the default transaction expiry delta in ZIP 203 <a class="ref" href="#zip-0203">[zip-0203]</a>.</p>
+<p>At the target block spacing of 25 seconds that is specified for NU7 in ZIP 218 <a class="ref" href="#zip-0218">[zip-0218]</a>, this default value is equivalent to approximately 17 minutes. In comparison, the recommended default expiry delta is 120 blocks (approximately 50 minutes). The cost limit is a bound on node memory. With the cost limit, it is not certain that a transaction stays in the mempool until it expires.</p>
+<p><code>mempooltxcostlimit</code> is a parameter that is configurable for each node. The purpose is to give node operators the flexibility to change it. A node operator can change it in response to attempted denial-of-service attacks, or if necessary to handle spikes in transaction demand. It <span class="kw" data-bcp14="may" tabindex="0">can</span> also be useful for nodes that run in environments with limited memory to decrease this parameter.</p>
+<p>The limit of <code>eviction_memory_entries</code> = 40000 entries in RecentlyEvicted is a bound on the memory that is necessary for this data structure. A txid is 32 bytes and a timestamp is 8 bytes. Thus 40000 entries can be stored in ~1.6 MB. This is small compared to other node memory usage. (In particular, it is small compared to the maximum memory usage of the mempool itself with the default <code>mempooltxcostlimit</code>.)</p>
+<p><code>eviction_memory_entries</code> entries <span class="kw" data-bcp14="should" tabindex="0">are expected to be</span> sufficient to mitigate any performance loss from the re-acceptance of transactions that were evicted before. In particular, a transaction has a minimum cost of 10000, and the default <code>mempooltxcostlimit</code> is 80000000. Thus a maximum of 8000 transactions can be in the mempool of a node that uses the default parameters. The number of transactions “in flight” or across the mempools of all nodes in the network can be greater than this number. But we think that this is not likely to be a problem in practice.</p>
+<p class="note">Note: The RecentlyEvicted queue is intended as a performance optimization in some conditions. It is not intended as a denial-of-service mitigation measure in itself.</p>
+<p>The recommended default expiry delta is 40 blocks after Blossom activation and 120 blocks after NU7 activation <a class="ref" href="#zip-0203">[zip-0203]</a> <a class="ref" href="#zip-0218">[zip-0218]</a>. The two values are equivalent to an expected time of 50 minutes. Even if some blocks are slow, most legitimate transactions are expected to expire in a maximum of 60 minutes. It is not possible to depend on the expiry of the transactions of an adversary.</p>
+</section>
+
+<section id="deployment">
+<h2>Deployment</h2>
+<p>This specification was implemented in <code>zcashd</code> v2.1.0-1. It is independent of the Blossom network upgrade.</p>
+<p>The fee threshold for the application of the <em>low_fee_penalty</em> was decreased from 10000 to 1000 zatoshis. This was part of the deployment of ZIP 313 in <code>zcashd</code> v4.2.0.</p>
+<p>The fee threshold for the application of the <em>low_fee_penalty</em> changed again in <code>zcashd</code> v5.5.0 and <code>zebrad</code> v1.0.0-rc.7. The purpose of this change was to make the threshold equal to the ZIP 317 conventional transaction fee. At the same time, the minimum cost threshold and the <em>low_fee_penalty</em> constant were increased as proposed in <a class="ref" href="#constants-update">[constants-update]</a>.</p>
+</section>
+
+<section id="reference-implementation">
+<h2>Reference implementation</h2>
+<ul class="verbatim">
+<li><a href="https://github.com/zcash/zcash/pull/4145">zcashd PR 4145: DoS protection: Weighted random drop of txs if mempool full</a></li>
+<li><a href="https://github.com/zcash/zcash/pull/4166">zcashd PR 4166: Use same type when calling max (macOS compilation fix)</a></li>
+<li><a href="https://github.com/zcash/zcash/pull/4916">zcashd PR 4916: Reduce default fee to 1000 zatoshis</a></li>
+<li><a href="https://github.com/zcash/zcash/pull/6564">zcashd PR 6564: Change ZIP 401 mempool limiting to use conventional fee and new constants</a></li>
+</ul>
+</section>
+
+<section id="references" class="verbatim">
+<h2>References</h2>
+<dl class="refs">
+<dt id="BCP14">[BCP14]</dt>
+<dd><a href="https://www.rfc-editor.org/info/bcp14">Information on BCP 14 — "RFC 2119: Key words for use in RFCs to Indicate Requirement Levels" and "RFC 8174: Ambiguity of Uppercase vs Lowercase in RFC 2119 Key Words"</a></dd>
+<dt id="zip-0203">[zip-0203]</dt>
+<dd><a href="zip-0203.html">ZIP 203: Transaction Expiry</a></dd>
+<dt id="zip-0208">[zip-0208]</dt>
+<dd><a href="zip-0208.html">ZIP 208: Shorter Block Target Spacing</a></dd>
+<dt id="zip-0218">[zip-0218]</dt>
+<dd><a href="zip-0218.html">ZIP 218: 25-second Block Target Spacing</a></dd>
+<dt id="zip-0239">[zip-0239]</dt>
+<dd><a href="zip-0239.html">ZIP 239: Relay of Version 5 Transactions</a></dd>
+<dt id="zip-0252">[zip-0252]</dt>
+<dd><a href="zip-0252.html">ZIP 252: Deployment of the NU5 Network Upgrade</a></dd>
+<dt id="zip-0317">[zip-0317]</dt>
+<dd><a href="zip-0317.html">ZIP 317: Proportional Transfer Fee Mechanism</a></dd>
+<dt id="constants-update">[constants-update]</dt>
+<dd><a href="https://github.com/zcash/zips/issues/565">zcash/zips issue #565 - ZIP 401: Increase the minimum eviction cost to avoid penalizing Orchard</a></dd>
+<dt id="size-ambiguity">[size-ambiguity]</dt>
+<dd><a href="https://github.com/zcash/zips/issues/673">zcash/zips issue #673 - ZIP 401 uses serialized size to calculate cost but the zcashd implementation uses RecursiveDynamicUsage</a></dd>
+<dt id="BitcoinCore-PR6722">[BitcoinCore-PR6722]</dt>
+<dd><a href="https://github.com/bitcoin/bitcoin/pull/6722">Bitcoin Core PR 6722: Limit mempool by throwing away the cheapest txn and setting min relay fee to it</a></dd>
+</dl>
+</section>
+</main>
+<footer>
+<p>Applied Zcash is a community site. Anyone can propose a change. The <a href="https://github.com/appliedzcash/appliedzcash.com">source</a> is on GitHub.</p>
+<p class="licenses">This page is unofficial. It has the license of its source document: <a href="LICENSES.txt">licenses</a>. Code: <a href="https://github.com/appliedzcash/appliedzcash.com/blob/main/LICENSE">0BSD</a>.</p>
+</footer>
+</body>
+</html>
