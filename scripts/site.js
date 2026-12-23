@@ -79,3 +79,35 @@ mountPill(document);
     });
   }
 }
+
+// Pages in zips/: an inline formula that is wider than its line scrolls in its own box, so the page stays at the screen width.
+// KaTeX shows the math before this module runs, because its scripts come first in the head.
+if (document.body.classList.contains("ste")) {
+  const fit = () => {
+    for (const formula of document.querySelectorAll("main .katex")) {
+      if (formula.closest(".katex-display, table")) continue;
+      formula.classList.remove("wide");
+      formula.removeAttribute("tabindex");
+      const block = formula.closest("p, li, dd, dt");
+      if (!block) continue;
+      // KaTeX can break a line only between the top-level parts of a formula. One part can go past the edge of the line.
+      const edge = block.getBoundingClientRect().right - parseFloat(getComputedStyle(block).paddingRight) + 0.5;
+      const parts = [...formula.querySelectorAll(".katex-html > .base")];
+      // A part can also be narrower than its contents, so the last element of each part is examined too.
+      const past = (element) => element && element.getBoundingClientRect().right > edge;
+      if (parts.some((part) => past(part) || past(part.lastElementChild))) {
+        formula.classList.add("wide");
+        formula.tabIndex = 0; // the keyboard can scroll the box
+      }
+    }
+  };
+  let width = 0;
+  const refit = () => {
+    if (window.innerWidth === width) return;
+    width = window.innerWidth;
+    fit();
+  };
+  if (document.readyState === "complete") refit();
+  else window.addEventListener("load", refit);
+  window.addEventListener("resize", refit);
+}

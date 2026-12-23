@@ -2195,6 +2195,11 @@ nav[aria-label="Breadcrumb"] [aria-current="page"] {
 }
 
 /* ZIPs and protocol specification in Simplified Technical English (zips/). Each page has <body class="ste">. */
+.ste h1 {
+  font-size: clamp(1.875rem, 1.4rem + 2vw, 2.75rem);
+  overflow-wrap: break-word;
+}
+
 .ste h2 {
   margin-top: 3rem;
 }
@@ -2328,7 +2333,18 @@ nav[aria-label="Breadcrumb"] [aria-current="page"] {
   font-size: 1.05em;
 }
 
+/* scripts/site.js marks an inline formula that is wider than its line. The formula scrolls in its own box. */
+.ste .katex.wide {
+  position: relative; /* the hidden MathML copy stays inside the box */
+  display: inline-block;
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  vertical-align: middle;
+}
+
 .ste .katex-display {
+  position: relative;
   overflow-x: auto;
   overflow-y: hidden;
 }
