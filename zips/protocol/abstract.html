@@ -1010,7 +1010,13 @@ That is, it must not be feasible to find \((x, y) \neq (x', y')\) such that \(\P
 <div class="note nu-nu6-3">
 <p><strong class="verbatim">Non-normative notes:</strong></p>
 <ul>
-<li><p>Assume that \(\AuthSignPrivate\), \(\AuthSignPublic\), \(\NullifierKey\), \(\CommitIvkRand\), and \(\Internal{\CommitIvkRand}\) are not generated as specified in this section. Then, if attacks that use quantum computers become practical, it can be impossible to recover the resulting notes as specified in <a class="ref" href="#ZIP-2005">[ZIP-2005]</a>. Also, to recover notes, it is necessary to keep \(\SpendingKey\) or to be able to derive it again. It is also necessary to know if \(\UseQsk\) was used to derive \(\InViewingKey\) and the addresses. When FROST is used, it is also necessary to keep the group validating key \(\AuthSignPublic\). It is also necessary that the signers collectively keep the key material for spend authorization signatures that can be verified with \(\AuthSignPublic\).</p>
+<li><p>It can be impossible to recover the resulting notes as specified in <a class="ref" href="#ZIP-2005">[ZIP-2005]</a> if the two conditions that follow are true:</p>
+<ul>
+<li>\(\AuthSignPrivate\), \(\AuthSignPublic\), \(\NullifierKey\), \(\CommitIvkRand\), and \(\Internal{\CommitIvkRand}\) are not generated as specified in this section.</li>
+<li>Attacks that use quantum computers become practical.</li>
+</ul>
+<p>Also, to recover notes, it is necessary to keep \(\SpendingKey\) or to be able to derive it again. It is also necessary to know if \(\UseQsk\) was used to derive \(\InViewingKey\) and the addresses.</p>
+<p>When FROST is used, it is also necessary to keep the group validating key \(\AuthSignPublic\). In this case, it is also necessary that the signers collectively keep the related key material. This is the key material that is necessary to make spend authorization signatures that can be verified with \(\AuthSignPublic\).</p>
 <p>For more discussion of the storage requirements for \(\SpendingKey\) and \(\QuantumSpendingKey\), refer to <a class="ref" href="#ZIP-2005">[ZIP-2005, Key storage options and analysis]</a>.</p></li>
 </ul>
 </div>
@@ -2998,9 +3004,10 @@ The result is the transmitted note ciphertext \((\EphemeralPublic, \TransmitCiph
 
 <section id="source-errata">
 <h2>Source errata</h2>
-<p>The source has typos in math and in markup. This page has the repaired forms.</p>
+<p>The source has typos in math and in markup, and sentences that name an incorrect object. This page has the repaired forms.</p>
 <ul>
 <li>Line 6334: <code class="erratum">\reprJ\Of{\abstJ\Of{\EphemeralPublic}\kern0.05em} = \AuthSignRandomizedPublic</code> has the incorrect right side. The repaired form is <code>\reprJ\Of{\abstJ\Of{\EphemeralPublic}\kern0.05em} = \EphemeralPublic</code>, because this note of the source is about \(\cv\) and \(\EphemeralPublic\).</li>
+<li>Line 7371: <code class="erratum">A \transaction containing \actionDescriptions</code> is in the section about the Sapling binding signature. The repaired form names Spend descriptions and Output descriptions, because the sentence gives the transaction versions for the Sapling pool. An Action description is an object of the Orchard pool.</li>
 <li>Line 7613: <code class="erratum">\grpminus \vBalance{\OrchardPoolId}</code> has the identifier of the Orchard pool only. The repaired form is <code>\grpminus \vBalance{\OrchardLikePoolId}</code>, as in the second line of the same equation.</li>
 </ul>
 </section>

@@ -89,7 +89,7 @@ Source details:
 - A "should" in small letters becomes "we recommend that" or a command, with a mark. "Must" is too strong for it.
 - For a Markdown source, the upstream anchor is the MultiMarkdown form: the heading in lowercase with the spaces removed (`## Issuance Calculation` has the id `issuancecalculation`).
 - If the checker reports an error that you think is false, keep the best wording and report the error.
-- If the source has a typo in math, code or citation markup (a label with no reference entry, a reference entry with the wrong label), write the repaired form on the page. Then add a `<section id="source-errata">` before the references. In a list, give each source typo as `<code class="erratum">` with its source line number. The checker accepts these items. A typo in prose gets no erratum: write the correct word. If the correct form of a rule is not certain, keep the source text and report the item.
+- If the source has a typo in math, code or citation markup (a label with no reference entry, a reference entry with the wrong label), write the repaired form on the page. Then add a `<section id="source-errata">` before the references. In a list, give each source typo as `<code class="erratum">` with its source line number. The checker accepts these items. A typo in prose gets no erratum: write the correct word. But if the correction changes the object that a sentence names (for example, the source names a Spend description and the correct object is an Output description), add an erratum for it. If the correct form of a rule is not certain, keep the source text and report the item.
 
 ## Review a page
 
