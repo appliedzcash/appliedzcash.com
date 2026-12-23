@@ -4,7 +4,7 @@ The Zcash protocol specification and the ZIPs, rewritten in ASD-STE100 Simplifie
 
 This work started in the `appliedzcash/zcash-ste` repository. Its commit history is in this repository, with each file at its path here.
 
-Status: in progress. The source is `zcash/zips` commit `c41951cc43` (2026-11-19), which has 144 ZIP files. Done: all 144 ZIP files (118 with a second review and the 26 reserved or withdrawn stubs), and sections 1 to 8 of the protocol specification (sections 4.1.4 to 8 with a second review). Each Consensus ZIP also has a final audit. To do: the appendices of the specification (circuit design, batching optimizations). The acknowledgements and the change history are not in the scope.
+Status: in progress. The source is `zcash/zips` commit `c41951cc43` (2026-11-19), which has 144 ZIP files. Done: all 144 ZIP files (118 with a second review and the 26 reserved or withdrawn stubs), and sections 1 to 8 and appendices A and B of the protocol specification (sections 4.1.4 to 8 and the appendices with a second review). Each Consensus ZIP also has a final audit. The acknowledgements, the change history and the list of theorems of the specification are not in the scope.
 
 ## Layout
 
@@ -12,7 +12,7 @@ Status: in progress. The source is `zcash/zips` commit `c41951cc43` (2026-11-19)
 |---|---|
 | `zips/rules.html` | The writing rules. This page is the brief for every conversion. |
 | `zips/zip-NNNN.html` | One page for each ZIP. `zip-0203.html` is the reference example. |
-| `zips/protocol/<section>.html` | One page for each top-level section of the specification. |
+| `zips/protocol/<section>.html` | One page for each top-level section and each appendix of the specification. |
 | `zips/protocol/macros.js` | KaTeX definitions for the macros of `protocol.tex`. |
 | `zips/katex/` | KaTeX 0.16.33, copied from the npm package. The pages load no file from a different host. |
 | `zips/LICENSES.txt` | The licenses of the source documents. |

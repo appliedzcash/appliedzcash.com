@@ -562,7 +562,7 @@
 <p>Finally, define \(\PedersenHash \typecolon \byteseq{8} \times \bitseq{\PosInt} \rightarrow \MerkleHash{Sapling}\) by:</p>
 <p>\[\PedersenHash(D, M) := \ExtractJ\big(\PedersenHashToPoint\Of{D, M}\kern-0.1em\big)\]</p>
 
-<p>For the rationale and an efficient circuit implementation of these functions, refer to <a href="https://zips.z.cash/protocol/protocol.pdf#cctpedersenhash">Pedersen hash</a>.</p>
+<p>For the rationale and an efficient circuit implementation of these functions, refer to <a href="circuitdesign.html#cctpedersenhash">Pedersen hash</a>.</p>
 
 <div class="note">
 <p><strong class="verbatim">Security requirement:</strong> \(\PedersenHash\) and \(\PedersenHashToPoint\) must be collision-resistant between inputs of fixed length, for a given personalization input \(D\). No other security property that is usually associated with hash functions is necessary.</p>
@@ -606,7 +606,7 @@
 <p>\[\fun{(r, M, x) \typecolon \range{0}{\ParamJ{r}-1} \times \bitseq{\PosInt} \times \range{0}{\ParamJ{r}-1}}{\MixingPedersenHash(\WindowedPedersenCommit{r}(M), x) \typecolon \GroupJ}\]</p>
 </div>
 
-<p>For an efficient circuit implementation of this function, refer to <a href="https://zips.z.cash/protocol/protocol.pdf#cctmixinghash">Mixing Pedersen hash</a>.</p>
+<p>For an efficient circuit implementation of this function, refer to <a href="circuitdesign.html#cctmixinghash">Mixing Pedersen hash</a>.</p>
 </div>
 
 </section>
@@ -1234,7 +1234,7 @@ P      &amp;\incompleteadd \bot     &amp;&amp;= \bot \\
 <ul>
 <li>It is <em>not</em> necessary that the integer encoding of the \(y\)-coordinate <a class="ref" href="#fn-u14-1">[note 3]</a> of the points represented by \(\EdDSAReprR{}\) or \(\EdDSAReprA{}\) is less than \(2^{255}-19\).</li>
 <li>It is <em>not</em> necessary that \(\EdDSAReprA{} \not\in \PreCanopyExcludedPointEncodings\).</li>
-<li class="nu-canopy">[Canopy onward] An optimization is described in Appendix <a href="https://zips.z.cash/protocol/protocol.pdf#ed25519batchvalidate">\(\EdSpecificAlg\) batch validation</a>. This optimization <span class="kw" data-bcp14="MAY" tabindex="0">can</span> be used to increase the speed of validation of batches of Ed25519 signatures.</li>
+<li class="nu-canopy">[Canopy onward] An optimization is described in Appendix <a href="batching.html#ed25519batchvalidate">\(\EdSpecificAlg\) batch validation</a>. This optimization <span class="kw" data-bcp14="MAY" tabindex="0">can</span> be used to increase the speed of validation of batches of Ed25519 signatures.</li>
 </ul>
 </div>
 
@@ -1348,7 +1348,7 @@ P      &amp;\incompleteadd \bot     &amp;&amp;= \bot \\
 <li>The validation algorithm <em>does not</em> include a check that \(\RedDSASigR{}\) is a point with an order of \(\ParamG{r}\) or more.</li>
 <li class="nu-nu5">After the activation of <a class="ref" href="#ZIP-216">[ZIP-216]</a> with NU5, the result of validation is \(0\) if \(\RedDSAReprR{}\) is a non-canonical compressed point encoding. This change is also retrospectively valid on Mainnet and Testnet before NU5.</li>
 <li>The value \(\RedDSAReprR{}\) that is used as part of the input to \(\RedDSAHashToScalar\) <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be exactly as it is encoded in the signature.</li>
-<li>An optimization is described in Appendix <a href="https://zips.z.cash/protocol/protocol.pdf#reddsabatchvalidate">\(\RedDSA\) batch validation</a>. This optimization <span class="kw" data-bcp14="MAY" tabindex="0">can</span> be used to increase the speed of validation of batches of \(\RedDSA\) signatures.</li>
+<li>An optimization is described in Appendix <a href="batching.html#reddsabatchvalidate">\(\RedDSA\) batch validation</a>. This optimization <span class="kw" data-bcp14="MAY" tabindex="0">can</span> be used to increase the speed of validation of batches of \(\RedDSA\) signatures.</li>
 </ul>
 </div>
 
@@ -1480,7 +1480,7 @@ P      &amp;\incompleteadd \bot     &amp;&amp;= \bot \\
            \PedersenHashToPoint\Of{\ascii{Zcash\_PH}, s}\, + \scalarmult{r}{\FindGroupJHash\Of{\ascii{Zcash\_PH}, \ascii{r}}}\)</li>
 </ul>
 
-<p>For the rationale and for an efficient circuit implementation of this function, refer to <a href="https://zips.z.cash/protocol/protocol.pdf#cctwindowedcommit">Windowed Pedersen Commitment</a>.</p>
+<p>For the rationale and for an efficient circuit implementation of this function, refer to <a href="circuitdesign.html#cctwindowedcommit">Windowed Pedersen Commitment</a>.</p>
 
 <p>The note commitment scheme \(\NoteCommitAlg{Sapling}\) that is specified in <a href="abstract.html#abstractcommit">Commitment</a> is instantiated with \(\WindowedPedersenCommitAlg\) as follows:</p>
 <ul>
@@ -1534,7 +1534,7 @@ P      &amp;\incompleteadd \bot     &amp;&amp;= \bot \\
 <li>\(\ValueCommitGenTrapdoor{Sapling}()\) generates the uniform distribution on \(\GF{\ParamJ{r}}\).</li>
 </ul>
 
-<p>For the rationale and for an efficient circuit implementation of this function, refer to <a href="https://zips.z.cash/protocol/protocol.pdf#ccthomomorphiccommit">Homomorphic Pedersen Commitment</a>.</p>
+<p>For the rationale and for an efficient circuit implementation of this function, refer to <a href="circuitdesign.html#ccthomomorphiccommit">Homomorphic Pedersen Commitment</a>.</p>
 
 <div class="nu-nu5">
 <p>We also define homomorphic Pedersen commitments for Orchard:</p>
@@ -2343,7 +2343,7 @@ Still keeping one principal object in view—<br>
   \Proof{C} \typecolon \SubgroupSstar{1})\). It is calculated as described in <a class="ref" href="#Groth2016">[Groth2016, section 3.2]</a>, with the pairing parameters that are specified in <a href="#blspairing">BLS12-381</a>. The order of the proof elements is different from the order in <a class="ref" href="#Groth2016">[Groth2016]</a>.</p>
 
 <div class="note">
-<p><strong class="verbatim">Note:</strong> The quadratic constraint programs that verify the Spend statement and the Output statement are described in Appendix <a href="https://zips.z.cash/protocol/protocol.pdf#circuitdesign">Circuit Design</a>. But many other details of the proving system are not in the scope of this protocol document. For example, some details of the translations of the Spend statement and the Output statement to Quadratic Arithmetic Programs are not specified in this document.</p>
+<p><strong class="verbatim">Note:</strong> The quadratic constraint programs that verify the Spend statement and the Output statement are described in Appendix <a href="circuitdesign.html#circuitdesign">Circuit Design</a>. But many other details of the proving system are not in the scope of this protocol document. For example, some details of the translations of the Spend statement and the Output statement to Quadratic Arithmetic Programs are not specified in this document.</p>
 <p>In practice, it is necessary to use the specific proving and verifying keys that were generated for the Zcash production block chain (refer to <a href="#grothparameters">Groth16 zk-SNARK Parameters</a>). It is also necessary to use a proving system implementation that is interoperable with the bellman library that is used in Zcash. The purpose is to make sure that there is compatibility.</p>
 </div>
 </div>
@@ -2951,7 +2951,7 @@ Still keeping one principal object in view—<br>
 <ol>
 <li id="fn-u12-1" class="nu-nu5">Previous versions of the reference implementation did not agree with the paper. To verify the parameters that are used in Zcash, we recommend the fork <a class="ref" href="#Poseidon-Zc1.1">[Poseidon-Zc1.1]</a>. That fork does not use the obsolete PyCrypto library.</li>
 <li id="fn-u12-2" class="nu-nu5">The initial proposal for the sponge construction was for operation on an arbitrary group. <a class="ref" href="#BDPA2007">[BDPA2007]</a></li>
-<li id="fn-u14-1">Here we use the \((x, y)\) names of coordinates from <a class="ref" href="#BDLSY2012">[BDLSY2012]</a>. These names are different from the \((u, \varv)\) names that are used for coordinates of ctEdwards curves in <a href="#jubjub">Jubjub</a> and in <a href="https://zips.z.cash/protocol/protocol.pdf#ecbackground">Elliptic curve background</a>.</li>
+<li id="fn-u14-1">Here we use the \((x, y)\) names of coordinates from <a class="ref" href="#BDLSY2012">[BDLSY2012]</a>. These names are different from the \((u, \varv)\) names that are used for coordinates of ctEdwards curves in <a href="#jubjub">Jubjub</a> and in <a href="circuitdesign.html#ecbackground">Elliptic curve background</a>.</li>
 <li id="fn-u17-1" class="nu-nu5">For a short introduction to isogenies between elliptic curves, refer to <a class="ref" href="#Cook2019">[Cook2019]</a>. For mathematical background in more depth, refer to the notes for lectures 4, 5, and 6 at <a class="ref" href="#Sutherland2021">[Sutherland2021]</a>.</li>
 <li id="fn-u17-2" class="nu-nu5">Each of \(\ParamIsoG{Z}\) and \(\ParamG{\lambda}\) is nonsquare, and thus their ratio is square in \(\GF{\ParamG{q}}\). An arbitrary square root can be selected.</li>
 <li id="fn-u17-3">The bug that Bryan Parno found was corrected in libsnark in 2015. But the description of that correction in the May 2015 update <a class="ref" href="#BCTV2014a-old">[BCTV2014a-old, Theorem 2.4]</a> was not complete, and this can cause confusion. The full description is in <a class="ref" href="#BCTV2014a">[BCTV2014a, Theorem 2.4]</a> and in <a class="ref" href="#Gabizon2019">[Gabizon2019]</a>.</li>

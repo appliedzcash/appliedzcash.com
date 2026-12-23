@@ -1,0 +1,1107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="ste-source" content="protocol/protocol.tex@c41951cc43">
+<title>Zcash Protocol Specification, Appendix A. Circuit Design (STE) | Applied Zcash</title>
+<meta name="description" content="Zcash Protocol Specification, Appendix A. Circuit Design, in Simplified Technical English. This page is an unofficial version. The source document is the normative text.">
+<link rel="canonical" href="https://appliedzcash.com/zips/protocol/circuitdesign.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Applied Zcash">
+<meta property="og:title" content="Zcash Protocol Specification, Appendix A. Circuit Design (STE)">
+<meta property="og:description" content="Zcash Protocol Specification, Appendix A. Circuit Design, in Simplified Technical English. This page is an unofficial version. The source document is the normative text.">
+<meta property="og:url" content="https://appliedzcash.com/zips/protocol/circuitdesign.html">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:image" content="https://appliedzcash.com/images/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Applied Zcash: build apps on Zcash">
+<meta name="twitter:image:alt" content="Applied Zcash: build apps on Zcash">
+<meta name="theme-color" content="#f6f4ee" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0f1011" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="../../images/mark.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../../images/apple-touch-icon.png">
+<link rel="stylesheet" href="../katex/katex.min.css">
+<script src="macros.js"></script>
+<script defer src="../context.js"></script>
+<script defer src="../katex/katex.min.js"></script>
+<script defer src="../katex/auto-render.min.js" onload="renderMathInElement(document.body, {macros: window.ZCASH_MACROS, trust: true});"></script>
+<link rel="preload" href="../../fonts/source-serif-4.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../styles/main.css">
+<script type="module" src="../../scripts/site.js"></script>
+</head>
+<body class="ste">
+<a class="skip" href="#main">Go to the content</a>
+<header>
+<a class="site-name" href="../../"><svg class="mark" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="1.75" /><circle cx="15.25" cy="15.25" r="2.75" /></svg>Applied Zcash</a>
+<nav><a href="../../basics/">Basics</a> <a href="../../patterns/">Patterns</a> <a href="../../wishlist/">Wishlist</a> <a href="https://github.com/appliedzcash/appliedzcash.com">GitHub</a></nav>
+</header>
+<main id="main">
+<nav aria-label="Breadcrumb">
+<a href="../../reference/">Reference</a> / <a href="../index.html">ZIPs in Simplified Technical English</a>
+</nav>
+<p class="ste-note">This page is an unofficial Simplified Technical English version of appendix A of the Zcash Protocol Specification. The <a href="https://zips.z.cash/protocol/protocol.pdf">source specification</a> is the normative text. Read the <a href="../rules.html">writing rules</a> to understand the marked words.</p>
+
+<h1>Appendix A. Circuit Design</h1>
+
+<nav aria-label="On this page">
+<ul class="doclist">
+<li><a href="#constraintprograms"><span class="zn">A.1</span> <span class="zt">Quadratic Constraint Programs</span></a></li>
+<li><a href="#ecbackground"><span class="zn">A.2</span> <span class="zt">Elliptic curve background</span></a></li>
+<li><a href="#cctcomponents"><span class="zn">A.3</span> <span class="zt">Circuit Components</span></a></li>
+<li><a href="#cctbitops"><span class="zn">A.3.1</span> <span class="zt">Operations on individual bits</span></a></li>
+<li><a href="#cctmultibitops"><span class="zn">A.3.2</span> <span class="zt">Operations on multiple bits</span></a></li>
+<li><a href="#cctelliptic"><span class="zn">A.3.3</span> <span class="zt">Elliptic curve operations</span></a></li>
+<li><a href="#cctmerklepath"><span class="zn">A.3.4</span> <span class="zt">Merkle path check</span></a></li>
+<li><a href="#cctwindowedcommit"><span class="zn">A.3.5</span> <span class="zt">Windowed Pedersen Commitment</span></a></li>
+<li><a href="#ccthomomorphiccommit"><span class="zn">A.3.6</span> <span class="zt">Homomorphic Pedersen Commitment</span></a></li>
+<li><a href="#cctblake2s"><span class="zn">A.3.7</span> <span class="zt">BLAKE2s hashes</span></a></li>
+<li><a href="#cctsaplingspend"><span class="zn">A.4</span> <span class="zt">The Sapling Spend circuit</span></a></li>
+<li><a href="#cctsaplingoutput"><span class="zn">A.5</span> <span class="zt">The Sapling Output circuit</span></a></li>
+</ul>
+</nav>
+
+<section id="circuitdesign">
+
+
+<section id="constraintprograms">
+<h2>A.1. Quadratic Constraint Programs</h2>
+
+<p>Two circuits, Spend and Output, are defined in Sapling. Each circuit is an implementation of an abstract statement. The statement for the Spend circuit is described in <a href="abstract.html#spendstatement">Spend Statement (Sapling)</a>. The statement for the Output circuit is described in <a href="abstract.html#outputstatement">Output Statement (Sapling)</a>.</p>
+<p>A Groth16 circuit was also added in Sapling for the JoinSplit statement that is described in <a href="abstract.html#joinsplitstatement">JoinSplit Statement (Sprout)</a>.</p>
+
+<p>At the next lower level, each circuit is defined in terms of a <dfn>quadratic constraint program</dfn> (the specification of a <dfn>Rank 1 Constraint System</dfn>). The details are in this section. In the BCTV14 or Groth16 proving systems, this program is translated to a <dfn>Quadratic Arithmetic Program</dfn> <a class="ref" href="#BCTV2014a">[BCTV2014a, section 2.3]</a> <a class="ref" href="#WCBTV2015">[WCBTV2015]</a>. The circuit descriptions that are given here are necessary to calculate witness elements for each circuit. They are also necessary to calculate the proving keys and the verifying keys.</p>
+
+<p>Let \(\GF{\ParamS{r}}\) be the finite field that Jubjub is defined over, as given in <a href="concrete.html#jubjub">Jubjub</a>.</p>
+
+<p>A quadratic constraint program is a set of constraints over variables in \(\GF{\ParamS{r}}\). Each constraint has this form:</p>
+<p>\[\constraint{A}{B}{C}\]</p>
+<p>In this form, \(\lincomb{A}\), \(\lincomb{B}\), and \(\lincomb{C}\) are <dfn>linear combinations</dfn> of variables and constants in \(\GF{\ParamS{r}}\).</p>
+
+<p>Here, \(\vartimes\) and \(\mult\) are both symbols for multiplication in the field \(\GF{\ParamS{r}}\). But we use \(\vartimes\) for multiplications that correspond to gates of the circuit. We use \(\mult\) for multiplications by constants in the terms of a linear combination. Do not read \(\vartimes\) as the symbol \(\times\) that is defined as cartesian product in <a href="notation.html#notation">Notation</a>.</p>
+
+</section>
+
+<section id="ecbackground">
+<h2>A.2. Elliptic curve background</h2>
+
+<p>A complete twisted Edwards elliptic curve (“ctEdwards curve”), Jubjub, is used in the Sapling circuits. Jubjub is defined in <a href="concrete.html#jubjub">Jubjub</a>. A Montgomery elliptic curve \(\MontCurve\) that is birationally equivalent to Jubjub is also used in these circuits. We follow the notation in <a class="ref" href="#BL2017">[BL2017]</a>: we use \((u, \varv)\) for affine coordinates on the ctEdwards curve, and \((x, y)\) for affine coordinates on the Montgomery curve.</p>
+
+<p>A point \(P\) is usually represented by two \(\GF{\ParamS{r}}\) variables. For example, we name these variables \((P^u, P^{\spv})\) for an affine-ctEdwards point.</p>
+
+<p>In the implementations of scalar multiplication, the scalar must be represented as a bit sequence. Thus we let the notation \(\scalarmult{k\Repr}{P}\) have the meaning \(\scalarmult{\LEBStoIPOf{\length(k\Repr)}{k\Repr}}{P}\). There is no ambiguity, because the names of variables for bit sequences have a \(\Repr\) suffix.</p>
+
+<p>The <dfn>Montgomery curve</dfn> \(\MontCurve\) has the parameters \(\ParamM{A} = 40962\) and \(\ParamM{B} = 1\). We use an affine representation of this curve with this formula:</p>
+<p>\[\ParamM{B} \smult y^2 = x^3 + \ParamM{A} \smult x^2 + x\]</p>
+
+<p>Usually, elliptic curve arithmetic over prime fields is implemented with some form of projective coordinates. The purpose is to decrease the number of expensive inversions that are necessary. In the circuit, it is possible to implement a division at the same cost as a multiplication, that is, one constraint. Thus it is an advantage to use affine coordinates for the two curves.</p>
+
+<p>We define these types for <dfn>affine-ctEdwards</dfn> coordinates and <dfn>affine-Montgomery</dfn> coordinates, in that order:</p>
+<table class="verbatim">
+<tr><td>\(\AffineCtEdwardsJubjub\)</td><td>\(:= (u \typecolon \GF{\ParamS{r}}) \times (\hspace{0.04em}\varv\hspace{0.04em} \typecolon \GF{\ParamS{r}})\)</td><td>\(: \ParamJ{a} \smult u^2 + \varv^2 = 1 + \ParamJ{d} \smult u^2 \smult \varv^2\)</td></tr>
+<tr><td>\(\AffineMontJubjub\)</td><td>\(:= (x \typecolon \GF{\ParamS{r}}) \times (y \typecolon \GF{\ParamS{r}})\)</td><td>\(: \ParamM{B} \smult y^2 = x^3 + \ParamM{A} \smult x^2 + x\)</td></tr>
+</table>
+
+<p>We also define a type for compressed ctEdwards coordinates that are <em>not necessarily valid</em>:</p>
+<p>\[\CompressedCtEdwardsJubjub := (\tilde{u} \typecolon \bit) \times (\varv \typecolon  \GF{\ParamS{r}})\]</p>
+<p>For the representation of this type as a byte sequence in external encodings, refer to <a href="concrete.html#jubjub">Jubjub</a>.</p>
+
+<p>We use affine-Montgomery arithmetic in parts of the circuit. The reason is that it is more efficient than affine-ctEdwards arithmetic, in terms of the number of constraints.</p>
+
+<p>An important consideration in the use of Montgomery arithmetic is that the addition formula is not complete. That is, there are cases where the result of the formula is an incorrect answer. We must make sure that these cases do not occur.</p>
+
+<p>The theorem below about \(y\)-coordinates of points on Montgomery curves will be necessary.</p>
+
+<div class="note">
+<p><strong class="verbatim">Fact:</strong> \(\ParamM{A}^2 - 4\) is a nonsquare in \(\GF{\ParamS{r}}\).</p>
+</div>
+
+<div class="note" id="thmmontynotzero">
+<p><strong class="verbatim">Theorem A.2.1.</strong> <em class="verbatim">\((0, 0)\) is the only point with \(y = 0\) on certain Montgomery curves.</em></p>
+<p>Let \(P = (x, y)\) be a point other than \((0, 0)\) on a Montgomery curve \(\Montgomery{A,B}\) over \(\GF{r}\), such that \(A^2 - 4\) is a nonsquare in \(\GF{r}\). Then \(y \neq 0\).</p>
+<p><strong class="verbatim">Proof.</strong> When we substitute \(y = 0\) into the Montgomery curve equation, we get \(0 = x^3 + A \mult x^2 + x = x \mult (x^2 + A \mult x + 1)\). Thus \(x = 0\) or \(x^2 + A \mult x + 1 = 0\). Because \(P \neq (0, 0)\), the case \(x = 0\) is excluded.</p>
+<p>In the other case, complete the square for \(x^2 + A \mult x + 1 = 0\) to get the equivalent \((2 \mult x + A)^2 = A^2 - 4\). The left-hand side is a square. Thus, if the right-hand side is a nonsquare, then there are no solutions for \(x\).</p>
+</div>
+
+</section>
+
+<section id="cctcomponents">
+<h2>A.3. Circuit Components</h2>
+
+<p>Each of the sections that follow contains a description of how to implement a particular component of the circuit. Each section also contains the count of the constraints that are necessary. Some components are used in other components. The order of presentation is “bottom-up”.</p>
+
+<p>For security, it is important to make sure that variables that are intended to be of boolean type are boolean-constrained. For efficiency, it is important that they are boolean-constrained only once. For the boolean inputs and outputs of each component, we explicitly state the case that applies:</p>
+<ul>
+<li>They are boolean-constrained by the component.</li>
+<li>They are assumed to be boolean-constrained separately.</li>
+</ul>
+
+<p>Affine coordinates for elliptic curve points are assumed to be representations of points on the applicable curve, unless specified differently.</p>
+
+<p>In this section, variables have the type \(\GF{\ParamS{r}}\) unless specified differently. We use zero-based indexing, to agree more closely with the implementation. This is in contrast to most of this document.</p>
+
+<section id="cctbitops">
+<h3>A.3.1. Operations on individual bits</h3>
+
+<section id="cctboolean">
+<h4>A.3.1.1. Boolean constraints</h4>
+
+<p>A boolean constraint \(b \in \bit\) can be implemented as:</p>
+<p>\[\constraint{1 - b}{b}{0}\]</p>
+
+</section>
+
+<section id="cctcondeq">
+<h4>A.3.1.2. Conditional equality</h4>
+
+<p>The constraint “either \(a = 0\) or \(b = c\)” can be implemented as:</p>
+<p>\[\constraint{a}{b - c}{0}\]</p>
+
+</section>
+
+<section id="cctselection">
+<h4>A.3.1.3. Selection constraints</h4>
+
+<p>A selection constraint \((b \bchoose x : y) = z\), where \(b \typecolon \bit\) is already boolean-constrained, can be implemented as:</p>
+<p>\[\constraint{b}{y - x}{y - z}\]</p>
+
+</section>
+
+<section id="cctnonzero">
+<h4>A.3.1.4. Nonzero constraints</h4>
+
+<p>Only nonzero elements of \(\GF{\ParamS{r}}\) have a multiplicative inverse. Thus the assertion \(a \neq 0\) can be implemented with a witness of the inverse, \(\Inv{a} = a^{-1} \pmod{\ParamS{r}}\):</p>
+<p>\[\constraint{\Inv{a}}{a}{1}\]</p>
+
+<p>This technique is from <a class="ref" href="#SVPBABW2012">[SVPBABW2012, Appendix D.1]</a>.</p>
+
+<div class="note">
+<p><strong class="verbatim">Non-normative note:</strong> With a global optimization, it is possible to use one inverse calculation outside the circuit for any number of nonzero constraints. Suppose that we have \(n\) variables (or linear combinations) that are intended to be nonzero: \(a_\barerange{0}{n-1}\).</p>
+<p>Multiply these together (with \(n\!-\!1\) constraints) to get \(a^* = \sproduct{i=0}{n-1} a_i\). Then, constrain \(a^*\) to be nonzero. This method is correct because the product \(a^*\) is nonzero if and only if all of \(a_\barerange{0}{n-1}\) are nonzero. But this optimization is not used in the Sapling circuit.</p>
+</div>
+
+</section>
+
+<section id="cctxor">
+<h4>A.3.1.5. Exclusive-or constraints</h4>
+
+<p>An exclusive-or operation \(a \xor b = c\), where \(a, b \typecolon \bit\) are already boolean-constrained, can be implemented in one constraint as:</p>
+<p>\[\constraint{2 \smult a}{b}{a + b - c}\]</p>
+
+<p>As a result, \(c\) is automatically boolean-constrained. To see that the constraint is correct, examine the truth table of \((a, b)\).</p>
+
+</section>
+
+</section>
+
+<section id="cctmultibitops">
+<h3>A.3.2. Operations on multiple bits</h3>
+
+<section id="cctmodpack">
+<h4>A.3.2.1. [Un]packing modulo \(\ParamS{r}\)</h4>
+
+<p>Let \(n \typecolon \PosInt\) be a constant. The conversion of a field element, \(a \typecolon \GF{\ParamS{r}}\), to a sequence of boolean variables \(b_\barerange{0}{n-1} \typecolon \bitseq{n}\) such that \(a = \ssum{i=0}{n-1} b_i \mult 2^i \pmod{\ParamS{r}}\), is called “<dfn>unpacking</dfn>”. The inverse operation is called “<dfn>packing</dfn>”.</p>
+
+<p>In the quadratic constraint program, these are the same operation (but refer to the note about canonical representation below). We assume that the variables \(b_\barerange{0}{n-1}\) are boolean-constrained separately.</p>
+
+<p>We have \(a \bmod \ParamS{r} = \left(\vsum{i=0}{n-1} b_i \mult 2^i\right) \bmod \ParamS{r}
+                            = \left(\vsum{i=0}{n-1} b_i \mult (2^i \bmod \ParamS{r})\!\right) \bmod \ParamS{r}\).</p>
+
+<p>This can be implemented in one constraint:</p>
+<p>\[\constraint{\vsum{i=0}{n-1} b_i \mult (2^i \bmod \ParamS{r})}{1}{a}\]</p>
+
+<div class="note">
+<p><strong class="verbatim">Notes:</strong></p>
+<ul>
+<li>The bit length \(n\) is not limited by the field element size.</li>
+<li><p>The constraint has only a trivial multiplication. Thus it is possible to remove the constraint. To do this, merge it into the boolean constraint of one of the output bits. In this merge, that bit is expressed as a linear combination of the other bits and \(a\).</p>
+<p>But substitutions are necessary for this optimization, and these substitutions have a bad effect on the modularity of the circuit implementation. (The saving is only one constraint for each unpacking operation.) Thus we do not use this optimization for the Sapling circuit.</p></li>
+<li><p>In the case \(n = 255\), for \(a &lt; 2^{255} - \ParamS{r}\) there are two possible representations of \(a \typecolon \GF{\ParamS{r}}\) as a sequence of \(255\) bits. These representations correspond to \(\ItoLEBSPOf{255}{a}\) and \(\ItoLEBSPOf{255}{a + \ParamS{r}}\).</p>
+<p>This is a possible hazard. But it is not always necessary to force the use of the canonical representation \(\ItoLEBSPOf{255}{a}\). This depends on the context where the [un]packing operation is used. Thus we do not consider this to be part of the [un]packing operation itself.</p></li>
+</ul>
+</div>
+
+</section>
+
+<section id="cctrange">
+<h4>A.3.2.2. Range check</h4>
+
+<p>Let \(n \typecolon \PosInt\) be a constant, and let \(a = \ssum{i=0}{n-1} a_i \mult 2^i \typecolon \Nat\). Suppose that we want to constrain \(a \leq c\) for some <em>constant</em> \(c = \ssum{i=0}{n-1} c_i \mult 2^i \typecolon \Nat\).</p>
+
+<p>Without loss of generality, we can assume that \(c_{n-1} = 1\). The reason is that, if it is not, then we decrease \(n\) accordingly.</p>
+
+<p>Note that \(a\) and \(c\) are given in binary representation. Thus their bit length \(n\) is not limited by the field element size. We <em>do not</em> assume that the bits \(a_\barerange{0}{n-1}\) are already boolean-constrained.</p>
+
+<p>Define \(\Pi_{m} = \sproduct{i=m}{n-1} (c_i = 0 \bor a_i = 1)\) for \(m \in \range{0}{n-1}\). Note that for any \(m &lt; n-1\) such that \(c_m = 0\), we have \(\Pi_m = \Pi_{m+1}\). Thus it is only necessary to allocate separate variables for the \(\Pi_m\) such that \(m &lt; n-1\) and \(c_m = 1\).</p>
+<p>Also, if \(c_{\barerange{n-2}{0}}\) has \(t > 0\) trailing \(1\) bits, then it is not necessary to allocate variables for \(\Pi_{\barerange{0}{t-1}}\). The reason is that those variables are not used below.</p>
+
+<p>More explicitly:</p>
+<p>Let \(\Pi_{n-1} = a_{n-1}\).</p>
+<p>For \(i \from n-2 \downto t\):</p>
+<ul>
+<li>If \(c_i = 0\), then let \(\Pi_i = \Pi_{i+1}\).</li>
+<li>If \(c_i = 1\), then constrain \(\constraint{\Pi_{i+1}}{a_i}{\Pi_i}\).</li>
+</ul>
+
+<p>Then we constrain the \(a_i\) as follows:</p>
+<p>For \(i \from n-1 \downto 0\):</p>
+<ul>
+<li>If \(c_i = 0\), constrain \(\constraint{1 - \Pi_{i+1} - a_i}{a_i}{0}\).</li>
+<li>If \(c_i = 1\), boolean-constrain \(a_i\) as in <a href="#cctboolean">Boolean constraints</a>.</li>
+</ul>
+
+<p>Note that the constraints that correspond to zero bits of \(c\) are <em>in place of</em> boolean constraints on bits of \(a_i\).</p>
+
+<p>The cost is \(n + k\) constraints, where \(k\) is the number of non-trailing \(1\) bits in \(c_{\barerange{n-2}{0}}\).</p>
+
+<div class="note" id="thmrangeconstraints">
+<p><strong class="verbatim">Theorem A.3.1.</strong> <em class="verbatim">Correctness of a constraint system for range checks.</em></p>
+<p>Assume \(c_{\barerange{0}{n-1}} \typecolon \bitseq{n}\) and \(c_{n-1} = 1\). Define \(A_m := \ssum{i=m}{n-1} a_i \mult 2^i\) and \(C_m := \ssum{i=m}{n-1} c_i \mult 2^i\). For any \(m \in \range{0}{n-1}\), \(A_m \leq C_m\) if and only if the restriction of the above constraint system to \(i \in \range{m}{n-1}\) is satisfied. Also, \(a_{\barerange{0}{n-1}}\) are at least boolean-constrained by the system.</p>
+<p><strong class="verbatim">Proof.</strong> For \(i \in \range{0}{n-1}\) such that \(c_i = 1\), the corresponding \(a_i\) are unconditionally boolean-constrained. It follows that \(\Pi_i \in \bit\) is constrained by the system for all \(i \in \range{0}{n-1}\).</p>
+<p>For \(i \in \range{0}{n-1}\) such that \(c_i = 0\), the constraint \(\constraint{1 - \Pi_{i+1} - a_i}{a_i}{0}\) has one of two results. If \(\Pi_{i+1} = 1\), then \(a_i\) is constrained to be \(0\). If not, the result is the constraint \(a_i \in \bit\). Thus all of \(a_{\barerange{0}{n-1}}\) are at least boolean-constrained.</p>
+<p>To prove the rest of the theorem, we continue by induction on decreasing \(m\). That is, we take successively longer prefixes of the big-endian binary representations of \(a\) and \(c\).</p>
+<p>Base case \(m = n-1\): Because \(c_{n-1} = 1\), the constraint system has only one boolean constraint on \(a_{n-1}\). Thus the theorem is true in this case, because \(A_{n-1} \leq C_{n-1}\) is always satisfied.</p>
+<p>Inductive case \(m &lt; n-1\):</p>
+<ul>
+<li>If \(A_{m+1} > C_{m+1}\), then by the inductive hypothesis the constraint system cannot be satisfied. Thus the theorem is true in this case for each value of \(a_m\).</li>
+<li><p>If \(A_{m+1} \leq C_{m+1}\), then by the inductive hypothesis the constraint system restricted to \(i \in \range{m+1}{n-1}\) is satisfied. We have \(\Pi_{m+1} =
+        \sproduct{i=m+1}{n-1} (c_i = 0 \bor a_i = 1) =
+        \sproduct{i=m+1}{n-1} (a_i \geq c_i)\).</p>
+<ul>
+<li><p>If \(A_{m+1} = C_{m+1}\), then \(a_i = c_i\) for all \(i \in \range{m+1}{n-1}\), and thus \(\Pi_{m+1} = 1\). Also, \(A_m \leq C_m\) if and only if \(a_m \leq c_m\).</p>
+<p>When \(c_m = 1\), only a boolean constraint is added for \(a_m\). Thus the theorem is true in this case.</p>
+<p>When \(c_m = 0\), \(a_m\) is constrained to be \(0\). Thus the theorem is true in this case.</p></li>
+<li><p>If \(A_{m+1} &lt; C_{m+1}\), then it is not possible that \(a_i \geq c_i\) for all \(i \in \range{m+1}{n-1}\). Thus \(\Pi_{m+1} = 0\).</p>
+<p>It follows that the constraint on \(a_m\) is always equivalent to a boolean constraint. Thus the theorem is true in this case, because \(A_m \leq C_m\) must be true for each value of \(a_m\).</p></li>
+</ul></li>
+</ul>
+<p>These are all of the cases.</p>
+</div>
+
+<p>The correctness of the full constraint system follows from the above theorem with \(m = 0\).</p>
+
+<p>In the algorithm in <a href="#ccteddecompressvalidate">ctEdwards [de]compression and validation</a>, range checks with \(c = \ParamS{r}-1\) are used to validate ctEdwards compressed encodings. In that case, \(n = 255\) and \(k = 132\). Thus the cost of each such range check is \(387\) constraints.</p>
+
+<div class="note">
+<p><strong class="verbatim">Non-normative note:</strong> It is possible to optimize the calculation of \(\Pi_{\barerange{t}{n-2}}\) more. Note that \(\Pi_m\) is only used when \(m\) is the index of the last bit of a run of \(1\) bits in \(c\). Thus, for each such run of \(1\) bits \(c_{\barerange{m}{m+N-2}}\) of length \(N-1\), it is sufficient to calculate an \(N\)-ary AND of \(a_{\barerange{m}{m+N-2}}\) and \(\Pi_{m+N-1}\): \(R = \sproduct{i=0}{N-1}{X_i}\).</p>
+<p>It is possible to calculate this in \(3\) constraints for any \(N\). To do this, boolean-constrain the output \(R\), and then add these constraints:</p>
+<table>
+<tr><td class="verbatim">\(\constraint{\NminusSumOfX}{\mathsf{inv}}{1-R}\)</td><td>The purpose is to make sure that \(\ssum{i=0}{N-1}{X_i} \neq N\) when \(R = 0\).</td></tr>
+<tr><td class="verbatim">\(\constraint{\NminusSumOfX}{R}{0}\)</td><td>The purpose is to make sure that \(\ssum{i=0}{N-1}{X_i} = N\) when \(R = 1\).</td></tr>
+</table>
+<p>In these constraints, \(\mathsf{inv}\) is witnessed as \(\smash{\Of{\NminusSumOfX}^{-1}}\) if \(R = 0\). If not, it is unconstrained. (Because \(N &lt; \ParamS{r}\), the sums cannot overflow.)</p>
+<p>In fact, the last constraint is not necessary in this context. The reason is that it is sufficient to calculate an upper bound on each \(\Pi_m\). (That is, a malicious prover gets no advantage from a witness of \(R = 1\) when the correct result of the AND is \(0\).)</p>
+<p>Thus the cost to calculate \(\Pi\) variables for an arbitrarily long run of \(1\) bits can be decreased to \(2\) constraints. For example, for \(c = \ParamS{r}-1\), the overall cost can be decreased to \(255 + 68 = 323\) constraints.</p>
+<p>These optimizations are not used in Sapling.</p>
+</div>
+
+</section>
+
+</section>
+
+<section id="cctelliptic">
+<h3>A.3.3. Elliptic curve operations</h3>
+
+<section id="cctedvalidate">
+<h4>A.3.3.1. Checking that Affine-ctEdwards coordinates are on the curve</h4>
+
+<p>The Sapling circuit has \(4\) constraints for the check that \((u, \varv)\) is a point on the ctEdwards curve:</p>
+<ul class="verbatim">
+<li>\(\constraint{u}{u}{uu}\)</li>
+<li>\(\constraint{\varv}{\varv}{\varvv}\)</li>
+<li>\(\constraint{uu}{\varvv}{uu\varvv}\)</li>
+<li>\(\constraint{\ParamJ{a} \smult uu + \varvv}{1}{1 + \ParamJ{d} \smult uu\varvv}\)</li>
+</ul>
+
+<div class="note">
+<p><strong class="verbatim">Non-normative note:</strong> It is possible to combine the last two constraints into \(\constraint{\ParamJ{d} \smult uu}{\varvv}{\ParamJ{a} \smult uu + \varvv - 1}\). This optimization is not used in the Sapling circuit.</p>
+</div>
+
+</section>
+
+<section id="ccteddecompressvalidate">
+<h4>A.3.3.2. ctEdwards [de]compression and validation</h4>
+
+<p>Define \(\DecompressValidate \typecolon \CompressedCtEdwardsJubjub \rightarrow \AffineCtEdwardsJubjub\) as follows:</p>
+<p>\(\DecompressValidate(\tilde{u}, \varv):\)</p>
+<ol class="procedure">
+<li>Let \(u \typecolon \GF{\ParamS{r}}\). (The prover supplies the \(u\)-coordinate.)</li>
+<li>Check that \((u, \varv)\) is a point on the ctEdwards curve. (Refer to <a href="#cctedvalidate">Checking that Affine-ctEdwards coordinates are on the curve</a>.)</li>
+<li>Unpack \(u\) to \(\ssum{i=0}{254} u_i \mult 2^i\), with \(\tilde{u}\) equated with \(u_0\). (Refer to <a href="#cctmodpack">[Un]packing modulo \(\ParamS{r}\)</a>.)</li>
+<li>Check that \(\ssum{i=0}{254} u_i \mult 2^i \leq \ParamS{r}-1\). (Refer to <a href="#cctrange">Range check</a>.)</li>
+<li>Return \((u, \varv)\).</li>
+</ol>
+
+<p>The cost is:</p>
+<ul>
+<li>\(4\) constraints for the curve equation check</li>
+<li>\(1\) constraint for the unpacking</li>
+<li>\(387\) constraints for the range check (as calculated in <a href="#cctrange">Range check</a>)</li>
+</ul>
+<p>The total is \(392\) constraints. The cost of the range check includes the cost to boolean-constrain \(u_\barerange{0}{254}\).</p>
+
+<p>The same quadratic constraint program is used for compression and decompression.</p>
+
+<div class="note">
+<p><strong class="verbatim">Non-normative note:</strong> It is possible to omit the point-on-curve check if \((u, \varv)\) is already known to be on the curve. But this check is never omitted in the Sapling circuit. As a result, there is a consistency check on the elliptic curve arithmetic.</p>
+</div>
+
+</section>
+
+<section id="cctconversion">
+<h4>A.3.3.3. ctEdwards \(\leftrightarrow\) Montgomery conversion</h4>
+
+<p>Define the notation \(\possqrt{\,\paramdot\,}\) as in <a href="notation.html#notation">Notation</a>.</p>
+
+<p>Define \(\CtEdwardsToMont \typecolon \AffineCtEdwardsJubjub \rightarrow \AffineMontJubjub\) as follows:</p>
+<ul class="verbatim">
+<li>\(\CtEdwardsToMont(u, \varv) = \left(\hfrac{1 + \varv}{1 - \varv},\,
+                                                              \scalebox{0.8}{$\possqrt{-40964}$} \mult \hfrac{1 + \varv}{(1 - \varv) \mult u}\right)\) \([1 - \varv \neq 0 \tand u \neq 0]\)</li>
+</ul>
+
+<p>Define \(\MontToCtEdwards \typecolon \AffineMontJubjub \rightarrow \AffineCtEdwardsJubjub\) as follows:</p>
+<ul class="verbatim">
+<li>\(\MontToCtEdwards(x, y) = \left(\scalebox{0.8}{$\possqrt{-40964}$} \mult \hfrac{x}{y},\,
+                                                          \hfrac{x - 1}{x + 1}\right)\) \([x + 1 \neq 0 \tand y \neq 0]\)</li>
+</ul>
+
+<p>Either of these conversions can be implemented by the same quadratic constraint program:</p>
+<ul class="verbatim">
+<li>\(\constraint{y}{u}{\possqrt{-40964} \mult x}\)</li>
+<li>\(\constraint{x + 1}{\varv}{x - 1}\)</li>
+</ul>
+
+<p>Use the above conversions only if it is certain that the input is a point on the applicable curve. If that is the case, all exceptional inputs that can violate the side-conditions are listed in the theorems below.</p>
+
+<div class="note" id="thmconversiontomontnoexcept">
+<p><strong class="verbatim">Theorem A.3.2.</strong> <em class="verbatim">Exceptional points (ctEdwards \(\rightarrow\) Montgomery).</em></p>
+<p>Let \((u, \varv)\) be an affine point on a ctEdwards curve \(\ctEdwards{a,d}\). Then the only points with \(u = 0\) or \(1 - \varv = 0\) are \((0, 1) = \ZeroJ\), and \((0, -1)\) of order \(2\).</p>
+<p><strong class="verbatim">Proof.</strong> The curve equation is \(a \smult u^2 + \varv^2 = 1 + d \smult u^2 \smult \varv^2\) with \(a \neq d\) (refer to <a class="ref" href="#BBJLP2008">[BBJLP2008, Definition 2.1]</a>). When we substitute \(u = 0\), we get \(\varv = \pm 1\). When we substitute \(\varv = 1\) and use \(a \neq d\), we get \(u = 0\).</p>
+</div>
+
+<div class="note" id="thmconversiontoedwardsnoexcept">
+<p><strong class="verbatim">Theorem A.3.3.</strong> <em class="verbatim">Exceptional points (Montgomery \(\rightarrow\) ctEdwards).</em></p>
+<p>Let \((x, y)\) be an affine point on a Montgomery curve \(\Montgomery{A,B}\) over \(\GF{r}\) with parameters \(A\) and \(B\). Suppose that \(A^2 - 4\) is a nonsquare in \(\GF{r}\), and that the curve is birationally equivalent to a ctEdwards curve. Then \(x + 1 \neq 0\), and the only point \((x, y)\) with \(y = 0\) is \((0, 0)\) of order 2.</p>
+<p><strong class="verbatim">Proof.</strong> The fact that the only point with \(y = 0\) is \((0, 0)\) is proven by <a href="#thmmontynotzero">Theorem A.2.1</a>.</p>
+<p>If \(x + 1 = 0\), then we substitute \(x = -1\) into the Montgomery curve equation and get \(B \mult y^2 = x^3 + A \mult x^2 + x = A - 2\). Thus in that case \(y^2 = (A - 2)/B\). The right-hand side is equal to the parameter \(d\) of a particular ctEdwards curve that is birationally equivalent to the Montgomery curve (refer to <a class="ref" href="#BL2017">[BL2017, section 4.3.5]</a>).</p>
+<p>For all ctEdwards curves, \(d\) is nonsquare. Thus this equation has no solutions for \(y\). As a result, \(x + 1 \neq 0\).</p>
+</div>
+
+<p>(Suppose that the theorem is applied with \(\Montgomery{A,B} = \MontCurve\) defined in <a href="#ecbackground">Elliptic curve background</a>. Then the ctEdwards curve that is referred to in the proof is an isomorphic rescaling of the Jubjub curve.)</p>
+
+</section>
+
+<section id="cctmontarithmetic">
+<h4>A.3.3.4. Affine-Montgomery arithmetic</h4>
+
+<p>These are the incomplete affine-Montgomery addition formulae from <a class="ref" href="#BL2017">[BL2017, section 4.3.2]</a>:</p>
+<ul class="verbatim">
+<li>\(x_3 = \ParamM{B} \smult \lambda^2 - \ParamM{A} - x_1 - x_2\)</li>
+<li>\(y_3 = (x_1 - x_3) \smult \lambda - y_1\)</li>
+<li>where \(\lambda = \begin{cases}
+          \hfrac{3 \smult x_1^2 + 2 \smult \ParamM{A} \smult x_1 + 1}{2 \smult \ParamM{B} \smult y_1},
+                                        &amp;\caseif x_1 = x_2 \\[1.4ex]
+          \hfrac{y_2 - y_1}{x_2 - x_1}, &amp;\caseotherwise.
+        \end{cases}\)</li>
+</ul>
+
+<p>The theorem that follows is useful to find when it is safe to use these incomplete addition formulae:</p>
+
+<div class="note" id="thmdistinctx">
+<p><strong class="verbatim">Theorem A.3.4.</strong> <em class="verbatim">Distinct-\(x\) theorem.</em></p>
+<p>Let \(Q\) be a point of odd-prime order \(s\) on a Montgomery curve \(\MontCurve = \Montgomery{\ParamM{A},\ParamM{B}}\) over \(\GF{\ParamS{r}}\). Let \(k_\barerange{1}{2}\) be integers in \(\bigrangenozero{-\halfs}{\halfs}\). Let \(P_i = \scalarmult{k_i}{Q} = (x_i, y_i)\) for \(i \in \range{1}{2}\), with \(k_2 \neq \pm k_1\). Then these non-unified addition constraints are an implementation of the affine-Montgomery addition \(P_1 + P_2 = (x_3, y_3)\) for all such \(P_\barerange{1}{2}\):</p>
+<ul class="verbatim">
+<li>\(\constraint{x_2 - x_1}{\lambda}{y_2 - y_1}\)</li>
+<li>\(\constraint{\ParamM{B} \smult \lambda}{\lambda}{\ParamM{A} + x_1 + x_2 + x_3}\)</li>
+<li>\(\constraint{x_1 - x_3}{\lambda}{y_3 + y_1}\)</li>
+</ul>
+<p><strong class="verbatim">Proof.</strong> The given constraints are equivalent to the Montgomery addition formulae under the side condition that \(x_1 \neq x_2\). (Note that no \(P_i\) can be the zero point, because \(k_\barerange{1}{2} \neq 0 \pmod s\).)</p>
+<p>Assume for a contradiction that \(x_1 = x_2\). For each \(P_1 = \scalarmult{k_1}{Q}\), there can be only one other point \(-P_1\) with the same \(x\)-coordinate. (This follows from the fact that, by the curve equation, \(\pm y\) is a function of \(x\).)</p>
+<p>But \(-P_1 = \scalarmult{-1}{\scalarmult{k_1}{Q}} = \scalarmult{-k_1}{Q}\). The function \(\fun{k \typecolon \bigrange{-\halfs}{\halfs}}{\scalarmult{k}{Q} \typecolon \MontCurve}\) is injective, and \(k_\barerange{1}{2}\) are in \(\bigrange{-\halfs}{\halfs}\). Thus \(k_2 = \pm k_1\) (contradiction).</p>
+</div>
+
+<p>The conditions of this theorem are called the <dfn>distinct-\(x\) criterion</dfn>.</p>
+
+<p>In particular, if \(k_\barerange{1}{2}\) are integers in \(\bigrange{1}{\halfs}\), then the condition \(k_2 \neq k_1\) is sufficient, because that condition implies \(k_2 \neq \pm k_1\).</p>
+
+<p>Affine-Montgomery doubling can be implemented as:</p>
+<ul class="verbatim">
+<li>\(\constraint{x}{x}{xx}\)</li>
+<li>\(\constraint{2 \smult \ParamM{B} \smult y}{\lambda}{3 \smult xx + 2 \smult \ParamM{A} \smult x + 1}\)</li>
+<li>\(\constraint{\ParamM{B} \smult \lambda}{\lambda}{\ParamM{A} + 2 \smult x + x_3}\)</li>
+<li>\(\constraint{x - x_3}{\lambda}{y_3 + y}\)</li>
+</ul>
+
+<p>This doubling formula is valid when \(y \neq 0\). This is the case when \((x, y)\) is not the point \((0, 0)\) (the only point of order \(2\)). The proof is in <a href="#thmmontynotzero">Theorem A.2.1</a>.</p>
+
+</section>
+
+<section id="cctedarithmetic">
+<h4>A.3.3.5. Affine-ctEdwards arithmetic</h4>
+
+<p>Formulae for affine-ctEdwards addition are given in <a class="ref" href="#BBJLP2008">[BBJLP2008, section 6]</a>. With a change of variable names to agree with our convention, the formulae for \((u_1, \varv_1) + (u_2, \varv_2) = (u_3, \varv_3)\) are:</p>
+<ul class="verbatim">
+<li>\(u_3     = \cfrac{u_1 \smult \varv_2 + \varv_1 \smult u_2}{1 + \ParamJ{d} \smult u_1 \smult u_2 \smult \varv_1 \smult \varv_2}\)</li>
+<li>\(\varv_3 = \cfrac{\varv_1 \smult \varv_2 - \ParamJ{a} \smult u_1 \smult u_2}{1 - \ParamJ{d} \smult u_1 \smult u_2 \smult \varv_1 \smult \varv_2}\)</li>
+</ul>
+
+<p>Daira-Emma Hopwood found an optimized implementation with the use of an observation by Bernstein and Lange in <a class="ref" href="#BL2017">[BL2017, last paragraph of section 4.5.2]</a>. We use this implementation:</p>
+<ul class="verbatim">
+<li>\(\constraint{u_1 + \varv_1}{\varv_2 - \ParamJ{a} \smult u_2}{T}\)</li>
+<li>\(\constraint{u_1}{\varv_2}{A}\)</li>
+<li>\(\constraint{\varv_1}{u_2}{B}\)</li>
+<li>\(\constraint{\ParamJ{d} \smult A}{B}{C}\)</li>
+<li>\(\constraint{1 + C}{u_3}{A + B}\)</li>
+<li>\(\constraint{1 - C}{\varv_3}{T - A + \ParamJ{a} \smult B}\)</li>
+</ul>
+
+<p>To see that this implementation is correct, expand \(T - A + \ParamJ{a} \smult B\):</p>
+<p>\[\begin{aligned}
+T - A + \ParamJ{a} \smult B
+    &amp;= (u_1 + \varv_1) \mult (\varv_2 - \ParamJ{a} \smult u_2) - u_1 \smult \varv_2 + \ParamJ{a} \smult \varv_1 \smult u_2 \\
+    &amp;= \varv_1 \smult \varv_2 - \ParamJ{a} \smult u_1 \smult u_2 + u_1 \smult \varv_2 - \ParamJ{a} \smult \varv_1 \smult u_2
+                                                                   - u_1 \smult \varv_2 + \ParamJ{a} \smult \varv_1 \smult u_2 \\
+    &amp;= \varv_1 \smult \varv_2 - \ParamJ{a} \smult u_1 \smult u_2
+\end{aligned}\]</p>
+
+<p>The addition formulae above are “unified”, that is, they can also be used for doubling. Affine-ctEdwards doubling \(\scalarmult{2}{(u, \varv)} = (u_3, \varv_3)\) can also be implemented slightly more efficiently as:</p>
+<ul class="verbatim">
+<li>\(\constraint{u + \varv}{\varv - \ParamJ{a} \smult u}{T}\)</li>
+<li>\(\constraint{u}{\varv}{A}\)</li>
+<li>\(\constraint{\ParamJ{d} \smult A}{A}{C}\)</li>
+<li>\(\constraint{1 + C}{u_3}{2 \smult A}\)</li>
+<li>\(\constraint{1 - C}{\varv_3}{T + (\ParamJ{a} - 1) \smult A}\)</li>
+</ul>
+
+<p>To get this implementation, specialize the addition formulae to \((u, \varv) = (u_1, \varv_1) = (u_2, \varv_2)\) and observe that \(u \mult \varv = A = B\).</p>
+
+</section>
+
+<section id="cctednonsmallorder">
+<h4>A.3.3.6. Affine-ctEdwards nonsmall-order check</h4>
+
+<p>To prevent small-subgroup attacks, we do a check that some points that are used in the circuit are not of small order. In practice, in the Sapling circuit, this check is used in combination with a check that the coordinates are on the curve (refer to <a href="#cctedvalidate">Checking that Affine-ctEdwards coordinates are on the curve</a>). Thus we combine the two operations.</p>
+
+<p>The Jubjub curve has a large prime-order subgroup with a cofactor of \(8\). The check for a point \(P\) of order \(8\) or less in the Sapling circuit is as follows. The point is doubled three times (as in <a href="#cctedarithmetic">Affine-ctEdwards arithmetic</a>). Then there is a check that the \(u\)-coordinate of the result is not \(0\) (as in <a href="#cctnonzero">Nonzero constraints</a>).</p>
+
+<p>On a ctEdwards curve, only the zero point \(\ZeroJ\) and the unique point of order \(2\) at \((0, -1)\) have a zero \(u\)-coordinate. The point of order \(2\) cannot occur as the result of three doublings. Thus only \(\ZeroJ\) is rejected by this \(u\)-coordinate check.</p>
+
+<p>The total cost is \(4 + 3 \mult 5 + 1 = 20\) constraints. This cost includes the curve check.</p>
+
+<div class="note">
+<p><strong class="verbatim">Note:</strong> This check is <em>not</em> sufficient to make sure that the point is in the prime-order subgroup.</p>
+</div>
+
+<div class="note">
+<p><strong class="verbatim">Non-normative notes:</strong></p>
+<ul>
+<li>Two doublings, as an alternative to three, are also sufficient. The reason is that both \(\ZeroJ\) and the point of order \(2\) are rejected by the check that the \(u\)-coordinate is nonzero.</li>
+<li>
+<p>It is possible to decrease the cost to \(8\) constraints with these optimizations:</p>
+<ul>
+<li>remove the redundant constraint in the curve point check (as mentioned in <a href="#cctedvalidate">Checking that Affine-ctEdwards coordinates are on the curve</a>)</li>
+<li>merge the first doubling with the curve point check</li>
+<li>then optimize the second doubling, based on the fact that the only necessary check is if the \(u\)-coordinate of the result is zero</li>
+</ul>
+<p>These optimizations are not used in the Sapling circuit.</p>
+</li>
+</ul>
+</div>
+
+</section>
+
+<section id="cctfixedscalarmult">
+<h4>A.3.3.7. Fixed-base Affine-ctEdwards scalar multiplication</h4>
+
+<p>If the base point \(B\) is fixed for a given scalar multiplication \(\scalarmult{k}{B}\), we can fully calculate window tables in advance for each window position.</p>
+
+<p>It is most efficient to use \(3\)-bit fixed windows. The length of \(\ParamJ{r}\) is \(252\) bits, thus \(84\) windows are necessary.</p>
+
+<p>Write \(k\) in base \(8\), that is, \(k = \vsum{i=0}{83} k_i \smult 8^i\).</p>
+
+<p>Then \(\scalarmult{k}{B} = \vsum{i=0}{83} w_{(B,\,i,\,k_i)}\), where \(w_{(B,\,i,\,k_i)} = \scalarmult{k_i \smult 8^i}{B}\).</p>
+
+<p>We calculate all of \(w_{(B,\,i,\,s)}\) in advance for \(i \in \range{0}{83}, s \in \range{0}{7}\).</p>
+
+<p>To do a lookup of a given window entry \(w_{(B,\,i,\,s)} = (u_s, \varv_s)\), where \(s = 4 \smult s_2 + 2 \smult s_1 + s_0\), we use:</p>
+<ul class="verbatim">
+<li>\(\constraint{s_1}{s_2}{s\suband}\)</li>
+<li>\(\lconstraint{s_0} \big(\!- u_0 \smult s\suband \plus u_0 \smult s_2 \plus u_0 \smult s_1 - u_0 \plus u_2 \smult s\suband
+                                  - u_2 \smult s_1 \plus u_4 \smult s\suband - u_4 \smult s_2 - u_6 \smult s\suband \\
+         \mhspace{3.52em}     \plus u_1 \smult s\suband - u_1 \smult s_2 - u_1 \smult s_1 \plus u_1 - u_3 \smult s\suband
+                              \plus u_3 \smult s_1 - u_5 \smult s\suband \plus u_5 \smult s_2 \plus u_7 \smult s\suband\big) = \\
+         \mhspace{1.92em}  \lincomb{u_s - u_0 \smult s\suband \plus u_0 \smult s_2 \plus u_0 \smult s_1 - u_0 \plus u_2 \smult s\suband
+                                  - u_2 \smult s_1 \plus u_4 \smult s\suband - u_4 \smult s_2 - u_6 \smult s\suband}\)</li>
+<li>\(\lconstraint{s_0} \big(\!- \spv_0 \smult s\suband \plus \spv_0 \smult s_2 \plus \spv_0 \smult s_1 - \spv_0 \plus \spv_2 \smult s\suband
+                                  - \spv_2 \smult s_1 \plus \spv_4 \smult s\suband - \spv_4 \smult s_2 - \spv_6 \smult s\suband \\
+         \mhspace{3.51em}     \plus \spv_1 \smult s\suband - \spv_1 \smult s_2 - \spv_1 \smult s_1 \plus \spv_1 - \spv_3 \smult s\suband
+                              \plus \spv_3 \smult s_1 - \spv_5 \smult s\suband \plus \spv_5 \smult s_2 \plus \spv_7 \smult s\suband\big) = \\
+         \mhspace{1.90em}  \lincomb{\spv_s - \spv_0 \smult s\suband \plus \spv_0 \smult s_2 \plus \spv_0 \smult s_1 - \spv_0 \plus \spv_2 \smult s\suband
+                                  - \spv_2 \smult s_1 \plus \spv_4 \smult s\suband - \spv_4 \smult s_2 - \spv_6 \smult s\suband}\)</li>
+</ul>
+
+<p>For a full-length (\(252\)-bit) scalar, the cost is \(3\) constraints for each of \(84\) window lookups, plus \(6\) constraints for each of \(83\) ctEdwards additions (as in <a href="#cctedarithmetic">Affine-ctEdwards arithmetic</a>). The total is \(750\) constraints.</p>
+
+<p>Fixed-base scalar multiplication is also used in two places with shorter scalars:</p>
+<ul>
+<li>In <a href="#ccthomomorphiccommit">Homomorphic Pedersen Commitment</a>, \(64\) bits are used for the \(\Value\) input to \(\ValueCommitAlg{Sapling}\). Thus \(22\) windows are necessary, at a cost of \(3 \smult 22 - 1 + 6 \smult 21 = 191\) constraints.</li>
+<li>In <a href="#cctmixinghash">Mixing Pedersen hash</a>, \(32\) bits are used for the \(\NotePosition\) input to \(\MixingPedersenHash\). Thus \(11\) windows are necessary, at a cost of \(3 \smult 11 - 1 + 6 \smult 10 = 92\) constraints.</li>
+</ul>
+
+<p>None of these costs include the cost to boolean-constrain the scalar.</p>
+
+<div class="note">
+<p><strong class="verbatim">Non-normative notes:</strong></p>
+<ul>
+<li>It is more efficient to use arithmetic on the Montgomery curve, as in <a href="#cctpedersenhash">Pedersen hash</a>. But there are only three instances of fixed-base scalar multiplication in the Spend circuit and two in the Output circuit <a class="ref" href="#fn-u27-1">[note 1]</a>. Thus the additional complexity was not considered justified for Sapling.</li>
+<li>For the multiplications with \(64\)-bit and \(32\)-bit scalars, the scalar is padded to a multiple of \(3\) bits with zeros. As a result, the calculation of \(s\suband\) in the lookup for the most significant window is optimized out. This is the origin of the “\(-\;1\)” in the cost calculations above. No other optimization is done for this lookup.</li>
+</ul>
+</div>
+
+</section>
+
+<section id="cctvarscalarmult">
+<h4>A.3.3.8. Variable-base Affine-ctEdwards scalar multiplication</h4>
+
+<p>When the base point \(B\) is not fixed, the method in the previous section cannot be used. As an alternative, we use a naïve double-and-add method.</p>
+
+<p>Given \(k = \ssum{i=0}{250} k_i \smult 2^i\), we calculate \(R = \scalarmult{k}{B}\) as follows:</p>
+<ul class="verbatim">
+<li>// \(\Base_i = \scalarmult{2^i}{B}\)</li>
+<li>let \(\Base_0 = B\)</li>
+<li>let \(\Acc^u_0 = k_0 \bchoose \Base^u_0 : 0\)</li>
+<li>let \(\Acc^{\spv}_0\hairspace = k_0 \bchoose \Base^{\spv}_0 : 1\)</li>
+<li>for \(i\) from \(1\) up to \(250\):
+<ul>
+<li>let \(\Base_i = \scalarmult{2}{\Base_{i-1}}\)</li>
+<li>// select \(\Base_i\) or \(\ZeroJ\) depending on the bit \(k_i\)</li>
+<li>let \(\Addend^u_i = k_i \bchoose \Base^u_i : 0\)</li>
+<li>let \(\Addend^{\spv}_i\hairspace = k_i \bchoose \Base^{\spv}_i : 1\)</li>
+<li>let \(\Acc_i = \Acc_{i-1} + \Addend_i\)</li>
+</ul>
+</li>
+<li>let \(R = \Acc_{250}\).</li>
+</ul>
+
+<p>The cost is as follows:</p>
+<ul>
+<li>\(5\) constraints for each of \(250\) ctEdwards doublings</li>
+<li>\(6\) constraints for each of \(250\) ctEdwards additions</li>
+<li>\(2\) constraints for each of \(251\) point selections</li>
+</ul>
+<p>The total is \(3252\) constraints.</p>
+
+<div class="note">
+<p><strong class="verbatim">Non-normative note:</strong> It is more efficient to use one or both of these methods:</p>
+<ul>
+<li>\(2\)-bit fixed windows</li>
+<li>arithmetic on the Montgomery curve, in a way similar to <a href="#cctpedersenhash">Pedersen hash</a></li>
+</ul>
+<p>But there are only two instances of variable-base scalar multiplication in the Spend circuit and one in the Output circuit. Thus the additional complexity was not considered justified for Sapling.</p>
+</div>
+
+</section>
+
+<section id="cctpedersenhash">
+<h4>A.3.3.9. Pedersen hash</h4>
+
+<p>The specification of the Pedersen hashes used in Sapling is given in <a href="concrete.html#concretepedersenhash">Pedersen Hash Function</a>. It is based on the scheme from <a class="ref" href="#CvHP1991">[CvHP1991, section 5.2]</a>, but it is adapted to make several optimizations possible in the circuit implementation. For that scheme, a tighter security reduction to the Discrete Logarithm Problem was given in <a class="ref" href="#BGG1995">[BGG1995]</a>.</p>
+
+<p>Pedersen hashes are the one primitive that is used most frequently in the Sapling circuits. \(\MerkleDepth{Sapling}\) Pedersen hash instances are used in the Spend circuit to check a Merkle path to the note commitment of the note that is spent. We also use the Pedersen hash implementation again to construct the note commitment scheme \(\NoteCommitAlg{Sapling}\).</p>
+
+<p>This is the reason for the considerable attention to the optimization of this circuit implementation of this primitive, even at the cost of complexity.</p>
+
+<p>First, we use a windowed scalar multiplication algorithm with signed digits. Each \(3\)-bit message chunk corresponds to a window. The chunk is encoded as an integer from the set \(\Digits = \rangenozero{-4}{4}\). With this set, the lookup of the window entry for each chunk is more efficient than with the set \(\range{1}{8}\). The reason is that only one constraint is necessary to conditionally negate a point.</p>
+
+<p>Next, we optimize the cost of point addition: we do as many additions as possible on the Montgomery curve. The cost of an incomplete Montgomery addition is \(3\) constraints. In comparison, the cost of a ctEdwards addition is \(6\) constraints.</p>
+
+<p>But we cannot do all additions on the Montgomery curve, because the Montgomery addition is incomplete. To be able to prove that exceptional cases do not occur, we must make sure that the distinct-\(x\) criterion from <a href="#cctmontarithmetic">Affine-Montgomery arithmetic</a> is met. For this, these operations are necessary:</p>
+<ul>
+<li>split the input into segments (with an independent generator for each segment)</li>
+<li>calculate an intermediate result for each segment</li>
+<li>then convert to the ctEdwards curve, and use ctEdwards addition to calculate the sum of the intermediate results</li>
+</ul>
+
+<p>If the changes of curve are ignored, this calculation can be written as:</p>
+<p>\[\PedersenHashToPoint(D, M) = \vsum{j=1}{N} \scalarmult{\PedersenEncode{M_j}}{\PedersenGen(D, j)}\]</p>
+<p>In this formula, \(\PedersenEncode{\paramdot}\) and \(\PedersenGen(D, j)\) are defined as in <a href="concrete.html#concretepedersenhash">Pedersen Hash Function</a>.</p>
+
+<p>We must prove that:</p>
+<ul>
+<li>the Montgomery-to-ctEdwards conversions can be implemented without exceptional cases</li>
+<li>the distinct-\(x\) criterion is met for all Montgomery additions in a segment</li>
+</ul>
+
+<p>In the proof of <a href="concrete.html#thmpedersenencodeinjective">Theorem 5.4.1</a>, it was shown that all indices of addition inputs are in the range \(\bigrangenozero{-\frac{\ParamJ{r}-1}{2}}{\frac{\ParamJ{r}-1}{2}}\).</p>
+
+<p>The \(\PedersenGen(D, j)\) (these are outputs of \(\GroupJHash{}\)) are all of prime order, and \(\PedersenEncode{M_j} \neq 0 \pmod{\ParamJ{r}}\). Thus it is certain that all of the terms \(\scalarmult{\PedersenEncode{M_j}}{\PedersenGen(D, j)}\) to be converted to ctEdwards form are of prime order. From <a href="#thmconversiontoedwardsnoexcept">Theorem A.3.3</a>, we can infer that exceptional cases do not occur in the conversions.</p>
+
+<p>We must also show that the indices of addition inputs are all different when the sign is ignored.</p>
+
+<div class="note" id="thmpedersendistinctabsindices">
+<p><strong class="verbatim">Theorem A.3.5.</strong> <em class="verbatim">Concerning addition inputs in the Pedersen circuit.</em></p>
+<p>For all disjoint nonempty subsets \(S\) and \(S'\) of \(\range{1}{c}\), all \(m \in \typeexp{\bitseq{3}}{c}\), and all \(\Sign \in \setof{-1, 1}\):</p>
+<p>\[\vsum{j \in S\vphantom{S'}}{} \enc(m_j) \mult 2^{4 \mult (j-1)} \neq
+         \Sign \mult\!\!\vsum{j' \in S'}{} \enc(m_{\kern -0.1em j'}) \mult 2^{4 \mult (j'-1)}\]</p>
+<p><strong class="verbatim">Proof.</strong> Assume for a contradiction that \(S\), \(S'\), \(m\), \(\Sign\) is a counterexample. When we move the multiplication by \(\Sign\) on the right hand side into the summation, we have:</p>
+<p>\[\vsum{j \in S\vphantom{S'}}{} \enc(m_j) \mult 2^{4 \mult (j-1)} =
+         \!\!\vsum{j' \in S'}{} \Sign \mult \enc(m_{\kern -0.1em j'}) \mult 2^{4 \mult (j'-1)}\]</p>
+<p>Define \(\enc' \typecolon \setof{-1, 1} \times \bitseq{3} \rightarrow \range{0}{8} \setminus \setof{4}\) as \(\enc'_\theta(m_i) := 4 + \theta \mult \enc(m_i)\).</p>
+<p>Let \(\PedersenRangeOffset = 4 \mult \ssum{i=1}{c} 2^{4 \mult (i-1)}\) as in the proof of <a href="concrete.html#thmpedersenencodeinjective">Theorem 5.4.1</a>. When we add \(\PedersenRangeOffset\) to both sides, we get:</p>
+<p>\[\vsum{j \in S\vphantom{S'}}{} \enc'_1(m_j) \mult 2^{4 \mult (j-1)} + \vsum{j \in \range{1}{c} \setminus S\vphantom{S'}}{} 4 \mult 2^{4 \mult (j-1)} =
+         \vsum{j' \in S'}{} \enc'_{\Sign}(m_{\kern -0.1em j'}) \mult 2^{4 \mult (j'-1)} + \vsum{j' \in \range{1}{c} \setminus S'}{} 4 \mult 2^{4 \mult (j'-1)}\]</p>
+<p>In this equation, all of the \(\enc'_1(m_j)\) and \(\enc'_{\Sign}(m_{\kern -0.1em j'})\) are in \(\range{0}{8} \setminus \setof{4}\).</p>
+<p>Each term on the left has an effect on only the one hexadecimal digit that has the index \(j\). Each term on the right has an effect on only the one hexadecimal digit that has the index \(j'\). Because \(S\) and \(S'\) are disjoint subsets of \(\range{1}{c}\) and \(S\) is nonempty, \(S \intersection (\range{1}{c} \setminus S')\) is nonempty. Thus the left hand side has a minimum of one hexadecimal digit not equal to \(4\) where the corresponding right hand side digit is \(4\). This is a contradiction.</p>
+</div>
+
+<p>This implies that the terms in the Montgomery addition have different indices when the sign is ignored. This is also true for all intermediate results that are formed from the addition of a different subset of terms. Thus these terms and intermediate results have different \(x\)-coordinates, by <a href="#thmdistinctx">Theorem A.3.4</a>. (We make no assumption about the order of additions.)</p>
+
+<p>We now describe the subcircuit that is used to process each chunk. Most of the constraint cost of the hash comes from this subcircuit. This subcircuit is used to do these operations:</p>
+<ul>
+<li>do a lookup of a Montgomery point in a \(2\)-bit window table</li>
+<li>conditionally negate the result</li>
+<li>add the result to an accumulator that contains a second Montgomery point</li>
+</ul>
+
+<p>Assume that the bits of the chunk, \([s_0, s_1, s_2]\), are already boolean-constrained.</p>
+
+<p>Our aim is to calculate \(C = A + \scalarmult{(1 - 2 \mult s_2) \mult (1 + s_0 + 2 \mult s_1)}{P}\) for some fixed base point \(P\) and accumulated sum \(A\).</p>
+
+<p>First, we calculate \(s\suband = s_0 \band s_1\):</p>
+<p>\[\constraint{s_0}{s_1}{s\suband}\]</p>
+
+<p>Let \((x_k, y_k) = \scalarmult{k}{P}\) for \(k \in \range{1}{4}\). Define each coordinate of \((x_S, y_R) = \scalarmult{1 + s_0 + 2 \mult s_1}{P}\) as a linear combination of \(s_0\), \(s_1\), and \(s\suband\):</p>
+<ul class="verbatim">
+<li>let \(x_S = x_1 + (x_2-x_1) \mult s_0 + (x_3-x_1) \mult s_1 + (x_4+x_1-x_2-x_3) \mult s\suband\)</li>
+<li>let \(y_R\hspace{0.01em} = \yy_1 + (\yy_2-\yy_1) \mult s_0 + (\yy_3-\yy_1) \mult s_1 + (\yy_4+\yy_1-\yy_2-\yy_3) \mult s\suband\)</li>
+</ul>
+
+<p>We implement the conditional negation as \(\constraint{2 \mult y_R}{s_2}{y_R - y_S}\). After substitution of \(y_R\), this becomes:</p>
+<ul class="verbatim">
+<li>\(\lconstraint{2 \mult (y_1 + (y_2-y_1) \mult s_0 + (y_3-y_1) \mult s_1 + (y_4+y_1-y_2-y_3) \mult s\suband)}\!\lincomb{s_2} = \\
+         \mhspace{1.45em}\lincomb{y_1 + (y_2-y_1) \mult s_0 + (y_3-y_1) \mult s_1 + (y_4+y_1-y_2-y_3) \mult s\suband - y_S}\)</li>
+</ul>
+
+<p>Then we substitute \(x_S\) into the Montgomery addition constraints from <a href="#cctmontarithmetic">Affine-Montgomery arithmetic</a>, as follows:</p>
+<ul class="verbatim">
+<li>\(\constraint{x_1 + (x_2-x_1) \mult s_0 + (x_3-x_1) \mult s_1 + (x_4+x_1-x_2-x_3) \mult s\suband - x_A}{\lambda}{y_S - y_A}\)</li>
+<li>\(\constraint{\ParamM{B} \smult \lambda}{\lambda}{\ParamM{A} + x_A + x_1 + (x_2-x_1) \mult s_0 + (x_3-x_1) \mult s_1 + (x_4+x_1-x_2-x_3) \mult s\suband + x_C}\)</li>
+<li>\(\constraint{x_A - x_C}{\lambda}{y_C + y_A}\)</li>
+</ul>
+
+<p>(In the sapling-crypto implementation, linear combinations are first-class values. Thus it is not necessary to do these substitutions “by hand”.)</p>
+
+<p>For the first addition in each segment, both sides are looked up and substituted into the Montgomery addition. Thus only \(2\) constraints are necessary for the first lookup.</p>
+
+<p>When these hashes are used in the circuit, the first 6 bits of the input are fixed. For example, in the Merkle tree hashes they are a representation of the layer number. As a result, a calculation in advance for the first two windows is possible, but that optimization is not done in Sapling.</p>
+
+<p>The cost of a Pedersen hash over \(\ell\) bits (where \(\ell\) includes the fixed bits) is as follows. The number of chunks is \(c = \ceiling{\hfrac{\ell}{3}}\) and the number of segments is \(n = \ceiling{\hfrac{\ell}{3 \mult 63}}\).</p>
+
+<p>Then the cost is:</p>
+<ul>
+<li>\(2 \smult c\) constraints for the lookups</li>
+<li>\(3 \smult (c-n)\) constraints for incomplete additions on the Montgomery curve</li>
+<li>\(2 \smult n\) constraints for Montgomery-to-ctEdwards conversions</li>
+<li>\(6 \smult (n-1)\) constraints for ctEdwards additions</li>
+</ul>
+<p>The total is \(5 \smult c + 5 \smult n - 6\) constraints. This total does not include the cost to boolean-constrain inputs.</p>
+
+<p>In particular:</p>
+<ul>
+<li>For the Merkle tree hashes, \(\ell = 516\). Thus \(c = 172\), \(n = 3\), and the cost is \(869\) constraints.</li>
+<li>When a Pedersen hash is used to implement part of a Pedersen commitment for \(\NoteCommitAlg{Sapling}\) (refer to <a href="concrete.html#concretesaplingnotecommit">Windowed Pedersen commitments</a>), \(\ell = 6 + \ValueLength + 2 \smult \ellJ = 582\), \(c = 194\), and \(n = 4\). Thus the cost of the hash alone is \(984\) constraints.</li>
+</ul>
+
+</section>
+
+<section id="cctmixinghash">
+<h4>A.3.3.10. Mixing Pedersen hash</h4>
+
+<p>A mixing Pedersen hash is used to calculate \(\NoteUniqueRand\) from \(\cm\) and \(\NotePosition\) in <a href="abstract.html#rhoandnullifiers">Computing \(\NoteUniqueRand\) values and Nullifiers</a>. It has a Pedersen commitment \(P\) as an input. This commitment is hashed with a second input \(x\).</p>
+
+<p>Let \(\NotePositionBaseSapling\) be as defined in <a href="concrete.html#concretemixinghash">Mixing Pedersen Hash Function</a>.</p>
+
+<p>We define \(\MixingPedersenHash \typecolon \GroupJ \times \range{0}{\ParamJ{r}-1} \rightarrow \GroupJ\) by:</p>
+<p>\[\MixingPedersenHash(P, x) := P + \scalarmult{x}{\NotePositionBaseSapling}\]</p>
+
+<p>The cost is \(92\) constraints for a scalar multiplication (refer to <a href="#cctfixedscalarmult">Fixed-base Affine-ctEdwards scalar multiplication</a>), and \(6\) constraints for a ctEdwards addition (refer to <a href="#cctedarithmetic">Affine-ctEdwards arithmetic</a>). The total is \(98\) constraints.</p>
+
+</section>
+
+</section>
+
+<section id="cctmerklepath">
+<h3>A.3.4. Merkle path check</h3>
+
+<p>To check each layer of a Merkle authentication path, as described in <a href="abstract.html#merklepath">Merkle Path Validity</a>, it is necessary to:</p>
+<ul>
+<li>boolean-constrain the path bit that specifies if the previous node is a left child or a right child</li>
+<li>conditionally swap the previous-layer hash and the sibling hash (as \(\GF{r}\) elements); the swap depends on the path bit</li>
+<li>unpack the left hash input and the right hash input to two sequences of \(255\) bits</li>
+<li>calculate the Merkle hash for this node</li>
+</ul>
+
+<p>It is not necessary for the unpacking to be canonical in the sense that is discussed in <a href="#cctmodpack">[Un]packing modulo \(\ParamS{r}\)</a>. That is, it is <em>not</em> necessary to make sure that the left or right inputs to the hash represent integers in the range \(\range{0}{\ParamS{r}-1}\). The root of the Merkle tree is calculated outside the circuit with the canonical representations. Also, the Pedersen hashes are collision-resistant on arbitrary bit-sequence inputs. Thus, if an adversarial prover tries to use a non-canonical input, the calculated root is incorrect, and the overall path check is not successful.</p>
+
+<p>For each layer, the cost is:</p>
+<ul>
+<li>\(1 + 2 \smult 255\) boolean constraints</li>
+<li>\(2\) constraints for the conditional swap (it is implemented as two selection constraints)</li>
+<li>\(869\) constraints for the Merkle hash (refer to <a href="#cctpedersenhash">Pedersen hash</a>)</li>
+</ul>
+<p>The total is \(1380\) constraints.</p>
+
+<div class="note">
+<p><strong class="verbatim">Non-normative note:</strong> It is possible to implement the conditional swap \((a_0, a_1) \mapsto (c_0, c_1)\) in only one constraint. To do this, substitute \(c_1 = a_0 + a_1 - c_0\) into the uses of \(c_1\). This optimization is not used in the Sapling circuit.</p>
+</div>
+
+</section>
+
+<section id="cctwindowedcommit">
+<h3>A.3.5. Windowed Pedersen Commitment</h3>
+
+<p>To construct <dfn>windowed Pedersen commitments</dfn>, we use again the Pedersen hash implementation that is described in <a href="#cctpedersenhash">Pedersen hash</a>, and we add a randomized point:</p>
+<p>\[\WindowedPedersenCommit{r}(s) =
+           \PedersenHashToPoint\Of{\ascii{Zcash\_PH}, s}\, + \scalarmult{r}{\FindGroupJHash\Of{\ascii{Zcash\_PH}, \ascii{r}}}\]</p>
+
+<p>This construction can be implemented in:</p>
+<ul>
+<li>\(5 \smult c + 5 \smult n - 6\) constraints for the Pedersen hash applied to \(\ell = 6 + \length(s)\) bits, where \(c = \ceiling{\hfrac{\ell}{3}}\) and \(n = \ceiling{\hfrac{\ell}{3 \mult 63}}\)</li>
+<li>\(750\) constraints for the fixed-base scalar multiplication</li>
+<li>\(6\) constraints for the final ctEdwards addition</li>
+</ul>
+
+<p>When \(\WindowedPedersenCommit{}\) is used to instantiate \(\NoteCommitAlg{Sapling}\), the cost of the Pedersen hash is \(984\) constraints, as calculated in <a href="#cctpedersenhash">Pedersen hash</a>. Thus the total cost in that case is \(1740\) constraints. This total does not include the cost to boolean-constrain the input \(s\) or the randomness \(r\).</p>
+
+</section>
+
+<section id="ccthomomorphiccommit">
+<h3>A.3.6. Homomorphic Pedersen Commitment</h3>
+
+<p>The windowed Pedersen commitments that are defined in the previous section are very efficient. But they do not have the homomorphic property that we must have when we instantiate \(\ValueCommitAlg{}\).</p>
+
+<p>To supply this property, we also define homomorphic Pedersen commitments as follows:</p>
+<p>\[\HomomorphicPedersenCommit{Sapling}{\ValueCommitRand}(D, \Value) =
+           \scalarmult{\Value}{\FindGroupJHash\Of{D, \ascii{v}}}\, + \scalarmult{\ValueCommitRand}{\FindGroupJHash\Of{D, \ascii{r}}}\]</p>
+
+<p>In the case that is necessary for \(\ValueCommitAlg{}\), \(\Value\) has \(64\) bits <a class="ref" href="#fn-u28-1">[note 2]</a>. This value is given as a bit representation. It is not necessary to constrain this bit representation to be equal to an integer.</p>
+
+<p>\(\ValueCommitAlg{}\) can be implemented in:</p>
+<ul>
+<li>\(750\) constraints for the \(252\)-bit fixed-base multiplication by \(\ValueCommitRand\)</li>
+<li>\(191\) constraints for the \(64\)-bit fixed-base multiplication by \(\Value\)</li>
+<li>\(6\) constraints for the ctEdwards addition</li>
+</ul>
+<p>The total cost is \(947\) constraints. This total does not include the cost to boolean-constrain the input \(\Value\) or the randomness \(\ValueCommitRand\).</p>
+
+</section>
+
+<section id="cctblake2s">
+<h3>A.3.7. BLAKE2s hashes</h3>
+
+<p>\(\BlakeTwosGeneric\) is defined in <a class="ref" href="#ANWW2013">[ANWW2013]</a>. Its primary subcomponent is a “\(G\) function”. This function is defined as follows:</p>
+<ul class="verbatim">
+<li>\(G \typecolon \range{0}{9} \times \typeexp{\binaryrange{32}}{4} \rightarrow \typeexp{\binaryrange{32}}{4}\)</li>
+<li>\(G(a, b, c, d, x, y) = (a'', b'', c'', d'')\) where</li>
+</ul>
+<p>\[\begin{aligned}
+a'  &amp;= (a + b + x) \bmod 2^{32} \\
+d'  &amp;= (d \xor a') \rotr 16 \\
+c'  &amp;= (c + d') \bmod 2^{32} \\
+b'  &amp;= (b \xor c') \rotr 12 \\
+a'' &amp;= (a' + b' + y) \bmod 2^{32} \\
+d'' &amp;= (d' \xor a'') \rotr 8 \\
+c'' &amp;= (c' + d'') \bmod 2^{32} \\
+b'' &amp;= (b' \xor c'') \rotr 7
+\end{aligned}\]</p>
+
+<p>This table is used to find the message words that the \(x\) and \(y\) arguments to \(G\) are selected from:</p>
+<p>\[\begin{alignedat}{18}
+  \sigma_0 = [\; &amp;&amp;  0,\,\; &amp;&amp;  1,\,\; &amp;&amp;  2,\,\; &amp;&amp;  3,\,\; &amp;&amp;  4,\,\; &amp;&amp;  5,\,\; &amp;&amp;  6,\,\; &amp;&amp;  7,\,\; &amp;&amp;  8,\,\; &amp;&amp;  9,\,\; &amp;&amp; 10,\,\; &amp;&amp; 11,\,\; &amp;&amp; 12,\,\; &amp;&amp; 13,\,\; &amp;&amp; 14,\,\; &amp;&amp; 15\; &amp;&amp; ] \\
+  \sigma_1 = [\; &amp;&amp; 14,\,\; &amp;&amp; 10,\,\; &amp;&amp;  4,\,\; &amp;&amp;  8,\,\; &amp;&amp;  9,\,\; &amp;&amp; 15,\,\; &amp;&amp; 13,\,\; &amp;&amp;  6,\,\; &amp;&amp;  1,\,\; &amp;&amp; 12,\,\; &amp;&amp;  0,\,\; &amp;&amp;  2,\,\; &amp;&amp; 11,\,\; &amp;&amp;  7,\,\; &amp;&amp;  5,\,\; &amp;&amp;  3\; &amp;&amp; ] \\
+  \sigma_2 = [\; &amp;&amp; 11,\,\; &amp;&amp;  8,\,\; &amp;&amp; 12,\,\; &amp;&amp;  0,\,\; &amp;&amp;  5,\,\; &amp;&amp;  2,\,\; &amp;&amp; 15,\,\; &amp;&amp; 13,\,\; &amp;&amp; 10,\,\; &amp;&amp; 14,\,\; &amp;&amp;  3,\,\; &amp;&amp;  6,\,\; &amp;&amp;  7,\,\; &amp;&amp;  1,\,\; &amp;&amp;  9,\,\; &amp;&amp;  4\; &amp;&amp; ] \\
+  \sigma_3 = [\; &amp;&amp;  7,\,\; &amp;&amp;  9,\,\; &amp;&amp;  3,\,\; &amp;&amp;  1,\,\; &amp;&amp; 13,\,\; &amp;&amp; 12,\,\; &amp;&amp; 11,\,\; &amp;&amp; 14,\,\; &amp;&amp;  2,\,\; &amp;&amp;  6,\,\; &amp;&amp;  5,\,\; &amp;&amp; 10,\,\; &amp;&amp;  4,\,\; &amp;&amp;  0,\,\; &amp;&amp; 15,\,\; &amp;&amp;  8\; &amp;&amp; ] \\
+  \sigma_4 = [\; &amp;&amp;  9,\,\; &amp;&amp;  0,\,\; &amp;&amp;  5,\,\; &amp;&amp;  7,\,\; &amp;&amp;  2,\,\; &amp;&amp;  4,\,\; &amp;&amp; 10,\,\; &amp;&amp; 15,\,\; &amp;&amp; 14,\,\; &amp;&amp;  1,\,\; &amp;&amp; 11,\,\; &amp;&amp; 12,\,\; &amp;&amp;  6,\,\; &amp;&amp;  8,\,\; &amp;&amp;  3,\,\; &amp;&amp; 13\; &amp;&amp; ] \\
+  \sigma_5 = [\; &amp;&amp;  2,\,\; &amp;&amp; 12,\,\; &amp;&amp;  6,\,\; &amp;&amp; 10,\,\; &amp;&amp;  0,\,\; &amp;&amp; 11,\,\; &amp;&amp;  8,\,\; &amp;&amp;  3,\,\; &amp;&amp;  4,\,\; &amp;&amp; 13,\,\; &amp;&amp;  7,\,\; &amp;&amp;  5,\,\; &amp;&amp; 15,\,\; &amp;&amp; 14,\,\; &amp;&amp;  1,\,\; &amp;&amp;  9\; &amp;&amp; ] \\
+  \sigma_6 = [\; &amp;&amp; 12,\,\; &amp;&amp;  5,\,\; &amp;&amp;  1,\,\; &amp;&amp; 15,\,\; &amp;&amp; 14,\,\; &amp;&amp; 13,\,\; &amp;&amp;  4,\,\; &amp;&amp; 10,\,\; &amp;&amp;  0,\,\; &amp;&amp;  7,\,\; &amp;&amp;  6,\,\; &amp;&amp;  3,\,\; &amp;&amp;  9,\,\; &amp;&amp;  2,\,\; &amp;&amp;  8,\,\; &amp;&amp; 11\; &amp;&amp; ] \\
+  \sigma_7 = [\; &amp;&amp; 13,\,\; &amp;&amp; 11,\,\; &amp;&amp;  7,\,\; &amp;&amp; 14,\,\; &amp;&amp; 12,\,\; &amp;&amp;  1,\,\; &amp;&amp;  3,\,\; &amp;&amp;  9,\,\; &amp;&amp;  5,\,\; &amp;&amp;  0,\,\; &amp;&amp; 15,\,\; &amp;&amp;  4,\,\; &amp;&amp;  8,\,\; &amp;&amp;  6,\,\; &amp;&amp;  2,\,\; &amp;&amp; 10\; &amp;&amp; ] \\
+  \sigma_8 = [\; &amp;&amp;  6,\,\; &amp;&amp; 15,\,\; &amp;&amp; 14,\,\; &amp;&amp;  9,\,\; &amp;&amp; 11,\,\; &amp;&amp;  3,\,\; &amp;&amp;  0,\,\; &amp;&amp;  8,\,\; &amp;&amp; 12,\,\; &amp;&amp;  2,\,\; &amp;&amp; 13,\,\; &amp;&amp;  7,\,\; &amp;&amp;  1,\,\; &amp;&amp;  4,\,\; &amp;&amp; 10,\,\; &amp;&amp;  5\; &amp;&amp; ] \\
+  \sigma_9 = [\; &amp;&amp; 10,\,\; &amp;&amp;  2,\,\; &amp;&amp;  8,\,\; &amp;&amp;  4,\,\; &amp;&amp;  7,\,\; &amp;&amp;  6,\,\; &amp;&amp;  1,\,\; &amp;&amp;  5,\,\; &amp;&amp; 15,\,\; &amp;&amp; 11,\,\; &amp;&amp;  9,\,\; &amp;&amp; 14,\,\; &amp;&amp;  3,\,\; &amp;&amp; 12,\,\; &amp;&amp; 13,\,\; &amp;&amp;  0\; &amp;&amp; ]
+\end{alignedat}\]</p>
+
+<p>The Initialization Vector is defined as:</p>
+<p>\[\begin{aligned}
+  \BlakeIV \typecolon \typeexp{\binaryrange{32}}{8} := [\,
+      &amp;\hexint{6A09E667}, \hexint{BB67AE85}, \hexint{3C6EF372}, \hexint{A54FF53A}, \\
+      &amp;\hexint{510E527F}, \hexint{9B05688C}, \hexint{1F83D9AB}, \hexint{5BE0CD19}\,]
+\end{aligned}\]</p>
+
+<p>The full hash function can be applied to an \(8\)-byte personalization string and one \(64\)-byte block, in sequential mode with \(32\)-byte output. For this case, the function can be expressed as follows.</p>
+
+<p>Define \(\BlakeTwos{256} \typecolon (p \typecolon \byteseq{8}) \times (x \typecolon \byteseq{64}) \rightarrow \byteseq{32}\) as:</p>
+<ul class="verbatim">
+<li>let \(\BlakeParamBlock \typecolon \byteseq{32} = [32, 0, 1, 1] \bconcat\, \zerobytes{20} \bconcat p\)</li>
+<li>let \([\,t_0, t_1, f_0, f_1\,] \typecolon \typeexp{\binaryrange{32}}{4} = [\,0, 0, 0, \hexint{FFFFFFFF}, 0\,]\)</li>
+<li>let \(h \typecolon \typeexp{\binaryrange{32}}{8} =
+             \listcomp{\LEOStoIPOf{32}{\BlakeParamBlock_{\barerange{4 \mult i}{4 \mult i\,+\,3}}} \xor \BlakeIV_i \for i \from 0 \upto 7}\)</li>
+<li>let \(m \typecolon \typeexp{\binaryrange{32}}{16} =
+             \listcomp{\LEOStoIPOf{32}{x_{\barerange{4 \mult i}{4 \mult i\,+\,3}}} \for i \from 0 \upto 15}\)</li>
+<li>let mutable \(v \typecolon \typeexp{\binaryrange{32}}{16} \leftarrow
+             h \bconcat\,[\,\BlakeIV_0, \BlakeIV_1, \BlakeIV_2, \BlakeIV_3,
+                            t_0 \xor \BlakeIV_4, t_1 \xor \BlakeIV_5, f_0 \xor \BlakeIV_6, f_1 \xor \BlakeIV_7\,]\)</li>
+<li>for \(r\) from \(0\) up to \(9\):
+<ul>
+<li>set \((v_{ 0}, v_{ 4}, v_{ 8}, v_{12}) \leftarrow G(v_{ 0}, v_{ 4}, v_{ 8}, v_{12}, m_{\sigma_{r, 0}}, m_{\sigma_{r, 1}})\)</li>
+<li>set \((v_{ 1}, v_{ 5}, v_{ 9}, v_{13}) \leftarrow G(v_{ 1}, v_{ 5}, v_{ 9}, v_{13}, m_{\sigma_{r, 2}}, m_{\sigma_{r, 3}})\)</li>
+<li>set \((v_{ 2}, v_{ 6}, v_{10}, v_{14}) \leftarrow G(v_{ 2}, v_{ 6}, v_{10}, v_{14}, m_{\sigma_{r, 4}}, m_{\sigma_{r, 5}})\)</li>
+<li>set \((v_{ 3}, v_{ 7}, v_{11}, v_{15}) \leftarrow G(v_{ 3}, v_{ 7}, v_{11}, v_{15}, m_{\sigma_{r, 6}}, m_{\sigma_{r, 7}})\)</li>
+<li>set \((v_{ 0}, v_{ 5}, v_{10}, v_{15}) \leftarrow G(v_{ 0}, v_{ 5}, v_{10}, v_{15}, m_{\sigma_{r, 8}}, m_{\sigma_{r, 9}})\)</li>
+<li>set \((v_{ 1}, v_{ 6}, v_{11}, v_{12}) \leftarrow G(v_{ 1}, v_{ 6}, v_{11}, v_{12}, m_{\sigma_{r,10}}, m_{\sigma_{r,11}})\)</li>
+<li>set \((v_{ 2}, v_{ 7}, v_{ 8}, v_{13}) \leftarrow G(v_{ 2}, v_{ 7}, v_{ 8}, v_{13}, m_{\sigma_{r,12}}, m_{\sigma_{r,13}})\)</li>
+<li>set \((v_{ 3}, v_{ 4}, v_{ 9}, v_{14}) \leftarrow G(v_{ 3}, v_{ 4}, v_{ 9}, v_{14}, m_{\sigma_{r,14}}, m_{\sigma_{r,15}})\)</li>
+</ul>
+</li>
+<li>return \(\LEBStoOSPOf{256}{\concatbits\Of{\listcomp{\ItoLEBSPOf{32}{h_i \xor v_i \xor v_{i+8}} \for i \from 0 \upto 7}}}\)</li>
+</ul>
+
+<p>In practice, the message and the output are expressed as bit sequences. In the Sapling circuit, the personalization string is constant for each use.</p>
+
+<p>Each 32-bit exclusive-or is implemented in \(32\) constraints. There is one constraint for each bit position \(a \xor b = c\), as in <a href="#cctxor">Exclusive-or constraints</a>.</p>
+
+<p>Additions that do not include a message word, that is, \((a + b) \bmod 2^{32} = c\), are implemented with \(33\) constraints and a \(33\)-bit equality check. Constrain \(33\) boolean variables \(c_{\barerange{0}{32}}\). Then check \(\ssum{i=0}{i=31}{(a_i + b_i) \mult 2^i} = \ssum{i=0}{i=32}{c_i \mult 2^i}\).</p>
+
+<p>Additions that include a message word, that is, \((a + b + m) \bmod 2^{32} = c\), are implemented with \(34\) constraints and a 34-bit equality check. Constrain \(34\) boolean variables \(c_{\barerange{0}{33}}\). Then check \(\ssum{i=0}{i=31}{(a_i + b_i + m_i) \mult 2^i} = \ssum{i=0}{i=33}{c_i \mult 2^i}\).</p>
+
+<p>For each addition, only \(c_{\barerange{0}{31}}\) are used later.</p>
+
+<p>The equality checks are batched. As many sets of \(33\) or \(34\) boolean variables as there is space for in a \(\GF{\ParamS{r}}\) field element are equated together with one constraint. As a result, \(7\) such checks are possible for each constraint.</p>
+
+<p>For each \(G\) evaluation, \(262\) constraints are necessary:</p>
+<ul>
+<li>\(4 \mult 32 = 128\) constraints for \(\xor\) operations</li>
+<li>\(2 \mult 33 = 66\) constraints for \(32\)-bit additions that do not include message words (equality checks are not in this number)</li>
+<li>\(2 \mult 34 = 68\) constraints for \(32\)-bit additions that include message words (equality checks are not in this number)</li>
+</ul>
+
+<p>The total cost is \(21006\) constraints:</p>
+<ul>
+<li><p>\(10 \mult 8 \mult 262 - 4 \mult 2 \mult 32 = 20704\) constraints for \(80\) \(G\) evaluations (equality checks are not in this number).</p>
+<p>The deduction of \(4 \mult 2 \mult 32\) has this cause: \(v\) is constant at the start of the first round. Thus, in the first four calls to \(G\), the parameters \(b\) and \(d\) are constant. As a result, the constraints for the first two XORs in those four calls to \(G\) are not necessary.</p></li>
+<li>\(\ceiling{\hfrac{10 \mult 8 \mult 4}{7}} = 46\) constraints for equality checks</li>
+<li>\(8 \mult 32 = 256\) constraints for final \(v_i \xor v_{i+8}\) operations (the \(h_i\) words are constants, thus no more constraints are necessary to exclusive-or with them)</li>
+</ul>
+
+<p>This cost includes the cost to boolean-constrain the hash output bits (this is done implicitly by the final \(\xor\) operations). It does not include the cost to boolean-constrain the message bits.</p>
+
+<div class="note">
+<p><strong class="verbatim">Non-normative notes:</strong></p>
+<ul>
+<li>It is possible to remove the equality checks fully. For example, substitute each check into a boolean constraint for \(c_0\). But this optimization is not done in Sapling.</li>
+<li>It is clear that \(\BlakeTwosGeneric\) is very expensive in the circuit when compared to elliptic curve operations. The primary cause is that it is not efficient to use \(\GF{\ParamS{r}}\) elements to represent single bits. But Pedersen hashes do not have the necessary cryptographic properties for the two cases where \(\BlakeTwosGeneric\) is used in the Spend circuit. It is possible that variants of functions that have a low circuit cost, such as MiMC <a class="ref" href="#AGRRT2017">[AGRRT2017]</a>, can be used. But the opinion was that they did not yet have sufficient cryptanalytic attention to use them with confidence for Sapling.</li>
+</ul>
+</div>
+
+</section>
+
+</section>
+
+<section id="cctsaplingspend">
+<h2>A.4. The Sapling Spend circuit</h2>
+
+<p>The Sapling Spend statement is defined in <a href="abstract.html#spendstatement">Spend Statement (Sapling)</a>.</p>
+
+<p>The primary input is:</p>
+<p>\[\begin{array}{l}
+\oparen\rt{\SaplingPoolId} \typecolon \MerkleHash{Sapling},\\
+\hparen\cvOld{} \typecolon \ValueCommitOutput{Sapling},\\
+\hparen\nfOld{} \typecolon \PRFOutputNfSapling,\\
+\hparen\AuthSignRandomizedPublic \typecolon \SpendAuthSigPublic{Sapling}\cparen
+\end{array}\]</p>
+<p>This input is encoded as \(8\) \(\GF{\ParamS{r}}\) elements (the first element is the fixed element \(1\) that is necessary for Groth16):</p>
+<p>\[\big[1, \Selectu(\AuthSignRandomizedPublic), \Selectv(\AuthSignRandomizedPublic),
+              \Selectu(\cvOld{}), \Selectv(\cvOld{}), \LEBStoIP{\MerkleHashLength{Sapling}}\big(\rt{\SaplingPoolId}\big),
+              \LEBStoIP{254}\big(\nfOldRepr{\!\barerange{0}{253}}\big), \LEBStoIP{2}\big(\nfOldRepr{\!\barerange{254}{255}}\big)\big]\]</p>
+<p>In this encoding, \(\nfOldRepr{} = \LEOStoBSP{\PRFOutputLengthNfSapling}\big(\nfOld{}\big)\).</p>
+
+<p>The auxiliary input is:</p>
+<p>\[\begin{array}{l}
+\oparen\TreePath{} \typecolon \typeexp{\MerkleHash{Sapling}}{\MerkleDepth{Sapling}},\\
+\hparen\NotePosition \typecolon \NotePositionType{Sapling},\\
+\hparen\DiversifiedTransmitBase \typecolon \GroupJ,\\
+\hparen\DiversifiedTransmitPublic \typecolon \GroupJ,\\
+\hparen\vOld{} \typecolon \ValueType,\\
+\hparen\ValueCommitRandOld{} \typecolon \binaryrange{\ScalarLength{Sapling}},\\
+\hparen\cmOld{} \typecolon \GroupJ,\\
+\hparen\NoteCommitRandOld{} \typecolon \binaryrange{\ScalarLength{Sapling}},\\
+\hparen\AuthSignRandomizer \typecolon \binaryrange{\ScalarLength{Sapling}},\\
+\hparen\AuthSignPublic \typecolon \SpendAuthSigPublic{Sapling},\\
+\hparen\AuthProvePrivate \typecolon \binaryrange{\ScalarLength{Sapling}}\cparen
+\end{array}\]</p>
+
+<p>\(\ValueCommitOutput{Sapling}\) and \(\SpendAuthSigPublic{Sapling}\) are of type \(\GroupJ\). Thus we have \(\cvOld{}\), \(\cmOld{}\), \(\AuthSignRandomizedPublic\), \(\DiversifiedTransmitBase\), \(\DiversifiedTransmitPublic\), and \(\AuthSignPublic\) that represent Jubjub curve points. But:</p>
+<ul>
+<li>\(\cvOld{}\) is constrained to an output of \(\ValueCommitAlg{Sapling}\)</li>
+<li>\(\cmOld{}\) is constrained to an output of \(\NoteCommitAlg{Sapling}\)</li>
+<li>\(\AuthSignRandomizedPublic\) is constrained to \(\scalarmult{\AuthSignRandomizer}{\AuthSignBase{Sapling}} + \AuthSignPublic\)</li>
+<li>\(\DiversifiedTransmitPublic\) is constrained to \(\scalarmult{\InViewingKey}{\DiversifiedTransmitBase}\)</li>
+</ul>
+<p>Thus it is not necessary to explicitly check that \(\cvOld{}\), \(\cmOld{}\), \(\AuthSignRandomizedPublic\), and \(\DiversifiedTransmitPublic\) are on the curve.</p>
+
+<p>In addition, \(\NullifierKeyRepr\) and \(\NoteUniqueRandRepr\) that are used in <strong class="verbatim">Nullifier integrity</strong> are compressed representations of Jubjub curve points. {TODO: Explain why these are implemented as <a href="#ccteddecompressvalidate">ctEdwards [de]compression and validation</a>, although the statement specification has no explicit instruction to do validation.}</p>
+
+<p>Thus we have \(\DiversifiedTransmitBase\), \(\AuthSignPublic\), \(\NullifierKey\), and \(\NoteUniqueRand\) that must be constrained to valid Jubjub curve points, as described in <a href="#ccteddecompressvalidate">ctEdwards [de]compression and validation</a>.</p>
+
+<p>For easier comparison of the implementation with the specification, we give the necessary checks in the sequence of their implementation in the sapling-crypto code:</p>
+<table>
+<tr><th>Check</th><th>Implements</th><th>Cost</th><th>Reference</th></tr>
+<tr><td>\(\AuthSignPublic\) is on the curve {TODO: FIXME This is also decompressed below.}</td><td class="verbatim">\(\AuthSignPublic \typecolon \SpendAuthSigPublic{Sapling}\)</td><td class="verbatim">\(4\)</td><td><a href="#cctedvalidate">Checking that Affine-ctEdwards coordinates are on the curve</a></td></tr>
+<tr><td>\(\AuthSignPublic\) is not of small order</td><td><a href="abstract.html#spendnonsmall"><strong class="verbatim">Small order checks</strong></a></td><td class="verbatim">\(16\)</td><td><a href="#cctednonsmallorder">Affine-ctEdwards nonsmall-order check</a></td></tr>
+<tr><td class="verbatim">\(\AuthSignRandomizerRepr \typecolon \bitseq{\ScalarLength{Sapling}}\)</td><td class="verbatim">\(\AuthSignRandomizer \typecolon \binaryrange{\ScalarLength{Sapling}}\)</td><td class="verbatim">\(252\)</td><td><a href="#cctboolean">Boolean constraints</a></td></tr>
+<tr><td class="verbatim">\(\AuthSignRandomizer' = \scalarmult{\AuthSignRandomizerRepr}{\AuthSignBase{Sapling}}\)</td><td rowspan="2"><a href="abstract.html#spendauthority"><strong class="verbatim">Spend authority</strong></a></td><td class="verbatim">\(750\)</td><td><a href="#cctfixedscalarmult">Fixed-base Affine-ctEdwards scalar multiplication</a></td></tr>
+<tr><td class="verbatim">\(\AuthSignRandomizedPublic = \AuthSignRandomizer' + \AuthSignPublic\)</td><td class="verbatim">\(6\)</td><td><a href="#cctedarithmetic">Affine-ctEdwards arithmetic</a></td></tr>
+<tr><td>inputize \(\AuthSignRandomizedPublic\) {TODO: This is not <code>ccteddecompressvalidate</code>, thus the count is incorrect.}</td><td class="verbatim">\(\AuthSignRandomizedPublic \typecolon \SpendAuthSigPublic{Sapling}\)</td><td class="verbatim">\(392?\)</td><td><a href="#ccteddecompressvalidate">ctEdwards [de]compression and validation</a></td></tr>
+<tr><td class="verbatim">\(\AuthProvePrivateRepr \typecolon \bitseq{\ScalarLength{Sapling}}\)</td><td class="verbatim">\(\AuthProvePrivate \typecolon \binaryrange{\ScalarLength{Sapling}}\)</td><td class="verbatim">\(252\)</td><td><a href="#cctboolean">Boolean constraints</a></td></tr>
+<tr><td class="verbatim">\(\NullifierKey = \scalarmult{\AuthProvePrivateRepr}{\AuthProveBaseSapling}\)</td><td><a href="abstract.html#spendnullifierintegrity"><strong class="verbatim">Nullifier integrity</strong></a></td><td class="verbatim">\(750\)</td><td><a href="#cctfixedscalarmult">Fixed-base Affine-ctEdwards scalar multiplication</a></td></tr>
+<tr><td class="verbatim">\(\AuthSignPublicRepr = \reprJ\Of{\AuthSignPublic \typecolon \GroupJ}\)</td><td><a href="abstract.html#spendaddressintegrity"><strong class="verbatim">Diversified address integrity</strong></a></td><td class="verbatim">\(392\)</td><td><a href="#ccteddecompressvalidate">ctEdwards [de]compression and validation</a></td></tr>
+<tr><td>\(\NullifierKeyRepr = \reprJ\Of{\NullifierKey}\) {TODO: The specification has no instruction to validate \(\NullifierKey\), because it is calculated.}</td><td><a href="abstract.html#spendnullifierintegrity"><strong class="verbatim">Nullifier integrity</strong></a></td><td class="verbatim">\(392\)</td><td><a href="#ccteddecompressvalidate">ctEdwards [de]compression and validation</a></td></tr>
+<tr><td class="verbatim">\(\InViewingKeyRepr = \ItoLEBSP{251}\big(\CRHivk(\AuthSignPublic, \NullifierKey)\kern-0.08em\big)\;\dagger\)</td><td><a href="abstract.html#spendaddressintegrity"><strong class="verbatim">Diversified address integrity</strong></a></td><td class="verbatim">\(21006\)</td><td><a href="#cctblake2s">BLAKE2s hashes</a></td></tr>
+<tr><td>\(\DiversifiedTransmitBase\) is on the curve</td><td class="verbatim">\(\DiversifiedTransmitBase \typecolon \GroupJ\)</td><td class="verbatim">\(4\)</td><td><a href="#cctedvalidate">Checking that Affine-ctEdwards coordinates are on the curve</a></td></tr>
+<tr><td>\(\DiversifiedTransmitBase\) is not of small order</td><td><a href="abstract.html#spendnonsmall"><strong class="verbatim">Small order checks</strong></a></td><td class="verbatim">\(16\)</td><td><a href="#cctednonsmallorder">Affine-ctEdwards nonsmall-order check</a></td></tr>
+<tr><td class="verbatim">\(\DiversifiedTransmitPublic = \scalarmult{\InViewingKeyRepr}{\DiversifiedTransmitBase}\)</td><td><a href="abstract.html#spendaddressintegrity"><strong class="verbatim">Diversified address integrity</strong></a></td><td class="verbatim">\(3252\)</td><td><a href="#cctvarscalarmult">Variable-base Affine-ctEdwards scalar multiplication</a></td></tr>
+<tr><td class="verbatim">\(\vOldRepr \typecolon \bitseq{64}\)</td><td class="verbatim">\(\vOld{} \typecolon \binaryrange{64}\)</td><td class="verbatim">\(64\)</td><td><a href="#cctboolean">Boolean constraints</a></td></tr>
+<tr><td class="verbatim">\(\ValueCommitRandRepr \typecolon \bitseq{\ScalarLength{Sapling}}\)</td><td class="verbatim">\(\ValueCommitRand \typecolon \binaryrange{\ScalarLength{Sapling}}\)</td><td class="verbatim">\(252\)</td><td><a href="#cctboolean">Boolean constraints</a></td></tr>
+<tr><td class="verbatim">\(\cv = \ValueCommit{Sapling}{\ValueCommitRand}(\vOld{})\)</td><td rowspan="2"><a href="abstract.html#spendvaluecommitmentintegrity"><strong class="verbatim">Value commitment integrity</strong></a></td><td class="verbatim">\(947\)</td><td><a href="#ccthomomorphiccommit">Homomorphic Pedersen Commitment</a></td></tr>
+<tr><td>inputize \(\cv\)</td><td class="verbatim">\(?\)</td><td></td></tr>
+<tr><td class="verbatim">\(\NoteCommitRandRepr \typecolon \bitseq{\ScalarLength{Sapling}}\)</td><td class="verbatim">\(\NoteCommitRand \typecolon \binaryrange{\ScalarLength{Sapling}}\)</td><td class="verbatim">\(252\)</td><td><a href="#cctboolean">Boolean constraints</a></td></tr>
+<tr><td class="verbatim">\(\cm = \NoteCommit{Sapling}{\NoteCommitRand}(\DiversifiedTransmitBase, \DiversifiedTransmitPublic, \vOld{})\)</td><td><a href="abstract.html#spendnotecommitmentintegrity"><strong class="verbatim">Note commitment integrity</strong></a></td><td class="verbatim">\(1740\)</td><td><a href="#cctwindowedcommit">Windowed Pedersen Commitment</a></td></tr>
+<tr><td class="verbatim">\(\cmU = \ExtractJ(\cm)\)</td><td rowspan="5"><a href="abstract.html#spendmerklepathvalidity"><strong class="verbatim">Merkle path validity</strong></a></td><td class="verbatim">\(0\)</td><td></td></tr>
+<tr><td>\({\rt{}}'\) is the root of a Merkle tree that has the leaf \(\cmU\) and the authentication path \((\TreePath{}, \NotePositionRepr)\)</td><td class="verbatim">\(32 \mult 1380\)</td><td><a href="#cctmerklepath">Merkle path check</a></td></tr>
+<tr><td class="verbatim">\(\NotePositionRepr = \ItoLEBSPOf{\MerkleDepth{Sapling}}{\NotePosition}\)</td><td class="verbatim">\(1\)</td><td><a href="#cctmodpack">[Un]packing modulo \(\ParamS{r}\)</a></td></tr>
+<tr><td>if \(\vOld{} \neq 0\) then \({\rt{}}' = \rt{\SaplingPoolId}\)</td><td class="verbatim">\(1\)</td><td><a href="#cctcondeq">Conditional equality</a></td></tr>
+<tr><td>inputize \(\rt{\SaplingPoolId}\)</td><td class="verbatim">\(?\)</td><td></td></tr>
+<tr><td class="verbatim">\(\NoteUniqueRand = \MixingPedersenHash(\cmOld{}, \NotePosition)\)</td><td rowspan="3"><a href="abstract.html#spendnullifierintegrity"><strong class="verbatim">Nullifier integrity</strong></a></td><td class="verbatim">\(98\)</td><td><a href="#cctmixinghash">Mixing Pedersen hash</a></td></tr>
+<tr><td>\(\NoteUniqueRandRepr = \reprJ\Of{\NoteUniqueRand}\) {TODO: The specification has no instruction to validate \(\NoteUniqueRand\), because it is calculated.}</td><td class="verbatim">\(392\)</td><td><a href="#ccteddecompressvalidate">ctEdwards [de]compression and validation</a></td></tr>
+<tr><td class="verbatim">\(\nfOld{} = \PRFnf{Sapling}{\NullifierKeyRepr}(\NoteUniqueRandRepr)\)</td><td class="verbatim">\(21006\)</td><td><a href="#cctblake2s">BLAKE2s hashes</a></td></tr>
+<tr><td>pack \(\nfOld{\barerange{0}{253}}\) and \(\nfOld{\barerange{254}{255}}\) into two \(\GF{\ParamS{r}}\) inputs</td><td>input encoding</td><td class="verbatim">\(2\)</td><td><a href="#cctmodpack">[Un]packing modulo \(\ParamS{r}\)</a></td></tr>
+</table>
+
+<p>\(\dagger\) To implement this check, the implementation takes the output of \(\BlakeTwos{256}\) as a bit sequence and drops the most significant \(5\) bits. The implementation does not convert the output to an integer and back to a bit sequence, although this is the literal specification.</p>
+
+<div class="note">
+<p><strong class="verbatim">Note:</strong> The implementation represents \(\AuthSignRandomizerRepr\), \(\AuthProvePrivateRepr\), \(\InViewingKeyRepr\), \(\NoteCommitRandRepr\), \(\ValueCommitRandRepr\), and \(\vOldRepr\) as bit sequences, not as integers. It represents \(\nf\) as a bit sequence, not as a byte sequence.</p>
+</div>
+
+</section>
+
+<section id="cctsaplingoutput">
+<h2>A.5. The Sapling Output circuit</h2>
+
+<p>The Sapling Output statement is defined in <a href="abstract.html#outputstatement">Output Statement (Sapling)</a>.</p>
+
+<p>The primary input is:</p>
+<p>\[\begin{array}{l}
+\oparen\cvNew{} \typecolon \ValueCommitOutput{Sapling},\\
+\hparen\cmU \typecolon \MerkleHash{Sapling},\\
+\hparen\EphemeralPublic \typecolon \GroupJ\cparen
+\end{array}\]</p>
+<p>This input is encoded as \(6\) \(\GF{\ParamS{r}}\) elements (the first element is the fixed element \(1\) that is necessary for Groth16):</p>
+<p>\[\big[1, \Selectu\Of{\cvNew{}}, \Selectv\Of{\cvNew{}},
+              \Selectu\Of{\EphemeralPublic}, \Selectv\Of{\EphemeralPublic}, \LEBStoIPOf{\MerkleHashLength{Sapling}}{\cmU}\big]\]</p>
+
+<p>The auxiliary input is:</p>
+<p>\[\begin{array}{l}
+(\DiversifiedTransmitBase \typecolon \GroupJ,\\[0.5ex]
+\hparen\DiversifiedTransmitPublicRepr \typecolon \ReprJ,\\
+\hparen\vNew{} \typecolon \ValueType,\\
+\hparen\ValueCommitRandNew{} \typecolon \binaryrange{\ScalarLength{Sapling}},\\
+\hparen\NoteCommitRandNew{} \typecolon \binaryrange{\ScalarLength{Sapling}},\\
+\hparen\EphemeralPrivate \typecolon \binaryrange{\ScalarLength{Sapling}})
+\end{array}\]</p>
+
+<p>\(\ValueCommitOutput{Sapling}\) is of type \(\GroupJ\). Thus we have \(\cvNew{}\), \(\EphemeralPublic\), and \(\DiversifiedTransmitBase\) that represent Jubjub curve points. But:</p>
+<ul>
+<li>\(\cvNew{}\) is constrained to an output of \(\ValueCommitAlg{Sapling}\)</li>
+<li>\(\EphemeralPublic\) is constrained to \(\scalarmult{\EphemeralPrivate}{\DiversifiedTransmitBase}\)</li>
+</ul>
+<p>Thus it is not necessary to explicitly check that \(\cvNew{}\) and \(\EphemeralPublic\) are on the curve.</p>
+
+<p>Thus we have only \(\DiversifiedTransmitBase\) that must be constrained to a valid Jubjub curve point, as described in <a href="#ccteddecompressvalidate">ctEdwards [de]compression and validation</a>.</p>
+
+<div class="note">
+<p><strong class="verbatim">Note:</strong> \(\DiversifiedTransmitPublicRepr\) is <em>not</em> checked to be a valid compressed representation of a Jubjub curve point.</p>
+</div>
+
+<p>For easier comparison of the implementation with the specification, we give the necessary checks in the sequence of their implementation in the sapling-crypto code:</p>
+<table>
+<tr><th>Check</th><th>Implements</th><th>Cost</th><th>Reference</th></tr>
+<tr><td class="verbatim">\(\vOldRepr \typecolon \bitseq{64}\)</td><td class="verbatim">\(\vOld{} \typecolon \binaryrange{64}\)</td><td class="verbatim">\(64\)</td><td><a href="#cctboolean">Boolean constraints</a></td></tr>
+<tr><td class="verbatim">\(\ValueCommitRandRepr \typecolon \bitseq{\ScalarLength{Sapling}}\)</td><td class="verbatim">\(\ValueCommitRand \typecolon \binaryrange{\ScalarLength{Sapling}}\)</td><td class="verbatim">\(252\)</td><td><a href="#cctboolean">Boolean constraints</a></td></tr>
+<tr><td class="verbatim">\(\cv = \ValueCommit{Sapling}{\ValueCommitRand}(\vOld{})\)</td><td rowspan="2"><a href="abstract.html#outputvaluecommitmentintegrity"><strong class="verbatim">Value commitment integrity</strong></a></td><td class="verbatim">\(947\)</td><td><a href="#ccthomomorphiccommit">Homomorphic Pedersen Commitment</a></td></tr>
+<tr><td>inputize \(\cv\)</td><td class="verbatim">\(?\)</td><td></td></tr>
+<tr><td class="verbatim">\(\DiversifiedTransmitBaseRepr = \reprJ(\DiversifiedTransmitBase \typecolon \GroupJ)\)</td><td><a href="abstract.html#outputnotecommitmentintegrity"><strong class="verbatim">Note commitment integrity</strong></a></td><td class="verbatim">\(392\)</td><td><a href="#ccteddecompressvalidate">ctEdwards [de]compression and validation</a></td></tr>
+<tr><td>\(\DiversifiedTransmitBase\) is not of small order</td><td><a href="abstract.html#outputnonsmall"><strong class="verbatim">Small order checks</strong></a></td><td class="verbatim">\(16\)</td><td><a href="#cctednonsmallorder">Affine-ctEdwards nonsmall-order check</a></td></tr>
+<tr><td class="verbatim">\(\EphemeralPrivateRepr \typecolon \bitseq{\ScalarLength{Sapling}}\)</td><td class="verbatim">\(\EphemeralPrivate \typecolon \binaryrange{\ScalarLength{Sapling}}\)</td><td class="verbatim">\(252\)</td><td><a href="#cctboolean">Boolean constraints</a></td></tr>
+<tr><td class="verbatim">\(\EphemeralPublic = \scalarmult{\EphemeralPrivateRepr}{\DiversifiedTransmitBase}\)</td><td><a href="abstract.html#outputepkintegrity"><strong class="verbatim">Ephemeral public key integrity</strong></a></td><td class="verbatim">\(3252\)</td><td><a href="#cctvarscalarmult">Variable-base Affine-ctEdwards scalar multiplication</a></td></tr>
+<tr><td>inputize \(\EphemeralPublic\)</td><td></td><td class="verbatim">\(?\)</td><td></td></tr>
+<tr><td class="verbatim">\(\DiversifiedTransmitPublicRepr \typecolon \ReprJ\)</td><td class="verbatim">\(\DiversifiedTransmitPublicRepr \typecolon \ReprJ\)</td><td class="verbatim">\(256\)</td><td><a href="#cctboolean">Boolean constraints</a></td></tr>
+<tr><td class="verbatim">\(\NoteCommitRandRepr \typecolon \bitseq{\ScalarLength{Sapling}}\)</td><td class="verbatim">\(\NoteCommitRand \typecolon \binaryrange{\ScalarLength{Sapling}}\)</td><td class="verbatim">\(252\)</td><td><a href="#cctboolean">Boolean constraints</a></td></tr>
+<tr><td class="verbatim">\(\cm = \NoteCommit{Sapling}{\NoteCommitRand}(\DiversifiedTransmitBase, \DiversifiedTransmitPublic, \vOld{})\)</td><td><a href="abstract.html#outputnotecommitmentintegrity"><strong class="verbatim">Note commitment integrity</strong></a></td><td class="verbatim">\(1740\)</td><td><a href="#cctwindowedcommit">Windowed Pedersen Commitment</a></td></tr>
+<tr><td>pack inputs</td><td></td><td class="verbatim">\(?\)</td><td></td></tr>
+</table>
+
+<div class="note">
+<p><strong class="verbatim">Note:</strong> The implementation represents \(\EphemeralPrivateRepr\), \(\DiversifiedTransmitPublicRepr\), \(\NoteCommitRandRepr\), \(\ValueCommitRandRepr\), and \(\vOldRepr\) as bit sequences, not as integers.</p>
+</div>
+
+</section>
+</section>
+
+<section id="footnotes">
+<h2>Footnotes</h2>
+<ol>
+<li id="fn-u27-1">Fixed-base scalar multiplication is a subcomponent of a Pedersen commitment.</li>
+<li id="fn-u28-1">It is sufficient to use \(51\) bits, because a value in the range \(\range{0}{\MAXMONEY}\) has a maximum of \(51\) bits. But \(64\) bits are used in the Sapling circuit.</li>
+</ol>
+</section>
+
+<section id="source-errata">
+<h2>Source errata</h2>
+<p>The source has typos in math and in markup. This page has the repaired forms.</p>
+<ul>
+<li>Lines 20291 and 20292: <code class="erratum">\MixingPedersenHash \typecolon \range{0}{\ParamJ{r}-1} \times \GroupJ \rightarrow \GroupJ</code> has the two input types in the incorrect sequence. The repaired form is <code>\MixingPedersenHash \typecolon \GroupJ \times \range{0}{\ParamJ{r}-1} \rightarrow \GroupJ</code>, as in the definition on lines 10037 and 10038 of the source. The first input \(P\) is a point and the second input \(x\) is a scalar.</li>
+<li>Line 20444: <code class="erratum">&amp;\hexint{3C6EF372} &amp;\hexint{A54FF53A}    \\</code> has the last value of the row in a column of type <code>U</code>. No comma is added for this column type, thus the typeset list has no comma between the fourth value and the fifth value. The repaired form is <code>\hexint{3C6EF372}, \hexint{A54FF53A}, \\</code>, because the Initialization Vector is one list of \(8\) values.</li>
+<li>Line 20677: <code class="erratum">\cv = \ValueCommit{\ValueCommitRand}(\vOld{})</code> has only one of the two arguments of the macro. The repaired form is <code>\cv = \ValueCommit{Sapling}{\ValueCommitRand}(\vOld{})</code>, as in the same check on line 20794 of the source.</li>
+</ul>
+</section>
+
+<section id="references" class="verbatim">
+<h2>References</h2>
+<dl class="refs">
+<dt id="AGRRT2017">[AGRRT2017]</dt>
+<dd>Martin Albrecht, Lorenzo Grassi, Christian Rechberger, Arnab Roy, and Tyge Tiessen. <a href="https://eprint.iacr.org/2016/492">MiMC: Efficient Encryption and Cryptographic Hashing with Minimal Multiplicative Complexity</a></dd>
+<dt id="ANWW2013">[ANWW2013]</dt>
+<dd>Jean-Philippe Aumasson, Samuel Neves, Zooko Wilcox, and Christian Winnerlein. <a href="https://blake2.net/#sp">BLAKE2: simpler, smaller, fast as MD5</a></dd>
+<dt id="BBJLP2008">[BBJLP2008]</dt>
+<dd>Daniel Bernstein, Peter Birkner, Marc Joye, Tanja Lange, and Christiane Peters. <a href="https://eprint.iacr.org/2008/013">Twisted Edwards Curves</a></dd>
+<dt id="BCTV2014a">[BCTV2014a]</dt>
+<dd>Eli Ben-Sasson, Alessandro Chiesa, Eran Tromer, and Madars Virza. <a href="https://eprint.iacr.org/2013/879">Succinct Non-Interactive Zero Knowledge for a von Neumann Architecture</a></dd>
+<dt id="BGG1995">[BGG1995]</dt>
+<dd>Mihir Bellare, Oded Goldreich, and Shafi Goldwasser. <a href="https://cseweb.ucsd.edu/~mihir/papers/inc1.pdf">Incremental Cryptography: The Case of Hashing and Signing</a></dd>
+<dt id="BL2017">[BL2017]</dt>
+<dd>Daniel Bernstein and Tanja Lange. <a href="https://eprint.iacr.org/2017/293">Montgomery curves and the Montgomery ladder</a></dd>
+<dt id="CvHP1991">[CvHP1991]</dt>
+<dd>David Chaum, Eugène van Heijst, and Birgit Pfitzmann. <a href="https://citeseerx.ist.psu.edu/viewdoc/summary?doi=10.1.1.34.8570">Cryptographically Strong Undeniable Signatures, Unconditionally Secure for the Signer</a></dd>
+<dt id="SVPBABW2012">[SVPBABW2012]</dt>
+<dd>Srinath Setty, Victor Vu, Nikhil Panpalia, Benjamin Braun, Muqeet Ali, Andrew J. Blumberg, and Michael Walfish. <a href="https://eprint.iacr.org/2012/598">Taking proof-based verified computation a few steps closer to practicality (extended version)</a></dd>
+<dt id="WCBTV2015">[WCBTV2015]</dt>
+<dd>Zooko Wilcox, Alessandro Chiesa, Eli Ben-Sasson, Eran Tromer, and Madars Virza. <a href="https://leastauthority.com/blog/a-bug-in-libsnark/">A Bug in libsnark</a></dd>
+</dl>
+</section>
+</main>
+<footer>
+<p>Applied Zcash is a community site. Anyone can propose a change. The <a href="https://github.com/appliedzcash/appliedzcash.com">source</a> is on GitHub.</p>
+<p class="licenses">This page is unofficial. It has the license of its source document: <a href="../LICENSES.txt">licenses</a>. Code: <a href="https://github.com/appliedzcash/appliedzcash.com/blob/main/LICENSE">0BSD</a>.</p>
+</footer>
+</body>
+</html>

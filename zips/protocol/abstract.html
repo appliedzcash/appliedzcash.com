@@ -1705,7 +1705,7 @@ The result is the transmitted note ciphertext \((\EphemeralPublic, \TransmitCiph
 <div class="note nu-sapling">
 <p><strong class="verbatim">Notes:</strong></p>
 <ul>
-<li>For Sapling, the specified encoding of a Merkle hash value is a bit sequence. But for the primary input of a Spend proof, the root \(\rt{\SaplingPoolId}\) is encoded as an element of \(\GF{\ParamJ{q}}\). This encoding is specified in <a href="https://zips.z.cash/protocol/protocol.pdf#cctsaplingspend">The Sapling Spend circuit</a>. In the Spend circuit, the inputs to \(\MerkleCRH{Sapling}\) at each node can be non-canonically encoded, as specified in <a href="https://zips.z.cash/protocol/protocol.pdf#cctmerklepath">Merkle path check</a>.</li>
+<li>For Sapling, the specified encoding of a Merkle hash value is a bit sequence. But for the primary input of a Spend proof, the root \(\rt{\SaplingPoolId}\) is encoded as an element of \(\GF{\ParamJ{q}}\). This encoding is specified in <a href="circuitdesign.html#cctsaplingspend">The Sapling Spend circuit</a>. In the Spend circuit, the inputs to \(\MerkleCRH{Sapling}\) at each node can be non-canonically encoded, as specified in <a href="circuitdesign.html#cctmerklepath">Merkle path check</a>.</li>
 <li class="nu-nu5">For Orchard, Merkle hash values have the type \(\MerkleHashOrchard\), as defined in <a href="concrete.html#concreteextractorpallas">Coordinate Extractor for Pallas</a>. As for Sapling, in the Action circuit the inputs to \(\MerkleCRH{Orchard}\) at each node can be non-canonically encoded.</li>
 <li class="nu-nu5">
 <p>An implementation of the Action circuit can let the Merkle path validity check pass if any hash value on the path is \(0\). The hash values on the path include the root. This can occur only if \(\SinsemillaHash\) returned \(\bot\) for that hash, for two reasons. The first reason is that \(0\) is not the affine-short-Weierstrass \(x\)-coordinate of any point on the Pallas curve (this is shown in a note at <a href="concrete.html#concreteextractorpallas">Coordinate Extractor for Pallas</a>). The second reason is that \(\SinsemillaHashToPoint\) cannot return \(\ZeroP\).</p>
@@ -2361,7 +2361,7 @@ The result is the transmitted note ciphertext \((\EphemeralPublic, \TransmitCiph
 <div class="note">
 <p><strong class="verbatim">Notes:</strong></p>
 <ul>
-<li><p>The primary inputs and the auxiliary inputs <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be constrained to have the specified types. In particular, refer to <a href="https://zips.z.cash/protocol/protocol.pdf#ccteddecompressvalidate">ctEdwards [de]compression and validation</a> for the necessary validity checks on compressed representations of Jubjub curve points.</p>
+<li><p>The primary inputs and the auxiliary inputs <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be constrained to have the specified types. In particular, refer to <a href="circuitdesign.html#ccteddecompressvalidate">ctEdwards [de]compression and validation</a> for the necessary validity checks on compressed representations of Jubjub curve points.</p>
 <p>The \(\ValueCommitOutput{Sapling}\) and \(\SpendAuthSigPublic{Sapling}\) types are also representations of points, that is, \(\GroupJ\).</p></li>
 <li>In the Merkle path validity check, each layer has an input bit sequence. In each layer, it is <em>not</em> checked that this bit sequence is a canonical encoding (in \(\range{0}{\ParamJ{q}-1}\)) of the integer from the previous layer.</li>
 <li>It is <em>not</em> checked in the Spend statement that \(\AuthSignRandomizedPublic\) is not of small order. But this <em>is</em> checked outside the Spend statement, as specified in <a href="#spenddesc">Spend Descriptions</a>.</li>
@@ -2416,7 +2416,7 @@ The result is the transmitted note ciphertext \((\EphemeralPublic, \TransmitCiph
 <div class="note">
 <p><strong class="verbatim">Notes:</strong></p>
 <ul>
-<li>The primary inputs and the auxiliary inputs <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be constrained to have the specified types. In particular, refer to <a href="https://zips.z.cash/protocol/protocol.pdf#ccteddecompressvalidate">ctEdwards [de]compression and validation</a> for the necessary validity checks on compressed representations of Jubjub curve points. The \(\ValueCommitOutput{Sapling}\) type is also a representation of points, that is, \(\GroupJ\).</li>
+<li>The primary inputs and the auxiliary inputs <span class="kw" data-bcp14="MUST" tabindex="0">must</span> be constrained to have the specified types. In particular, refer to <a href="circuitdesign.html#ccteddecompressvalidate">ctEdwards [de]compression and validation</a> for the necessary validity checks on compressed representations of Jubjub curve points. The \(\ValueCommitOutput{Sapling}\) type is also a representation of points, that is, \(\GroupJ\).</li>
 <li>The validity of \(\DiversifiedTransmitPublicRepr\) is <em>not</em> checked in this circuit. (For this reason, its type is a bit sequence and not a point.)</li>
 <li>It is <em>not</em> checked that \(\ValueCommitRandOld{} &lt; \ParamJ{r}\) or that \(\NoteCommitRandOld{} &lt; \ParamJ{r}\).</li>
 </ul>

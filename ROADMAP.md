@@ -99,7 +99,7 @@ Zcash has no smart contracts. An app can bind data and rules to shielded notes. 
 /reference/network-status/        Network status: pools, upgrades and node software, with dates (from Start here)
 /zips/                            ZIPs in Simplified Technical English: the list of ZIPs in groups, with a filter
 /zips/zip-NNNN.html               One page for each ZIP, with the file name of the source (also draft-<name>.html)
-/zips/protocol/<section>.html     One page for each top-level section of the protocol specification
+/zips/protocol/<section>.html     One page for each top-level section and appendix of the protocol specification
 /zips/rules.html                  The writing rules of the pages in /zips/
 /plan/                            Plan your app: a plan prompt with llms-brief.txt, then a check prompt with the cited pages of llms-full.txt
 /llms.txt   /llms-brief.txt   /llms-full.txt   Machine indexes: page summaries, short pages, full pages
