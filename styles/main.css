@@ -2228,6 +2228,7 @@ nav[aria-label="Breadcrumb"] [aria-current="page"] {
 
 .ste table {
   display: block;
+  position: relative; /* The hidden MathML of a formula in a cell stays in the scroll box. */
   overflow-x: auto;
   margin: var(--space-4) 0;
   border-collapse: collapse;
