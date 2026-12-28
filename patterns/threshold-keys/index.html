@@ -234,6 +234,11 @@ object key = A_G + [t]G</code></pre>
 
       <h3 id="4-the-owner-keeps-sk">4. The owner keeps sk</h3>
       <p>
+        On 2026-12-27, an Owner of ZIP 2005 wrote that its Usage with FROST section will not be deployed. The design in
+        this section has rules from that section. Thus, this design is a record only. See Quantum, in
+        <a href="reference/#limits">Limits</a>.
+      </p>
+      <p>
         In ZIP 2005, all participants of a FROST key agree on <code>sk</code>. In a 2-of-2 key, each guard member then
         has <code>qsk</code>. In this design, only the owner has <code>sk</code> and <code>qsk</code>:
       </p>
@@ -255,8 +260,6 @@ object key = A_G + [t]G</code></pre>
         This design has two costs. If the owner loses <code>sk</code>, the object is lost after the switch to the
         Recovery Protocol. Before the switch, the owner and the group can move the object to a new address. Also,
         the guard members cannot make sure that <code>qk</code> is from a <code>qsk</code> that the owner has.
-        On 2026-12-27, an Owner of ZIP 2005 wrote that its Usage with FROST section will not be deployed. See Quantum, in
-        <a href="reference/#limits">Limits</a>.
       </p>
       <div class="notice caution">
         <p class="notice-title">Caution</p>
