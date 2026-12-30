@@ -22,7 +22,7 @@ export function timeline({ tip, trusted, untrusted, expires }) {
   }
   const target = tip + 1; // the next block, which is the first block that can contain the transaction
   const expiry = expires ? target + EXPIRY_DELTA : null;
-  if (expiry > MAX_HEIGHT) throw new Error(`The expiry height is more than ${MAX_HEIGHT}. Enter a smaller block height.`);
+  if (expiry > MAX_HEIGHT) throw new Error(`The expiry height is more than ${MAX_HEIGHT}. Enter a smaller height for the last block.`);
   return {
     mined: target,
     change: target + trusted - 1,

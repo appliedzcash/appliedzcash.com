@@ -31,18 +31,18 @@ test("an expiry height above the maximum and a policy in the incorrect order are
   assert.equal(timeline({ ...DEFAULTS, tip: 499_999_878 }).expiry, 499_999_999);
   assert.throws(() => timeline({ ...DEFAULTS, tip: 499_999_879 }), /more than 499999999/);
   assert.equal(timeline({ ...DEFAULTS, tip: 499_999_879, expires: false }).expiry, null);
-  assert.throws(() => timeline({ ...DEFAULTS, trusted: 11 }), /equal to or less than/);
+  assert.throws(() => timeline({ ...DEFAULTS, trusted: 11 }), /for trusted notes must be equal to or less than the number for untrusted notes/);
   assert.equal(timeline({ ...DEFAULTS, trusted: 10 }).change, 3_600_010);
 });
 
 test("a number field accepts digits from the minimum to the maximum only", () => {
   assert.deepEqual([whole(" 10 ", "x", 1), whole("1", "x", 1), whole("499999999", "x", 1)], [10, 1, 499_999_999]);
   for (const text of ["", " ", "0", "-1", "1.5", "1e3", "0x10", "3,600,000", "ten", "500000000"]) {
-    assert.throws(() => whole(text, "the last block", 1), /from 1 to 499999999 for the last block/, `"${text}"`);
+    assert.throws(() => whole(text, "the last block", 1), /from 1 to 499999999 for the last block\. Use digits only\.$/, `"${text}"`);
   }
 });
 
 test("the time is 25 seconds for each block", () => {
-  const want = { 0: "0 s", 1: "25 s", 3: "1 min 15 s", 10: "4 min 10 s", 121: "50 min 25 s", 130: "54 min 10 s", 144: "1 h", 145: "1 h 25 s" };
+  const want = { 0: "0 s", 1: "25 s", 2: "50 s", 3: "1 min 15 s", 10: "4 min 10 s", 121: "50 min 25 s", 130: "54 min 10 s", 144: "1 h", 145: "1 h 25 s", 3599: "24 h 59 min 35 s" };
   for (const [blocks, text] of Object.entries(want)) assert.equal(duration(Number(blocks)), text);
 });
