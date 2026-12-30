@@ -4,10 +4,12 @@
 Usage: check.py --upstream <zcash/zips clone> [-v] [page.html ...]
 
 With no pages given, every page under zips/ is checked.
+The program reads each source at the commit of its page. The clone must have each commit of sources.txt.
 The rules are in zips/rules.html. Exit status is 1 when any page has an error.
 """
 import argparse
 import collections
+import functools
 import pathlib
 import re
 import subprocess
@@ -302,10 +304,13 @@ def strip_blocks(text, is_rst):
 def check_source(page, upstream, math):
     errors, info = [], []
     path, _, commit = page.source.partition("@")
-    src = upstream / path
-    if not src.exists():
-        return [f"source file is missing: {src}"], info
-    text = src.read_text(encoding="utf-8")
+    src = pathlib.PurePosixPath(path)
+    commit = relink.full_commit(commit)
+    if not commit:
+        return errors, info   # check_notice reports it
+    text = source_text(upstream, commit, path)
+    if text is None:
+        return [f"source file is missing: {page.source}"], info
     if src.suffix == ".md":
         text = re.sub(r"(?m)^\s*>\s?", "", text)        # a block quote keeps its content
     all_lines = {l.strip() for l in text.splitlines()}
@@ -375,22 +380,27 @@ def check_links(page, path):
     return errors
 
 
-def source_commit(upstream):
-    """The commit and the commit date of the source clone, or None when the folder has no commit."""
-    git = subprocess.run(["git", "-C", str(upstream), "-c", "log.showSignature=false", "log", "-1", "--format=%H %cs"],
-                         capture_output=True, text=True)
-    return git.stdout.split() if git.returncode == 0 else None
+def git(upstream, *args):
+    """The output of a git command in the source clone, or None when the command fails."""
+    run = subprocess.run(["git", "-C", str(upstream), "-c", "log.showSignature=false", *args], capture_output=True)
+    return run.stdout.decode("utf-8") if run.returncode == 0 else None
 
 
-def check_notice(text, source, head):
-    """The page has one ste-note with the source sentence of relink.py, and the source clone is at that commit."""
+@functools.lru_cache
+def source_text(upstream, commit, path):
+    """The text of a source file at a commit of sources.txt, or None when there is no such file."""
+    return git(upstream, "cat-file", "blob", f"{commit}:{path}")
+
+
+def check_notice(text, source):
+    """The page has one ste-note with the source sentence of relink.py, for a commit of sources.txt."""
     shown = re.sub(r"<!--.*?-->", "", text, flags=re.S)
     commit = relink.source_commit(shown)
     if not commit or (source or "").partition("@")[2] != commit or shown.count('name="ste-source"') != 1:
         return ["the page does not have one ste-source tag with a path and a commit of 10 to 40 hexadecimal digits"]
+    if not relink.full_commit(commit):
+        return [f"ste-source commit {commit} is not in sources.txt"]
     errors = []
-    if not head[0].startswith(commit):
-        errors.append(f"ste-source commit {commit}: the source clone is at {head[0][:10]}")
     sentence = relink.source_sentence(commit)
     if shown.count('<p class="ste-note">') != 1 or sentence not in shown \
             or relink.with_source(shown) != shown or relink.with_source(text) != text:
@@ -407,11 +417,23 @@ def main():
     pages = args.pages or sorted(p for p in SITE.glob("*.html") if p.name not in TOP) \
         + sorted(SITE.glob("protocol/*.html")) + [SITE / "rules.html", SITE / "index.html"]
     failed = 0
-    head = source_commit(args.upstream)
-    if not head:
-        sys.exit(f"ERROR the source clone has no commit: {args.upstream}")
-    if relink.SOURCE_DATE != head[1]:
-        print(f"FAIL SOURCE_DATE in relink.py is {relink.SOURCE_DATE}: the date of the source commit is {head[1]}")
+    unused = set() if args.pages else set(relink.SOURCES)
+    times = {}
+    for commit, date in relink.SOURCES.items():
+        found = git(args.upstream, "log", "-1", "--format=%cs %ct", commit)
+        if not found:
+            sys.exit(f"ERROR the source clone does not have commit {commit}: {args.upstream}")
+        actual, times[commit] = found.split()
+        if date != actual:
+            print(f"FAIL the date of commit {commit[:10]} in sources.txt is {date}: the date in the clone is {actual}")
+            failed = 1
+    if not times:
+        sys.exit("ERROR sources.txt has no commit")
+    newest = max(times, key=lambda commit: int(times[commit]))
+    names = (git(args.upstream, "ls-tree", "--name-only", newest, "zips/") or "").split()
+    count = sum(name.endswith((".rst", ".md")) for name in names)
+    if count != relink.SOURCE_ZIP_FILES:
+        print(f"FAIL SOURCE_ZIP_FILES in relink.py is {relink.SOURCE_ZIP_FILES}: commit {newest[:10]} has {count}")
         failed = 1
     for path in pages:
         page = Page()
@@ -423,7 +445,8 @@ def main():
             e, info = check_source(page, args.upstream, math)
             errors += e
         if page.source or path.resolve() not in [SITE / name for name in TOP]:
-            errors += check_notice(text, page.source, head)
+            errors += check_notice(text, page.source)
+            unused.discard(relink.full_commit(relink.source_commit(text)))
         errors += check_links(page, path)
         print(f"{'FAIL' if errors else 'ok  '} {path.relative_to(ROOT) if path.is_relative_to(ROOT) else path}"
               f"  ({len(errors)} errors, {passive} passive to review)")
@@ -432,6 +455,9 @@ def main():
         for e in errors:
             print(f"    ERROR {e}")
         failed += bool(errors)
+    for commit in sorted(unused):
+        print(f"FAIL sources.txt has commit {commit[:10]}, and no page is from it")
+        failed += 1
     sys.exit(1 if failed else 0)
 
 
