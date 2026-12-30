@@ -181,12 +181,35 @@ q3 NO</textarea>
       </div>
       <p>
         Select <strong>Connect to Testnet</strong> in the demo. Change the expiry height to a height that is 100 more
-        than the block that the demo shows. Then pay the request with your Testnet wallet. Keep the page open.
+        than the block that the demo shows.
+      </p>
+      <p>
+        Before you pay, keep a private copy of the value in <strong>Session key</strong> for the
+        <a href="#recheck">next exercise</a>. Use only the session key from this demo.
+        Never enter a wallet key or recovery phrase.
+      </p>
+      <p>
+        Pay the request with your Testnet wallet. Keep the page open.
       </p>
       <p class="step-result">
         <strong>Result:</strong> After the payment is in a block, your order is in the list of Testnet payments. Its
-        status is "0 counted". If you make a new session key, the status changes to "7 bad MAC". An order of a different
-        visitor has a different session key. Thus, its status in your list is different from "0 counted".
+        status is "0 counted". An order of a different visitor has a different session key.
+        Thus, its status in your list is different from "0 counted".
+      </p>
+
+      <h3 id="recheck">Check the same order after a reload</h3>
+      <p>
+        Do this while your payment is in the last 40 blocks of Testnet.
+        One payment is enough.
+      </p>
+      <ol>
+        <li>Find your order in <a href="#payments">Testnet payments</a>. Record its transaction ID.</li>
+        <li>Reload the page. Keep the same participant number. Select <strong>Connect to Testnet</strong> again.</li>
+        <li>Find the same transaction ID. The demo has a new session key. Thus, the status is "7 bad MAC".</li>
+        <li>In <strong>Session key</strong>, enter the value that you saved before you paid.</li>
+      </ol>
+      <p class="step-result">
+        <strong>Result:</strong> The demo checks the original memo. The status of the same payment is "0 counted" again.
       </p>
 
       <h2 id="result">What you made</h2>
