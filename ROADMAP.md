@@ -43,6 +43,7 @@ Zcash has no smart contracts. An app can bind data and rules to shielded notes. 
 /basics/watch-only-keys/tutorial/  Derive the keys of a demo shop
 /basics/watch-only-keys/reference/  Key prefixes, limits and spec
 /basics/confirmations/            Confirmations and expiry: explanation
+/basics/confirmations/tutorial/   Make a timeline for a payment
 /basics/confirmations/reference/  Heights, times, block limits and spec
 /basics/transaction-ids/          Transaction IDs: explanation
 /basics/transaction-ids/tutorial/  Find which fields change the txid
