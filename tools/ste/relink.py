@@ -12,7 +12,7 @@ import sys
 
 SITE = pathlib.Path(__file__).resolve().parent.parent.parent / "zips"
 TOP = ("index.html", "rules.html")   # pages of the section that are not a ZIP
-SOURCE_ZIP_FILES = 144  # ZIP files at the newest commit of sources.txt. check.py counts them in the clone.
+SOURCE_ZIP_FILES = 152  # ZIP files at the newest commit of sources.txt. check.py counts them in the clone.
 NOTICE = re.compile(r'<p class="ste-note">.*?</p>', re.S)
 SENTENCE = re.compile(r"This page is from <code>zcash/zips</code> at commit <code>[^<]*</code> \([^)]*\)\. ?")
 
