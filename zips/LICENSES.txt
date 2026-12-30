@@ -1,8 +1,8 @@
 Licenses of the pages in this folder
 
 Each page in this folder is a version, in Simplified Technical English, of a
-document from https://github.com/zcash/zips (commit c41951cc43). Each page
-has the license of its source document.
+document from https://github.com/zcash/zips. The notice at the top of the page
+has the source commit. Each page has the license of its source document.
 
 - A ZIP page: the name of the license is in the License field of the header
   at the top of the page. Most ZIPs have the MIT license. Some ZIPs have the

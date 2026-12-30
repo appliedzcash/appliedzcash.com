@@ -8,13 +8,28 @@ The ste-note of each page gets a sentence with the source commit from the ste-so
 """
 import pathlib
 import re
+import sys
 
 SITE = pathlib.Path(__file__).resolve().parent.parent.parent / "zips"
 TOP = ("index.html", "rules.html")   # pages of the section that are not a ZIP
-SOURCE_ZIP_FILES = 144  # ZIP files at the source commit
-SOURCE_DATE = "2026-11-19"  # the date of the source commit; check.py compares it with the clone
+SOURCE_ZIP_FILES = 144  # ZIP files at the newest commit of sources.txt. check.py counts them in the clone.
 NOTICE = re.compile(r'<p class="ste-note">.*?</p>', re.S)
 SENTENCE = re.compile(r"This page is from <code>zcash/zips</code> at commit <code>[^<]*</code> \([^)]*\)\. ?")
+
+
+def read_sources():
+    """The commits of zcash/zips in sources.txt, each with its date. check.py compares them with the clone."""
+    sources = {}
+    lines = pathlib.Path(__file__).with_name("sources.txt").read_text(encoding="utf-8").splitlines()
+    for number, line in enumerate(lines, 1):
+        commit, _, date = line.partition(" ")
+        if not re.fullmatch(r"[0-9a-f]{40} \d{4}-\d{2}-\d{2}", line) or commit in sources:
+            sys.exit(f"ERROR sources.txt line {number}: write one new full commit, one space and its date")
+        sources[commit] = date
+    return sources
+
+
+SOURCES = read_sources()
 
 # The groups of the index page, in reading order: (key, label, description).
 GROUPS = [
@@ -59,20 +74,26 @@ def group_of(status, category):
 
 def source_commit(text):
     """The commit of the ste-source tag of a page, or None when the page has no correct tag."""
-    tag = re.search(r'<meta name="ste-source" content="[^"@]+@([0-9a-f]{10,40})"', text)
+    shown = re.sub(r"<!--.*?-->", "", text, flags=re.S)
+    tag = re.search(r'<meta name="ste-source" content="[^"@]+@([0-9a-f]{10,40})"', shown)
     return tag.group(1) if tag else None
+
+
+def full_commit(commit):
+    """The full commit of sources.txt that starts with this commit, or None."""
+    return next((full for full in SOURCES if commit and full.startswith(commit)), None)
 
 
 def source_sentence(commit):
     """The sentence of the ste-note that has the source commit and its date."""
-    return f"This page is from <code>zcash/zips</code> at commit <code>{commit}</code> ({SOURCE_DATE})."
+    return f"This page is from <code>zcash/zips</code> at commit <code>{commit}</code> ({SOURCES[full_commit(commit)]})."
 
 
 def with_source(text):
     """Put the source sentence before "The <a" of the ste-note. All older source sentences go."""
     commit = source_commit(text)
     note = NOTICE.search(text)
-    if not commit or not note or "The <a " not in note.group(0):
+    if not full_commit(commit) or not note or "The <a " not in note.group(0):
         return text
     text = SENTENCE.sub("", text)
     return NOTICE.sub(lambda m: m.group(0).replace("The <a ", source_sentence(commit) + " The <a ", 1), text, count=1)
@@ -121,7 +142,7 @@ def main():
             else ("section", f"<h3>{label}</h3>")
         out += [f'<{tag} class="group" id="g-{key}">', head, f"<p>{text}</p>", '<ul class="doclist verbatim">']
         out += items[key] + ["</ul>", f"</{tag}>"]
-    progress = f"<p>ZIPs: {total} of the {SOURCE_ZIP_FILES} source files are on this site.</p>"
+    progress = f"<p>ZIPs: this site has {total} pages. The newest source commit has {SOURCE_ZIP_FILES} ZIP files.</p>"
     index = SITE / "index.html"
     text = index.read_text(encoding="utf-8")
     for name, body in (("zips", "\n".join(out)), ("progress", progress)):

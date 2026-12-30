@@ -27,8 +27,7 @@ jobs:
       - name: Check the ZIPs in Simplified Technical English against their sources
         run: |
           git init -q "$RUNNER_TEMP/zips"
-          git -C "$RUNNER_TEMP/zips" fetch -q --depth 1 https://github.com/zcash/zips.git c41951cc43d1f5074fc6821b892692a7f0d85e54
-          git -C "$RUNNER_TEMP/zips" checkout -q FETCH_HEAD
+          git -C "$RUNNER_TEMP/zips" fetch -q --depth 1 https://github.com/zcash/zips.git $(cut -d ' ' -f 1 tools/ste/sources.txt)
           python3 tools/ste/check.py --upstream "$RUNNER_TEMP/zips"
 
       - name: Add the wasm32 target
