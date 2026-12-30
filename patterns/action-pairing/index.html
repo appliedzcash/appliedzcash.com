@@ -72,7 +72,7 @@
       <p>The same note commitments are necessary on each build in three cases:</p>
       <ul>
         <li>
-          <strong>Rebuild after a reorg.</strong> In a chain of <a href="../bound-notes/">bound notes</a>, the <code>cmx</code> of each predecessor is bound in its successor. After a reorg, a transaction can be gone from the chain. After a rebuild with new commitments, each later note with an old <code>cmx</code> is invalid.
+          <strong>Rebuild after a <a href="../../basics/confirmations/#confirmations">reorg</a>.</strong> In a chain of <a href="../bound-notes/">bound notes</a>, the <code>cmx</code> of each predecessor is bound in its successor. After a reorg, a transaction can be gone from the chain. After a rebuild with new commitments, each later note with an old <code>cmx</code> is invalid.
         </li>
         <li>
           <strong>Several signers.</strong> With FROST over a <a href="../offline-signing/">PCZT</a>, each signer must examine the bundle before it signs. To
