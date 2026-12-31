@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="ste-source" content="zips/zip-0143.rst@c41951cc43">
+<meta name="ste-source" content="zips/zip-0143.rst@bf9cffbe27">
 <title>ZIP 143: Transaction Signature Validation for Overwinter (STE) | Applied Zcash</title>
 <meta name="description" content="ZIP 143: Transaction Signature Validation for Overwinter, in Simplified Technical English. This page is an unofficial version. The source document is the normative text.">
 <link rel="canonical" href="https://appliedzcash.com/zips/zip-0143.html">
@@ -37,7 +37,7 @@
 <nav aria-label="Breadcrumb">
 <a href="../reference/">Reference</a> / <a href="index.html">ZIPs in Simplified Technical English</a>
 </nav>
-<p class="ste-note">This page is an unofficial Simplified Technical English version of ZIP 143. This page is from <code>zcash/zips</code> at commit <code>c41951cc43</code> (2026-11-19). The <a href="https://zips.z.cash/zip-0143">source ZIP</a> is the normative text. Read the <a href="rules.html">writing rules</a> to understand the marked words.</p>
+<p class="ste-note">This page is an unofficial Simplified Technical English version of ZIP 143. This page is from <code>zcash/zips</code> at commit <code>bf9cffbe27</code> (2026-12-29). The <a href="https://zips.z.cash/zip-0143">source ZIP</a> is the normative text. Read the <a href="rules.html">writing rules</a> to understand the marked words.</p>
 
 <h1>ZIP 143: Transaction Signature Validation for Overwinter</h1>
 
@@ -324,6 +324,7 @@ return ss.GetHash();</pre>
 <section id="example">
 <h2>Example</h2>
 <p>To make sure that consensus-critical behaviour is consistent, <span class="kw" data-bcp14="should" tabindex="0">we recommend that</span> developers test their implementations against the ZIP 143 test vectors <a class="ref" href="#test-vectors">[test-vectors]</a>. The first two test vectors are shown separately below for clarity. Note that the 32-byte values below are exactly as the hash function returns them, and they are not reversed. Further examples are in the SignatureHash test data <a class="ref" href="#sighash-tests">[sighash-tests]</a>.</p>
+<p>The sample transactions below and in <a class="ref" href="#sighash-tests">[sighash-tests]</a> are randomly generated. They are only for tests of implementations of the transaction digest algorithm. They are not necessarily valid Zcash transactions, and they are not necessarily valid under full validation.</p>
 <p><span class="kw" data-bcp14="should" tabindex="0">We recommend that</span> the test vectors below are verified with the Overwinter consensus branch ID (0x5ba81b19) <a class="ref" href="#zip-0201">[zip-0201]</a>.</p>
 
 <section id="test-vector-1">

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="ste-source" content="zips/zip-0221.rst@c41951cc43">
+<meta name="ste-source" content="zips/zip-0221.rst@bf9cffbe27">
 <title>ZIP 221: FlyClient - Consensus-Layer Changes (STE) | Applied Zcash</title>
 <meta name="description" content="ZIP 221: FlyClient - Consensus-Layer Changes, in Simplified Technical English. This page is an unofficial version. The source document is the normative text.">
 <link rel="canonical" href="https://appliedzcash.com/zips/zip-0221.html">
@@ -39,7 +39,7 @@
 <nav aria-label="Breadcrumb">
 <a href="../reference/">Reference</a> / <a href="index.html">ZIPs in Simplified Technical English</a>
 </nav>
-<p class="ste-note">This page is an unofficial Simplified Technical English version of ZIP 221. This page is from <code>zcash/zips</code> at commit <code>c41951cc43</code> (2026-11-19). The <a href="https://zips.z.cash/zip-0221">source ZIP</a> is the normative text. Read the <a href="rules.html">writing rules</a> to understand the marked words.</p>
+<p class="ste-note">This page is an unofficial Simplified Technical English version of ZIP 221. This page is from <code>zcash/zips</code> at commit <code>bf9cffbe27</code> (2026-12-29). The <a href="https://zips.z.cash/zip-0221">source ZIP</a> is the normative text. Read the <a href="rules.html">writing rules</a> to understand the marked words.</p>
 
 <h1>ZIP 221: FlyClient - Consensus-Layer Changes</h1>
 
@@ -178,7 +178,7 @@ License: MIT</pre>
 
 <section id="tree-node-specification">
 <h3>Tree Node specification</h3>
-<p>Unless an exception is noted, all hashes are BLAKE2b-256 hashes with the personalization field set to <code>'ZcashHistory' || CONSENSUS_BRANCH_ID</code>. <code>CONSENSUS_BRANCH_ID</code> is the 4-byte little-endian encoding of the consensus branch ID for the epoch of the block that contains the commitment <a class="ref" href="#zip-0200">[zip-0200]</a>. That is, each node in the tree commits to the consensus branch that produced it.</p>
+<p>Unless an exception is noted, all hashes are BLAKE2b-256 hashes with the personalization field set to <code>'ZcashHistory' || CONSENSUS_BRANCH_ID</code>. <code>CONSENSUS_BRANCH_ID</code> is the 4-byte little-endian encoding of the consensus branch ID for the epoch of the blocks that the tree covers <a class="ref" href="#zip-0200">[zip-0200]</a>. That is, each node in the tree commits to the consensus branch that produced it. At the activation block of a network upgrade after Heartwood, the tree covers the blocks of the previous epoch. Thus the root commitment in the header of that block is hashed with the consensus branch ID of the previous epoch.</p>
 <p>Each MMR node has these fields:</p>
 <ol>
 <li><p><code>hashSubtreeCommitment</code></p>

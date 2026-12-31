@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="ste-source" content="zips/zip-0324.rst@c41951cc43">
+<meta name="ste-source" content="zips/zip-0324.rst@bf9cffbe27">
 <title>ZIP 324: URI-Encapsulated Payments (STE) | Applied Zcash</title>
 <meta name="description" content="ZIP 324: URI-Encapsulated Payments, in Simplified Technical English. This page is an unofficial version. The source document is the normative text.">
 <link rel="canonical" href="https://appliedzcash.com/zips/zip-0324.html">
@@ -39,7 +39,7 @@
 <nav aria-label="Breadcrumb">
 <a href="../reference/">Reference</a> / <a href="index.html">ZIPs in Simplified Technical English</a>
 </nav>
-<p class="ste-note">This page is an unofficial Simplified Technical English version of ZIP 324. This page is from <code>zcash/zips</code> at commit <code>c41951cc43</code> (2026-11-19). The <a href="https://zips.z.cash/zip-0324">source ZIP</a> is the normative text. Read the <a href="rules.html">writing rules</a> to understand the marked words.</p>
+<p class="ste-note">This page is an unofficial Simplified Technical English version of ZIP 324. This page is from <code>zcash/zips</code> at commit <code>bf9cffbe27</code> (2026-12-29). The <a href="https://zips.z.cash/zip-0324">source ZIP</a> is the normative text. Read the <a href="rules.html">writing rules</a> to understand the marked words.</p>
 
 <h1>ZIP 324: URI-Encapsulated Payments</h1>
 
@@ -429,7 +429,7 @@ Click the following link to view it and receive the funds using your Zcash walle
 <ol>
 <li>The metadata (amount and description) is in the URI. An alternative is to encode the description in the encrypted memo fields of the associated shielded transactions, and to calculate the amount from those transactions. But in that case, the metadata is not available to show to the user until the transactions are retrieved from the block chain.</li>
 <li>We support multiple spending keys and multiple notes in one URI. The reason is that these payments <span class="kw" data-bcp14="may" tabindex="0">can</span> be speculatively generated and mined before the payment amount is decided (the purpose is to make payments with no latency possible). For example, the sending wallets <span class="kw" data-bcp14="may" tabindex="0">can</span> generate transactions in advance for powers-of-2 amounts. Then they include in the URI only a subset of these transactions, with a total equal to the desired amount.</li>
-<li>We do not include the identity of the sender or the receiver in the URI. The reason is that it is possible that the sending wallet does not know the name of the party that it sends to (or even from). Also, there is the risk that fraudulent sender/recipient information is used. If the circumstances make it necessary (for example, the FinCEN "Travel Rule" <a class="ref" href="#fincen-travel-rule">[fincen-travel-rule]</a>), the claimed sender identity and recipient identity can be included in the <code>desc</code> parameter.</li>
+<li>We do not include the identity of the sender or the receiver in the URI. The reason is that <span class="kw" data-bcp14="may" tabindex="0">it is possible that</span> the sending wallet does not know the name of the party that it sends to (or even from). Also, there is the risk that fraudulent sender/recipient information is used. If the circumstances make it necessary (for example, the FinCEN "Travel Rule" <a class="ref" href="#fincen-travel-rule">[fincen-travel-rule]</a>), the claimed sender identity and recipient identity can be included in the <code>desc</code> parameter.</li>
 </ol>
 </section>
 </section>

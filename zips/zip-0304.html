@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="ste-source" content="zips/zip-0304.rst@c41951cc43">
+<meta name="ste-source" content="zips/zip-0304.rst@bf9cffbe27">
 <title>ZIP 304: Sapling Address Signatures (STE) | Applied Zcash</title>
 <meta name="description" content="ZIP 304: Sapling Address Signatures, in Simplified Technical English. This page is an unofficial version. The source document is the normative text.">
 <link rel="canonical" href="https://appliedzcash.com/zips/zip-0304.html">
@@ -39,7 +39,7 @@
 <nav aria-label="Breadcrumb">
 <a href="../reference/">Reference</a> / <a href="index.html">ZIPs in Simplified Technical English</a>
 </nav>
-<p class="ste-note">This page is an unofficial Simplified Technical English version of ZIP 304. This page is from <code>zcash/zips</code> at commit <code>c41951cc43</code> (2026-11-19). The <a href="https://zips.z.cash/zip-0304">source ZIP</a> is the normative text. Read the <a href="rules.html">writing rules</a> to understand the marked words.</p>
+<p class="ste-note">This page is an unofficial Simplified Technical English version of ZIP 304. This page is from <code>zcash/zips</code> at commit <code>bf9cffbe27</code> (2026-12-29). The <a href="https://zips.z.cash/zip-0304">source ZIP</a> is the normative text. Read the <a href="rules.html">writing rules</a> to understand the marked words.</p>
 
 <h1>ZIP 304: Sapling Address Signatures</h1>
 
@@ -69,7 +69,7 @@ Pull-Request: &lt;https://github.com/zcash/zips/pull/376&gt;</pre>
 <h2>Motivation</h2>
 <p>There are different situations where it is useful for a user to be able to prove that the user controls a specified payment address. For example, before a high-value transfer of funds, <span class="kw" data-bcp14="may" tabindex="0">it is possible that</span> the sender wants to verify that the recipient can definitely spend the funds. The purpose is to make sure that the funds are not stuck in an invalid or unusable address.</p>
 <p>A payment address is analogous to a public key in a signature scheme. (In some cases, they are identical.) A transaction that spends funds received by the address is authorized with a signature (or the equivalent of a signature). This signature is made with the corresponding spending key. It is possible to use this authorization protocol for a different purpose, that is, to sign a message that a third party supplies.</p>
-<p>The <code>bitcoind</code> software of Bitcoin Core has a <code>signmessage</code> RPC method. This method is an implementation of message signing for Bitcoin addresses. The method depends on these two facts: A Bitcoin private key is only a <code>secp256k</code> private key. In a Bitcoin transaction, a signature is the authorization for spends.</p>
+<p>The <code>bitcoind</code> software of Bitcoin Core has a <code>signmessage</code> RPC method. This method is an implementation of message signing for Bitcoin addresses. The method depends on these two facts: A Bitcoin private key is only a <code>secp256k1</code> private key. In a Bitcoin transaction, a signature is the authorization for spends.</p>
 <p><code>zcashd</code> inherited this RPC method. The method can be used to make signatures for transparent Zcash addresses.</p>
 <p>But support for message signing with shielded addresses was not possible at the launch of Zcash. The cause was the design of the Sprout protocol (and the state of research and development for zero-knowledge proofs at that time). By design, the payment address of the sender is not exposed when a shielded transaction is created. In Sprout, the result was that the spending key was a private input to the zero-knowledge proof. It was not a key that was usable to create a signature.</p>
 <p>One of the research and development achievements behind the Sapling protocol was the ability to use elliptic curves in a circuit. With this primitive available, it was possible to design Sapling keys and payment addresses such that transaction authorization included a signature. The purpose of this design was to make hardware wallets possible. (Hardware wallets do not have the power to create zero-knowledge proofs, but they can easily create signatures.) But with this design, it is also possible to create a mechanism to sign arbitrary messages. That mechanism is the subject of this ZIP.</p>
