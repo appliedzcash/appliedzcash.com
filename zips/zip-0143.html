@@ -324,7 +324,7 @@ return ss.GetHash();</pre>
 <section id="example">
 <h2>Example</h2>
 <p>To make sure that consensus-critical behaviour is consistent, <span class="kw" data-bcp14="should" tabindex="0">we recommend that</span> developers test their implementations against the ZIP 143 test vectors <a class="ref" href="#test-vectors">[test-vectors]</a>. The first two test vectors are shown separately below for clarity. Note that the 32-byte values below are exactly as the hash function returns them, and they are not reversed. Further examples are in the SignatureHash test data <a class="ref" href="#sighash-tests">[sighash-tests]</a>.</p>
-<p>The sample transactions below and in <a class="ref" href="#sighash-tests">[sighash-tests]</a> are randomly generated. They are only for tests of implementations of the transaction digest algorithm. They are not necessarily valid Zcash transactions, and they do not necessarily pass full validation.</p>
+<p>The sample transactions below and in <a class="ref" href="#sighash-tests">[sighash-tests]</a> are randomly generated. They are only for tests of implementations of the transaction digest algorithm. They are not necessarily valid Zcash transactions, and they are not necessarily valid under full validation.</p>
 <p><span class="kw" data-bcp14="should" tabindex="0">We recommend that</span> the test vectors below are verified with the Overwinter consensus branch ID (0x5ba81b19) <a class="ref" href="#zip-0201">[zip-0201]</a>.</p>
 
 <section id="test-vector-1">
